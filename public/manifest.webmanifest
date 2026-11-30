@@ -1,0 +1,16 @@
+{
+  "name": "StudyLand",
+  "short_name": "StudyLand",
+  "description": "Study, earn Study Points and build your dream house from an empty plot of land.",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff6e9",
+  "theme_color": "#f5b9cc",
+  "orientation": "any",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,189 @@
+import { useState } from 'react';
+import { Lock } from 'lucide-react';
+import { COMPANIONS, Companion, type CompanionKind, type Mood } from '@/assets/characters';
+import { useGame } from '@/stores/game';
+import { Button, Card, Input, PageHeader, Pill, SectionTitle } from '@/components/ui';
+import { NavIcon } from '@/components/illustrations';
+import { PointCoin } from '@/components/brand';
+import { CharacterStage, OptionTile } from '@/features/avatar/AvatarEditor';
+import { cn } from '@/lib/utils';
+import { cleanText } from '@/lib/sanitize';
+
+const ACCESSORIES = [
+  { id: 'none', name: 'None', price: 0 },
+  { id: 'bow', name: 'Ribbon bow', price: 25 },
+  { id: 'scarf', name: 'Cozy scarf', price: 30 },
+  { id: 'hat', name: 'Little hat', price: 35 },
+];
+const MOODS: Array<{ id: Mood; label: string }> = [
+  { id: 'idle', label: 'Idle' },
+  { id: 'walk', label: 'Walking' },
+  { id: 'focus', label: 'Reading' },
+  { id: 'break', label: 'Tea break' },
+  { id: 'sleep', label: 'Napping' },
+  { id: 'happy', label: 'Happy' },
+  { id: 'cheer', label: 'Cheering' },
+];
+
+export default function CompanionsPage() {
+  const companion = useGame((s) => s.companion);
+  const ownedList = useGame((s) => s.companionsOwned);
+  const accOwned = useGame((s) => s.accessoriesOwned);
+  const points = useGame((s) => s.wallet.points);
+  const setCompanion = useGame((s) => s.setCompanion);
+  const buyCompanion = useGame((s) => s.buyCompanion);
+  const buyAccessory = useGame((s) => s.buyAccessory);
+  const [name, setName] = useState(companion.name);
+  const [mood, setMood] = useState<Mood>('happy');
+  const [msg, setMsg] = useState<string | null>(null);
+  const info = COMPANIONS.find((c) => c.kind === companion.kind);
+
+  return (
+    <div className="mx-auto flex max-w-5xl flex-col gap-5">
+      <PageHeader mascot={{ who: 'panda', prop: 'heart' }}
+        title="Companions"
+        subtitle="Companions keep you company at home and react to what you’re doing. They are always happy to see you — no matter how long you’ve been away."
+        art={<NavIcon name="companion" size={40} />}
+        actions={
+          <Pill tone="butter" className="px-3 py-1 text-sm">
+            <PointCoin size={16} /> {points}
+          </Pill>
+        }
+      />
+
+      <Card className="grid items-start gap-6 p-4 md:grid-cols-[minmax(260px,340px)_1fr] md:p-6">
+        <div className="flex flex-col gap-3">
+          <CharacterStage night={mood === 'sleep'} viewBox="-34 -46 68 56" className="aspect-[68/56] w-full shadow-soft" label={`${companion.name}, ${MOODS.find((m) => m.id === mood)?.label ?? mood}`}>
+            <g>
+              <Companion kind={companion.kind} mood={mood} accessory={companion.accessory} />
+            </g>
+          </CharacterStage>
+          <div className="text-center">
+            <p className="font-display text-2xl leading-tight">{companion.name}</p>
+            {info && <p className="text-xs font-bold text-muted">{info.name.split(' ').slice(1).join(' ')}</p>}
+          </div>
+          <div role="group" aria-label="Preview mood" className="flex flex-wrap justify-center gap-1.5">
+            {MOODS.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setMood(m.id)}
+                aria-pressed={mood === m.id}
+                className={cn('rounded-full px-3 py-1 text-xs font-extrabold transition-colors', mood === m.id ? 'bg-brand text-[#1f3a2b] shadow-[0_2px_0_var(--sl-green-edge)]' : 'bg-ink/[0.05] text-muted hover:text-ink')}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-5">
+          <form
+            className="flex items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const n = cleanText(name, 20);
+              if (n) setCompanion({ name: n });
+              setMsg('Name saved!');
+            }}
+          >
+            <label className="flex flex-1 flex-col gap-1.5 text-sm font-extrabold text-muted">
+              Name
+              <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} />
+            </label>
+            <Button type="submit" variant="secondary">
+              Rename
+            </Button>
+          </form>
+
+          <fieldset>
+            <legend className="mb-2 text-sm font-extrabold text-muted">Accessories</legend>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2.5">
+              {ACCESSORIES.map((a) => {
+                const has = a.price === 0 || accOwned.includes(a.id);
+                return (
+                  <OptionTile
+                    key={a.id}
+                    label={a.name}
+                    selected={companion.accessory === a.id}
+                    onClick={() => {
+                      if (!has) {
+                        const r = buyAccessory(a.id, a.price);
+                        if (!r.ok) return setMsg(r.reason ?? null);
+                      }
+                      setCompanion({ accessory: a.id });
+                      setMsg(null);
+                    }}
+                    badge={
+                      !has ? (
+                        <Pill tone="butter">
+                          <PointCoin size={12} /> {a.price}
+                        </Pill>
+                      ) : undefined
+                    }
+                  >
+                    <svg viewBox="-17 -33 34 34" className="h-16 w-16 rounded-2xl bg-card" aria-hidden>
+                      <Companion kind={companion.kind} mood="idle" accessory={a.id} />
+                    </svg>
+                  </OptionTile>
+                );
+              })}
+            </div>
+          </fieldset>
+          {msg && (
+            <p className="self-start rounded-full bg-mint px-3 py-1 text-sm font-bold" role="status">
+              {msg}
+            </p>
+          )}
+        </div>
+      </Card>
+
+      <section>
+        <SectionTitle>Collection</SectionTitle>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {COMPANIONS.map((c) => {
+            const has = ownedList.includes(c.kind);
+            const active = companion.kind === c.kind;
+            return (
+              <li key={c.kind}>
+                <Card className={cn('flex h-full flex-col items-center gap-2 p-4 text-center transition-transform hover:-translate-y-0.5', active && 'ring-2 ring-[var(--sl-green-deep)]')}>
+                  <div className="relative grid w-full place-items-center rounded-[1.25rem] pt-2" style={{ background: `color-mix(in srgb, ${c.color} 30%, var(--sl-card-2))` }}>
+                    <svg viewBox="-22 -38 44 42" width={120} height={115} overflow="visible" aria-hidden>
+                      <ellipse cx={0} cy={1.5} rx={18} ry={4.5} fill="#9ddc7f" opacity={0.55} />
+                      <Companion kind={c.kind as CompanionKind} mood={active ? 'happy' : has ? 'idle' : 'sleep'} accessory={active ? companion.accessory : undefined} />
+                    </svg>
+                    {!has && (
+                      <span className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-card text-muted shadow-soft" aria-label="Not adopted yet">
+                        <Lock size={14} />
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="text-base">{c.name}</h3>
+                  <p className="flex-1 text-xs text-muted">{c.blurb}</p>
+                  {active ? (
+                    <Pill tone="sage">With you now</Pill>
+                  ) : has ? (
+                    <Button size="sm" variant="secondary" onClick={() => setCompanion({ kind: c.kind, name: c.name.split(' ')[0] })}>
+                      Choose
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      disabled={points < c.price}
+                      onClick={() => {
+                        const r = buyCompanion(c.kind, c.price);
+                        setMsg(r.ok ? `Welcome home, ${c.name}!` : r.reason ?? null);
+                      }}
+                    >
+                      Adopt · <PointCoin size={14} /> {c.price}
+                    </Button>
+                  )}
+                </Card>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </div>
+  );
+}

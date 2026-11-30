@@ -1,0 +1,242 @@
+/**
+ * The StudyLand item catalog. Prices are in Study Points (virtual, no monetary value).
+ * The same ids are seeded into `item_catalog` by supabase/migrations/0002_seed.sql —
+ * keep both in sync (a unit test checks that every catalog id exists in the seed).
+ */
+export type Category =
+  | 'floor'
+  | 'wall'
+  | 'roof'
+  | 'opening'
+  | 'stairs'
+  | 'furniture'
+  | 'kitchen'
+  | 'plant'
+  | 'lighting'
+  | 'rug'
+  | 'decor'
+  | 'garden'
+  | 'paint'
+  | 'upgrade';
+
+/**
+ * floor-tile: building floor / outdoor path        wall-piece: edge between tiles
+ * roof: on top of a floor tile                       opening: door/window inside a wall piece
+ * floor: indoor object on floor tiles                outdoor: on grass or outdoor paths (ground level)
+ * any: floor or grass                                rug: flat, under furniture
+ * wall-decor: hangs on a wall piece                  none: not placeable (paint, upgrades)
+ */
+export type Placement = 'floor-tile' | 'wall-piece' | 'roof' | 'opening' | 'floor' | 'outdoor' | 'any' | 'rug' | 'wall-decor' | 'none';
+
+export interface CatalogItem {
+  id: string;
+  name: string;
+  category: Category;
+  price: number;
+  placement: Placement;
+  size?: [number, number]; // footprint in tiles (w along x, d along y)
+  colors?: string[]; // color variants (first is default)
+  outdoorFloor?: boolean; // for floor-tile materials usable outside
+  requires?: { level?: number; upgrade?: string };
+  blurb?: string;
+  seasonal?: boolean;
+  /** No longer sold (kept so existing owners and the seed stay valid). */
+  retired?: boolean;
+}
+
+const C = {
+  cream: '#fff1dc',
+  peach: '#ffcfb5',
+  pink: '#f5b9cc',
+  rose: '#ee9fb8',
+  sage: '#b9d8b5',
+  mint: '#bfe6d6',
+  lav: '#d8c9f1',
+  butter: '#ffe5a3',
+  sky: '#bfdff0',
+  wood: '#d9a77c',
+  walnut: '#b58463',
+};
+
+export const CATALOG: CatalogItem[] = [
+  // ── Floors ──────────────────────────────────────────────
+  { id: 'floor-oak', name: 'Honey Oak Planks', category: 'floor', price: 2, placement: 'floor-tile', blurb: 'Warm planks that creak in a friendly way.' },
+  { id: 'floor-walnut', name: 'Walnut Planks', category: 'floor', price: 3, placement: 'floor-tile' },
+  { id: 'floor-pink-tile', name: 'Strawberry Checker Tiles', category: 'floor', price: 3, placement: 'floor-tile' },
+  { id: 'floor-mint-tile', name: 'Mint Kitchen Tiles', category: 'floor', price: 3, placement: 'floor-tile' },
+  { id: 'floor-lav-carpet', name: 'Lavender Carpet', category: 'floor', price: 3, placement: 'floor-tile' },
+  { id: 'floor-cream-carpet', name: 'Marshmallow Carpet', category: 'floor', price: 3, placement: 'floor-tile' },
+  { id: 'floor-herringbone', name: 'Herringbone Parquet', category: 'floor', price: 4, placement: 'floor-tile', requires: { level: 3 } },
+  { id: 'path-stone', name: 'Pebble Path', category: 'floor', price: 2, placement: 'floor-tile', outdoorFloor: true },
+  { id: 'path-deck', name: 'Garden Deck', category: 'floor', price: 3, placement: 'floor-tile', outdoorFloor: true },
+  { id: 'path-flowers', name: 'Flower Meadow', category: 'floor', price: 3, placement: 'floor-tile', outdoorFloor: true },
+
+  // ── Walls (interior wallpaper side) ─────────────────────
+  { id: 'wall-cream', name: 'Vanilla Plaster Wall', category: 'wall', price: 3, placement: 'wall-piece' },
+  { id: 'wall-peach-stripe', name: 'Peach Stripe Wallpaper', category: 'wall', price: 4, placement: 'wall-piece' },
+  { id: 'wall-pink-dots', name: 'Pink Polka Wallpaper', category: 'wall', price: 4, placement: 'wall-piece' },
+  { id: 'wall-sage-leaf', name: 'Sage Leaf Wallpaper', category: 'wall', price: 4, placement: 'wall-piece' },
+  { id: 'wall-lav-star', name: 'Lavender Star Wallpaper', category: 'wall', price: 4, placement: 'wall-piece' },
+  { id: 'wall-wood', name: 'Cabin Wood Panels', category: 'wall', price: 5, placement: 'wall-piece' },
+  { id: 'wall-brick', name: 'Rosy Brick Wall', category: 'wall', price: 5, placement: 'wall-piece', requires: { level: 2 } },
+  { id: 'wall-fence', name: 'Picket Fence', category: 'wall', price: 2, placement: 'wall-piece', blurb: 'Low fence for gardens — no floor needed.' },
+  { id: 'wall-railing', name: 'Balcony Railing', category: 'wall', price: 4, placement: 'wall-piece', blurb: 'A pretty balustrade for balconies and stair edges.' },
+
+  // ── Openings ────────────────────────────────────────────
+  { id: 'door-wood', name: 'Cottage Door', category: 'opening', price: 12, placement: 'opening', colors: [C.wood, C.sage, C.rose] },
+  { id: 'door-arch', name: 'Arched Garden Door', category: 'opening', price: 18, placement: 'opening', colors: [C.mint, C.lav, C.pink], requires: { level: 2 } },
+  { id: 'window-square', name: 'Four-Pane Window', category: 'opening', price: 10, placement: 'opening', colors: [C.cream, C.sage, C.pink] },
+  { id: 'window-arch', name: 'Arched Window', category: 'opening', price: 14, placement: 'opening', colors: [C.cream, C.lav, C.mint] },
+  { id: 'window-round', name: 'Porthole Window', category: 'opening', price: 12, placement: 'opening', colors: [C.cream, C.butter] },
+  { id: 'window-curtain', name: 'Curtained Window', category: 'opening', price: 16, placement: 'opening', colors: [C.pink, C.sage, C.lav] },
+
+  // ── Roofs ───────────────────────────────────────────────
+  { id: 'roof-terracotta', name: 'Terracotta Roof Tile', category: 'roof', price: 3, placement: 'roof' },
+  { id: 'roof-pink', name: 'Bubblegum Roof Tile', category: 'roof', price: 3, placement: 'roof' },
+  { id: 'roof-mint', name: 'Mint Roof Tile', category: 'roof', price: 3, placement: 'roof' },
+  { id: 'roof-lav', name: 'Lilac Roof Tile', category: 'roof', price: 3, placement: 'roof' },
+  { id: 'roof-slate', name: 'Blue Slate Roof Tile', category: 'roof', price: 4, placement: 'roof' },
+  { id: 'roof-flat', name: 'Flat Terrace Roof', category: 'roof', price: 3, placement: 'roof' },
+
+  // ── Stairs ──────────────────────────────────────────────
+  { id: 'stairs-wood', name: 'Wooden Staircase', category: 'stairs', price: 40, placement: 'floor', size: [1, 2], requires: { upgrade: 'permit-floor-2' } },
+  { id: 'stairs-pink', name: 'Carpeted Staircase', category: 'stairs', price: 55, placement: 'floor', size: [1, 2], requires: { upgrade: 'permit-floor-2' } },
+
+  // ── Furniture ───────────────────────────────────────────
+  { id: 'desk', name: 'Study Desk', category: 'furniture', price: 30, placement: 'floor', size: [2, 1], colors: [C.wood, C.cream, C.pink] },
+  { id: 'desk-laptop', name: 'Desk with Laptop', category: 'furniture', price: 55, placement: 'floor', size: [2, 1], colors: [C.cream, C.wood, C.lav] },
+  { id: 'desk-computer', name: 'Cozy Computer Desk', category: 'furniture', price: 80, placement: 'floor', size: [2, 1], colors: [C.wood, C.mint, C.pink], requires: { level: 2 } },
+  { id: 'chair', name: 'Little Wooden Chair', category: 'furniture', price: 15, placement: 'floor', size: [1, 1], colors: [C.wood, C.sage, C.pink] },
+  { id: 'armchair', name: 'Puffy Armchair', category: 'furniture', price: 45, placement: 'floor', size: [1, 1], colors: ['#e8eeb0', C.pink, C.lav] },
+  { id: 'sofa', name: 'Cloud Sofa', category: 'furniture', price: 70, placement: 'floor', size: [2, 1], colors: [C.pink, C.sage, C.lav] },
+  { id: 'bed', name: 'Snuggly Single Bed', category: 'furniture', price: 60, placement: 'floor', size: [1, 2], colors: [C.sage, C.pink, C.lav] },
+  { id: 'bed-canopy', name: 'Princess Canopy Bed', category: 'furniture', price: 150, placement: 'floor', size: [2, 2], colors: [C.rose, C.lav, C.mint], requires: { level: 4 } },
+  { id: 'bookshelf', name: 'Tall Bookshelf', category: 'furniture', price: 40, placement: 'floor', size: [1, 1], colors: [C.wood, C.walnut, C.cream] },
+  { id: 'bookcase-low', name: 'Low Bookcase', category: 'furniture', price: 35, placement: 'floor', size: [2, 1], colors: [C.wood, C.cream, C.mint] },
+  { id: 'wardrobe', name: 'Rosy Wardrobe', category: 'furniture', price: 50, placement: 'floor', size: [1, 1], colors: ['#d99a8e', C.cream, C.lav] },
+  { id: 'dresser', name: 'Vanity Dresser', category: 'furniture', price: 45, placement: 'floor', size: [1, 1], colors: [C.cream, C.pink, C.wood] },
+  { id: 'nightstand', name: 'Nightstand', category: 'furniture', price: 18, placement: 'floor', size: [1, 1], colors: [C.wood, C.cream, C.sage] },
+  { id: 'coffee-table', name: 'Round Tea Table', category: 'furniture', price: 25, placement: 'floor', size: [1, 1], colors: [C.wood, C.cream, C.pink] },
+  { id: 'dining-table', name: 'Dining Table', category: 'furniture', price: 45, placement: 'floor', size: [2, 1], colors: [C.wood, C.cream, C.walnut] },
+  { id: 'piano', name: 'Pastel Upright Piano', category: 'furniture', price: 120, placement: 'floor', size: [2, 1], colors: ['#9fb0c9', C.pink, C.cream], requires: { level: 3 } },
+  { id: 'tv-console', name: 'TV Console', category: 'furniture', price: 65, placement: 'floor', size: [2, 1], colors: [C.wood, C.cream, C.mint] },
+  { id: 'beanbag', name: 'Squishy Beanbag', category: 'furniture', price: 25, placement: 'floor', size: [1, 1], colors: [C.butter, C.pink, C.mint] },
+  { id: 'bench', name: 'Cushioned Bench', category: 'furniture', price: 30, placement: 'floor', size: [2, 1], colors: [C.rose, C.sage, C.lav] },
+  { id: 'pet-bed', name: 'Companion Bed', category: 'furniture', price: 20, placement: 'floor', size: [1, 1], colors: [C.pink, C.sage, C.butter] },
+  { id: 'cat-tree', name: 'Climbing Tower', category: 'furniture', price: 35, placement: 'floor', size: [1, 1], colors: [C.wood, C.lav] },
+  { id: 'bathtub', name: 'Clawfoot Bathtub', category: 'furniture', price: 75, placement: 'floor', size: [2, 1], colors: ['#ffffff', C.pink, C.mint] },
+  { id: 'fireplace', name: 'Brick Fireplace', category: 'furniture', price: 90, placement: 'floor', size: [2, 1], colors: ['#e8a597', C.cream], requires: { level: 3 } },
+  { id: 'storage-boxes', name: 'Storage Boxes', category: 'furniture', price: 12, placement: 'floor', size: [1, 1], colors: [C.butter, C.pink, C.mint] },
+  { id: 'record-player', name: 'Record Player Cabinet', category: 'furniture', price: 40, placement: 'floor', size: [1, 1], colors: [C.walnut, C.cream] },
+  { id: 'stool', name: 'Mushroom Stool', category: 'furniture', price: 10, placement: 'floor', size: [1, 1], colors: ['#e88f8f', C.lav] },
+  { id: 'easel', name: 'Painting Easel', category: 'furniture', price: 35, placement: 'floor', size: [1, 1], colors: [C.wood] },
+  { id: 'loveseat', name: 'Scalloped Loveseat', category: 'furniture', price: 60, placement: 'floor', size: [2, 1], colors: [C.mint, C.butter, C.rose], blurb: 'A tufted little sofa for two (or one and a book).' },
+  { id: 'display-cabinet', name: 'Glass Display Cabinet', category: 'furniture', price: 48, placement: 'floor', size: [1, 1], colors: [C.cream, C.sage, C.walnut] },
+  { id: 'toilet', name: 'Cozy Toilet', category: 'furniture', price: 28, placement: 'floor', size: [1, 1], colors: ['#ffffff', C.mint, C.pink] },
+  { id: 'bath-sink', name: 'Pedestal Basin', category: 'furniture', price: 26, placement: 'floor', size: [1, 1], colors: ['#ffffff', C.mint, C.pink] },
+  { id: 'shower', name: 'Glass Shower', category: 'furniture', price: 70, placement: 'floor', size: [1, 1], colors: [C.sky, C.mint, C.pink], requires: { level: 2 } },
+  { id: 'counter', name: 'Kitchen Counter & Sink', category: 'kitchen', price: 40, placement: 'floor', size: [1, 1], colors: [C.mint, C.cream, C.pink] },
+  { id: 'stove', name: 'Little Stove', category: 'kitchen', price: 45, placement: 'floor', size: [1, 1], colors: [C.cream, C.mint, C.pink] },
+  { id: 'fridge', name: 'Retro Fridge', category: 'kitchen', price: 55, placement: 'floor', size: [1, 1], colors: [C.mint, C.pink, C.butter] },
+  { id: 'kitchen-shelf', name: 'Pantry Shelf', category: 'kitchen', price: 30, placement: 'floor', size: [1, 1], colors: [C.wood, C.cream] },
+  { id: 'kitchen-sink', name: 'Farmhouse Sink', category: 'kitchen', price: 45, placement: 'floor', size: [1, 1], colors: [C.cream, C.sage, C.sky] },
+
+  // ── Lighting ────────────────────────────────────────────
+  { id: 'floor-lamp', name: 'Tulip Floor Lamp', category: 'lighting', price: 22, placement: 'floor', size: [1, 1], colors: [C.butter, C.pink, C.mint] },
+  { id: 'mushroom-lamp', name: 'Mushroom Lamp', category: 'lighting', price: 18, placement: 'any', size: [1, 1], colors: ['#f08d8d', C.lav, C.butter] },
+  { id: 'lantern', name: 'Paper Lantern', category: 'lighting', price: 16, placement: 'any', size: [1, 1], colors: [C.butter, C.pink] },
+  { id: 'string-lights', name: 'Fairy String Lights', category: 'lighting', price: 20, placement: 'wall-decor', colors: [C.butter, C.pink] },
+  { id: 'sconce', name: 'Wall Sconce', category: 'lighting', price: 16, placement: 'wall-decor', colors: [C.butter, C.mint] },
+
+  // ── Rugs ────────────────────────────────────────────────
+  { id: 'rug-round', name: 'Round Cozy Rug', category: 'rug', price: 20, placement: 'rug', size: [2, 2], colors: [C.sage, C.pink, C.lav] },
+  { id: 'rug-stripe', name: 'Striped Runner', category: 'rug', price: 18, placement: 'rug', size: [2, 1], colors: [C.peach, C.mint, C.lav] },
+  { id: 'rug-heart', name: 'Heart Rug', category: 'rug', price: 24, placement: 'rug', size: [2, 2], colors: [C.pink, C.rose] },
+  { id: 'rug-cloud', name: 'Cloud Rug', category: 'rug', price: 24, placement: 'rug', size: [2, 2], colors: ['#ffffff', C.sky] },
+  { id: 'bath-mat', name: 'Fluffy Mat', category: 'rug', price: 8, placement: 'rug', size: [1, 1], colors: [C.sage, C.pink] },
+
+  // ── Plants ──────────────────────────────────────────────
+  { id: 'plant-fern', name: 'Potted Fern', category: 'plant', price: 12, placement: 'any', size: [1, 1] },
+  { id: 'plant-monstera', name: 'Monstera', category: 'plant', price: 20, placement: 'any', size: [1, 1] },
+  { id: 'plant-cactus', name: 'Round Cactus', category: 'plant', price: 10, placement: 'any', size: [1, 1] },
+  { id: 'plant-succulents', name: 'Succulent Trio', category: 'plant', price: 12, placement: 'any', size: [1, 1] },
+  { id: 'plant-palm', name: 'Tall Parlor Palm', category: 'plant', price: 24, placement: 'any', size: [1, 1] },
+  { id: 'plant-tulips', name: 'Tulip Pot', category: 'plant', price: 14, placement: 'any', size: [1, 1], colors: [C.rose, C.butter, C.lav] },
+  { id: 'plant-bonsai', name: 'Tiny Bonsai', category: 'plant', price: 28, placement: 'any', size: [1, 1] },
+  { id: 'plant-snake', name: 'Snake Plant', category: 'plant', price: 16, placement: 'any', size: [1, 1] },
+  { id: 'plant-lavender', name: 'Lavender Planter', category: 'plant', price: 18, placement: 'any', size: [1, 1] },
+  { id: 'plant-ficus', name: 'Little Ficus Tree', category: 'plant', price: 26, placement: 'any', size: [1, 1] },
+  { id: 'balcony-planter', name: 'Balcony Flower Box', category: 'plant', price: 16, placement: 'any', size: [1, 1], colors: [C.rose, C.butter, C.lav] },
+  { id: 'plant-hanging', name: 'Hanging Ivy', category: 'plant', price: 14, placement: 'wall-decor' },
+
+  // ── Wall decor ──────────────────────────────────────────
+  { id: 'poster', name: 'Mountain Poster', category: 'decor', price: 10, placement: 'wall-decor', colors: [C.sage, C.peach, C.lav] },
+  { id: 'painting', name: 'Framed Flower Painting', category: 'decor', price: 22, placement: 'wall-decor', colors: [C.butter, C.pink] },
+  { id: 'mirror', name: 'Round Mirror', category: 'decor', price: 18, placement: 'wall-decor', colors: [C.wood, C.pink] },
+  { id: 'clock', name: 'Cuckoo-ish Clock', category: 'decor', price: 16, placement: 'wall-decor', colors: [C.mint, C.pink] },
+  { id: 'wall-shelf', name: 'Wall Shelf with Books', category: 'decor', price: 14, placement: 'wall-decor', colors: [C.wood, C.cream] },
+  { id: 'corkboard', name: 'Study Corkboard', category: 'decor', price: 12, placement: 'wall-decor' },
+  { id: 'bunting', name: 'Pastel Bunting', category: 'decor', price: 10, placement: 'wall-decor', seasonal: true },
+
+  // ── Garden ──────────────────────────────────────────────
+  { id: 'garden-bench', name: 'Park Bench', category: 'garden', price: 25, placement: 'outdoor', size: [2, 1], colors: [C.wood, C.sage] },
+  { id: 'fountain', name: 'Tiered Fountain', category: 'garden', price: 90, placement: 'outdoor', size: [2, 2], requires: { level: 3 } },
+  { id: 'flower-bed', name: 'Flower Bed', category: 'garden', price: 15, placement: 'outdoor', size: [1, 1], colors: [C.rose, C.butter, C.lav] },
+  { id: 'tree', name: 'Fluffy Tree', category: 'garden', price: 30, placement: 'outdoor', size: [1, 1], colors: ['#9fcf97', '#f7c1d3'] },
+  { id: 'bush', name: 'Round Bush', category: 'garden', price: 12, placement: 'outdoor', size: [1, 1] },
+  { id: 'mailbox', name: 'Mailbox', category: 'garden', price: 14, placement: 'outdoor', size: [1, 1], colors: [C.rose, C.sky] },
+  { id: 'lamp-post', name: 'Lamp Post', category: 'garden', price: 22, placement: 'outdoor', size: [1, 1] },
+  { id: 'birdbath', name: 'Bird Bath', category: 'garden', price: 20, placement: 'outdoor', size: [1, 1] },
+  { id: 'pond', name: 'Lily Pond', category: 'garden', price: 45, placement: 'outdoor', size: [2, 2] },
+  { id: 'veggie-patch', name: 'Veggie Patch', category: 'garden', price: 18, placement: 'outdoor', size: [1, 1] },
+  { id: 'patio-set', name: 'Bistro Patio Set', category: 'garden', price: 55, placement: 'outdoor', size: [2, 2], colors: [C.mint, C.pink, C.butter] },
+  { id: 'street-lamp', name: 'Old Town Street Lamp', category: 'garden', price: 32, placement: 'outdoor', size: [1, 1] },
+  { id: 'pillar', name: 'Ivy Stone Column', category: 'garden', price: 30, placement: 'any', size: [1, 1], colors: ['#f3ece2', '#e8d6c3'] },
+  { id: 'garden-bridge', name: 'Arched Garden Bridge', category: 'garden', price: 65, placement: 'outdoor', size: [2, 1], colors: [C.wood, '#e5896f', C.sage], requires: { level: 2 } },
+  { id: 'stepping-stones', name: 'Stepping Stones', category: 'garden', price: 6, placement: 'outdoor', size: [1, 1] },
+
+  // ── Exterior paint (one-time unlock, applies house-wide) ─
+  { id: 'paint-cream', name: 'Cream Exterior', category: 'paint', price: 0, placement: 'none' },
+  { id: 'paint-pink', name: 'Strawberry Milk Exterior', category: 'paint', price: 40, placement: 'none' },
+  { id: 'paint-peach', name: 'Peach Exterior', category: 'paint', price: 40, placement: 'none' },
+  { id: 'paint-mint', name: 'Mint Exterior', category: 'paint', price: 40, placement: 'none' },
+  { id: 'paint-lav', name: 'Lilac Exterior', category: 'paint', price: 40, placement: 'none' },
+  { id: 'paint-sky', name: 'Sky Exterior', category: 'paint', price: 40, placement: 'none' },
+
+  // ── Land & construction permits ─────────────────────────
+  { id: 'land-10', name: 'Land Expansion · 10×10', category: 'upgrade', price: 120, placement: 'none', retired: true, blurb: 'Legacy square expansion — replaced by land blocks.' },
+  { id: 'land-12', name: 'Land Expansion · 12×12', category: 'upgrade', price: 250, placement: 'none', retired: true, requires: { upgrade: 'land-10', level: 3 } },
+  { id: 'land-14', name: 'Land Expansion · 14×14', category: 'upgrade', price: 400, placement: 'none', retired: true, requires: { upgrade: 'land-12', level: 5 } },
+  { id: 'land-16', name: 'Land Expansion · 16×16', category: 'upgrade', price: 600, placement: 'none', retired: true, requires: { upgrade: 'land-14', level: 8 } },
+  { id: 'permit-floor-2', name: 'Second Floor Permit', category: 'upgrade', price: 150, placement: 'none', requires: { level: 2 }, blurb: 'Build a second storey, stairs and balconies.' },
+  { id: 'permit-floor-3', name: 'Third Floor Permit', category: 'upgrade', price: 350, placement: 'none', requires: { upgrade: 'permit-floor-2', level: 5 }, blurb: 'Reach for the clouds with a third storey.' },
+];
+
+export const CATALOG_BY_ID: Record<string, CatalogItem> = Object.fromEntries(CATALOG.map((i) => [i.id, i]));
+export const getItem = (id: string): CatalogItem | undefined => CATALOG_BY_ID[id];
+
+export const LAND_UPGRADES: Array<{ id: string; size: number }> = [
+  { id: 'land-10', size: 10 },
+  { id: 'land-12', size: 12 },
+  { id: 'land-14', size: 14 },
+  { id: 'land-16', size: 16 },
+];
+
+export const CATEGORY_LABEL: Record<Category, string> = {
+  floor: 'Floors & paths',
+  wall: 'Walls & fences',
+  roof: 'Roofs',
+  opening: 'Doors & windows',
+  stairs: 'Stairs',
+  furniture: 'Furniture',
+  kitchen: 'Kitchen',
+  plant: 'Plants',
+  lighting: 'Lighting',
+  rug: 'Rugs',
+  decor: 'Wall decor',
+  garden: 'Garden',
+  paint: 'Exterior paint',
+  upgrade: 'Land & permits',
+};
+
+export const isConsumable = (i: CatalogItem) => i.placement !== 'none';

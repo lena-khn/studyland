@@ -1,0 +1,1027 @@
+/**
+ * Build Mode — a cozy construction game. The world fills the screen; tools
+ * float on top; a bottom construction dock holds illustrated item cards by
+ * category (Land, Foundations, Walls, Floors, Doors, Windows, Roofs, Stairs,
+ * Furniture, Decorations, Garden, Pets). All placement rules live in
+ * src/engine/layout.ts and land rules in src/engine/land.ts.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ChevronDown, ChevronUp, Eraser, Eye, Hand, Home, Lock, Minus, MousePointer2, Plus, Redo2, RotateCw, Trash2, Undo2, Check, X, Sparkles } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
+import { HouseScene, type Ghost, type GridEvent, type SceneHandle, type WallMode } from '@/engine/HouseScene';
+import { CATALOG, getItem, type CatalogItem } from '@/engine/catalog';
+import {
+  canPlaceFloor,
+  canPlaceObject,
+  canPlaceOpening,
+  canPlaceRoof,
+  canPlaceWall,
+  canPlaceWallDecor,
+  canRemoveFloor,
+  clearRoofBelow,
+  floorAt,
+  maxLevelsFor,
+  nearestEdge,
+  objectTiles,
+  placedCounts,
+  rectTiles,
+  tileKey,
+  wallKey,
+  wallLine,
+  withFloor,
+  withObject,
+  withOpening,
+  withRoof,
+  withWall,
+  withoutFloor,
+  withoutObject,
+  withoutRoof,
+  withoutWall,
+  type Check as Chk,
+} from '@/engine/layout';
+import { BLOCK, LAND_TIERS, blockKey, canBuyBlocks, currentTier, expansionCandidates, landArea, landBounds, lockedCandidates, nextTier, quote, tierBundle, withBlocks } from '@/engine/land';
+import type { HouseLayout, PlacedObject } from '@/engine/types';
+import { meetsRequirement, useGame } from '@/stores/game';
+import { ItemThumb, variantColor } from '@/assets/registry';
+import { COMPANIONS, Companion } from '@/assets/characters';
+import { PointCoin } from '@/components/brand';
+import { Button, Pill } from '@/components/ui';
+import { NavIcon } from '@/components/illustrations';
+import { cn, uid } from '@/lib/utils';
+import { levelFromXp } from '@/game/config';
+import { usePrefersReducedMotion } from '@/lib/hooks';
+import { useSettings } from '@/stores/settings';
+import { Sky } from '@/features/house/HouseStage';
+import { timeOfDay } from '@/lib/hooks';
+
+type Tool = 'select' | 'floor' | 'wall' | 'opening' | 'roof' | 'object' | 'erase' | 'pan' | 'land';
+
+/** Utility tools on the floating rail (keyboard 1–3). */
+const TOOLS: Array<{ id: Tool; label: string; icon: ReactNode; key: string }> = [
+  { id: 'select', label: 'Select & move', icon: <MousePointer2 size={18} />, key: '1' },
+  { id: 'erase', label: 'Store away', icon: <Eraser size={18} />, key: '2' },
+  { id: 'pan', label: 'Move camera', icon: <Hand size={18} />, key: '3' },
+];
+
+type CatId = 'land' | 'foundations' | 'walls' | 'floors' | 'doors' | 'windows' | 'roofs' | 'stairs' | 'furniture' | 'decor' | 'garden' | 'pets';
+interface CatDef {
+  id: CatId;
+  label: string;
+  hint: string;
+  thumb: string | null; // representative item id for the illustrated tab
+  filter: (i: CatalogItem) => boolean;
+  subs?: Array<{ id: string; label: string; filter: (i: CatalogItem) => boolean }>;
+}
+const indoorFloor = (i: CatalogItem) => i.placement === 'floor-tile' && !i.outdoorFloor;
+const CATS: CatDef[] = [
+  { id: 'land', label: 'Land', hint: 'Grow your plot one patch at a time.', thumb: null, filter: () => false },
+  { id: 'foundations', label: 'Foundations', hint: 'Drag across the grass to lay the base of your rooms.', thumb: 'floor-oak', filter: indoorFloor },
+  { id: 'walls', label: 'Walls', hint: 'Drag along grid lines for a straight run. Fences need no floor.', thumb: 'wall-peach-stripe', filter: (i) => i.category === 'wall' },
+  { id: 'floors', label: 'Floors', hint: 'Upper storeys sit on the floor below — balconies can stick out one tile.', thumb: 'floor-herringbone', filter: indoorFloor },
+  { id: 'doors', label: 'Doors', hint: 'Doors slot into existing walls.', thumb: 'door-wood', filter: (i) => i.placement === 'opening' && i.id.startsWith('door') },
+  { id: 'windows', label: 'Windows', hint: 'Windows slot into existing walls.', thumb: 'window-curtain', filter: (i) => i.placement === 'opening' && !i.id.startsWith('door') },
+  { id: 'roofs', label: 'Roofs', hint: 'Drag over the top storey. Press R to turn the ridge.', thumb: 'roof-terracotta', filter: (i) => i.category === 'roof' },
+  { id: 'stairs', label: 'Stairs', hint: 'Stairs need a floor permit and open space above.', thumb: 'stairs', filter: (i) => i.category === 'stairs' },
+  {
+    id: 'furniture',
+    label: 'Furniture',
+    hint: 'Click or drag a card onto your floor. Press R to rotate.',
+    thumb: 'sofa',
+    filter: (i) => ['furniture', 'kitchen', 'lighting', 'rug'].includes(i.category) && !['pet-bed', 'cat-tree'].includes(i.id),
+    subs: [
+      { id: 'all', label: 'Everything', filter: () => true },
+      { id: 'furniture', label: 'Living & study', filter: (i) => i.category === 'furniture' },
+      { id: 'kitchen', label: 'Kitchen & bath', filter: (i) => i.category === 'kitchen' },
+      { id: 'lighting', label: 'Lighting', filter: (i) => i.category === 'lighting' },
+      { id: 'rug', label: 'Rugs', filter: (i) => i.category === 'rug' },
+    ],
+  },
+  {
+    id: 'decor',
+    label: 'Decorations',
+    hint: 'Wall decor hangs on walls; plants go anywhere cozy.',
+    thumb: 'plant-monstera',
+    filter: (i) => ['decor', 'plant'].includes(i.category),
+    subs: [
+      { id: 'all', label: 'Everything', filter: () => true },
+      { id: 'decor', label: 'On the walls', filter: (i) => i.category === 'decor' },
+      { id: 'plant', label: 'Houseplants', filter: (i) => i.category === 'plant' },
+    ],
+  },
+  {
+    id: 'garden',
+    label: 'Garden',
+    hint: 'Paths, trees, flowers and outdoor treasures for your grass.',
+    thumb: 'tree',
+    filter: (i) => i.category === 'garden' || (i.placement === 'floor-tile' && !!i.outdoorFloor),
+    subs: [
+      { id: 'all', label: 'Everything', filter: () => true },
+      { id: 'paths', label: 'Paths', filter: (i) => i.placement === 'floor-tile' },
+      { id: 'garden', label: 'Plants & things', filter: (i) => i.category === 'garden' },
+    ],
+  },
+  { id: 'pets', label: 'Pets', hint: 'Cozy spots for your companion — and who’s keeping you company.', thumb: null, filter: (i) => ['pet-bed', 'cat-tree'].includes(i.id) },
+];
+
+function toolForItem(i: CatalogItem): Tool {
+  switch (i.placement) {
+    case 'floor-tile':
+      return 'floor';
+    case 'wall-piece':
+      return 'wall';
+    case 'opening':
+      return 'opening';
+    case 'roof':
+      return 'roof';
+    default:
+      return 'object';
+  }
+}
+
+function costOf(next: HouseLayout, owned: Record<string, number>) {
+  const used = placedCounts(next);
+  let cost = 0;
+  const buys: Array<[string, number]> = [];
+  for (const [id, n] of Object.entries(used)) {
+    const extra = n - (owned[id] ?? 0);
+    if (extra > 0) {
+      cost += (getItem(id)?.price ?? 0) * extra;
+      buys.push([id, extra]);
+    }
+  }
+  return { cost, buys };
+}
+
+export default function BuildPage() {
+  const { house, owned, wallet, commitHouse, undo, redo, past, future } = useGame(
+    useShallow((s) => ({ house: s.house, owned: s.owned, wallet: s.wallet, commitHouse: s.commitHouse, undo: s.undo, redo: s.redo, past: s.past.length, future: s.future.length })),
+  );
+  const askBeforeSpend = useRef(true);
+  const scene = useRef<SceneHandle>(null);
+  const reduced = usePrefersReducedMotion(useSettings((s) => s.reducedMotion));
+  const [params, setParams] = useSearchParams();
+  const [cat, setCatId] = useState<CatId>(() => (params.get('tool') === 'land' ? 'land' : Object.keys(house.floors).length ? 'furniture' : 'foundations'));
+  const [tool, setTool] = useState<Tool>(() => (params.get('tool') === 'land' ? 'land' : Object.keys(house.floors).length ? 'object' : 'floor'));
+  const [sub, setSub] = useState<string>('all');
+  const [landSel, setLandSel] = useState<string[]>([]);
+  const [hoverBlock, setHoverBlock] = useState<string | null>(null);
+  const [dockOpen, setDockOpen] = useState(true);
+  const buyLand = useGame((s) => s.buyLand);
+  const freshLand = useGame((s) => s.freshLand);
+  const [itemByTool, setItemByTool] = useState<Partial<Record<Tool, string>>>({ floor: 'floor-oak', wall: 'wall-cream', opening: 'door-wood', roof: 'roof-terracotta', object: 'desk' });
+  const [color, setColor] = useState(0);
+  const [rot, setRot] = useState<0 | 1>(0);
+  const maxLevels = maxLevelsFor(owned);
+  const [level, setLevel] = useState(0);
+  const [view, setView] = useState<'interior' | 'exterior'>('interior');
+  const [wallMode, setWallMode] = useState<WallMode>('cutaway');
+  const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
+  const [dragStart, setDragStart] = useState<{ x: number; y: number } | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [moving, setMoving] = useState<{ id: string; dx: number; dy: number } | null>(null);
+  const [pending, setPending] = useState<{ next: HouseLayout; cost: number; label: string } | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [saved, setSaved] = useState(true);
+
+  const itemId = itemByTool[tool];
+  const item = itemId ? getItem(itemId) : undefined;
+  const L = Math.min(level, maxLevels - 1);
+  const effectiveView = tool === 'roof' ? 'exterior' : view;
+  const xp = wallet.xp;
+
+  useEffect(() => setColor(0), [itemId]);
+  useEffect(() => {
+    setSaved(false);
+    const t = window.setTimeout(() => setSaved(true), 600);
+    return () => window.clearTimeout(t);
+  }, [house]);
+
+  /* ───── compute candidate change from current gesture ───── */
+  const candidate = useMemo((): { next: HouseLayout | null; ghost: Ghost | null; check: Chk; label: string } => {
+    const none = { next: null, ghost: null, check: { ok: false } as Chk, label: '' };
+    if (!hover) return none;
+    const tile = { x: Math.floor(hover.x), y: Math.floor(hover.y) };
+    switch (tool) {
+      case 'floor': {
+        if (!itemId) return none;
+        const a = dragStart ? { x: Math.floor(dragStart.x), y: Math.floor(dragStart.y) } : tile;
+        let next = house;
+        const g: NonNullable<Ghost['floors']> = [];
+        const tiles = rectTiles(a, tile).sort((p, q) => Math.abs(p[0] - a.x) + Math.abs(p[1] - a.y) - (Math.abs(q[0] - a.x) + Math.abs(q[1] - a.y)));
+        let firstBad: string | undefined;
+        for (const [x, y] of tiles) {
+          const c = canPlaceFloor(next, L, x, y, itemId, maxLevels);
+          g.push({ L, x, y, m: itemId, ok: c.ok });
+          if (c.ok) next = clearRoofBelow(withFloor(next, L, x, y, itemId), L, x, y);
+          else firstBad ??= c.reason;
+        }
+        const okCount = g.filter((t) => t.ok).length;
+        return { next: okCount ? next : null, ghost: { floors: g }, check: okCount ? { ok: true } : { ok: false, reason: firstBad }, label: `${okCount} × ${item?.name}` };
+      }
+      case 'wall': {
+        if (!itemId) return none;
+        const a = dragStart ?? hover;
+        const edges = dragStart ? wallLine(a, hover) : [nearestEdge(hover)];
+        let next = house;
+        const g: NonNullable<Ghost['walls']> = [];
+        let firstBad: string | undefined;
+        for (const e of edges) {
+          const c = canPlaceWall(next, L, e.dir, e.x, e.y, itemId, maxLevels);
+          g.push({ L, ...e, m: itemId, ok: c.ok });
+          if (c.ok) next = withWall(next, L, e.dir, e.x, e.y, itemId);
+          else firstBad ??= c.reason;
+        }
+        const okCount = g.filter((t) => t.ok).length;
+        return { next: okCount ? next : null, ghost: { walls: g }, check: okCount ? { ok: true } : { ok: false, reason: firstBad }, label: `${okCount} × ${item?.name}` };
+      }
+      case 'roof': {
+        if (!itemId) return none;
+        const a = dragStart ? { x: Math.floor(dragStart.x), y: Math.floor(dragStart.y) } : tile;
+        let next = house;
+        const g: NonNullable<Ghost['roofs']> = [];
+        let firstBad: string | undefined;
+        for (const [x, y] of rectTiles(a, tile)) {
+          const c = canPlaceRoof(next, L, x, y, itemId);
+          g.push({ L, x, y, m: itemId, rot, ok: c.ok });
+          if (c.ok) next = withRoof(next, L, x, y, itemId, rot);
+          else firstBad ??= c.reason;
+        }
+        const okCount = g.filter((t) => t.ok).length;
+        return { next: okCount ? next : null, ghost: { roofs: g }, check: okCount ? { ok: true } : { ok: false, reason: firstBad }, label: `${okCount} × ${item?.name}` };
+      }
+      case 'opening': {
+        if (!itemId) return none;
+        const e = nearestEdge(hover);
+        const key = wallKey(L, e.dir, e.x, e.y);
+        const c = canPlaceOpening(house, key, itemId);
+        return { next: c.ok ? withOpening(house, key, itemId) : null, ghost: { opening: { wall: key, item: itemId, color, ok: c.ok } }, check: c, label: item?.name ?? '' };
+      }
+      case 'object': {
+        if (!itemId || !item) return none;
+        if (item.placement === 'wall-decor') {
+          const e = nearestEdge(hover);
+          const key = wallKey(L, e.dir, e.x, e.y);
+          const c = canPlaceWallDecor(house, key, itemId);
+          const o: PlacedObject = { id: uid('obj'), item: itemId, level: L, x: e.x, y: e.y, rot: 0, color, wall: key };
+          return { next: c.ok ? withObject(house, o) : null, ghost: { decor: { item: itemId, wall: key, color, ok: c.ok } }, check: c, label: item.name };
+        }
+        const c = canPlaceObject(house, itemId, L, tile.x, tile.y, rot, maxLevels);
+        const o: PlacedObject = { id: uid('obj'), item: itemId, level: L, x: tile.x, y: tile.y, rot, color };
+        return { next: c.ok ? withObject(house, o) : null, ghost: { object: { item: itemId, L, x: tile.x, y: tile.y, rot, color, ok: c.ok } }, check: c, label: item.name };
+      }
+      case 'select': {
+        if (!moving) return none;
+        const o = house.objects.find((p) => p.id === moving.id);
+        if (!o || o.wall) return none;
+        const nx = tile.x - moving.dx;
+        const ny = tile.y - moving.dy;
+        const c = canPlaceObject(house, o.item, L, nx, ny, o.rot, maxLevels, o.id);
+        const moved = { ...o, x: nx, y: ny, level: L };
+        return {
+          next: c.ok ? withObject(house, moved) : null,
+          ghost: { object: { item: o.item, L, x: nx, y: ny, rot: o.rot, color: o.color, ok: c.ok } },
+          check: c,
+          label: `Move ${getItem(o.item)?.name}`,
+        };
+      }
+      case 'erase': {
+        const e = nearestEdge(hover);
+        const near = Math.min(Math.abs(hover.x - Math.round(hover.x)), Math.abs(hover.y - Math.round(hover.y))) < 0.18;
+        const wk = wallKey(L, e.dir, e.x, e.y);
+        if (near && house.walls[wk]) {
+          const w = house.walls[wk];
+          const decor = house.objects.find((o) => o.wall === wk);
+          if (decor) return { next: withoutObject(house, decor.id), ghost: { erase: { wall: wk } }, check: { ok: true }, label: `Remove ${getItem(decor.item)?.name}` };
+          if (w.open) return { next: withOpening(house, wk, undefined), ghost: { erase: { wall: wk } }, check: { ok: true }, label: `Remove ${getItem(w.open)?.name}` };
+          return { next: withoutWall(house, wk), ghost: { erase: { wall: wk } }, check: { ok: true }, label: `Remove ${getItem(w.m)?.name}` };
+        }
+        const obj = [...house.objects]
+          .reverse()
+          .filter((o) => !o.wall && o.level === L && objectTiles(o).some(([a, b]) => a === tile.x && b === tile.y))
+          .sort((a, b) => Number(getItem(a.item)?.placement === 'rug') - Number(getItem(b.item)?.placement === 'rug'))[0];
+        if (obj) return { next: withoutObject(house, obj.id), ghost: { erase: { tiles: objectTiles(obj).map(([x, y]) => ({ L, x, y })) } }, check: { ok: true }, label: `Remove ${getItem(obj.item)?.name}` };
+        if (effectiveView === 'exterior' && house.roofs[tileKey(L, tile.x, tile.y)])
+          return { next: withoutRoof(house, L, tile.x, tile.y), ghost: { erase: { tiles: [{ L, ...tile }] } }, check: { ok: true }, label: 'Remove roof tile' };
+        if (floorAt(house, L, tile.x, tile.y)) {
+          const c = canRemoveFloor(house, L, tile.x, tile.y);
+          return { next: c.ok ? withoutFloor(house, L, tile.x, tile.y) : null, ghost: { erase: { tiles: [{ L, ...tile }] } }, check: c, label: 'Remove floor tile' };
+        }
+        return none;
+      }
+      case 'land':
+      default:
+        return none;
+    }
+  }, [hover, tool, itemId, item, dragStart, house, L, maxLevels, rot, color, moving, effectiveView]);
+
+  const { cost } = candidate.next ? costOf(candidate.next, owned) : { cost: 0 };
+  const affordable = cost <= wallet.points;
+  const locked = item ? !meetsRequirement(item.id, owned, wallet.xp).ok : false;
+
+  const apply = useCallback(
+    (next: HouseLayout, label: string, c: number) => {
+      if (c > 0 && askBeforeSpend.current) {
+        setPending({ next, cost: c, label });
+        return;
+      }
+      const r = commitHouse(next, { label });
+      setMsg(r.ok ? (r.spent ? `Built! −${r.spent} Study Points` : 'Placed from your inventory') : r.reason ?? 'Could not place that.');
+    },
+    [commitHouse],
+  );
+
+  const onGrid = (e: GridEvent) => {
+    if (pending) return;
+    if (e.kind === 'leave') {
+      setHover(null);
+      return;
+    }
+    const p = { x: e.x, y: e.y };
+    if (tool === 'land') {
+      const bk = blockKey(Math.floor(p.x / BLOCK), Math.floor(p.y / BLOCK));
+      setHoverBlock(bk);
+      if (e.kind === 'up') toggleBlock(bk);
+      return;
+    }
+    setHover(p);
+    if (e.kind === 'down') {
+      setMsg(null);
+      if (tool === 'select') {
+        const tile = { x: Math.floor(p.x), y: Math.floor(p.y) };
+        const edge = nearestEdge(p);
+        const wk = wallKey(L, edge.dir, edge.x, edge.y);
+        const obj =
+          house.objects.find((o) => !o.wall && o.level === L && getItem(o.item)?.placement !== 'rug' && objectTiles(o).some(([a, b]) => a === tile.x && b === tile.y)) ??
+          house.objects.find((o) => o.wall === wk) ??
+          house.objects.find((o) => !o.wall && o.level === L && objectTiles(o).some(([a, b]) => a === tile.x && b === tile.y));
+        setSelected(obj?.id ?? null);
+        if (obj && !obj.wall) setMoving({ id: obj.id, dx: tile.x - obj.x, dy: tile.y - obj.y });
+        return;
+      }
+      if (tool === 'floor' || tool === 'wall' || tool === 'roof') setDragStart(p);
+    }
+    if (e.kind === 'up') {
+      if (tool === 'select') {
+        if (moving && candidate.next) {
+          const o = house.objects.find((x) => x.id === moving.id);
+          const t = { x: Math.floor(p.x) - moving.dx, y: Math.floor(p.y) - moving.dy };
+          if (o && (o.x !== t.x || o.y !== t.y || o.level !== L)) apply(candidate.next, candidate.label, 0);
+        }
+        setMoving(null);
+        return;
+      }
+      if (candidate.next && !locked) apply(candidate.next, candidate.label, cost);
+      else if (candidate.check.reason) setMsg(locked ? meetsRequirement(item!.id, owned, wallet.xp).reason ?? 'Locked' : candidate.check.reason);
+      setDragStart(null);
+    }
+  };
+
+  /* ───── keyboard ───── */
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.closest('input,textarea,select')) return;
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      } else if (mod && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        redo();
+      } else if (e.key === 'r' || e.key === 'R') rotate();
+      else if (e.key === 'Escape') {
+        setDragStart(null);
+        setSelected(null);
+        setPending(null);
+        setMoving(null);
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selected) removeSelected();
+      else {
+        const t = TOOLS.find((x) => x.key === e.key);
+        if (t && !mod) pickTool(t.id);
+      }
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  });
+
+  const sel = house.objects.find((o) => o.id === selected);
+  const selItem = sel ? getItem(sel.item) : undefined;
+  const rotate = () => {
+    if (tool === 'select' && sel && !sel.wall) {
+      const nr = (sel.rot ? 0 : 1) as 0 | 1;
+      const c = canPlaceObject(house, sel.item, sel.level, sel.x, sel.y, nr, maxLevels, sel.id);
+      if (c.ok) commitHouse(withObject(house, { ...sel, rot: nr }), { label: 'Rotate' });
+      else setMsg(c.reason ?? 'Can’t rotate here');
+    } else setRot((r) => (r ? 0 : 1));
+  };
+  const removeSelected = () => {
+    if (!sel) return;
+    commitHouse(withoutObject(house, sel.id), { label: 'Remove' });
+    setSelected(null);
+    setMsg(`${selItem?.name} returned to your inventory`);
+  };
+  const recolor = (i: number) => sel && commitHouse(withObject(house, { ...sel, color: i }), { label: 'Recolor' });
+
+  const counts = useMemo(() => placedCounts(house), [house]);
+  const tod = timeOfDay();
+  const catDef = CATS.find((c) => c.id === cat)!;
+  const palette = useMemo(() => {
+    const subF = catDef.subs?.find((s) => s.id === sub)?.filter ?? (() => true);
+    return CATALOG.filter((i) => !i.retired && catDef.filter(i) && subF(i));
+  }, [catDef, sub]);
+
+  /* ───── category / tool / item picking ───── */
+  const pickTool = (t: Tool) => {
+    setTool(t);
+    setSelected(null);
+    setMoving(null);
+    setDragStart(null);
+  };
+  const pickItem = (i: CatalogItem) => {
+    const t = toolForItem(i);
+    setItemByTool((m) => ({ ...m, [t]: i.id }));
+    pickTool(t);
+  };
+  const pickCat = (c: CatId) => {
+    setCatId(c);
+    setSub('all');
+    setDockOpen(true);
+    if (c === 'land') {
+      pickTool('land');
+      setParams({ tool: 'land' }, { replace: true });
+      return;
+    }
+    if (params.get('tool')) setParams({}, { replace: true });
+    setLandSel([]);
+    if (c === 'foundations') setLevel(0);
+    if (c === 'floors') setLevel((l) => (l === 0 ? Math.min(1, maxLevels - 1) : l));
+    const def = CATS.find((x) => x.id === c)!;
+    const current = CATALOG.find((i) => i.id && def.filter(i) && Object.values(itemByTool).includes(i.id));
+    const first = current ?? CATALOG.find((i) => !i.retired && def.filter(i) && !meetsRequirement(i.id, owned, wallet.xp).reason) ?? CATALOG.find((i) => def.filter(i));
+    if (first) pickItem(first);
+  };
+
+  /* ───── land expansion ───── */
+  const preview = useMemo(() => (landSel.length ? withBlocks(house, landSel) : house), [house, landSel]);
+  const landCheck = useMemo(() => (landSel.length ? canBuyBlocks(house, landSel, xp) : { ok: false as boolean, reason: undefined as string | undefined }), [house, landSel, xp]);
+  const landQuote = quote(house, landSel.length);
+  const candidates = useMemo(() => (tool === 'land' ? Array.from(new Set([...expansionCandidates(preview, xp), ...landSel])) : []), [tool, preview, xp, landSel]);
+  const lockedBlocks = useMemo(() => (tool === 'land' ? lockedCandidates(preview, xp).filter((k) => !landSel.includes(k)) : []), [tool, preview, xp, landSel]);
+  const nt = nextTier(xp);
+  const toggleBlock = (k: string) => {
+    if (landSel.includes(k)) {
+      // keep the rest of the selection connected
+      const rest = landSel.filter((x) => x !== k);
+      setLandSel(rest.filter((_, i) => canBuyBlocks(house, rest.slice(0, i + 1), xp).ok));
+      return;
+    }
+    if (!candidates.includes(k)) {
+      setMsg(lockedBlocks.includes(k) ? (nt ? `Reach level ${nt.level} to unlock ${nt.name}.` : 'That land is out of reach.') : null);
+      return;
+    }
+    setMsg(null);
+    setLandSel((s) => [...s, k]);
+  };
+  const confirmLand = () => {
+    const r = buyLand(landSel);
+    if (r.ok) {
+      setMsg(`Your land grew! −${r.spent} Study Points`);
+      setLandSel([]);
+    } else setMsg(r.reason ?? 'Could not expand here.');
+  };
+
+  /* ───── drag a card onto the world ───── */
+  const onDragOverStage = (e: DragEvent) => {
+    if (!e.dataTransfer.types.includes('application/x-studyland-item')) return;
+    e.preventDefault();
+    const g = scene.current?.clientToGrid(e.clientX, e.clientY);
+    if (g) setHover(g);
+  };
+  const onDropStage = (e: DragEvent) => {
+    if (!e.dataTransfer.types.includes('application/x-studyland-item')) return;
+    e.preventDefault();
+    if (candidate.next && !locked) apply(candidate.next, candidate.label, cost);
+    else if (candidate.check.reason) setMsg(candidate.check.reason);
+  };
+
+  const fresh = freshLand;
+  const b = landBounds(house);
+  const companion = useGame((s) => s.companion);
+  const companionsOwned = useGame((s) => s.companionsOwned);
+  const setCompanion = useGame((s) => s.setCompanion);
+  const pill = 'flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-extrabold transition-colors';
+
+  return (
+    <div className="relative h-[calc(100dvh-92px)] md:h-[calc(100dvh-96px)]">
+      <h1 className="sr-only">Build mode</h1>
+      <div className="relative h-full overflow-clip rounded-[2rem] shadow-lift ring-4 ring-white/90" onDragOver={onDragOverStage} onDrop={onDropStage}>
+        <Sky tod={tod === 'night' ? 'night' : tod} weather="clear" className="h-full w-full">
+          <HouseScene
+            ref={scene}
+            house={pending?.next ?? house}
+            view={effectiveView}
+            level={L}
+            wallMode={wallMode}
+            showGrid={tool !== 'land'}
+            fit="land"
+            ghost={pending || tool === 'land' ? null : candidate.ghost}
+            selectedId={selected}
+            onGrid={onGrid}
+            panMode={tool === 'pan'}
+            reducedMotion={reduced}
+            freshLand={fresh}
+            expansion={
+              tool === 'land'
+                ? { candidates, locked: lockedBlocks, lockedLevel: nt?.level, selected: landSel, nextPrice: quote(preview, 1).total, hover: hoverBlock }
+                : null
+            }
+            className="h-full w-full"
+            ariaLabel="Construction area. Use the tools to place floors, walls, openings, roofs and furniture, or buy new land."
+          />
+        </Sky>
+
+        {/* ── top floating bar ── */}
+        <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2 [&>*]:pointer-events-auto">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/app" className="grid h-11 w-11 place-items-center rounded-full bg-white/95 shadow-soft transition-transform hover:-translate-x-0.5" aria-label="Back to my land">
+              <ArrowLeft size={18} />
+            </Link>
+            <div role="toolbar" aria-label="Tools" className="flex gap-1 rounded-full bg-white/95 p-1 shadow-soft">
+              {TOOLS.map((t) => (
+                <button key={t.id} onClick={() => pickTool(t.id)} className={cn('grid h-9 w-9 place-items-center rounded-full transition-colors', tool === t.id ? 'bg-mint text-ink' : 'text-muted hover:text-ink')} aria-pressed={tool === t.id} title={`${t.label} (${t.key})`} aria-label={t.label}>
+                  {t.icon}
+                </button>
+              ))}
+              <span className="mx-0.5 w-px self-stretch bg-line" />
+              <button onClick={undo} disabled={!past} className="grid h-9 w-9 place-items-center rounded-full text-muted hover:text-ink disabled:opacity-35" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)">
+                <Undo2 size={18} />
+              </button>
+              <button onClick={redo} disabled={!future} className="grid h-9 w-9 place-items-center rounded-full text-muted hover:text-ink disabled:opacity-35" aria-label="Redo (Ctrl+Shift+Z)" title="Redo (Ctrl+Shift+Z)">
+                <Redo2 size={18} />
+              </button>
+              <button onClick={rotate} className="grid h-9 w-9 place-items-center rounded-full text-muted hover:text-ink" aria-label="Rotate (R)" title="Rotate (R)">
+                <RotateCw size={18} />
+              </button>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex items-center gap-1 rounded-full bg-white/95 p-1 shadow-soft" role="group" aria-label="Floor level">
+              {Array.from({ length: 3 }).map((_, l) => {
+                const unlocked = l < maxLevels;
+                return (
+                  <button
+                    key={l}
+                    disabled={!unlocked}
+                    onClick={() => setLevel(l)}
+                    className={cn('flex h-9 items-center gap-1 rounded-full px-3 text-sm font-extrabold disabled:opacity-40', L === l ? 'bg-lav' : 'text-muted')}
+                    aria-pressed={L === l}
+                    title={unlocked ? `Build on floor ${l + 1}` : 'Needs a construction permit'}
+                  >
+                    {!unlocked && <Lock size={13} />}
+                    {l === 0 ? 'Ground' : `Floor ${l + 1}`}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex rounded-full bg-white/95 p-1 shadow-soft" role="group" aria-label="View">
+              <button onClick={() => setView('interior')} className={cn(pill, 'h-9', effectiveView === 'interior' ? 'bg-mint' : 'text-muted')} aria-pressed={effectiveView === 'interior'}>
+                <Eye size={16} /> Inside
+              </button>
+              <button onClick={() => setView('exterior')} className={cn(pill, 'h-9', effectiveView === 'exterior' ? 'bg-mint' : 'text-muted')} aria-pressed={effectiveView === 'exterior'}>
+                <Home size={16} /> Outside
+              </button>
+            </div>
+            {effectiveView === 'interior' && (
+              <button className={cn(pill, 'bg-white/95 text-muted shadow-soft hover:text-ink')} onClick={() => setWallMode((m) => (m === 'cutaway' ? 'up' : m === 'up' ? 'down' : 'cutaway'))}>
+                Walls: {wallMode === 'cutaway' ? 'peek' : wallMode}
+              </button>
+            )}
+            <span className="flex h-10 items-center gap-2 rounded-full bg-white/95 pl-3 pr-1 text-xs font-bold text-muted shadow-soft" aria-live="polite">
+              {saved ? (
+                <>
+                  <Check size={14} className="text-leaf" /> Saved
+                </>
+              ) : (
+                'Saving…'
+              )}
+              <span className="flex h-8 items-center gap-1 rounded-full bg-butter px-3 text-sm text-ink">
+                <PointCoin size={18} /> {wallet.points}
+              </span>
+            </span>
+          </div>
+        </div>
+
+        {/* hover info */}
+        {hover && candidate.ghost && !pending && tool !== 'land' && (tool !== 'select' || moving) && (
+          <div className="pointer-events-none absolute left-1/2 top-[4.25rem] -translate-x-1/2 rounded-full bg-white/95 px-4 py-1.5 text-sm font-bold shadow-soft">
+            {candidate.check.ok ? (
+              <span className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-brand" />
+                {candidate.label}
+                {cost > 0 ? (
+                  <span className={cn('flex items-center gap-1', !affordable && 'text-danger')}>
+                    <PointCoin size={16} /> {cost}
+                  </span>
+                ) : (
+                  <Pill tone="sage">from inventory</Pill>
+                )}
+              </span>
+            ) : (
+              <span className="flex items-center gap-2 text-danger">
+                <span className="h-2.5 w-2.5 rounded-full bg-danger" />
+                {candidate.check.reason ?? 'Can’t place here'}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* zoom */}
+        <div className={cn('absolute left-3 flex flex-col gap-2 transition-[bottom]', dockOpen ? 'bottom-[15.5rem] md:bottom-[13.5rem]' : 'bottom-[5.5rem]')}>
+          <button className="grid h-10 w-10 place-items-center rounded-full bg-white/95 shadow-soft" onClick={() => scene.current?.zoomBy(1.2)} aria-label="Zoom in">
+            <Plus size={18} />
+          </button>
+          <button className="grid h-10 w-10 place-items-center rounded-full bg-white/95 shadow-soft" onClick={() => scene.current?.zoomBy(1 / 1.2)} aria-label="Zoom out">
+            <Minus size={18} />
+          </button>
+          <button className="rounded-full bg-white/95 px-2.5 py-1.5 text-[11px] font-extrabold shadow-soft" onClick={() => scene.current?.resetCamera()}>
+            Reset
+          </button>
+        </div>
+
+        {/* selection card */}
+        {sel && selItem && tool === 'select' && (
+          <div className="anim-rise absolute right-3 top-[4.25rem] w-64 rounded-[1.6rem] bg-white p-4 shadow-lift">
+            <div className="flex items-center gap-3">
+              <span className="grid h-16 w-16 place-items-center rounded-2xl bg-bg2">
+                <ItemThumb itemId={sel.item} color={sel.color} size={56} />
+              </span>
+              <div>
+                <h3 className="text-base leading-tight">{selItem.name}</h3>
+                <p className="text-xs text-muted">{sel.wall ? 'On a wall' : sel.level === 0 ? 'Ground floor' : `Floor ${sel.level + 1}`}</p>
+              </div>
+            </div>
+            {selItem.colors && selItem.colors.length > 1 && (
+              <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Color">
+                {selItem.colors.map((c, i) => (
+                  <button key={c} onClick={() => recolor(i)} className={cn('h-8 w-8 rounded-full ring-2 ring-offset-2 transition-transform hover:scale-110', sel.color === i ? 'ring-ink' : 'ring-transparent')} style={{ background: c }} aria-label={`Color ${i + 1}`} aria-pressed={sel.color === i} />
+                ))}
+              </div>
+            )}
+            <div className="mt-3 flex gap-2">
+              {!sel.wall && (
+                <Button size="sm" variant="secondary" onClick={rotate}>
+                  <RotateCw size={14} /> Rotate
+                </Button>
+              )}
+              <Button size="sm" variant="secondary" onClick={removeSelected}>
+                <Trash2 size={14} /> Store
+              </Button>
+            </div>
+            <p className="mt-2 text-xs text-muted">Drag to move — moving is always free.</p>
+          </div>
+        )}
+
+        {/* ── bottom construction dock ── */}
+        <div className="absolute inset-x-2 bottom-2 md:inset-x-3 md:bottom-3">
+          {/* confirm / status above the dock */}
+          <div className="mb-2 flex justify-center">
+            {pending ? (
+              <div className="anim-pop flex flex-wrap items-center gap-3 rounded-[1.6rem] bg-white px-4 py-3 shadow-lift" role="dialog" aria-label="Confirm purchase">
+                <span className="font-bold">{pending.label}</span>
+                <span className={cn('flex items-center gap-1 rounded-full bg-butter px-3 py-1 font-extrabold', pending.cost > wallet.points && 'bg-danger/15 text-danger')}>
+                  <PointCoin size={18} /> {pending.cost}
+                </span>
+                {pending.cost > wallet.points ? <span className="text-sm font-bold text-danger">You need {pending.cost - wallet.points} more points — a focus session will help!</span> : null}
+                <Button
+                  size="sm"
+                  disabled={pending.cost > wallet.points}
+                  onClick={() => {
+                    const r = commitHouse(pending.next, { label: pending.label });
+                    setMsg(r.ok ? `Built! −${r.spent ?? 0} Study Points` : r.reason ?? 'Could not build');
+                    setPending(null);
+                  }}
+                >
+                  <Check size={16} /> Build it
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => setPending(null)}>
+                  <X size={16} /> Cancel
+                </Button>
+              </div>
+            ) : msg ? (
+              <div className="anim-rise rounded-full bg-white px-4 py-2 text-sm font-bold shadow-soft" role="status">
+                {msg}
+              </div>
+            ) : null}
+          </div>
+
+          <section className="rounded-[1.8rem] bg-white/97 shadow-lift ring-1 ring-white" aria-label="Construction dock">
+            {/* category tabs */}
+            <div className="flex items-center gap-1 px-2 pt-2">
+              <div role="tablist" aria-label="Build categories" className="sl-noscrollbar flex flex-1 gap-1 overflow-x-auto">
+                {CATS.map((c) => (
+                  <button
+                    key={c.id}
+                    role="tab"
+                    aria-selected={cat === c.id}
+                    onClick={() => pickCat(c.id)}
+                    className={cn('group flex shrink-0 flex-col items-center gap-0.5 rounded-[1.1rem] px-2 pb-1 pt-1.5 text-[11px] font-extrabold transition-all', cat === c.id ? 'bg-mint text-ink' : 'text-muted hover:bg-ink/[0.04] hover:text-ink')}
+                  >
+                    <span className={cn('grid h-9 w-11 place-items-center transition-transform', cat === c.id ? 'scale-110' : 'group-hover:-translate-y-0.5')}>
+                      {c.id === 'land' ? (
+                        <NavIcon name="land" size={32} />
+                      ) : c.id === 'pets' ? (
+                        <svg viewBox="-22 -34 44 38" width={40} height={34} aria-hidden>
+                          <Companion kind={companion.kind} mood="idle" />
+                        </svg>
+                      ) : (
+                        <ItemThumb itemId={c.thumb!} size={38} />
+                      )}
+                    </span>
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+              <button onClick={() => setDockOpen((o) => !o)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted hover:bg-ink/5" aria-expanded={dockOpen} aria-label={dockOpen ? 'Hide item tray' : 'Show item tray'}>
+                {dockOpen ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
+              </button>
+            </div>
+
+            {dockOpen && (
+              <div className="px-3 pb-3 pt-1">
+                <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                  <p className="text-xs font-bold text-muted">{catDef.hint}</p>
+                  {catDef.subs && (
+                    <div className="ml-auto flex flex-wrap gap-1">
+                      {catDef.subs.map((s) => (
+                        <button key={s.id} onClick={() => setSub(s.id)} className={cn('rounded-full px-2.5 py-0.5 text-xs font-extrabold', sub === s.id ? 'bg-lav' : 'bg-ink/[0.05] text-muted')} aria-pressed={sub === s.id}>
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {cat === 'land' ? (
+                  <LandPanel
+                    area={landArea(house)}
+                    bounds={b}
+                    newArea={landArea(preview)}
+                    newBounds={landBounds(preview)}
+                    selected={landSel.length}
+                    quote={landQuote}
+                    points={wallet.points}
+                    check={landCheck}
+                    xp={xp}
+                    onClear={() => setLandSel([])}
+                    onConfirm={confirmLand}
+                    onBundle={(blocks) => {
+                      setLandSel(blocks);
+                      setMsg(null);
+                    }}
+                    house={house}
+                  />
+                ) : cat === 'floors' && maxLevels < 2 ? (
+                  <div className="flex items-center gap-3 rounded-[1.3rem] bg-lav/60 p-3">
+                    <Lock size={18} />
+                    <p className="flex-1 text-sm font-bold">Building upstairs needs a Second Floor Permit.</p>
+                    <Link to="/app/upgrades">
+                      <Button size="sm" variant="secondary">
+                        See permits
+                      </Button>
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="flex gap-3">
+                    {cat === 'pets' && (
+                      <div className="flex shrink-0 gap-2 border-r border-line pr-3">
+                        {COMPANIONS.filter((c) => companionsOwned.includes(c.kind)).map((c) => (
+                          <button
+                            key={c.kind}
+                            onClick={() => setCompanion({ kind: c.kind, name: c.name.split(' ')[0] })}
+                            aria-pressed={companion.kind === c.kind}
+                            className={cn('flex w-20 flex-col items-center rounded-[1.2rem] p-1.5 text-[11px] font-extrabold', companion.kind === c.kind ? 'bg-mint ring-2 ring-brand' : 'bg-bg2 hover:-translate-y-0.5')}
+                            title={`Have ${c.name.split(' ')[0]} keep you company`}
+                          >
+                            <svg viewBox="-22 -34 44 38" width={56} height={48} aria-hidden>
+                              <Companion kind={c.kind} mood={companion.kind === c.kind ? 'happy' : 'idle'} />
+                            </svg>
+                            {c.name.split(' ')[0]}
+                          </button>
+                        ))}
+                        <Link to="/app/companions" className="flex w-20 flex-col items-center justify-center gap-1 rounded-[1.2rem] bg-bg2 p-1.5 text-center text-[11px] font-extrabold text-muted hover:text-ink">
+                          <Sparkles size={18} /> Adopt more
+                        </Link>
+                      </div>
+                    )}
+                    <ul className="sl-scroll flex flex-1 gap-2 overflow-x-auto pb-1">
+                      {palette.map((i) => (
+                        <ItemCard
+                          key={i.id}
+                          item={i}
+                          active={itemByTool[toolForItem(i)] === i.id && tool === toolForItem(i)}
+                          available={(owned[i.id] ?? 0) - (counts[i.id] ?? 0)}
+                          lockReason={meetsRequirement(i.id, owned, wallet.xp).reason}
+                          color={itemByTool[toolForItem(i)] === i.id ? color : 0}
+                          onPick={() => pickItem(i)}
+                          onColor={(n) => {
+                            pickItem(i);
+                            window.setTimeout(() => setColor(n), 0);
+                          }}
+                        />
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {cat !== 'land' && (
+                  <label className="mt-1.5 flex items-center gap-2 text-[11px] font-bold text-muted">
+                    <input type="checkbox" defaultChecked onChange={(e) => (askBeforeSpend.current = e.target.checked)} className="accent-[var(--sl-green)]" /> Ask before spending points
+                  </label>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ItemCard({
+  item,
+  active,
+  available,
+  lockReason,
+  color,
+  onPick,
+  onColor,
+}: {
+  item: CatalogItem;
+  active: boolean;
+  available: number;
+  lockReason?: string;
+  color: number;
+  onPick: () => void;
+  onColor: (i: number) => void;
+}) {
+  const draggable = !lockReason && !['floor-tile', 'wall-piece', 'roof'].includes(item.placement);
+  return (
+    <li className="shrink-0">
+      <div
+        className={cn(
+          'relative flex w-[7.5rem] flex-col items-center gap-0.5 rounded-[1.3rem] p-2 pb-1.5 text-center transition-all',
+          active ? 'bg-mint shadow-[0_3px_0_#9fd3a6] ring-2 ring-brand' : 'bg-bg2/80 hover:-translate-y-1 hover:bg-white hover:shadow-soft',
+          lockReason && 'opacity-60',
+        )}
+      >
+        <button
+          onClick={onPick}
+          disabled={!!lockReason}
+          aria-pressed={active}
+          draggable={draggable}
+          onDragStart={(e) => {
+            onPick();
+            e.dataTransfer.setData('application/x-studyland-item', item.id);
+            e.dataTransfer.effectAllowed = 'copy';
+          }}
+          className="flex w-full flex-col items-center gap-0.5 disabled:cursor-not-allowed"
+          title={lockReason ?? item.blurb ?? item.name}
+        >
+          <span className="grid h-16 w-full place-items-center">
+            <ItemThumb itemId={item.id} color={color} size={64} />
+          </span>
+          <span className="line-clamp-2 min-h-[2.1em] text-[11px] font-extrabold leading-tight">{item.name}</span>
+          <span className="flex items-center gap-1 text-[11px] font-extrabold">
+            {lockReason ? (
+              <span className="flex items-center gap-1 text-muted">
+                <Lock size={11} /> {lockReason.replace('Unlocks at level', 'Level')}
+              </span>
+            ) : available > 0 ? (
+              <Pill tone="sage">{available} owned</Pill>
+            ) : (
+              <span className="flex items-center gap-1 rounded-full bg-butter/80 px-2 py-0.5">
+                <PointCoin size={13} /> {item.price}
+              </span>
+            )}
+          </span>
+        </button>
+        {item.colors && item.colors.length > 1 && !lockReason && (
+          <div className="mt-0.5 flex gap-1" role="group" aria-label={`${item.name} colors`}>
+            {item.colors.slice(0, 5).map((c, i) => (
+              <button key={c} onClick={() => onColor(i)} className={cn('h-3.5 w-3.5 rounded-full ring-1 ring-black/10 transition-transform hover:scale-125', active && color === i && 'ring-2 ring-ink')} style={{ background: variantColor(item.id, i) }} aria-label={`Color ${i + 1}`} />
+            ))}
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function LandPanel({
+  area,
+  bounds,
+  newArea,
+  newBounds,
+  selected,
+  quote: q,
+  points,
+  check,
+  xp,
+  onClear,
+  onConfirm,
+  onBundle,
+  house,
+}: {
+  area: number;
+  bounds: { x0: number; y0: number; x1: number; y1: number };
+  newArea: number;
+  newBounds: { x0: number; y0: number; x1: number; y1: number };
+  selected: number;
+  quote: { total: number; before: number; discount: number };
+  points: number;
+  check: { ok: boolean; reason?: string };
+  xp: number;
+  onClear: () => void;
+  onConfirm: () => void;
+  onBundle: (blocks: string[]) => void;
+  house: HouseLayout;
+}) {
+  const tier = currentTier(xp);
+  const nt = nextTier(xp);
+  const lvl = levelFromXp(xp);
+  const w = bounds.x1 - bounds.x0;
+  const h = bounds.y1 - bounds.y0;
+  const afford = q.total <= points;
+  return (
+    <div className="grid gap-3 md:grid-cols-[1.2fr_1fr]">
+      <div className="rounded-[1.3rem] bg-bg2 p-3">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="rounded-full bg-white px-2.5 py-1 font-extrabold shadow-sm">
+            {tier.name} · {w}×{h}
+          </span>
+          <span className="font-bold text-muted">{area} tiles now</span>
+          {selected > 0 && (
+            <>
+              <span className="text-muted">→</span>
+              <span className="rounded-full bg-mint px-2.5 py-1 font-extrabold">
+                {newArea} tiles · {newBounds.x1 - newBounds.x0}×{newBounds.y1 - newBounds.y0}
+              </span>
+            </>
+          )}
+        </div>
+        {selected === 0 ? (
+          <p className="mt-2 text-sm text-muted">Tap a dashed patch next to your land to preview it. You can pick several in a row, in any direction.</p>
+        ) : (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span className="text-sm font-bold">
+              {selected} patch{selected > 1 ? 'es' : ''} ({selected * BLOCK * BLOCK} tiles)
+            </span>
+            <span className={cn('flex items-center gap-1 rounded-full px-3 py-1 font-extrabold', afford ? 'bg-butter' : 'bg-danger/15 text-danger')}>
+              <PointCoin size={16} /> {q.total}
+            </span>
+            {q.discount > 0 && <span className="text-xs font-extrabold text-leaf">bundle −{q.discount}</span>}
+            <span className="text-xs text-muted">balance {points}</span>
+            <div className="ml-auto flex gap-2">
+              <Button size="sm" variant="ghost" onClick={onClear}>
+                Clear
+              </Button>
+              <Button size="sm" onClick={onConfirm} disabled={!check.ok || !afford}>
+                <Check size={16} /> Grow my land
+              </Button>
+            </div>
+            {!check.ok && check.reason && <p className="w-full text-xs font-bold text-danger">{check.reason}</p>}
+            {check.ok && !afford && <p className="w-full text-xs font-bold text-danger">{q.total - points} more points needed — a couple of focus sessions will get you there.</p>}
+          </div>
+        )}
+      </div>
+      <div className="sl-scroll flex max-h-36 flex-col gap-1.5 overflow-y-auto pr-1">
+        <p className="text-xs font-black uppercase tracking-wider text-muted">Land milestones</p>
+        {LAND_TIERS.map((t) => {
+          const unlocked = lvl >= t.level;
+          const bundle = unlocked && t.span > Math.max(w, h) ? tierBundle(house, t.span) : null;
+          return (
+            <div key={t.id} className={cn('flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs', unlocked ? 'bg-white shadow-sm' : 'bg-ink/[0.04] text-muted')}>
+              {unlocked ? <Check size={13} className="text-leaf" /> : <Lock size={12} />}
+              <span className="font-extrabold">{t.name}</span>
+              <span>
+                ~{t.span}×{t.span}
+              </span>
+              <span className="ml-auto">
+                {!unlocked ? (
+                  `Level ${t.level}`
+                ) : bundle && bundle.length > 0 && canBuyBlocks(house, bundle, xp).ok ? (
+                  <button onClick={() => onBundle(bundle)} className="rounded-full bg-mint px-2 py-0.5 font-extrabold text-ink hover:brightness-95">
+                    Fill to {t.span}×{t.span} · {quote(house, bundle.length).total}
+                  </button>
+                ) : (
+                  'Unlocked'
+                )}
+              </span>
+            </div>
+          );
+        })}
+        {nt && <p className="text-[11px] text-muted">Reach level {nt.level} to grow toward a {nt.name}.</p>}
+      </div>
+    </div>
+  );
+}

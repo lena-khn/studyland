@@ -1,0 +1,154 @@
+import { Component, lazy, Suspense, type ReactNode } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useGame } from '@/stores/game';
+import { useTimer } from '@/stores/timer';
+import { usePlan } from '@/stores/plan';
+import { useSettings } from '@/stores/settings';
+import { useSound } from '@/stores/sound';
+import { useHydrated } from '@/lib/hooks';
+import { useAppEngines } from '@/features/engine';
+import { Spinner, Button } from '@/components/ui';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { RewardToast } from '@/components/Toast';
+import { CompletionDialog } from '@/features/focus/CompletionDialog';
+import { CloudSync } from '@/features/social/CloudSync';
+
+const Landing = lazy(() => import('@/pages/public/LandingPage'));
+const Legal = lazy(() => import('@/pages/public/LegalPage'));
+const NotFound = lazy(() => import('@/pages/public/SystemPages').then((m) => ({ default: m.NotFound })));
+const Maintenance = lazy(() => import('@/pages/public/SystemPages').then((m) => ({ default: m.Maintenance })));
+const Visit = lazy(() => import('@/pages/public/VisitPage'));
+const Auth = lazy(() => import('@/pages/auth/AuthPages'));
+const Onboarding = lazy(() => import('@/pages/app/OnboardingPage'));
+const Home = lazy(() => import('@/pages/app/HomePage'));
+const Build = lazy(() => import('@/pages/app/BuildPage'));
+const Upgrades = lazy(() => import('@/pages/app/UpgradesPage'));
+const Town = lazy(() => import('@/pages/app/TownPage'));
+const Focus = lazy(() => import('@/pages/app/FocusPage'));
+const StudyRoom = lazy(() => import('@/pages/app/StudyRoomPage'));
+const JoinInvite = lazy(() => import('@/pages/app/StudyRoomPage').then((m) => ({ default: m.JoinInvite })));
+const Friends = lazy(() => import('@/pages/app/FriendsPage'));
+const Community = lazy(() => import('@/pages/app/CommunityPage'));
+const Showcase = lazy(() => import('@/pages/app/ShowcasePage'));
+const Shop = lazy(() => import('@/pages/app/ShopPage'));
+const Inventory = lazy(() => import('@/pages/app/InventoryPage'));
+const Companions = lazy(() => import('@/pages/app/CompanionsPage'));
+const AvatarPage = lazy(() => import('@/pages/app/AvatarPage'));
+const Planner = lazy(() => import('@/pages/app/PlannerPage'));
+const Achievements = lazy(() => import('@/pages/app/AchievementsPage'));
+const Stats = lazy(() => import('@/pages/app/StatsPage'));
+const Notifications = lazy(() => import('@/pages/app/NotificationsPage'));
+const Profile = lazy(() => import('@/pages/app/ProfilePage'));
+const SettingsPage = lazy(() => import('@/pages/app/SettingsPage'));
+const Moderation = lazy(() => import('@/pages/app/ModerationPage'));
+
+const STORES = [useGame, useTimer, usePlan, useSettings, useSound];
+
+function Loading() {
+  return (
+    <div className="grid min-h-[60vh] place-items-center">
+      <Spinner label="Tidying up your room" />
+    </div>
+  );
+}
+
+class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  render() {
+    if (!this.state.error) return this.props.children;
+    const chunk = /Loading chunk|dynamically imported module/i.test(this.state.error.message);
+    return (
+      <div className="sl-paper grid min-h-dvh place-items-center p-6 text-center">
+        <div className="max-w-md">
+          <h1 className="mb-2 text-2xl">{chunk ? 'Connection hiccup' : 'Oops — something tipped over'}</h1>
+          <p className="mb-4 text-muted">{chunk ? 'Part of the app couldn’t load. Check your connection and try again.' : 'An unexpected error happened. Your progress is saved on this device.'}</p>
+          <Button onClick={() => location.reload()}>Reload StudyLand</Button>
+        </div>
+      </div>
+    );
+  }
+}
+
+function RequireOnboarded({ children }: { children: ReactNode }) {
+  const onboarded = useGame((s) => s.profile.onboarded);
+  const loc = useLocation();
+  if (!onboarded) return <Navigate to="/onboarding" replace state={{ from: loc.pathname }} />;
+  return <>{children}</>;
+}
+
+function Engines() {
+  useAppEngines();
+  return null;
+}
+
+export function App() {
+  const hydrated = useHydrated(STORES);
+  if (!hydrated)
+    return (
+      <div className="sl-paper grid min-h-dvh place-items-center">
+        <Spinner label="Opening the front door" />
+      </div>
+    );
+  return (
+    <ErrorBoundary>
+      <BrowserRouter>
+        <Engines />
+        <CloudSync />
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/privacy" element={<Legal doc="privacy" />} />
+            <Route path="/terms" element={<Legal doc="terms" />} />
+            <Route path="/guidelines" element={<Legal doc="guidelines" />} />
+            <Route path="/about" element={<Legal doc="about" />} />
+            <Route path="/visit" element={<Visit />} />
+            <Route path="/maintenance" element={<Maintenance />} />
+            <Route path="/login" element={<Auth mode="login" />} />
+            <Route path="/signup" element={<Auth mode="signup" />} />
+            <Route path="/forgot" element={<Auth mode="forgot" />} />
+            <Route path="/reset" element={<Auth mode="reset" />} />
+            <Route path="/auth/callback" element={<Auth mode="callback" />} />
+            <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/join/:token" element={<JoinInvite />} />
+            <Route
+              path="/app"
+              element={
+                <RequireOnboarded>
+                  <AppLayout />
+                </RequireOnboarded>
+              }
+            >
+              <Route index element={<Home />} />
+              <Route path="build" element={<Build />} />
+              <Route path="upgrades" element={<Upgrades />} />
+              <Route path="town" element={<Town />} />
+              <Route path="focus" element={<Focus />} />
+              <Route path="study/:id" element={<StudyRoom />} />
+              <Route path="friends" element={<Friends />} />
+              <Route path="community" element={<Community />} />
+              <Route path="community/:slug" element={<Community />} />
+              <Route path="showcase" element={<Showcase />} />
+              <Route path="shop" element={<Shop />} />
+              <Route path="inventory" element={<Inventory />} />
+              <Route path="companions" element={<Companions />} />
+              <Route path="avatar" element={<AvatarPage />} />
+              <Route path="planner" element={<Planner />} />
+              <Route path="achievements" element={<Achievements />} />
+              <Route path="stats" element={<Stats />} />
+              <Route path="notifications" element={<Notifications />} />
+              <Route path="profile" element={<Profile />} />
+              <Route path="settings" element={<SettingsPage />} />
+              <Route path="moderation" element={<Moderation />} />
+            </Route>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
+        <RewardToast />
+        <CompletionDialog />
+      </BrowserRouter>
+    </ErrorBoundary>
+  );
+}

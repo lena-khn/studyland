@@ -1,0 +1,112 @@
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { idbStorage } from '@/lib/idbStorage';
+
+export type Theme = 'light' | 'dark' | 'system';
+export type NotifCategory = 'session' | 'break' | 'deadline' | 'exam' | 'achievement' | 'friend' | 'unlock' | 'weekly';
+
+export interface Settings {
+  theme: Theme;
+  reducedMotion: boolean;
+  /** World time of day: follow the clock, or pin a phase. */
+  environment: 'auto' | 'morning' | 'afternoon' | 'sunset' | 'night';
+  /** What your companion busies itself with during focus sessions. */
+  focusActivity: string;
+  uiScale: number;
+  focusMin: number;
+  shortMin: number;
+  longMin: number;
+  longEvery: number;
+  autoStartBreaks: boolean;
+  autoStartFocus: boolean;
+  completionSound: boolean;
+  dailyGoalMin: number;
+  weeklyGoalDays: number;
+  notifEnabled: boolean;
+  browserNotifs: boolean;
+  notifCategories: Record<NotifCategory, boolean>;
+  quietHours: { enabled: boolean; start: string; end: string };
+  muteAmbientOnAlerts: boolean;
+  privacy: {
+    profileVisibility: 'private' | 'friends';
+    houseVisibility: 'private' | 'friends' | 'public';
+    showcaseOptIn: boolean;
+    rankingOptIn: boolean;
+    onlineStatus: boolean;
+    activitySharing: boolean;
+    discoverable: boolean;
+    friendRequests: 'everyone' | 'nobody';
+  };
+}
+
+interface S extends Settings {
+  set: (p: Partial<Settings>) => void;
+  setPrivacy: (p: Partial<Settings['privacy']>) => void;
+  reset: () => void;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  theme: 'light', // bright & cozy by default; dark is an opt-in preference
+  reducedMotion: false,
+  environment: 'auto',
+  focusActivity: 'baking',
+  uiScale: 1,
+  focusMin: 25,
+  shortMin: 5,
+  longMin: 15,
+  longEvery: 4,
+  autoStartBreaks: false,
+  autoStartFocus: false,
+  completionSound: true,
+  dailyGoalMin: 60,
+  weeklyGoalDays: 4,
+  notifEnabled: true,
+  browserNotifs: false,
+  notifCategories: { session: true, break: true, deadline: true, exam: true, achievement: true, friend: true, unlock: true, weekly: true },
+  quietHours: { enabled: false, start: '22:00', end: '07:00' },
+  muteAmbientOnAlerts: false,
+  privacy: {
+    profileVisibility: 'private',
+    houseVisibility: 'private',
+    showcaseOptIn: false,
+    rankingOptIn: false,
+    onlineStatus: false,
+    activitySharing: false,
+    discoverable: false,
+    friendRequests: 'everyone',
+  },
+};
+
+export const useSettings = create<S>()(
+  persist(
+    (set, get) => ({
+      ...DEFAULT_SETTINGS,
+      set: (p) => set(p),
+      setPrivacy: (p) => set({ privacy: { ...get().privacy, ...p } }),
+      reset: () => set(DEFAULT_SETTINGS),
+    }),
+    {
+      name: 'sl-settings',
+      storage: createJSONStorage(() => idbStorage),
+      version: 2,
+      // v2: light mode became the default. 'system' was the old implicit default, so move it to light once.
+      migrate: (persisted, version) => {
+        const p = (persisted ?? {}) as Partial<Settings>;
+        if (version < 2 && p.theme === 'system') p.theme = 'light';
+        return p as S;
+      },
+    },
+  ),
+);
+
+export function inQuietHours(s: Settings, d = new Date()) {
+  if (!s.quietHours.enabled) return false;
+  const m = d.getHours() * 60 + d.getMinutes();
+  const p = (t: string) => {
+    const [h, mm] = t.split(':').map(Number);
+    return h * 60 + mm;
+  };
+  const a = p(s.quietHours.start);
+  const b = p(s.quietHours.end);
+  return a <= b ? m >= a && m < b : m >= a || m < b;
+}

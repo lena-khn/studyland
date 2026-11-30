@@ -1,0 +1,37 @@
+import { useGame } from '@/stores/game';
+import { useTimer } from '@/stores/timer';
+import { isBreak } from '@/game/timer';
+import type { Mood, Pose } from '@/assets/characters';
+import { useNow } from '@/lib/hooks';
+import { useDayPhase, useIdle } from '@/world/daynight';
+
+/** Derives avatar pose and companion mood from what the user is doing. Never sad. */
+export function useCharacters() {
+  const avatar = useGame((s) => s.avatar);
+  const companion = useGame((s) => s.companion);
+  const active = useTimer((s) => s.active);
+  const summary = useTimer((s) => s.summary);
+  const now = useNow(30_000);
+  const phase = useDayPhase('local');
+  const idle = useIdle(3 * 60_000);
+  // Night + nobody around for a few minutes → avatar and pet doze off (awake again on any touch).
+  const night = phase === 'night' && idle;
+  const celebrating = !!summary && now - summary.endedAt < 60_000;
+
+  let pose: Pose = 'stand';
+  let mood: Mood = 'idle';
+  if (active?.running && !isBreak(active.mode)) {
+    pose = 'study';
+    mood = 'focus';
+  } else if (active && isBreak(active.mode)) {
+    pose = 'sit';
+    mood = 'break';
+  } else if (celebrating) {
+    pose = 'wave';
+    mood = 'happy';
+  } else if (night) {
+    pose = 'sleep';
+    mood = 'sleep';
+  }
+  return { avatar: { cfg: avatar, pose }, companion: { kind: companion.kind, mood, accessory: companion.accessory } };
+}

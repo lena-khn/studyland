@@ -1,0 +1,283 @@
+import { useMemo, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
+import { CheckCircle2, ChevronDown, Circle, X } from 'lucide-react';
+import { useGame } from '@/stores/game';
+import { HouseStage } from '@/features/house/HouseStage';
+import { ShareDialog } from '@/features/house/ShareDialog';
+import { useCharacters } from '@/features/house/useCharacters';
+import { FloatingTimer } from '@/features/focus/FloatingTimer';
+import { TodayTasks } from '@/features/tasks/TodayTasks';
+import { GoalsCard } from '@/features/tasks/GoalsCard';
+import { SoundMixer } from '@/features/sound/SoundMixer';
+import { FriendsStudying } from '@/features/social/FriendsStudying';
+import { Button, ProgressBar } from '@/components/ui';
+import { NavIcon, type NavIconName } from '@/components/illustrations';
+import { nextGoal } from '@/features/house/nextGoal';
+import { landArea } from '@/engine/land';
+import { greeting, cn } from '@/lib/utils';
+import { houseStats } from '@/engine/layout';
+import { useTimer } from '@/stores/timer';
+import { PointCoin } from '@/components/brand';
+
+export function useTutorial() {
+  const house = useGame((s) => s.house);
+  const step = useGame((s) => s.profile.tutorialStep);
+  const sessions = useTimer((s) => s.history.filter((h) => h.kind === 'focus').length);
+  const steps = useMemo(() => {
+    const walls = Object.values(house.walls).filter((w) => w.m !== 'wall-fence').length;
+    const openings = Object.values(house.walls).filter((w) => w.open).length;
+    const furniture = house.objects.length;
+    return [
+      { title: 'Complete a focus session', body: 'Study for 10+ minutes to earn Study Points.', done: sessions > 0, to: '/app/focus', cta: 'Start focusing' },
+      { title: 'Lay your first floor', body: 'Open Build mode, pick a floor and drag across your land.', done: Object.keys(house.floors).length > 0, to: '/app/build', cta: 'Open Build mode' },
+      { title: 'Raise some walls', body: 'Use the Walls tool and drag along the edges of your floor.', done: walls >= 3, to: '/app/build', cta: 'Build walls' },
+      { title: 'Add a door or window', body: 'Openings go into existing walls.', done: openings > 0, to: '/app/build', cta: 'Add openings' },
+      { title: 'Place your first furniture', body: 'A desk is a great start — your avatar will study at it!', done: furniture > 0, to: '/app/build', cta: 'Decorate' },
+      { title: 'Put a roof on top', body: 'Switch to the outside view and use the Roof tool.', done: Object.keys(house.roofs).length > 0, to: '/app/build', cta: 'Add a roof' },
+    ];
+  }, [house, sessions]);
+  const current = steps.findIndex((s) => !s.done);
+  return { steps, current, dismissed: step === -1 };
+}
+
+const floating = 'bg-white/90 backdrop-blur-md shadow-[0_10px_26px_-14px_rgba(40,70,50,.55)] dark:bg-card/90';
+
+export default function HomePage() {
+  const name = useGame((s) => s.profile.displayName);
+  const house = useGame((s) => s.house);
+  const owned = useGame((s) => s.owned);
+  const wallet = useGame((s) => s.wallet);
+  const freshLand = useGame((s) => s.freshLand);
+  const companionName = useGame((s) => s.companion.name);
+  const updateProfile = useGame((s) => s.updateProfile);
+  const chars = useCharacters();
+  const [share, setShare] = useState(false);
+  const [panel, setPanel] = useState(false);
+  const tut = useTutorial();
+  const stats = houseStats(house);
+  const empty = Object.keys(house.floors).length === 0;
+  const goal = nextGoal(house, owned, wallet.points, wallet.xp);
+  const line = empty
+    ? 'Your land is waiting for its very first tile.'
+    : stats.furniture > 8
+      ? 'Look how far you’ve come! Your dream home is taking shape.'
+      : 'A little progress is still progress.';
+
+  return (
+    <div className="relative">
+      {/* The land is the whole page. Everything else floats on top and can be tucked away. */}
+      <HouseStage
+        bare
+        fit="land"
+        house={house}
+        avatar={chars.avatar}
+        companion={chars.companion}
+        freshLand={freshLand}
+        onShare={() => setShare(true)}
+        className="h-[calc(100dvh-10rem)] min-h-[420px] md:h-[calc(100dvh-6.4rem)]"
+        topLeft={
+          <div className="anim-rise relative max-w-sm rounded-[1.6rem] bg-white/90 px-4 py-2.5 backdrop-blur-md dark:bg-card/90">
+            <p className="font-display text-xl font-semibold leading-tight">
+              {greeting()}
+              {name ? `, ${name}` : ''}!
+            </p>
+            <p className="text-sm text-muted">{line}</p>
+            <span className="absolute -bottom-1.5 left-8 h-3.5 w-3.5 rotate-45 bg-white/90 dark:bg-card/90" aria-hidden />
+          </div>
+        }
+        extraControls={
+          <>
+            <div className="flex flex-col items-start gap-2">
+              {!tut.dismissed && tut.current >= 0 && <TutorialCard tut={tut} onDismiss={() => updateProfile({ tutorialStep: -1 })} points={wallet.points} />}
+              <FloatingTimer />
+            </div>
+            <nav aria-label="Land actions" className={cn('flex items-center gap-1 rounded-full p-1.5', floating)}>
+              <Link to="/app/build">
+                <Button className="rounded-full">
+                  <NavIcon name="build" size={22} /> Build
+                </Button>
+              </Link>
+              <ToolLink to="/app/build?tool=land" icon="land" label="Grow land" />
+              <ToolLink to="/app/shop" icon="shop" label="Shop" />
+              <ToolLink to="/app/town" icon="town" label="Town" />
+              <button onClick={() => setPanel((o) => !o)} aria-expanded={panel} aria-controls="today-panel" aria-label="Today" className="grid h-10 w-10 place-items-center rounded-full hover:bg-[#eef8ea] md:hidden">
+                <NavIcon name="planner" size={24} />
+              </button>
+            </nav>
+            <button
+              onClick={() => setPanel((o) => !o)}
+              aria-expanded={panel}
+              aria-controls="today-panel"
+              className={cn('hidden items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 font-extrabold transition-transform hover:-translate-y-0.5 md:flex', floating)}
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-[#eef8ea] dark:bg-bg2">
+                <NavIcon name="planner" size={24} />
+              </span>
+              Today
+            </button>
+          </>
+        }
+      />
+
+      <AnimatePresence>
+        {panel && (
+          <motion.aside
+            id="today-panel"
+            aria-label="Today"
+            className={cn('sl-scroll absolute bottom-24 right-3 top-16 z-10 flex w-[min(360px,calc(100%-1.5rem))] flex-col overflow-y-auto rounded-[1.75rem] p-4', floating)}
+            initial={{ opacity: 0, x: 40 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 40 }}
+            transition={{ duration: 0.35, ease: [0.2, 0.8, 0.3, 1] }}
+          >
+            <div className="mb-1 flex items-center justify-between">
+              <h2 className="sl-world-title text-left text-2xl">Today</h2>
+              <button onClick={() => setPanel(false)} className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-ink/[0.06] hover:text-ink" aria-label="Close today panel">
+                <X size={18} />
+              </button>
+            </div>
+            {!empty && (
+              <p className="mb-2 flex flex-wrap gap-1.5 text-xs font-extrabold">
+                <span className="rounded-full bg-mint px-2 py-0.5">{stats.indoorTiles} cozy tiles</span>
+                <span className="rounded-full bg-pink px-2 py-0.5">{stats.furniture} lovely things</span>
+                <span className="rounded-full bg-sky px-2 py-0.5">
+                  {Math.max(stats.storeys, 1)} storey{stats.storeys > 1 ? 's' : ''}
+                </span>
+                <span className="rounded-full bg-butter px-2 py-0.5">{landArea(house)} tiles of land</span>
+              </p>
+            )}
+            <Fold title="Tasks" icon="planner" defaultOpen>
+              <TodayTasks />
+            </Fold>
+            <Fold title="Growing toward" icon={goal.kind === 'land' ? 'land' : 'shop'} defaultOpen>
+              <GoalCard goal={goal} points={wallet.points} />
+            </Fold>
+            <Fold title="Goals" icon="achievements">
+              <GoalsCard />
+            </Fold>
+            <Fold title="Cozy sounds" icon="companion">
+              <SoundMixer compact />
+            </Fold>
+            <Fold title="Friends studying" icon="friends">
+              <FriendsStudying />
+            </Fold>
+            <div className="mt-2 grid grid-cols-2 gap-1">
+              <QuickLink to="/app/upgrades" icon="settings" label="Paint & permits" />
+              <QuickLink to="/app/companions" icon="companion" label={companionName || 'Companions'} />
+              <QuickLink to="/app/avatar" icon="avatar" label="My look" />
+              <QuickLink to="/app/stats" icon="stats" label="My progress" />
+            </div>
+          </motion.aside>
+        )}
+      </AnimatePresence>
+      <ShareDialog open={share} onClose={() => setShare(false)} />
+    </div>
+  );
+}
+
+/** Collapsible section in the Today panel: no box, just a tidy header row. */
+function Fold({ title, icon, defaultOpen = false, children }: { title: string; icon: NavIconName; defaultOpen?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <section className="border-t border-ink/[0.06] py-0.5 first-of-type:border-t-0">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-2 rounded-xl px-1 py-2 text-left font-display text-[1.05rem] font-semibold hover:bg-ink/[0.03]">
+        <NavIcon name={icon} size={24} />
+        <span className="flex-1">{title}</span>
+        <ChevronDown size={18} className={cn('text-muted transition-transform duration-300', open && 'rotate-180')} />
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.28, ease: [0.2, 0.8, 0.3, 1] }} className="overflow-hidden">
+            <div className="px-1 pb-3 pt-1">{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  );
+}
+
+function ToolLink({ to, icon, label }: { to: string; icon: NavIconName; label: string }) {
+  return (
+    <Link to={to} className="group flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-extrabold text-ink/85 transition-colors hover:bg-[#eef8ea] dark:hover:bg-ink/10" title={label} aria-label={label}>
+      <span className="transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-110">
+        <NavIcon name={icon} size={24} />
+      </span>
+      <span className="hidden lg:inline">{label}</span>
+    </Link>
+  );
+}
+
+function GoalCard({ goal, points }: { goal: ReturnType<typeof nextGoal>; points: number }) {
+  const left = Math.max(0, goal.cost - points);
+  return (
+    <div>
+      <p className="font-display text-lg font-semibold leading-tight">{goal.label}</p>
+      <div className="mt-2 flex items-center gap-2">
+        <ProgressBar value={goal.progress} tone="butter" label="Points toward next goal" />
+        <span className="flex shrink-0 items-center gap-1 text-sm font-extrabold">
+          <PointCoin size={16} /> {goal.cost}
+        </span>
+      </div>
+      <p className="mt-1.5 text-sm text-muted">{left > 0 ? `${left} more Study Points — about ${Math.ceil(left / 25)} focus session${Math.ceil(left / 25) > 1 ? 's' : ''}.` : 'You can afford it now!'}</p>
+      <Link to={goal.to} className="mt-2 inline-block">
+        <Button size="sm" variant={left > 0 ? 'soft' : 'primary'}>
+          {left > 0 ? 'Take a peek' : 'Let’s build it'}
+        </Button>
+      </Link>
+    </div>
+  );
+}
+
+function QuickLink({ to, icon, label }: { to: string; icon: NavIconName; label: string }) {
+  return (
+    <Link to={to} className="group flex items-center gap-2 rounded-[1.1rem] px-2 py-2 text-sm font-extrabold transition-colors hover:bg-[#eef8ea] dark:hover:bg-ink/10">
+      <span className="transition-transform group-hover:-rotate-6">
+        <NavIcon name={icon} size={24} />
+      </span>
+      <span className="truncate">{label}</span>
+    </Link>
+  );
+}
+
+function TutorialCard({ tut, onDismiss, points }: { tut: ReturnType<typeof useTutorial>; onDismiss: () => void; points: number }) {
+  const [open, setOpen] = useState(false);
+  const s = tut.steps[tut.current];
+  return (
+    <div className="max-w-sm rounded-[1.4rem] bg-white/90 px-3 py-2 backdrop-blur-md dark:bg-card/90">
+      <div className="flex items-center gap-2">
+        <button onClick={() => setOpen((o) => !o)} className="flex min-w-0 flex-1 items-center gap-2 text-left" aria-expanded={open}>
+          <span className="shrink-0 rounded-full bg-butter px-2 py-0.5 text-[11px] font-black">
+            {tut.current + 1}/{tut.steps.length}
+          </span>
+          <span className="truncate text-sm font-extrabold">{s.title}</span>
+        </button>
+        <Link to={s.to}>
+          <Button size="sm">{s.cta}</Button>
+        </Link>
+        <button onClick={onDismiss} className="text-muted hover:text-ink" aria-label="Hide tutorial">
+          <X size={16} />
+        </button>
+      </div>
+      {open && (
+        <div className="mt-2">
+          <ol className="mb-2 flex gap-1" aria-hidden>
+            {tut.steps.map((st, i) => (
+              <li key={i} className={cn('h-1.5 flex-1 rounded-full', st.done ? 'bg-leaf' : i === tut.current ? 'bg-rose' : 'bg-ink/10')} />
+            ))}
+          </ol>
+          <ul className="flex flex-col gap-1 text-sm">
+            {tut.steps.map((st, i) => (
+              <li key={i} className={cn('flex items-center gap-2', st.done && 'text-muted line-through')}>
+                {st.done ? <CheckCircle2 size={14} /> : <Circle size={14} />} {st.title}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 flex items-center gap-1 text-xs font-bold">
+            <PointCoin size={14} /> {points} Study Points to spend · {s.body}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

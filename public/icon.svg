@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#fff6e9"/>
+  <circle cx="400" cy="110" r="34" fill="#ffe5a3"/>
+  <path d="M256 352 L456 248 L256 144 L56 248 Z" fill="#bfe3b0" stroke="#7a5a4f" stroke-opacity=".6" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M56 248 V288 L256 392 L456 288 V248 L256 352 Z" fill="#d6b08a" stroke="#7a5a4f" stroke-opacity=".6" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M156 296 V196 L256 246 V346 Z" fill="#fff1dc" stroke="#7a5a4f" stroke-opacity=".6" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M256 346 V246 L356 196 V296 Z" fill="#f8cbd8" stroke="#7a5a4f" stroke-opacity=".6" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M136 206 L236 96 L376 186 L256 246 Z" fill="#ef9db7" stroke="#7a5a4f" stroke-opacity=".6" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M290 262 L322 246 V282 L290 298 Z" fill="#cfeaf5" stroke="#7a5a4f" stroke-opacity=".6" stroke-width="5"/>
+  <path d="M186 262 L222 280 V330 L186 312 Z" fill="#e2b48a" stroke="#7a5a4f" stroke-opacity=".6" stroke-width="5"/>
+</svg>

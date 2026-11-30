@@ -1,0 +1,408 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Download, LogOut, Moon, Sun, MonitorSmartphone, Trash2, Upload } from 'lucide-react';
+import { useSettings, type NotifCategory, type Theme } from '@/stores/settings';
+import { useGame } from '@/stores/game';
+import { usePlan } from '@/stores/plan';
+import { useTimer } from '@/stores/timer';
+import { useSound } from '@/stores/sound';
+import { useAuth } from '@/stores/auth';
+import { Button, Card, Confirm, Input, PageHeader, SectionTitle, Select, Toggle } from '@/components/ui';
+import { NavIcon, type NavIconName } from '@/components/illustrations';
+import { SoundMixer } from '@/features/sound/SoundMixer';
+import { cn, downloadBlob } from '@/lib/utils';
+import { clearAllLocalData } from '@/lib/idbStorage';
+import { supabase, cloudEnabled } from '@/services/supabase';
+import { cloud } from '@/services/cloud';
+import { friends } from '@/services/social';
+
+const CATS: Array<[NotifCategory, string]> = [
+  ['session', 'Focus session completed'],
+  ['break', 'Break reminders'],
+  ['deadline', 'Upcoming assignments'],
+  ['exam', 'Upcoming exams'],
+  ['achievement', 'Achievements unlocked'],
+  ['friend', 'Friend invitations'],
+  ['unlock', 'New decorations & levels'],
+  ['weekly', 'Weekly progress summary'],
+];
+
+/** Grouped settings card with an illustrated section badge (one tint per section). */
+function Group({ title, icon, tint, hint, id, children }: { title: string; icon: NavIconName; tint: string; hint?: string; id?: string; children: React.ReactNode }) {
+  return (
+    <Card id={id} className="scroll-mt-24 p-6">
+      <SectionTitle
+        icon={
+          <span className={cn('grid h-10 w-10 place-items-center rounded-[0.9rem]', tint)}>
+            <NavIcon name={icon} size={28} />
+          </span>
+        }
+      >
+        {title}
+      </SectionTitle>
+      {hint && <p className="-mt-1 mb-3 text-muted">{hint}</p>}
+      <div className="flex flex-col">{children}</div>
+    </Card>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2 font-bold">
+      {label}
+      {children}
+    </label>
+  );
+}
+
+const THEMES: Array<{ id: Theme; label: string; note: string; icon: React.ReactNode; swatch: string }> = [
+  { id: 'light', label: 'Light', note: 'Recommended · sunny garden', icon: <Sun size={18} />, swatch: 'bg-[linear-gradient(180deg,#d9f1fb_0_55%,#c9ebcb_55%)]' },
+  { id: 'system', label: 'Match my device', note: 'Follows your system setting', icon: <MonitorSmartphone size={18} />, swatch: 'bg-[linear-gradient(90deg,#d9f1fb_0_50%,#2a3631_50%)]' },
+  { id: 'dark', label: 'Dark', note: 'Optional · evening garden', icon: <Moon size={18} />, swatch: 'bg-[linear-gradient(180deg,#2c4a55_0_55%,#36503f_55%)]' },
+];
+
+export default function SettingsPage() {
+  const s = useSettings();
+  const user = useAuth((st) => st.user);
+  const nav = useNavigate();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [pw, setPw] = useState('');
+  const [email, setEmail] = useState(user?.email ?? '');
+  const [blocked, setBlocked] = useState<Array<{ blocked: string; profile: { display_name: string } }>>([]);
+
+  useEffect(() => {
+    if (user && cloudEnabled) friends.blocked().then(setBlocked as never).catch(() => undefined);
+  }, [user]);
+
+  const setPrivacy = (p: Partial<typeof s.privacy>) => {
+    s.setPrivacy(p);
+    cloud.saveProfile({ privacy: { ...useSettings.getState().privacy } });
+  };
+
+  const exportData = () => {
+    const g = useGame.getState();
+    const data = {
+      exportedAt: new Date().toISOString(),
+      app: 'StudyLand',
+      profile: g.profile,
+      avatar: g.avatar,
+      companion: g.companion,
+      wallet: g.wallet,
+      owned: g.owned,
+      house: g.house,
+      achievements: g.achievements,
+      notifications: g.notifications,
+      plan: { tasks: usePlan.getState().tasks, subjects: usePlan.getState().subjects, events: usePlan.getState().events, notes: usePlan.getState().notes },
+      sessions: useTimer.getState().history,
+      settings: { ...useSettings.getState() },
+      sound: { volumes: useSound.getState().volumes, presets: useSound.getState().presets },
+    };
+    downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), `studyland-export-${new Date().toISOString().slice(0, 10)}.json`);
+  };
+
+  const deleteAccount = async () => {
+    if (supabase && user) {
+      const { error } = await supabase.rpc('delete_my_account');
+      if (error) {
+        setMsg(`Couldn’t delete your cloud account: ${error.message}`);
+        return;
+      }
+      await supabase.auth.signOut();
+    }
+    await clearAllLocalData();
+    useGame.getState().resetAll();
+    usePlan.setState({ tasks: [], subjects: [], events: [], notes: [] });
+    useTimer.setState({ history: [], active: null, cycle: 0, summary: null });
+    useSettings.getState().reset();
+    nav('/', { replace: true });
+  };
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+      <PageHeader mascot={{ who: 'llama', prop: 'gear' }} title="Settings" subtitle="Make StudyLand feel just right for you. Everything here can be changed anytime." art={<NavIcon name="settings" size={40} />} />
+      {msg && (
+        <p className="anim-rise rounded-[1.25rem] bg-butter px-4 py-3 font-bold shadow-soft" role="status">
+          {msg}
+        </p>
+      )}
+
+      <Group title="Appearance" icon="avatar" tint="bg-lav" hint="Light is StudyLand’s home look. Dark is a calm evening garden, if you prefer it.">
+        <p className="pt-1 font-bold" id="theme-label">
+          Theme
+        </p>
+        <div role="radiogroup" aria-labelledby="theme-label" className="grid gap-3 py-2 sm:grid-cols-3">
+          {THEMES.map((t) => {
+            const on = s.theme === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => s.set({ theme: t.id })}
+                className={cn(
+                  'group flex flex-col gap-2 rounded-[1.3rem] p-3 text-left transition-all hover:-translate-y-0.5',
+                  on ? 'bg-mint shadow-[0_4px_0_#9fd3a6] ring-2 ring-brand' : 'bg-bg2 ring-1 ring-line hover:ring-brand/50',
+                )}
+              >
+                <span className={cn('h-14 w-full rounded-[0.9rem] ring-1 ring-ink/10 transition-transform group-hover:-rotate-1', t.swatch)} aria-hidden />
+                <span className="flex items-center gap-1.5 font-extrabold">
+                  {t.icon} {t.label}
+                </span>
+                <span className="text-sm font-semibold text-muted">{t.note}</span>
+              </button>
+            );
+          })}
+        </div>
+        <fieldset className="py-2">
+          <legend className="font-bold">Time of day in your world</legend>
+          <p className="mb-2 text-sm text-muted">Automatic follows your clock on your land; towns share one town clock. Or pick your favourite moment.</p>
+          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Time of day">
+            {(['auto', 'morning', 'afternoon', 'sunset', 'night'] as const).map((id) => (
+              <button
+                key={id}
+                role="radio"
+                aria-checked={(s.environment ?? 'auto') === id}
+                onClick={() => s.set({ environment: id })}
+                className={cn('rounded-full px-3.5 py-1.5 text-sm font-extrabold transition-colors', (s.environment ?? 'auto') === id ? 'bg-[#38a853] text-white shadow-[0_3px_0_#22733a]' : 'bg-ink/[0.05] text-muted hover:text-ink')}
+              >
+                {id === 'auto' ? 'Automatic' : id[0].toUpperCase() + id.slice(1)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <Toggle checked={s.reducedMotion} onChange={(v) => s.set({ reducedMotion: v })} label="Reduce motion" description="Pauses decorative animations. Your device’s setting is respected automatically too." />
+        <Row label="Interface size">
+          <Select value={s.uiScale} onChange={(e) => s.set({ uiScale: Number(e.target.value) })} className="w-48">
+            <option value={0.9}>Compact</option>
+            <option value={1}>Default</option>
+            <option value={1.1}>Large</option>
+            <option value={1.25}>Extra large</option>
+          </Select>
+        </Row>
+      </Group>
+
+      <Group title="Focus" icon="focus" tint="bg-butter" hint="Your usual rhythm. A little progress is still progress.">
+        <div className="mb-2 grid grid-cols-2 gap-3 rounded-[1.3rem] bg-butter/35 p-3 sm:grid-cols-5">
+          {(
+            [
+              ['focusMin', 'Focus (min)'],
+              ['shortMin', 'Short break'],
+              ['longMin', 'Long break'],
+              ['longEvery', 'Long break every'],
+            ] as const
+          ).map(([k, l]) => (
+            <label key={k} className="flex flex-col gap-1 text-sm font-bold">
+              {l}
+              <Input type="number" min={1} max={k === 'longEvery' ? 12 : 180} value={s[k]} onChange={(e) => s.set({ [k]: Math.max(1, Math.min(k === 'longEvery' ? 12 : 180, Number(e.target.value) || 1)) })} />
+            </label>
+          ))}
+          <label className="flex flex-col gap-1 text-sm font-bold">
+            Daily goal (min)
+            <Input type="number" min={0} max={600} value={s.dailyGoalMin} onChange={(e) => {
+                const v = Math.max(0, Math.min(600, Number(e.target.value) || 0));
+                s.set({ dailyGoalMin: v });
+                cloud.saveProfile({ daily_goal_min: v });
+              }} />
+          </label>
+        </div>
+        <Toggle checked={s.completionSound} onChange={(v) => s.set({ completionSound: v })} label="Completion chime" />
+        <Toggle checked={s.autoStartBreaks} onChange={(v) => s.set({ autoStartBreaks: v })} label="Start breaks automatically" />
+        <Toggle checked={s.autoStartFocus} onChange={(v) => s.set({ autoStartFocus: v })} label="Start next focus automatically" />
+      </Group>
+
+      <Group title="Audio" icon="companion" tint="bg-sky">
+        <SoundMixer />
+        <Toggle checked={s.muteAmbientOnAlerts} onChange={(v) => s.set({ muteAmbientOnAlerts: v })} label="Quiet ambient audio during alerts" />
+      </Group>
+
+      <Group id="notifications" title="Notifications" icon="bell" tint="bg-peach" hint="Gentle nudges only — keep the ones that help.">
+        <Toggle checked={s.notifEnabled} onChange={(v) => s.set({ notifEnabled: v })} label="All notifications" />
+        <Toggle
+          checked={s.browserNotifs}
+          onChange={async (v) => {
+            if (!v) return s.set({ browserNotifs: false });
+            if (typeof Notification === 'undefined') return setMsg('This browser doesn’t support notifications.');
+            const p = await Notification.requestPermission();
+            s.set({ browserNotifs: p === 'granted' });
+            if (p !== 'granted') setMsg('Notification permission was not granted. You can change this in your browser settings.');
+          }}
+          label="Browser notifications"
+          description="Only when StudyLand is in the background. Requires permission."
+        />
+        <div className="my-2 grid gap-x-6 rounded-[1.3rem] bg-bg2 px-4 py-2 sm:grid-cols-2">
+          {CATS.map(([k, l]) => (
+            <Toggle key={k} checked={s.notifCategories[k]} onChange={(v) => s.set({ notifCategories: { ...s.notifCategories, [k]: v } })} label={l} />
+          ))}
+        </div>
+        <Toggle checked={s.quietHours.enabled} onChange={(v) => s.set({ quietHours: { ...s.quietHours, enabled: v } })} label="Quiet hours" description="No browser pop-ups during this time." />
+        {s.quietHours.enabled && (
+          <div className="flex gap-3">
+            <label className="flex flex-col gap-1 text-sm font-bold">
+              From
+              <Input type="time" value={s.quietHours.start} onChange={(e) => s.set({ quietHours: { ...s.quietHours, start: e.target.value } })} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm font-bold">
+              To
+              <Input type="time" value={s.quietHours.end} onChange={(e) => s.set({ quietHours: { ...s.quietHours, end: e.target.value } })} />
+            </label>
+          </div>
+        )}
+      </Group>
+
+      <Group title="Privacy" icon="friends" tint="bg-mint" hint="Everything is private by default. Your email, schedule and statistics are never shown publicly.">
+        <Row label="Who can see my profile">
+          <Select value={s.privacy.profileVisibility} onChange={(e) => setPrivacy({ profileVisibility: e.target.value as 'private' | 'friends' })} className="w-48">
+            <option value="private">Only me</option>
+            <option value="friends">Friends</option>
+          </Select>
+        </Row>
+        <Row label="Who can visit my house">
+          <Select value={s.privacy.houseVisibility} onChange={(e) => setPrivacy({ houseVisibility: e.target.value as 'private' | 'friends' | 'public' })} className="w-48">
+            <option value="private">Only me</option>
+            <option value="friends">Friends</option>
+            <option value="public">Anyone with a link</option>
+          </Select>
+        </Row>
+        <Row label="Friend requests">
+          <Select value={s.privacy.friendRequests} onChange={(e) => setPrivacy({ friendRequests: e.target.value as 'everyone' | 'nobody' })} className="w-48">
+            <option value="everyone">Anyone who finds me</option>
+            <option value="nobody">Nobody</option>
+          </Select>
+        </Row>
+        <Toggle checked={s.privacy.discoverable} onChange={(v) => setPrivacy({ discoverable: v })} label="Findable by username" description="Off by default. When off, nobody can search for you." />
+        <Toggle checked={s.privacy.onlineStatus} onChange={(v) => setPrivacy({ onlineStatus: v })} label="Show my study status to friends" description="Focusing, on a break or available. Never your exact activity." />
+        <Toggle checked={s.privacy.showcaseOptIn} onChange={(v) => setPrivacy({ showcaseOptIn: v })} label="Allow my house in the Town Showcase" />
+        <Toggle checked={s.privacy.rankingOptIn} onChange={(v) => setPrivacy({ rankingOptIn: v })} label="Join the capped weekly balance board" description="Only capped, balanced points are ranked — never raw study hours." />
+        <Toggle checked={s.privacy.activitySharing} onChange={(v) => setPrivacy({ activitySharing: v })} label="Share achievements with friends" />
+        {user && (
+          <div className="mt-3 rounded-[1.3rem] bg-bg2 p-4">
+            <h3 className="mb-1.5 text-base">Blocked users</h3>
+            {blocked.length === 0 ? (
+              <p className="text-muted">You haven’t blocked anyone.</p>
+            ) : (
+              <ul className="flex flex-col gap-1">
+                {blocked.map((b) => (
+                  <li key={b.blocked} className="flex items-center justify-between rounded-xl bg-card px-3 py-1.5 font-bold shadow-soft">
+                    {b.profile?.display_name ?? 'User'}
+                    <Button size="sm" variant="ghost" onClick={() => friends.unblock(b.blocked).then(() => setBlocked((l) => l.filter((x) => x.blocked !== b.blocked)))}>
+                      Unblock
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </Group>
+
+      <Group title="Account & data" icon="home" tint="bg-pink">
+        {!cloudEnabled ? (
+          <p className="text-muted">You’re in local guest mode. Everything is saved on this device only.</p>
+        ) : !user ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="w-full text-muted">You’re in guest mode. Create an account to sync across devices and study with friends.</p>
+            <Link to="/signup">
+              <Button size="sm">Create account</Button>
+            </Link>
+            <Link to="/login">
+              <Button size="sm" variant="secondary">
+                Sign in
+              </Button>
+            </Link>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <form
+              className="flex items-end gap-2"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const { error } = await supabase!.auth.updateUser({ email });
+                setMsg(error ? error.message : 'Check both inboxes to confirm your new email.');
+              }}
+            >
+              <label className="flex flex-1 flex-col gap-1 text-sm font-bold">
+                Email
+                <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+              </label>
+              <Button type="submit" variant="secondary">
+                Update
+              </Button>
+            </form>
+            <form
+              className="flex items-end gap-2"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (pw.length < 8) return setMsg('Use at least 8 characters.');
+                const { error } = await supabase!.auth.updateUser({ password: pw });
+                setPw('');
+                setMsg(error ? error.message : 'Password updated.');
+              }}
+            >
+              <label className="flex flex-1 flex-col gap-1 text-sm font-bold">
+                New password
+                <Input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" minLength={8} />
+              </label>
+              <Button type="submit" variant="secondary">
+                Change
+              </Button>
+            </form>
+            <Button variant="secondary" className="self-start" onClick={() => supabase!.auth.signOut().then(() => nav('/'))}>
+              <LogOut size={16} /> Log out
+            </Button>
+          </div>
+        )}
+        <div className="mt-4 flex flex-wrap gap-2 rounded-[1.3rem] bg-bg2 p-3">
+          <Button variant="secondary" onClick={exportData}>
+            <Download size={16} /> Export my data
+          </Button>
+          <ImportButton onDone={setMsg} />
+          <Button variant="danger" onClick={() => setConfirmDelete(true)}>
+            <Trash2 size={16} /> Delete account & data
+          </Button>
+        </div>
+      </Group>
+      <Confirm
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={deleteAccount}
+        title="Delete everything?"
+        body={user ? 'This permanently deletes your StudyLand account, house, points, tasks and history from our servers and this device. This cannot be undone.' : 'This permanently erases your house, points, tasks and history from this device. This cannot be undone.'}
+        confirmLabel="Delete forever"
+        danger
+      />
+    </div>
+  );
+}
+
+/** Restores a guest-mode export on this device (local only — never changes server balances). */
+function ImportButton({ onDone }: { onDone: (m: string) => void }) {
+  const user = useAuth((s) => s.user);
+  if (user) return null;
+  return (
+    <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-2xl bg-card px-5 font-extrabold shadow-[0_4px_0_0_var(--sl-border),0_8px_18px_-12px_rgba(57,71,62,.35)] ring-1 ring-line transition-transform focus-within:outline focus-within:outline-[3px] focus-within:outline-brand hover:-translate-y-px">
+      <Upload size={16} /> Restore backup
+      <input
+        type="file"
+        accept="application/json"
+        className="sr-only"
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          if (f.size > 5_000_000) return onDone('That file is too large.');
+          try {
+            const d = JSON.parse(await f.text());
+            if (d.app !== 'StudyLand') throw new Error('bad');
+            useGame.getState().importState({ profile: d.profile, avatar: d.avatar, companion: d.companion, wallet: d.wallet, owned: d.owned, house: d.house, achievements: d.achievements });
+            usePlan.getState().importState(d.plan ?? {});
+            useTimer.setState({ history: d.sessions ?? [] });
+            onDone('Backup restored on this device.');
+          } catch {
+            onDone('That doesn’t look like a StudyLand export.');
+          }
+        }}
+      />
+    </label>
+  );
+}
