@@ -29,7 +29,8 @@ import { ECONOMY } from '@/game/config';
 import { cn } from '@/lib/utils';
 import { cleanText } from '@/lib/sanitize';
 import { usePrefersReducedMotion } from '@/lib/hooks';
-import { GardenBackdrop, type LandTheme } from '@/components/GardenBackdrop';
+import { type LandTheme } from '@/components/GardenBackdrop';
+import { ThemeThumb } from '@/components/ThemeThumb';
 import { NavIcon, type NavIconName } from '@/components/illustrations';
 import { WorldScene, type SkyPhase } from '@/world/WorldScene';
 import { LlamaArt, type LlamaMood } from '@/world/mascots';
@@ -230,7 +231,7 @@ export default function OnboardingPage() {
                       const on = companion === c.kind;
                       return (
                         <OptionTile key={c.kind} on={on} onClick={() => (setCompanion(c.kind), react())} className="px-2 pb-3 pt-2">
-                          <svg viewBox="-26 -40 52 44" width={96} height={82} aria-hidden>
+                          <svg viewBox="-22 -36 44 40" width={104} height={94} aria-hidden>
                             <ellipse cx={0} cy={1} rx={16} ry={4} fill="#2f4a3a" opacity={0.1} />
                             <g className={on ? 'anim-bob' : undefined}>
                               <Companion kind={c.kind} mood={on ? 'happy' : 'idle'} />
@@ -260,7 +261,7 @@ export default function OnboardingPage() {
                   <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Land surroundings">
                     {THEMES.map((t) => (
                       <OptionTile key={t.id} on={theme === t.id} onClick={() => (setTheme(t.id), react())} className="overflow-hidden p-0 text-left">
-                        <GardenBackdrop variant="full" theme={t.id} tod="day" creatures={false} className="pointer-events-none h-20 w-full rounded-t-[1.3rem]" />
+                        <ThemeThumb theme={t.id} className="pointer-events-none h-24 w-full rounded-t-[1.3rem]" />
                         <span className="block w-full px-3 py-2 text-left">
                           <span className="block font-display text-[0.95rem] font-semibold leading-tight">{t.name}</span>
                           <span className="text-xs text-[#6b786f]">{t.blurb}</span>
@@ -330,7 +331,7 @@ export default function OnboardingPage() {
               )}
 
               {cur.id === 'reveal' && (
-                <Reveal name={welcomeName} avatar={avatar} companion={companion} reduced={reduced} ready={settled} onExplore={() => nav('/app')} />
+                <Reveal name={welcomeName} avatar={avatar} companion={companion} reduced={reduced} ready={settled} night={phase === 'night'} onExplore={() => nav('/app')} />
               )}
             </motion.section>
           </AnimatePresence>
@@ -383,14 +384,14 @@ function Mascots({ step, dir, settled, hero, llamaMood, cheer, reduced, reveal }
 }
 
 /* ───────── final reveal ───────── */
-function Reveal({ name, avatar, companion, reduced, ready, onExplore }: { name: string; avatar: AvatarConfig; companion: CompanionKind; reduced: boolean; ready: boolean; onExplore: () => void }) {
+function Reveal({ name, avatar, companion, reduced, ready, night, onExplore }: { name: string; avatar: AvatarConfig; companion: CompanionKind; reduced: boolean; ready: boolean; night: boolean; onExplore: () => void }) {
   const starter = emptyHouse(6);
   return (
     <div className="flex w-full flex-col items-center">
       <WorldTitle className="max-w-[18ch]">{`Welcome to your little world${name ? `, ${name}` : ''}!`}</WorldTitle>
-      <WorldBody className="mt-3">This patch of land is all yours. Every focus session helps it grow.</WorldBody>
+      <WorldBody className={cn('mt-3 transition-colors duration-[1600ms]', night && 'text-white/90')}>This patch of land is all yours. Every focus session helps it grow.</WorldBody>
       <motion.div
-        className="mx-auto mt-2 h-[38vh] w-full max-w-xl [mask-image:radial-gradient(closest-side,#000_62%,transparent)]"
+        className="mx-auto mt-1 h-[42vh] w-full max-w-2xl [mask-image:radial-gradient(closest-side,#000_70%,transparent)]"
         initial={{ opacity: 0, scale: 0.9, y: 30 }}
         animate={ready ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.9, y: 30 }}
         transition={{ duration: reduced ? 0 : 1, ease: [0.2, 0.8, 0.3, 1], delay: reduced ? 0 : 0.4 }}

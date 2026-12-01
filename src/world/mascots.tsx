@@ -172,16 +172,45 @@ export function Llama({ mood = 'idle', sparks = true }: { mood?: LlamaMood; spar
 
 /** Classic bush used in front of the panda (and in scenes). */
 export function Bush({ x = 0, y = 0, s = 1, tone = 'deep' }: { x?: number; y?: number; s?: number; tone?: 'deep' | 'mid' }) {
-  const a = tone === 'deep' ? '#2f9a49' : '#3fae55';
-  const b = tone === 'deep' ? '#3aa955' : '#4fbd5f';
+  const a = tone === 'deep' ? '#2f9a49' : '#3fae55'; // body
+  const b = tone === 'deep' ? '#3aa955' : '#4fbd5f'; // front lobes
+  const dk = tone === 'deep' ? '#25803c' : '#33984a'; // underside / gaps
+  const hi = tone === 'deep' ? '#57c06c' : '#6dcf7c'; // sunlit leaf tips
+  const lobes: Array<[number, number, number, string]> = [
+    [-78, -30, 44, a],
+    [-20, -62, 62, b],
+    [52, -48, 54, a],
+    [104, -18, 40, b],
+  ];
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <circle cx={-78} cy={-30} r={44} fill={a} />
-      <circle cx={-20} cy={-62} r={62} fill={b} />
-      <circle cx={52} cy={-48} r={54} fill={a} />
-      <circle cx={104} cy={-18} r={40} fill={b} />
+      {/* dark under-layer peeks between lobes for depth */}
+      <ellipse cx={10} cy={-6} rx={136} ry={22} fill={dk} />
+      {lobes.map(([cx, cy, r, c], i) => (
+        <circle key={i} cx={cx} cy={cy} r={r} fill={c} />
+      ))}
       <rect x={-122} y={-34} width={266} height={44} fill={a} />
-      <path d="M-44 -104 a40 40 0 0 1 34 -16" stroke="#fff" strokeOpacity={0.18} strokeWidth={8} strokeLinecap="round" fill="none" />
+      {/* soft shading along the bottom of each lobe */}
+      <path d="M-122 -6 Q-70 6 -20 -4 Q40 8 96 -4 Q130 2 144 -6 V10 H-122Z" fill={dk} opacity={0.55} />
+      {/* scalloped leaf edges on the sunny side */}
+      <path d="M-104 -52 q8 -10 18 -8 q6 -10 18 -6" stroke={hi} strokeWidth={6} fill="none" strokeLinecap="round" opacity={0.75} />
+      <path d="M-62 -100 q10 -14 24 -14 q8 -12 24 -10 q10 -6 22 0" stroke={hi} strokeWidth={7} fill="none" strokeLinecap="round" opacity={0.7} />
+      <path d="M18 -86 q10 -12 24 -10 q10 -8 22 -2" stroke={hi} strokeWidth={6} fill="none" strokeLinecap="round" opacity={0.65} />
+      <path d="M86 -42 q10 -8 20 -4" stroke={hi} strokeWidth={5} fill="none" strokeLinecap="round" opacity={0.65} />
+      {/* a few leaf strokes for texture */}
+      {[[-70, -24], [-34, -46], [-4, -70], [40, -30], [70, -52], [108, -12], [-96, -10], [12, -20]].map(([lx, ly], i) => (
+        <path key={i} d={`M${lx} ${ly} q5 -6 11 -4`} stroke={i % 2 ? hi : dk} strokeOpacity={i % 2 ? 0.55 : 0.45} strokeWidth={3} fill="none" strokeLinecap="round" />
+      ))}
+      {/* tiny blossoms */}
+      {[[-52, -66, '#fff'], [64, -74, '#ffd6e2'], [118, -34, '#fff']].map(([fx, fy, fc], i) => (
+        <g key={i} transform={`translate(${fx} ${fy})`}>
+          {[0, 72, 144, 216, 288].map((r) => (
+            <ellipse key={r} cx={0} cy={-3.4} rx={2.6} ry={3.4} fill={fc as string} transform={`rotate(${r})`} />
+          ))}
+          <circle r={2.2} fill="#ffd84a" />
+        </g>
+      ))}
+      <path d="M-44 -104 a40 40 0 0 1 34 -16" stroke="#fff" strokeOpacity={0.22} strokeWidth={8} strokeLinecap="round" fill="none" />
     </g>
   );
 }

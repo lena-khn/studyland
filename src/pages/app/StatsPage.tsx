@@ -51,7 +51,7 @@ export default function StatsPage() {
         className="mb-0"
         art={<NavIcon name="stats" size={40} />}
         title="Statistics"
-        subtitle="Watch your little garden of progress grow. Only your real activity, kept private to you — rest days are welcome here."
+        subtitle="Your garden of progress — private to you. Rest days are welcome."
         actions={<Tabs label="Statistics section" value={tab} onChange={setTab} tabs={[{ id: 'focus', label: 'Focus & tasks' }, { id: 'points', label: 'Points history' }]} className="bg-card shadow-soft" />}
       />
       {tab === 'focus' ? <FocusStats /> : <PointsHistory />}

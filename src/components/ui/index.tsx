@@ -33,7 +33,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       type={type}
       className={cn(
-        'inline-flex select-none items-center justify-center font-extrabold transition-[transform,box-shadow,background-color,filter] duration-150 disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex select-none items-center justify-center whitespace-nowrap font-extrabold transition-[transform,box-shadow,background-color,filter] duration-150 ease-out disabled:pointer-events-none disabled:opacity-50',
         VARIANTS[variant],
         SIZES[size],
         className,
@@ -46,7 +46,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 /* ───────── Card ───────── */
 export function Card({ className, children, as: As = 'div', ...p }: { className?: string; children: ReactNode; as?: 'div' | 'section' | 'article' | 'li' } & React.HTMLAttributes<HTMLElement>) {
   return (
-    <As className={cn('rounded-[1.75rem] bg-white/92 p-5 shadow-[0_10px_30px_-22px_rgba(40,70,50,.55)] dark:bg-card', className)} {...p}>
+    <As className={cn('sl-surface p-5', className)} {...p}>
       {children}
     </As>
   );
@@ -71,20 +71,20 @@ export function PageHeader({ title, subtitle, art, actions, className, mascot }:
     mascot && (
       <svg
         viewBox="-120 -235 240 165"
-        className="pointer-events-none absolute right-5 top-0 h-[84px] -translate-y-[89%] overflow-visible md:right-8 md:h-[112px]"
+        className="pointer-events-none absolute right-5 top-0 h-[76px] -translate-y-[89%] overflow-visible md:right-8 md:h-[100px]"
         aria-hidden
       >
         {layer === 'back' ? <CameoBack spec={mascot} /> : <CameoFront spec={mascot} />}
       </svg>
     );
   return (
-    <header className={cn('relative isolate mb-6 flex flex-wrap items-center gap-4 px-4 py-4 md:px-5', mascot && 'mt-[4.6rem] md:mt-[6rem]', className)}>
+    <header className={cn('relative isolate mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5 md:px-5', mascot && 'mt-[4.2rem] md:mt-[5.4rem]', className)}>
       {cameo('back')}
-      <div aria-hidden className="absolute inset-0 rounded-[2rem] bg-white/70 backdrop-blur-md dark:bg-card/85" />
-      {art && <div className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#eef8ea] dark:bg-bg2">{art}</div>}
+      <div aria-hidden className="sl-surface absolute inset-0 rounded-[var(--sl-r-sheet)]" />
+      {art && <div className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#eef8ea] dark:bg-bg2">{art}</div>}
       <div className="relative min-w-0 flex-1">
-        <h1 className="sl-world-title text-[1.75rem] md:text-[2.3rem]">{title}</h1>
-        {subtitle && <p className="mt-1 font-semibold text-ink/75">{subtitle}</p>}
+        <h1 className="sl-world-title text-left text-[1.6rem] leading-none md:text-[2rem]">{title}</h1>
+        {subtitle && <p className="mt-1.5 line-clamp-2 max-w-2xl text-[0.95rem] font-semibold leading-snug text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="relative flex flex-wrap gap-2">{actions}</div>}
       {cameo('front')}
@@ -110,7 +110,7 @@ export function Field({ label, hint, error, children, className }: { label: stri
     </div>
   );
 }
-const inputCls = 'w-full rounded-2xl border-2 border-line bg-card2 px-4 py-2.5 text-ink placeholder:text-muted/70 outline-none focus:border-brand focus:bg-card transition-colors';
+const inputCls = 'w-full rounded-[var(--sl-r-control)] border-2 border-line bg-card2 px-4 py-2.5 text-ink placeholder:text-muted/70 outline-none focus-visible:outline-none focus:border-brand focus:bg-card focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--sl-green)_18%,transparent)] transition-[border-color,background-color,box-shadow] duration-150';
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
   return <input ref={ref} className={cn(inputCls, className)} {...p} />;
 });
@@ -118,7 +118,13 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
   return <textarea ref={ref} className={cn(inputCls, 'min-h-24 resize-y', className)} {...p} />;
 });
 export function Select({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cn(inputCls, 'appearance-none pr-8', className)} {...p} />;
+  return (
+    <select
+      className={cn(inputCls, 'appearance-none bg-[length:14px] bg-[position:right_0.9rem_center] bg-no-repeat pr-9', className)}
+      style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b786f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")" }}
+      {...p}
+    />
+  );
 }
 
 export function Toggle({ checked, onChange, label, description }: { checked: boolean; onChange: (v: boolean) => void; label: string; description?: string }) {
@@ -168,14 +174,14 @@ export function Pill({ children, className, tone = 'neutral' }: { children: Reac
 
 export function Tabs<T extends string>({ value, onChange, tabs, className, label }: { value: T; onChange: (v: T) => void; tabs: Array<{ id: T; label: ReactNode }>; className?: string; label: string }) {
   return (
-    <div role="tablist" aria-label={label} className={cn('inline-flex flex-wrap gap-1 rounded-full bg-white/75 p-1 backdrop-blur-sm dark:bg-ink/[0.06]', className)}>
+    <div role="tablist" aria-label={label} className={cn('sl-hud inline-flex flex-wrap gap-1 rounded-full p-1', className)}>
       {tabs.map((t) => (
         <button
           key={t.id}
           role="tab"
           aria-selected={value === t.id}
           onClick={() => onChange(t.id)}
-          className={cn('rounded-full px-3.5 py-1.5 text-sm font-extrabold transition-all duration-200', value === t.id ? 'bg-[#38a853] text-white shadow-[0_3px_0_#22733a]' : 'text-muted hover:bg-[#eef8ea] hover:text-ink dark:hover:bg-ink/10')}
+          className={cn('shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-extrabold transition-[background-color,color,box-shadow] duration-200', value === t.id ? 'bg-[#38a853] text-white shadow-[inset_0_-2px_0_#22733a]' : 'text-muted hover:bg-[#eef8ea] hover:text-ink dark:hover:bg-ink/10')}
         >
           {t.label}
         </button>
@@ -218,8 +224,8 @@ export function Modal({ open, onClose, title, children, wide, footer }: { open: 
   }, [open, onClose]);
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#2f4a3a]/30 p-3 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className={cn('anim-pop max-h-[90vh] w-full overflow-auto rounded-[2rem] bg-bg p-6 shadow-lift ring-1 ring-line sl-scroll', wide ? 'max-w-3xl' : 'max-w-md')}>
+    <div className="sl-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#23362b]/35 p-3 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className={cn('sl-sheet max-h-[90vh] w-full overflow-auto rounded-[var(--sl-r-sheet)] bg-bg p-6 shadow-lift ring-1 ring-line sl-scroll', wide ? 'max-w-3xl' : 'max-w-md')}>
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 id={titleId} className="text-[1.4rem] leading-tight">
             {title}
@@ -306,10 +312,10 @@ export function ProgressRing({ value, size = 220, stroke = 14, children, color =
 /* ───────── Empty state ───────── */
 export function EmptyState({ title, body, action, art }: { title: string; body?: ReactNode; action?: ReactNode; art?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-[1.75rem] bg-white/75 px-6 py-10 text-center backdrop-blur-sm dark:bg-card/80">
-      {art ?? <PandaArt mood="peek" sparks={false} className="h-24 w-auto" />}
-      <h3 className="text-lg">{title}</h3>
-      {body && <p className="max-w-sm text-sm text-muted">{body}</p>}
+    <div className="sl-surface flex flex-col items-center justify-center gap-2.5 px-6 py-12 text-center">
+      <div className="mb-1">{art ?? <PandaArt mood="peek" sparks={false} className="h-24 w-auto" />}</div>
+      <h3 className="text-xl">{title}</h3>
+      {body && <p className="max-w-sm text-balance text-sm leading-relaxed text-muted">{body}</p>}
       {action}
     </div>
   );

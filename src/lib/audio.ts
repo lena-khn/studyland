@@ -2,7 +2,7 @@
  * Procedural ambient sound engine (Web Audio API). Every sound is synthesised
  * in the browser — no recordings, no third-party audio, no licensing needed.
  */
-export type SoundId = 'rain' | 'thunder' | 'ocean' | 'forest' | 'birds' | 'fireplace' | 'wind' | 'white' | 'brown' | 'keyboard' | 'cafe';
+export type SoundId = 'rain' | 'thunder' | 'ocean' | 'forest' | 'birds' | 'fireplace' | 'wind' | 'white' | 'brown' | 'keyboard' | 'cafe' | 'crickets';
 
 export const SOUNDS: Array<{ id: SoundId; name: string; hint: string }> = [
   { id: 'rain', name: 'Rain', hint: 'Soft rain on the window' },
@@ -16,6 +16,7 @@ export const SOUNDS: Array<{ id: SoundId; name: string; hint: string }> = [
   { id: 'brown', name: 'Brown noise', hint: 'Deep, warm rumble' },
   { id: 'keyboard', name: 'Keyboard typing', hint: 'Someone working nearby' },
   { id: 'cafe', name: 'Café ambience', hint: 'Murmurs and cups' },
+  { id: 'crickets', name: 'Night crickets', hint: 'A calm summer night' },
 ];
 
 type NoiseKind = 'white' | 'pink' | 'brown';
@@ -147,6 +148,25 @@ export class AmbientMixer {
     o.stop(t + 0.2);
   }
 
+  /** A short cricket trill: a few quick pulses of a high sine. */
+  private cricket(v: Voice, vol: number) {
+    const ctx = v.context;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    const t = ctx.currentTime;
+    const n = 3 + Math.floor(Math.random() * 3);
+    o.frequency.value = 4100 + Math.random() * 900;
+    g.gain.setValueAtTime(0, t);
+    for (let i = 0; i < n; i++) {
+      const s = t + i * 0.065;
+      g.gain.linearRampToValueAtTime(vol, s + 0.012);
+      g.gain.linearRampToValueAtTime(0, s + 0.048);
+    }
+    o.connect(g).connect(v.gain);
+    o.start(t);
+    o.stop(t + n * 0.065 + 0.05);
+  }
+
   private build(id: SoundId): Voice {
     const ctx = this.ensure();
     const v = new Voice(ctx, this.master!);
@@ -227,6 +247,18 @@ export class AmbientMixer {
             const n = 1 + Math.floor(Math.random() * 3);
             for (let i = 0; i < n; i++) window.setTimeout(() => this.chirp(v, 0.12), i * 160);
           },
+        );
+        break;
+      case 'crickets':
+        // a hushed night bed plus scattered trills
+        loop('pink', this.filter('lowpass', 500), (() => {
+          const g = ctx.createGain();
+          g.gain.value = 0.12;
+          return g;
+        })());
+        v.every(
+          () => 260 + Math.random() * 900,
+          () => this.cricket(v, 0.035 + Math.random() * 0.03),
         );
         break;
       case 'fireplace':

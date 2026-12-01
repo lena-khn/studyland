@@ -1,3 +1,4 @@
+import { WorldBackdrop } from '@/world/WorldBackdrop';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CloudOff, MailCheck } from 'lucide-react';
@@ -207,14 +208,16 @@ function Callback() {
 
 function Frame({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <main className="sl-paper grid min-h-dvh place-items-center p-4">
-      <Card className="w-full max-w-md p-8">
-        <Link to="/" className="mb-6 flex justify-center">
-          <Logo />
-        </Link>
-        <h1 className="mb-5 text-center text-2xl">{title}</h1>
-        {children}
-      </Card>
-    </main>
+    <WorldBackdrop>
+      <main className="w-full max-w-md">
+        <Card className="anim-rise rounded-[var(--sl-r-sheet)] p-7 sm:p-8">
+          <Link to="/" className="mb-5 flex justify-center">
+            <Logo />
+          </Link>
+          <h1 className="mb-5 text-center text-2xl">{title}</h1>
+          {children}
+        </Card>
+      </main>
+    </WorldBackdrop>
   );
 }

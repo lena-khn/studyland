@@ -555,7 +555,8 @@ function AvatarFace({ cfg, pose }: { cfg: AvatarConfig; pose: Pose }) {
   );
 }
 
-export function Avatar({ cfg, pose = 'stand', scale = 1 }: { cfg: AvatarConfig; pose?: Pose; scale?: number }) {
+/** `snack` picks what an `eat` pose holds: a cookie (default) or a warm mug. */
+export function Avatar({ cfg, pose = 'stand', scale = 1, snack = 'cookie' }: { cfg: AvatarConfig; pose?: Pose; scale?: number; snack?: 'cookie' | 'mug' }) {
   const P = POSE_INFO[pose] ?? POSE_INFO.stand;
   const sitting = P.sitting;
   const hy = sitting ? -36 : -44; // head centre
@@ -622,6 +623,11 @@ export function Avatar({ cfg, pose = 'stand', scale = 1 }: { cfg: AvatarConfig; 
         <g transform={`translate(0 ${sy})`}>
           <g className="anim-breathe" style={pose === 'sleep' ? { animationDuration: '5s' } : undefined}>
             <OutfitBody outfit={outfit} c={oc} L={L} />
+            {/* form shading: away-from-light side of the torso + soft shadow under the chin */}
+            {outfit !== 'dress' && (
+              <path d={`M8 0.5 C9.6 0.5 10 2.5 10.1 4 L10.6 ${L - 1.6} Q10.6 ${L + 0.4} 8.6 ${L + 0.4} L4.6 ${L + 0.4} Q7.4 ${L * 0.55} 5 2.2 Z`} fill={shade(oc, -0.4)} opacity={0.16} />
+            )}
+            <ellipse cx={0} cy={1.3} rx={4.8} ry={1.5} fill={shade(outfit === 'dress' ? skin : oc, -0.4)} opacity={0.22} />
             {sitting && (
               <g>
                 {[-1, 1].map((s) => (
@@ -688,11 +694,22 @@ export function Avatar({ cfg, pose = 'stand', scale = 1 }: { cfg: AvatarConfig; 
         {P.r === 'eat' && (
           <g transform={`translate(0 ${sy})`}>
             {armNode(R_ARM, 1)}
-            <circle cx={5.6} cy={-5.4} r={3.3} fill="#e0ad7c" {...tol('#e0ad7c')} />
-            <circle cx={4.6} cy={-6.2} r={0.6} fill="#7a5a4f" />
-            <circle cx={6.6} cy={-4.6} r={0.6} fill="#7a5a4f" />
-            <circle cx={5.4} cy={-3.8} r={0.5} fill="#7a5a4f" />
-            <path d="M3.8 -7.6 q1.2 -1 2.6 -0.8" stroke="#fff" strokeOpacity={0.6} strokeWidth={0.7} fill="none" strokeLinecap="round" />
+            {snack === 'mug' ? (
+              <g>
+                <path d="M8.4 -6.4 a2.2 2.2 0 1 1 0 3.6" stroke="#f7a7bf" strokeWidth={1.1} fill="none" />
+                <path d="M2.8 -8.6 h5.8 v5.2 q0 1.8 -1.8 1.8 h-2.2 q-1.8 0 -1.8 -1.8z" fill="#f7a7bf" {...tol('#f7a7bf')} />
+                <ellipse cx={5.7} cy={-8.6} rx={2.9} ry={0.9} fill="#b98458" />
+                <path d="M4.6 -10.4 q-1 -1.4 0 -2.8 M6.8 -10.6 q-1 -1.4 0 -2.8" stroke="#fff" strokeOpacity={0.75} strokeWidth={0.8} fill="none" strokeLinecap="round" className="anim-steam" />
+              </g>
+            ) : (
+              <g>
+                <circle cx={5.6} cy={-5.4} r={3.3} fill="#e0ad7c" {...tol('#e0ad7c')} />
+                <circle cx={4.6} cy={-6.2} r={0.6} fill="#7a5a4f" />
+                <circle cx={6.6} cy={-4.6} r={0.6} fill="#7a5a4f" />
+                <circle cx={5.4} cy={-3.8} r={0.5} fill="#7a5a4f" />
+                <path d="M3.8 -7.6 q1.2 -1 2.6 -0.8" stroke="#fff" strokeOpacity={0.6} strokeWidth={0.7} fill="none" strokeLinecap="round" />
+              </g>
+            )}
             {hand(R_ARM.hand)}
           </g>
         )}
@@ -732,7 +749,7 @@ export const MOODS: Mood[] = ['idle', 'walk', 'focus', 'break', 'sleep', 'happy'
 
 export const COMPANIONS: Array<{ kind: CompanionKind; name: string; color: string; price: number; blurb: string }> = [
   { kind: 'cat', name: 'Mochi the Cat', color: '#ffd2ad', price: 0, blurb: 'Naps in sunbeams, purrs at good notes.' },
-  { kind: 'bunny', name: 'Puff the Bunny', color: '#fffaf3', price: 0, blurb: 'Hops over to cheer every finished task.' },
+  { kind: 'bunny', name: 'Puff the Bunny', color: '#fff1e6', price: 0, blurb: 'Hops over to cheer every finished task.' },
   { kind: 'penguin', name: 'Pip the Penguin', color: '#7d93c4', price: 0, blurb: 'Waddles beside you during breaks.' },
   { kind: 'bear', name: 'Bun the Bear', color: '#d9a77c', price: 120, blurb: 'Gives the coziest hugs after long days.' },
   { kind: 'star', name: 'Twinkle the Star', color: '#ffe08a', price: 0, blurb: 'Glows a little brighter when you focus.' },
@@ -784,8 +801,10 @@ function CEyes({ mood, y, gap = 3.6, k = 1 }: { mood: Mood; y: number; gap?: num
   const eye = (x: number) => (
     <g key={x}>
       <ellipse cx={x} cy={y + dy} rx={1.35 * k * big} ry={1.75 * k * big} fill={INK} />
-      <circle cx={x - 0.45 * k} cy={y + dy - 0.75 * k} r={0.55 * k} fill="#fff" />
-      <circle cx={x + 0.45 * k} cy={y + dy + 0.6 * k} r={0.26 * k} fill="#fff" opacity={0.85} />
+      {/* warm lower glow gives the eye depth without adding a gradient */}
+      <ellipse cx={x} cy={y + dy + 0.75 * k * big} rx={0.85 * k * big} ry={0.6 * k * big} fill="#7a5f52" opacity={0.75} />
+      <circle cx={x - 0.42 * k} cy={y + dy - 0.72 * k} r={0.68 * k} fill="#fff" />
+      <circle cx={x + 0.5 * k} cy={y + dy + 0.55 * k} r={0.3 * k} fill="#fff" opacity={0.9} />
     </g>
   );
   return <g className="anim-blink">{[eye(-gap), eye(gap)]}</g>;

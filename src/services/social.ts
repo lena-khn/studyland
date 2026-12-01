@@ -1,8 +1,8 @@
 /**
- * Social features (friends, study rooms, community, showcase). All of these
- * require StudyLand Cloud (Supabase) and a signed-in account. Row-level
- * security and SECURITY DEFINER functions in supabase/migrations enforce
- * privacy, blocking, age rules, rate limits and moderation on the server.
+ * Social features (friends, profiles, study rooms, community, showcase, moderation). All of
+ * these require StudyLand Cloud (Supabase) and a signed-in account. Row-level security and
+ * SECURITY DEFINER functions in supabase/migrations enforce privacy, blocking, age rules,
+ * rate limits and moderation on the server; nothing here is trusted for safety.
  */
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
@@ -11,26 +11,32 @@ import type { HouseLayout } from '@/engine/types';
 
 export class CloudError extends Error {}
 
-function sb() {
+export function sb() {
   if (!supabase) throw new CloudError('StudyLand Cloud is not configured on this site.');
   const user = useAuth.getState().user;
   if (!user) throw new CloudError('Please sign in to use this feature.');
   return { client: supabase, me: user.id };
 }
-function check<T>(res: { data: T; error: { message: string } | null }): T {
+export function check<T>(res: { data: T; error: { message: string } | null }): T {
   if (res.error) throw new CloudError(friendly(res.error.message));
   return res.data;
 }
-function friendly(msg: string) {
+/** Turns server errors into short, kind messages. Server messages prefixed `limit:` are shown as-is. */
+export function friendly(msg: string) {
+  const limit = /^(?:limit|insufficient points|insufficient items|blocked): ?(.+)$/i.exec(msg);
+  if (limit && !/^blocked$/i.test(msg)) return capitalise(limit[1]);
   if (/rate/i.test(msg)) return 'Slow down a little — please wait a moment before trying again.';
   if (/blocked/i.test(msg)) return 'This action isn’t available.';
   if (/expired/i.test(msg)) return 'This invitation has expired.';
-  if (/revoked|invalid/i.test(msg)) return 'This invitation is no longer valid.';
-  if (/age|minor/i.test(msg)) return 'This area isn’t available for your account’s age group.';
-  if (/content/i.test(msg)) return 'Your message couldn’t be posted. Please remove contact details, links or unkind words.';
-  if (/JWT|auth/i.test(msg)) return 'Your session expired. Please sign in again.';
+  if (/revoked|invalid invitation/i.test(msg)) return 'This invitation is no longer valid.';
+  if (/age/i.test(msg)) return 'This isn’t available for your account’s age group.';
+  if (/content/i.test(msg)) return 'That couldn’t be sent. Please remove contact details, links or unkind words.';
+  if (/insufficient/i.test(msg)) return 'You don’t have enough for that yet.';
+  if (/JWT|auth required/i.test(msg)) return 'Your session expired. Please sign in again.';
+  if (/not a member|not allowed|not available|not found/i.test(msg)) return 'That isn’t available any more.';
   return msg;
 }
+const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export interface PublicProfile {
   id: string;
@@ -39,14 +45,40 @@ export interface PublicProfile {
   avatar: unknown;
   companion: unknown;
 }
+export type Relationship = 'self' | 'friend' | 'requested' | 'incoming' | 'none';
+export interface SearchResult extends PublicProfile {
+  relationship: Relationship;
+}
+export interface FriendEntry extends PublicProfile {
+  plot_id: number | null;
+  status: 'focusing' | 'break' | 'available' | null;
+  last_seen: string | null;
+  muted: boolean;
+  can_message: boolean;
+}
+export interface ProfileView extends PublicProfile {
+  relationship: Relationship;
+  request_id: string | null;
+  muted: boolean;
+  full: boolean;
+  bio: string | null;
+  level: number | null;
+  week_minutes: number | null;
+  member_since: string | null;
+  house_visible: boolean;
+  showcased: boolean;
+  can_message: boolean;
+  can_request: boolean;
+  achievements: string[] | null;
+}
 
-/* ───────── friends ───────── */
+/* ───────── friends & profiles ───────── */
 export const friends = {
-  async search(q: string): Promise<PublicProfile[]> {
+  async search(q: string): Promise<SearchResult[]> {
     const { client } = sb();
-    const term = q.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+    const term = q.trim().toLowerCase().replace(/^@/, '').replace(/[^a-z0-9_]/g, '');
     if (term.length < 3) return [];
-    return check(await client.rpc('search_users', { p_query: term })) as PublicProfile[];
+    return check(await client.rpc('search_users', { p_query: term })) as SearchResult[];
   },
   async request(userId: string) {
     const { client } = sb();
@@ -54,8 +86,15 @@ export const friends = {
   },
   async requests() {
     const { client, me } = sb();
-    const data = check(await client.from('friend_requests').select('id, from_user, to_user, status, created_at, from:profiles!friend_requests_from_user_fkey(id,username,display_name,avatar), to:profiles!friend_requests_to_user_fkey(id,username,display_name,avatar)').eq('status', 'pending').or(`from_user.eq.${me},to_user.eq.${me}`));
-    return (data ?? []) as unknown as Array<{ id: string; from_user: string; to_user: string; created_at: string; from: PublicProfile; to: PublicProfile }>;
+    const data = check(
+      await client
+        .from('friend_requests')
+        .select('id, from_user, to_user, status, created_at, from:profiles!friend_requests_from_user_fkey(id,username,display_name,avatar), to:profiles!friend_requests_to_user_fkey(id,username,display_name,avatar)')
+        .eq('status', 'pending')
+        .or(`from_user.eq.${me},to_user.eq.${me}`)
+        .order('created_at', { ascending: false }),
+    );
+    return (data ?? []) as unknown as Array<{ id: string; from_user: string; to_user: string; created_at: string; from: PublicProfile | null; to: PublicProfile | null }>;
   },
   async respond(requestId: string, accept: boolean) {
     const { client } = sb();
@@ -65,9 +104,9 @@ export const friends = {
     const { client } = sb();
     check(await client.from('friend_requests').delete().eq('id', requestId));
   },
-  async list(): Promise<PublicProfile[]> {
+  async list(): Promise<FriendEntry[]> {
     const { client } = sb();
-    return check(await client.rpc('list_friends')) as PublicProfile[];
+    return check(await client.rpc('list_friends')) as FriendEntry[];
   },
   async remove(userId: string) {
     const { client } = sb();
@@ -78,12 +117,25 @@ export const friends = {
     check(await client.rpc('block_user', { p_user: userId }));
   },
   async unblock(userId: string) {
-    const { client, me } = sb();
-    check(await client.from('blocked_users').delete().eq('blocker', me).eq('blocked', userId));
+    const { client } = sb();
+    check(await client.rpc('unblock_user', { p_user: userId }));
   },
+  async mute(userId: string, mute: boolean) {
+    const { client } = sb();
+    check(await client.rpc('mute_user', { p_user: userId, p_mute: mute }));
+  },
+  /** People I blocked (kept for Settings). */
   async blocked() {
-    const { client, me } = sb();
-    return check(await client.from('blocked_users').select('blocked, created_at, profile:profiles!blocked_users_blocked_fkey(id,username,display_name)').eq('blocker', me)) as unknown as Array<{ blocked: string; profile: PublicProfile }>;
+    const list = await friends.blockedAndMuted();
+    return list.filter((x) => x.blocked).map((x) => ({ blocked: x.id, profile: { id: x.id, username: x.username, display_name: x.display_name, avatar: null, companion: null } as PublicProfile }));
+  },
+  async blockedAndMuted(): Promise<Array<{ id: string; username: string; display_name: string; blocked: boolean; muted: boolean }>> {
+    const { client } = sb();
+    return check(await client.rpc('list_blocked_and_muted')) as Array<{ id: string; username: string; display_name: string; blocked: boolean; muted: boolean }>;
+  },
+  async profile(userId: string): Promise<ProfileView | null> {
+    const { client } = sb();
+    return (check(await client.rpc('get_profile', { p_user: userId })) as ProfileView | null) ?? null;
   },
   async visitHouse(userId: string): Promise<{ layout: HouseLayout; display_name: string } | null> {
     const { client } = sb();
@@ -92,11 +144,12 @@ export const friends = {
   },
   async reactHouse(userId: string, reaction: string) {
     const { client } = sb();
-    check(await client.rpc('react_to_house', { p_owner: userId, p_reaction: reaction }));
+    check(await client.rpc('react_to_house', { p_owner: userId, p_reaction: reaction === 'heart' ? 'love' : reaction }));
   },
 };
 
-export async function report(target: { type: 'user' | 'post' | 'house' | 'room'; id: string; userId?: string }, reason: string, details: string) {
+export type ReportTarget = { type: 'user' | 'post' | 'house' | 'room' | 'message' | 'club' | 'event' | 'project'; id: string; userId?: string };
+export async function report(target: ReportTarget, reason: string, details: string) {
   const { client } = sb();
   check(await client.rpc('submit_report', { p_target_type: target.type, p_target_id: target.id, p_target_user: target.userId ?? null, p_reason: reason, p_details: details.slice(0, 1000) }));
 }
@@ -106,16 +159,64 @@ export interface StudyRoom {
   id: string;
   name: string;
   environment: string;
-  owner: string;
+  owner: string | null;
   is_public: boolean;
   created_at: string;
+  age_group?: string | null;
+  focus_min?: number;
+  break_min?: number;
+  chat_enabled?: boolean;
+  max_members?: number;
 }
 export interface RoomSession {
   id: string;
   room_id: string;
   started_at: string;
   duration_min: number;
+  focus_min: number | null;
+  break_min: number;
+  cycles: number;
+  ended_at: string | null;
   started_by: string;
+}
+export interface LobbyRoom {
+  id: string;
+  name: string;
+  environment: string;
+  is_public: boolean;
+  owner_name: string | null;
+  mine: boolean;
+  invited_by: string | null;
+  member_count: number;
+  here_now: number;
+  friends_here: number;
+  focus_min: number;
+  break_min: number;
+  chat_enabled: boolean;
+  session_id: string | null;
+  session_started_at: string | null;
+  session_focus: number | null;
+  session_break: number | null;
+  session_cycles: number | null;
+  session_duration: number | null;
+}
+export interface RoomPerson {
+  user_id: string;
+  display_name: string;
+  username: string | null;
+  avatar: unknown;
+  companion: unknown;
+  status: 'focusing' | 'break' | 'available' | 'away';
+  role: string;
+  here: boolean;
+}
+export interface SessionSummaryRow {
+  user_id: string;
+  display_name: string;
+  avatar: unknown;
+  companion: unknown;
+  minutes: number;
+  is_me: boolean;
 }
 
 export const rooms = {
@@ -127,20 +228,39 @@ export const rooms = {
     const { client } = sb();
     return check(await client.from('study_rooms').select('*').eq('is_public', true).order('name')) as StudyRoom[];
   },
+  async lobby(): Promise<LobbyRoom[]> {
+    const { client } = sb();
+    return check(await client.rpc('room_lobby')) as LobbyRoom[];
+  },
   async get(id: string) {
     const { client } = sb();
     const room = check(await client.from('study_rooms').select('*').eq('id', id).maybeSingle()) as StudyRoom | null;
-    const members = check(await client.from('study_room_members').select('user_id, role, profile:profiles(id,username,display_name,avatar)').eq('room_id', id)) as unknown as Array<{ user_id: string; role: string; profile: PublicProfile }>;
     const session = check(await client.from('study_room_sessions').select('*').eq('room_id', id).order('started_at', { ascending: false }).limit(1).maybeSingle()) as RoomSession | null;
-    return { room, members, session };
+    return { room, session };
   },
-  async create(name: string, environment: string) {
+  async people(id: string): Promise<RoomPerson[]> {
     const { client } = sb();
-    return check(await client.rpc('create_study_room', { p_name: name.slice(0, 40), p_environment: environment })) as string;
+    return check(await client.rpc('room_people', { p_room: id })) as RoomPerson[];
+  },
+  async create(name: string, environment: string, focus = 25, brk = 5) {
+    const { client } = sb();
+    return check(await client.rpc('create_study_room', { p_name: name.slice(0, 40), p_environment: environment, p_focus: focus, p_break: brk })) as string;
+  },
+  async update(id: string, patch: { name?: string; environment?: string; focus?: number; break?: number; chat?: boolean }) {
+    const { client } = sb();
+    check(await client.rpc('update_room', { p_room: id, p_name: patch.name ?? null, p_environment: patch.environment ?? null, p_focus: patch.focus ?? null, p_break: patch.break ?? null, p_chat: patch.chat ?? null }));
   },
   async invite(roomId: string, hours: number, maxUses: number) {
     const { client } = sb();
     return check(await client.rpc('create_room_invite', { p_room: roomId, p_hours: hours, p_max_uses: maxUses })) as string;
+  },
+  async inviteFriend(roomId: string, friendId: string) {
+    const { client } = sb();
+    check(await client.rpc('invite_friend_to_room', { p_room: roomId, p_friend: friendId }));
+  },
+  async respondInvite(roomId: string, accept: boolean) {
+    const { client } = sb();
+    return check(await client.rpc('respond_room_invite', { p_room: roomId, p_accept: accept })) as string | null;
   },
   async invites(roomId: string) {
     const { client } = sb();
@@ -164,17 +284,41 @@ export const rooms = {
     const { client } = sb();
     check(await client.rpc('join_public_space', { p_room: roomId }));
   },
-  async leave(roomId: string) {
-    const { client, me } = sb();
-    check(await client.from('study_room_members').delete().eq('room_id', roomId).eq('user_id', me));
+  /** Leave without penalty; returns the reward earned so far (if a session was running). */
+  async leave(roomId: string): Promise<{ minutes: number; points: number } | null> {
+    const { client } = sb();
+    return check(await client.rpc('leave_room', { p_room: roomId })) as { minutes: number; points: number } | null;
   },
   async removeMember(roomId: string, userId: string) {
     const { client } = sb();
     check(await client.rpc('remove_room_member', { p_room: roomId, p_user: userId }));
   },
-  async startSynced(roomId: string, minutes: number) {
+  async startTimer(roomId: string, focus: number, brk: number, cycles: number) {
     const { client } = sb();
-    return check(await client.rpc('start_room_session', { p_room: roomId, p_minutes: minutes })) as RoomSession;
+    return check(await client.rpc('start_room_timer', { p_room: roomId, p_focus: focus, p_break: brk, p_cycles: cycles })) as RoomSession;
+  },
+  async startSynced(roomId: string, minutes: number) {
+    return rooms.startTimer(roomId, minutes, 0, 1);
+  },
+  async endSession(roomId: string) {
+    const { client } = sb();
+    check(await client.rpc('end_room_session', { p_room: roomId }));
+  },
+  async heartbeat(roomId: string, status: string) {
+    const { client } = sb();
+    return check(await client.rpc('room_heartbeat', { p_room: roomId, p_status: status })) as { session: string | null; focus_seconds?: number; phase?: string };
+  },
+  async claim(sessionId: string) {
+    const { client } = sb();
+    return check(await client.rpc('claim_room_reward', { p_session: sessionId })) as { minutes: number; points: number; xp?: number; already?: boolean; wallet?: { points: number; xp: number } };
+  },
+  async summary(sessionId: string): Promise<SessionSummaryRow[]> {
+    const { client } = sb();
+    return check(await client.rpc('room_session_summary', { p_session: sessionId })) as SessionSummaryRow[];
+  },
+  async openChat(roomId: string) {
+    const { client } = sb();
+    return check(await client.rpc('open_room_chat', { p_room: roomId })) as string;
   },
   async serverNow(): Promise<number> {
     const { client } = sb();
@@ -183,9 +327,11 @@ export const rooms = {
     const t1 = Date.now();
     return new Date(data).getTime() + (t1 - t0) / 2 - t1; // clock offset (server - local)
   },
-  channel(roomId: string): RealtimeChannel {
+  /** Realtime topic: private rooms share one; public spaces are split by age group (RLS-enforced). */
+  channel(room: Pick<StudyRoom, 'id' | 'is_public'>, ageGroup: 'teen' | 'adult'): RealtimeChannel {
     const { client, me } = sb();
-    return client.channel(`room:${roomId}`, { config: { private: true, presence: { key: me }, broadcast: { self: true } } });
+    const topic = room.is_public ? `room:${room.id}:${ageGroup}` : `room:${room.id}`;
+    return client.channel(topic, { config: { private: true, presence: { key: me }, broadcast: { self: true } } });
   },
 };
 
@@ -201,37 +347,41 @@ export interface Channel {
 export interface Post {
   id: string;
   channel_id: string;
+  channel_slug: string;
+  channel_name: string;
   author: string;
+  author_name: string;
+  author_username: string | null;
+  author_avatar: unknown;
   body: string;
   kind: 'post' | 'showcase' | 'achievement';
-  parent_id: string | null;
-  pinned: boolean;
-  hidden: boolean;
-  created_at: string;
   attachment: { house?: HouseLayout; achievement?: string } | null;
-  profile?: { username: string; display_name: string; avatar: unknown };
-  reactions?: Array<{ reaction: string; user_id: string }>;
-  reply_count?: number;
+  pinned: boolean;
+  created_at: string;
+  reply_count: number;
+  reactions: Record<string, number>;
+  my_reactions: string[];
 }
+export const PAGE_SIZE = 15;
 
 export const community = {
   async channels(): Promise<Channel[]> {
     const { client } = sb();
     return check(await client.from('community_channels').select('*').order('sort')) as Channel[];
   },
-  async posts(channelId: string, search?: string, parentId?: string | null): Promise<Post[]> {
+  /** One page of posts (or replies when `parentId` is set). Pass the last item's created_at as `before`. */
+  async feed(opts: { channelId?: string | null; scope?: 'all' | 'friends' | 'mine'; before?: string | null; search?: string; parentId?: string | null; limit?: number }): Promise<Post[]> {
     const { client } = sb();
-    let q = client
-      .from('community_posts')
-      .select('*, profile:profiles(username,display_name,avatar), reactions:post_reactions(reaction,user_id)')
-      .eq('channel_id', channelId)
-      .eq('hidden', false)
-      .order('pinned', { ascending: false })
-      .order('created_at', { ascending: parentId ? true : false })
-      .limit(50);
-    q = parentId ? q.eq('parent_id', parentId) : q.is('parent_id', null);
-    if (search?.trim()) q = q.ilike('body', `%${search.trim().replace(/[%_]/g, '')}%`);
-    return check(await q) as Post[];
+    return check(
+      await client.rpc('feed_posts', {
+        p_channel: opts.channelId ?? null,
+        p_scope: opts.scope ?? 'all',
+        p_before: opts.before ?? null,
+        p_limit: opts.limit ?? PAGE_SIZE,
+        p_search: opts.search?.trim() || null,
+        p_parent: opts.parentId ?? null,
+      }),
+    ) as Post[];
   },
   async create(channelId: string, body: string, opts?: { parentId?: string; kind?: Post['kind']; attachment?: Post['attachment'] }) {
     const { client } = sb();
@@ -245,39 +395,63 @@ export const community = {
     const { client, me } = sb();
     check(await client.from('community_posts').update({ hidden: true }).eq('id', postId).eq('author', me));
   },
-  subscribe(channelId: string, onChange: () => void) {
+  /** Live updates for a channel (or every channel). RLS decides which rows arrive. */
+  subscribe(channelId: string | null, onChange: () => void) {
     if (!supabase) return () => undefined;
     const ch = supabase
-      .channel(`posts:${channelId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'community_posts', filter: `channel_id=eq.${channelId}` }, onChange)
+      .channel(`posts:${channelId ?? 'all'}:${Math.random().toString(36).slice(2, 8)}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'community_posts', ...(channelId ? { filter: `channel_id=eq.${channelId}` } : {}) }, onChange)
       .subscribe();
     return () => {
-      supabase?.removeChannel(ch);
+      void supabase?.removeChannel(ch);
     };
   },
 };
 
 /* ───────── moderation ───────── */
+export type ModAction =
+  | 'hide_post'
+  | 'restore_post'
+  | 'pin_post'
+  | 'unpin_post'
+  | 'hide_message'
+  | 'restore_message'
+  | 'warn_user'
+  | 'suspend_user_1d'
+  | 'suspend_user'
+  | 'suspend_user_30d'
+  | 'lift_suspension'
+  | 'hide_club'
+  | 'restore_club'
+  | 'cancel_event'
+  | 'dismiss';
+export interface QueueItem {
+  report_id: string;
+  target_type: string;
+  target_id: string;
+  target_user: string | null;
+  target_name: string | null;
+  target_username: string | null;
+  reasons: string[];
+  reporters: number;
+  details: string | null;
+  content: string | null;
+  content_hidden: boolean | null;
+  suspended_until: string | null;
+  first_at: string;
+}
 export const moderation = {
-  async queue() {
+  async queue(): Promise<QueueItem[]> {
     const { client } = sb();
-    return check(await client.from('reports').select('*').eq('status', 'open').order('created_at')) as Array<{
-      id: string;
-      target_type: string;
-      target_id: string;
-      target_user: string | null;
-      reason: string;
-      details: string;
-      created_at: string;
-    }>;
+    return check(await client.rpc('moderation_queue')) as QueueItem[];
   },
-  async act(reportId: string | null, action: 'hide_post' | 'restore_post' | 'pin_post' | 'unpin_post' | 'warn_user' | 'suspend_user' | 'dismiss', targetId: string | null, note: string) {
+  async act(reportId: string | null, action: ModAction, targetId: string | null, note: string) {
     const { client } = sb();
     check(await client.rpc('moderate', { p_report: reportId, p_action: action, p_target: targetId, p_note: note.slice(0, 500) }));
   },
   async log() {
     const { client } = sb();
-    return check(await client.from('moderation_actions').select('*').order('created_at', { ascending: false }).limit(50)) as Array<{ id: string; action: string; note: string; created_at: string }>;
+    return check(await client.from('moderation_actions').select('*').order('created_at', { ascending: false }).limit(50)) as Array<{ id: string; action: string; note: string; target: string | null; created_at: string }>;
   },
 };
 
@@ -285,9 +459,13 @@ export const moderation = {
 export interface ShowcaseEntry {
   user_id: string;
   display_name: string;
+  username?: string | null;
+  title?: string;
   layout: HouseLayout;
   score: number;
   reactions: number;
+  my_reaction?: string | null;
+  is_friend?: boolean;
   updated_at: string;
   avatar: unknown;
 }
@@ -300,9 +478,9 @@ export const showcase = {
     const { client, me } = sb();
     check(await client.from('public_house_shares').delete().eq('user_id', me));
   },
-  async list(sort: 'biggest' | 'favorites' | 'newest'): Promise<ShowcaseEntry[]> {
+  async list(sort: 'biggest' | 'favorites' | 'newest', offset = 0, friendsOnly = false): Promise<ShowcaseEntry[]> {
     const { client } = sb();
-    return check(await client.rpc('list_showcase', { p_sort: sort })) as ShowcaseEntry[];
+    return check(await client.rpc('list_showcase', { p_sort: sort, p_offset: offset, p_friends: friendsOnly })) as ShowcaseEntry[];
   },
   async ranking(): Promise<Array<{ user_id: string; display_name: string; points: number; avatar: unknown }>> {
     const { client } = sb();

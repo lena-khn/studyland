@@ -27,13 +27,13 @@ export default function PlannerPage() {
         value={tab}
         onChange={setTab}
         tabs={[
-          { id: 'tasks', label: 'Tasks', tint: 'var(--sl-mint)' },
-          { id: 'day', label: 'Day', tint: 'var(--sl-sky)' },
-          { id: 'week', label: 'Week', tint: 'var(--sl-sky)' },
-          { id: 'month', label: 'Month', tint: 'var(--sl-sky)' },
-          { id: 'exams', label: 'Exams & deadlines', tint: 'var(--sl-peach)' },
-          { id: 'subjects', label: 'Subjects', tint: 'var(--sl-yellow)' },
-          { id: 'notes', label: 'Notes', tint: 'var(--sl-lavender)' },
+          { id: 'tasks', label: 'Tasks', tint: 'var(--sl-green)' },
+          { id: 'day', label: 'Day', tint: 'var(--sl-sky-strong)' },
+          { id: 'week', label: 'Week', tint: 'var(--sl-sky-strong)' },
+          { id: 'month', label: 'Month', tint: 'var(--sl-sky-strong)' },
+          { id: 'exams', label: 'Exams', tint: 'var(--sl-pink-strong)' },
+          { id: 'subjects', label: 'Subjects', tint: 'var(--sl-yellow-strong)' },
+          { id: 'notes', label: 'Notes', tint: 'var(--sl-lav-strong)' },
         ]}
       />
       <div className="-mt-px flex flex-col gap-5">
@@ -108,7 +108,7 @@ function TasksTab() {
           if (e.altKey && e.key === 'ArrowUp') moveBy(t.id, -1);
           if (e.altKey && e.key === 'ArrowDown') moveBy(t.id, 1);
         }}
-        className={cn('group flex items-center gap-3 rounded-[1.3rem] bg-card px-3 py-3 shadow-soft ring-1 ring-line/60 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift', dragId === t.id && 'rotate-1 opacity-50')}
+        className={cn('sl-surface group flex items-center gap-3 rounded-[1.2rem] px-3 py-2.5 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-lift', dragId === t.id && 'rotate-1 opacity-50')}
       >
         {view !== 'completed' && <GripVertical size={16} className="shrink-0 cursor-grab text-muted/60 transition-colors group-hover:text-muted" aria-hidden />}
         <TaskCheck done={!!t.completedAt} label={t.title} onToggle={() => (t.completedAt ? reopen(t.id) : completeTask(t.id))} />
@@ -161,13 +161,13 @@ function TasksTab() {
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
               <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tasks" aria-label="Search tasks" className="py-2 pl-8" />
             </label>
-            <Select aria-label="Filter by priority" value={String(prio)} onChange={(e) => setPrio(e.target.value === 'all' ? 'all' : (Number(e.target.value) as Priority))} className="w-36 py-2">
+            <Select aria-label="Filter by priority" value={String(prio)} onChange={(e) => setPrio(e.target.value === 'all' ? 'all' : (Number(e.target.value) as Priority))} className="w-auto py-2 pr-9">
               <option value="all">Any priority</option>
               <option value="1">High</option>
               <option value="2">Medium</option>
               <option value="3">Low</option>
             </Select>
-            <Select aria-label="Filter by subject" value={subj} onChange={(e) => setSubj(e.target.value)} className="w-40 py-2">
+            <Select aria-label="Filter by subject" value={subj} onChange={(e) => setSubj(e.target.value)} className="w-auto py-2 pr-9">
               <option value="all">Any subject</option>
               <option value="none">No subject</option>
               {subjects.map((s) => (
@@ -202,7 +202,7 @@ function TasksTab() {
         ) : (
           <ul className="flex flex-col gap-2">{list.map(row)}</ul>
         )}
-        <p className="px-1 text-xs font-semibold text-muted">Drag tasks (or use Alt + ↑/↓) to reorder. Each task earns Study Points once, even if you reopen it.</p>
+        <p className="sl-caption">Drag tasks (or use Alt + ↑/↓) to reorder. Each task earns Study Points once, even if you reopen it.</p>
       </div>
       <aside className="flex flex-col gap-4">
         <Card className="relative">

@@ -1,19 +1,25 @@
+/**
+ * Community feed: every corner at once or one channel, everyone or friends only, with
+ * cursor pagination, live "new posts" updates, reactions and threaded replies.
+ */
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
-import { BookHeart, Flag, Heart, Home, MessageCircle, Pin, Search, Send, ShieldCheck, Sparkles, Star, Trash2, X } from 'lucide-react';
-import { CloudGate } from '@/features/social/CloudGate';
-import { MiniAvatar } from '@/features/social/FriendsStudying';
-import { community, type Channel, type Post } from '@/services/social';
+import { ArrowUp, Flag, Home, MessageCircle, Pin, Search, Send, Sparkles, Star, Heart, Trash2 } from 'lucide-react';
+import { FriendsStudying, MiniAvatar } from '@/features/social/FriendsStudying';
+import { community, PAGE_SIZE, type Channel, type Post } from '@/services/social';
 import { useAuth } from '@/stores/auth';
 import { useGame } from '@/stores/game';
-import { Button, Card, EmptyState, Input, PageHeader, Textarea, Pill, Spinner } from '@/components/ui';
+import { Button, Card, EmptyState, Input, Pill, Spinner, Tabs, Textarea, Select } from '@/components/ui';
 import { NavIcon } from '@/components/illustrations';
 import { HouseScene } from '@/engine/HouseScene';
 import { checkCommunityText, cleanText, issueMessage } from '@/lib/sanitize';
-import { ReportDialog } from './FriendsPage';
 import { ACHIEVEMENTS, AchievementBadge } from '@/game/achievements';
 import { channelIcon } from '@/features/community/channelArt';
+import { ReportDialog, type ReportTargetWithLabel } from '@/features/community/ReportDialog';
+import { EventsCard } from '@/features/community/Events';
+import { EmptyArt } from '@/features/community/art';
+import { Notice, Panel, UserLink } from '@/features/community/bits';
 import { cn } from '@/lib/utils';
 
 const REACTIONS = [
@@ -22,291 +28,401 @@ const REACTIONS = [
   { id: 'sparkle', icon: <Sparkles size={15} className="text-[#9d86e0]" />, label: 'Cheer', on: 'bg-lav' },
 ];
 
-export default function CommunityPage() {
-  const ageGroup = useGame((s) => s.profile.ageGroup);
-  return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5">
-      <PageHeader mascot={{ who: 'panda', prop: 'bubble' }}
-        art={<NavIcon name="community" size={40} />}
-        title="Community Center"
-        subtitle="A kind little town square for motivation, tips and house showcases. Moderated, with no private messages, links or personal contact details."
-        actions={
-          <Link to="/guidelines">
-            <Button variant="secondary" size="sm">
-              <BookHeart size={16} /> Community guidelines
-            </Button>
-          </Link>
-        }
-      />
-      <CloudGate feature="The community">
-        {ageGroup === 'child' ? (
-          <EmptyState title="The community is for ages 13 and up" body="Everything else in StudyLand is yours to enjoy — your house, focus timer, planner and achievements." />
-        ) : (
-          <Inner />
-        )}
-      </CloudGate>
-    </div>
-  );
-}
-
-function Inner() {
+export default function FeedTab() {
   const { slug } = useParams();
   const nav = useNavigate();
-  const role = useAuth((s) => s.role);
   const [channels, setChannels] = useState<Channel[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     community.channels().then(setChannels).catch((e) => setErr(e.message));
   }, []);
-  if (err) return <EmptyState title="Couldn’t load the community" body={err} />;
+  if (err) return <EmptyState art={<EmptyArt kind="noticeboard" />} title="Couldn’t load the community" body={err} />;
   if (!channels)
     return (
       <Card className="py-10">
-        <Spinner label="Opening the community center" />
+        <Spinner label="Opening the community" />
       </Card>
     );
-  const current = channels.find((c) => c.slug === slug) ?? channels[0];
+  const current = slug ? (channels.find((c) => c.slug === slug) ?? null) : null;
   return (
-    <div className="grid gap-5 md:grid-cols-[260px_1fr]">
-      <nav aria-label="Channels">
-        <Card className="flex gap-1.5 overflow-x-auto p-2.5 sl-noscrollbar md:flex-col md:overflow-visible">
-          <p className="hidden px-2 pb-1 pt-1 font-display text-sm font-semibold text-muted md:block">Discussion corners</p>
-          {channels.map((c) => {
-            const on = c.id === current?.id;
-            return (
-              <button
-                key={c.id}
-                onClick={() => nav(`/app/community/${c.slug}`)}
-                aria-current={on}
-                className={cn(
-                  'group flex shrink-0 items-center gap-2.5 rounded-[1.1rem] py-1.5 pl-1.5 pr-3 text-left text-sm font-extrabold transition-all duration-150',
-                  on ? 'bg-pink text-ink shadow-[inset_0_-3px_0_rgba(229,138,171,.35)]' : 'text-muted hover:bg-ink/[0.04] hover:text-ink',
-                )}
-              >
-                <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-110', on ? 'bg-white' : 'bg-pink/40')}>
-                  <NavIcon name={channelIcon(c.slug)} size={26} />
-                </span>
-                <span className="truncate">{c.name}</span>
-              </button>
-            );
-          })}
-          {(role === 'moderator' || role === 'admin') && (
-            <Link to="/app/moderation" className="flex shrink-0 items-center gap-2.5 rounded-[1.1rem] px-3 py-2 text-sm font-extrabold text-leaf hover:bg-ink/[0.04] md:mt-1">
-              <ShieldCheck size={18} /> Moderation
-            </Link>
-          )}
-        </Card>
+    <div className="grid gap-4 lg:grid-cols-[230px_1fr_290px]">
+      <nav aria-label="Corners" className="sl-surface sl-noscrollbar flex gap-1.5 overflow-x-auto p-2.5 lg:flex-col lg:self-start lg:overflow-visible">
+        <CornerButton on={!current} label="Everything" icon="community" onClick={() => nav('/app/community')} />
+        {channels.map((c) => (
+          <CornerButton key={c.id} on={c.id === current?.id} label={c.name} icon={channelIcon(c.slug)} onClick={() => nav(`/app/community/c/${c.slug}`)} />
+        ))}
       </nav>
-      {current && <ChannelView key={current.id} channel={current} />}
+      <FeedColumn key={current?.id ?? 'all'} channel={current} channels={channels} />
+      <aside className="flex flex-col gap-4">
+        <EventsCard compact />
+        <Panel title="Friends right now">
+          <FriendsStudying />
+        </Panel>
+      </aside>
     </div>
   );
 }
 
-function ChannelView({ channel }: { channel: Channel }) {
+function CornerButton({ on, label, icon, onClick }: { on: boolean; label: string; icon: Parameters<typeof NavIcon>[0]['name']; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-current={on}
+      className={cn(
+        'group flex shrink-0 items-center gap-2.5 rounded-[1.1rem] py-1.5 pl-1.5 pr-3 text-left text-sm font-extrabold transition-all duration-150',
+        on ? 'bg-pink text-ink shadow-[inset_0_-3px_0_rgba(229,138,171,.35)]' : 'text-muted hover:bg-ink/[0.04] hover:text-ink',
+      )}
+    >
+      <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-transform duration-200 group-hover:-rotate-6', on ? 'bg-white' : 'bg-pink/40')}>
+        <NavIcon name={icon} size={26} />
+      </span>
+      <span className="truncate">{label}</span>
+    </button>
+  );
+}
+
+function FeedColumn({ channel, channels }: { channel: Channel | null; channels: Channel[] }) {
   const me = useAuth((s) => s.user!.id);
-  const role = useAuth((s) => s.role);
-  const house = useGame((s) => s.house);
-  const achievements = useGame((s) => s.achievements);
-  const [posts, setPosts] = useState<Post[] | null>(null);
+  const [params, setParams] = useSearchParams();
+  const [scope, setScope] = useState<'all' | 'friends'>('all');
   const [q, setQ] = useState('');
-  const [body, setBody] = useState('');
-  const [attach, setAttach] = useState<'none' | 'house' | string>('none');
+  const [search, setSearch] = useState('');
+  const [posts, setPosts] = useState<Post[] | null>(null);
+  const [more, setMore] = useState(false);
+  const [fresh, setFresh] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [thread, setThread] = useState<Post | null>(null);
-  const [rep, setRep] = useState<{ type: 'post'; id: string; userId: string; label: string } | null>(null);
-  const canPost = !channel.read_only || role !== 'member';
+  const [rep, setRep] = useState<ReportTargetWithLabel | null>(null);
+  const openPost = params.get('post');
 
-  const load = useCallback(() => {
-    community.posts(channel.id, q).then(setPosts).catch((e) => setErr(e.message));
-  }, [channel.id, q]);
-  useEffect(() => {
-    load();
-    return community.subscribe(channel.id, load);
-  }, [load, channel.id]);
-
-  const submit = async () => {
-    const text = cleanText(body, 1000);
-    const issue = checkCommunityText(text);
-    if (issue) return setErr(issueMessage[issue]);
+  const load = useCallback(async () => {
     try {
-      const kind = attach === 'house' ? 'showcase' : attach !== 'none' ? 'achievement' : 'post';
-      await community.create(channel.id, text, { kind, attachment: attach === 'house' ? { house } : attach !== 'none' ? { achievement: attach } : null });
-      const s = useGame.getState();
-      useGame.setState({ wallet: { ...s.wallet, keys: { ...s.wallet.keys, 'community:first-post': true } } });
-      setBody('');
-      setAttach('none');
+      const rows = await community.feed({ channelId: channel?.id ?? null, scope, search });
+      setPosts(rows);
+      setMore(rows.length >= PAGE_SIZE);
+      setFresh(false);
       setErr(null);
-      load();
     } catch (e) {
       setErr((e as Error).message);
+      setPosts((p) => p ?? []);
     }
+  }, [channel?.id, scope, search]);
+
+  useEffect(() => {
+    setPosts(null);
+    void load();
+  }, [load]);
+
+  // live: new posts show a pill instead of jumping the list around
+  useEffect(
+    () =>
+      community.subscribe(channel?.id ?? null, () => {
+        if (window.scrollY < 200) void load();
+        else setFresh(true);
+      }),
+    [channel?.id, load],
+  );
+
+  const loadMore = async () => {
+    const last = posts?.[posts.length - 1];
+    if (!last) return;
+    const rows = await community.feed({ channelId: channel?.id ?? null, scope, search, before: last.created_at }).catch(() => []);
+    setPosts((p) => [...(p ?? []), ...rows.filter((r) => !p?.some((x) => x.id === r.id))]);
+    setMore(rows.length >= PAGE_SIZE);
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <Card className="relative overflow-hidden bg-pink/30 p-5">
-        <div className="flex items-start gap-3">
-          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[1.2rem] bg-white shadow-soft">
-            <NavIcon name={channelIcon(channel.slug)} size={38} />
+    <div className="flex min-w-0 flex-col gap-3">
+      {channel && (
+        <div className="sl-surface flex items-center gap-3 p-4">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[1.1rem] bg-pink/40">
+            <NavIcon name={channelIcon(channel.slug)} size={34} />
           </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-[1.4rem] leading-tight">{channel.name}</h2>
-            <p className="text-muted">{channel.description}</p>
+          <div className="min-w-0">
+            <h2 className="text-[1.3rem] leading-tight">{channel.name}</h2>
+            <p className="text-sm text-muted">{channel.description}</p>
           </div>
         </div>
-        <label className="relative mt-4 block">
-          <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search this channel" aria-label="Search posts" className="bg-card py-2 pl-10" />
-        </label>
-      </Card>
-      {canPost ? (
-        <Card className="flex flex-col gap-3 p-4">
-          <Textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={1000} placeholder={channel.slug === 'house-showcase' ? 'Tell everyone about your house!' : 'Share something kind or helpful…'} aria-label="New post" />
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant={attach === 'house' ? 'leaf' : 'soft'} onClick={() => setAttach(attach === 'house' ? 'none' : 'house')} aria-pressed={attach === 'house'}>
-              <Home size={14} /> Attach my house
-            </Button>
-            {Object.keys(achievements).length > 0 && (
-              <select className="h-9 rounded-xl bg-ink/[0.05] px-3 text-sm font-bold text-ink outline-none hover:bg-ink/[0.09]" value={attach !== 'none' && attach !== 'house' ? attach : ''} onChange={(e) => setAttach(e.target.value || 'none')} aria-label="Attach achievement">
-                <option value="">Attach achievement…</option>
-                {Object.keys(achievements).map((id) => (
-                  <option key={id} value={id}>
-                    {ACHIEVEMENTS.find((a) => a.id === id)?.title}
-                  </option>
-                ))}
-              </select>
-            )}
-            <span className="ml-auto text-xs font-bold text-muted">{body.length}/1000</span>
-            <Button size="sm" onClick={submit} disabled={!body.trim()}>
-              <Send size={14} /> Post
-            </Button>
-          </div>
-          {err && (
-            <p className="rounded-2xl bg-danger/10 px-3 py-2 text-sm font-bold text-danger" role="alert">
-              {err}
-            </p>
-          )}
-        </Card>
-      ) : (
-        <p className="rounded-2xl bg-butter/70 px-4 py-2.5 text-sm font-bold">This channel is for official announcements.</p>
       )}
+      <Composer channel={channel} channels={channels} onPosted={load} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Tabs
+          label="Whose posts"
+          value={scope}
+          onChange={setScope}
+          tabs={[
+            { id: 'all', label: 'Everyone' },
+            { id: 'friends', label: 'Friends' },
+          ]}
+        />
+        <form
+          className="relative ml-auto min-w-[12rem] flex-1 sm:max-w-xs"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSearch(q);
+          }}
+        >
+          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search posts" className="py-2 pl-9" />
+        </form>
+      </div>
+      {fresh && (
+        <button
+          onClick={() => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            void load();
+          }}
+          className="anim-pop sticky top-20 z-10 mx-auto flex items-center gap-1.5 rounded-full bg-[#38a853] px-4 py-1.5 text-sm font-extrabold text-white shadow-lift"
+        >
+          <ArrowUp size={14} /> New posts
+        </button>
+      )}
+      {err && <Notice tone="danger">{err}</Notice>}
       {posts === null ? (
         <Card className="py-8">
           <Spinner label="Loading posts" />
         </Card>
       ) : posts.length === 0 ? (
-        <EmptyState title="It’s quiet here" body="Be the first to say something kind — a little hello can brighten someone’s study day." />
+        <EmptyState art={<EmptyArt kind="noticeboard" />} title={scope === 'friends' ? 'Your friends are quiet' : 'It’s quiet here'} body={search ? 'Nothing matches that search.' : 'Say something kind to start.'} />
       ) : (
         <ul className="flex flex-col gap-3">
           {posts.map((p) => (
-            <PostCard key={p.id} post={p} me={me} onReply={() => setThread(p)} onReport={() => setRep({ type: 'post', id: p.id, userId: p.author, label: 'post' })} onChange={load} />
+            <PostCard
+              key={p.id}
+              post={p}
+              me={me}
+              showChannel={!channel}
+              threadOpen={openPost === p.id}
+              onToggleThread={() => {
+                const next = new URLSearchParams(params);
+                if (openPost === p.id) next.delete('post');
+                else next.set('post', p.id);
+                setParams(next, { replace: true });
+              }}
+              onReport={(t) => setRep(t)}
+              onChange={load}
+            />
           ))}
         </ul>
       )}
-      {thread && <Thread post={thread} channel={channel} onClose={() => setThread(null)} />}
+      {more && (
+        <Button variant="secondary" className="mx-auto" onClick={loadMore}>
+          Show older posts
+        </Button>
+      )}
       <ReportDialog target={rep} onClose={() => setRep(null)} />
     </div>
   );
 }
 
-function PostCard({ post, me, onReply, onReport, onChange, nested }: { post: Post; me: string; onReply?: () => void; onReport: () => void; onChange: () => void; nested?: boolean }) {
-  const counts = REACTIONS.map((r) => ({ ...r, n: post.reactions?.filter((x) => x.reaction === r.id).length ?? 0, mine: post.reactions?.some((x) => x.reaction === r.id && x.user_id === me) }));
-  const ach = post.attachment?.achievement ? ACHIEVEMENTS.find((a) => a.id === post.attachment?.achievement) : undefined;
+function Composer({ channel, channels, onPosted }: { channel: Channel | null; channels: Channel[]; onPosted: () => void }) {
+  const role = useAuth((s) => s.role);
+  const house = useGame((s) => s.house);
+  const achievements = useGame((s) => s.achievements);
+  const writable = channels.filter((c) => !c.read_only || role !== 'member');
+  const [target, setTarget] = useState(channel?.id ?? writable.find((c) => c.slug === 'general')?.id ?? writable[0]?.id ?? '');
+  const [body, setBody] = useState('');
+  const [attach, setAttach] = useState<'none' | 'house' | string>('none');
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (channel && channel.read_only && role === 'member') return <Notice>Official news only here.</Notice>;
+
+  const submit = async () => {
+    const text = cleanText(body, 1000);
+    const issue = checkCommunityText(text);
+    if (issue) return setErr(issueMessage[issue]);
+    setBusy(true);
+    try {
+      const kind = attach === 'house' ? 'showcase' : attach !== 'none' ? 'achievement' : 'post';
+      await community.create(channel?.id ?? target, text, { kind, attachment: attach === 'house' ? { house } : attach !== 'none' ? { achievement: attach } : null });
+      const s = useGame.getState();
+      useGame.setState({ wallet: { ...s.wallet, keys: { ...s.wallet.keys, 'community:first-post': true } } });
+      setBody('');
+      setAttach('none');
+      setErr(null);
+      onPosted();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="sl-surface flex flex-col gap-2.5 p-4">
+      <Textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={1000} placeholder="Share something kind or helpful…" aria-label="New post" className="min-h-20" />
+      <div className="flex flex-wrap items-center gap-2">
+        {!channel && (
+          <Select value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Post in" className="h-9 w-auto py-1 text-sm">
+            {writable.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+        )}
+        <Button size="sm" variant={attach === 'house' ? 'leaf' : 'soft'} onClick={() => setAttach(attach === 'house' ? 'none' : 'house')} aria-pressed={attach === 'house'}>
+          <Home size={14} /> My house
+        </Button>
+        {Object.keys(achievements).length > 0 && (
+          <select className="h-9 rounded-xl bg-ink/[0.05] px-3 text-sm font-bold text-ink outline-none hover:bg-ink/[0.09]" value={attach !== 'none' && attach !== 'house' ? attach : ''} onChange={(e) => setAttach(e.target.value || 'none')} aria-label="Attach achievement">
+            <option value="">Badge…</option>
+            {Object.keys(achievements).map((id) => (
+              <option key={id} value={id}>
+                {ACHIEVEMENTS.find((a) => a.id === id)?.title}
+              </option>
+            ))}
+          </select>
+        )}
+        <span className="ml-auto text-xs font-bold text-muted">{body.length}/1000</span>
+        <Button size="sm" onClick={submit} disabled={!body.trim() || busy}>
+          <Send size={14} /> Post
+        </Button>
+      </div>
+      {err && <Notice tone="danger">{err}</Notice>}
+    </div>
+  );
+}
+
+function PostCard({
+  post,
+  me,
+  showChannel,
+  threadOpen,
+  onToggleThread,
+  onReport,
+  onChange,
+  nested,
+}: {
+  post: Post;
+  me: string;
+  showChannel?: boolean;
+  threadOpen?: boolean;
+  onToggleThread?: () => void;
+  onReport: (t: ReportTargetWithLabel) => void;
+  onChange: () => void;
+  nested?: boolean;
+}) {
+  const [local, setLocal] = useState(post);
+  useEffect(() => setLocal(post), [post]);
+  const ach = local.attachment?.achievement ? ACHIEVEMENTS.find((a) => a.id === local.attachment?.achievement) : undefined;
+  const toggle = async (r: string) => {
+    const mine = local.my_reactions.includes(r);
+    setLocal((p) => ({ ...p, my_reactions: mine ? p.my_reactions.filter((x) => x !== r) : [...p.my_reactions, r], reactions: { ...p.reactions, [r]: Math.max(0, (p.reactions[r] ?? 0) + (mine ? -1 : 1)) } }));
+    await community.react(local.id, r).catch(() => setLocal(post));
+  };
   return (
     <li className="anim-rise">
-      <Card className={cn('flex flex-col gap-3 p-4 transition-shadow duration-200 hover:shadow-lift', post.pinned && 'bg-butter/25 ring-2 ring-[#f2bd4b]/70', nested && 'bg-card2 shadow-none')}>
-        <div className="flex items-center gap-2.5">
-          <MiniAvatar cfg={post.profile?.avatar} size={nested ? 34 : 42} />
+      <article className={cn('flex flex-col gap-3 p-4', nested ? 'rounded-[1.25rem] bg-bg2' : 'sl-surface', local.pinned && !nested && 'ring-2 ring-[#f2bd4b]/70')}>
+        <header className="flex items-center gap-2.5">
+          <MiniAvatar cfg={local.author_avatar} size={nested ? 32 : 40} />
           <div className="min-w-0 flex-1">
-            <p className="truncate font-display text-[1.05rem] font-semibold">{post.profile?.display_name ?? 'Member'}</p>
-            <p className="text-xs text-muted">{formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}</p>
+            <UserLink id={local.author} name={local.author_name} className="font-display text-[1.02rem] font-semibold" />
+            <p className="text-xs text-muted">
+              {formatDistanceToNow(new Date(local.created_at), { addSuffix: true })}
+              {showChannel && !nested && ` · ${local.channel_name}`}
+            </p>
           </div>
-          {post.pinned && (
+          {local.pinned && (
             <Pill tone="butter">
               <Pin size={12} /> Pinned
             </Pill>
           )}
-        </div>
-        <p className="whitespace-pre-wrap break-words leading-relaxed">{post.body}</p>
-        {post.attachment?.house && (
+        </header>
+        <p className="whitespace-pre-wrap break-words leading-relaxed">{local.body}</p>
+        {local.attachment?.house && (
           <div className="relative overflow-hidden rounded-[1.35rem] bg-sky/60">
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-mint/70" aria-hidden />
-            <HouseScene house={post.attachment.house} view="exterior" interactive={false} fit="content" className="relative h-56 w-full" />
+            <HouseScene house={local.attachment.house} view="exterior" interactive={false} fit="content" className="relative h-56 w-full" />
           </div>
         )}
-        {post.attachment?.achievement && (
+        {local.attachment?.achievement && (
           <div className="flex items-center gap-3 rounded-[1.25rem] bg-butter/50 p-2.5">
-            <AchievementBadge id={post.attachment.achievement} unlocked size={52} />
-            <div>
-              <p className="text-xs font-extrabold uppercase tracking-wide text-muted">Achievement unlocked</p>
-              <p className="font-display text-lg font-semibold leading-tight">{ach?.title}</p>
-            </div>
+            <AchievementBadge id={local.attachment.achievement} unlocked size={48} />
+            <p className="font-display text-lg font-semibold leading-tight">{ach?.title}</p>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {counts.map((r) => (
-            <button
-              key={r.id}
-              onClick={() => community.react(post.id, r.id).then(onChange)}
-              aria-pressed={r.mine}
-              aria-label={`${r.label} (${r.n})`}
-              className={cn('flex h-8 items-center gap-1 rounded-full px-3 text-xs font-extrabold transition-transform duration-150 hover:-translate-y-0.5 active:scale-95', r.mine ? `${r.on} shadow-[inset_0_-2px_0_rgba(57,71,62,.12)]` : 'bg-ink/[0.05] hover:bg-ink/[0.08]')}
-            >
-              {r.icon} {r.n || ''}
-            </button>
-          ))}
-          {onReply && (
-            <Button size="sm" variant="ghost" onClick={onReply}>
-              <MessageCircle size={14} /> Replies{post.reply_count ? ` (${post.reply_count})` : ''}
+        <footer className="flex flex-wrap items-center gap-1.5">
+          {REACTIONS.map((r) => {
+            const n = local.reactions[r.id] ?? 0;
+            const mine = local.my_reactions.includes(r.id);
+            return (
+              <button
+                key={r.id}
+                onClick={() => toggle(r.id)}
+                aria-pressed={mine}
+                aria-label={`${r.label} (${n})`}
+                className={cn('flex h-8 items-center gap-1 rounded-full px-3 text-xs font-extrabold transition-transform duration-150 hover:-translate-y-0.5 active:scale-95', mine ? `${r.on} shadow-[inset_0_-2px_0_rgba(57,71,62,.12)]` : 'bg-ink/[0.05] hover:bg-ink/[0.08]')}
+              >
+                {r.icon} {n || ''}
+              </button>
+            );
+          })}
+          {onToggleThread && (
+            <Button size="sm" variant={threadOpen ? 'leaf' : 'ghost'} onClick={onToggleThread} aria-expanded={threadOpen}>
+              <MessageCircle size={14} /> {local.reply_count || ''}
+              <span className="sr-only">replies</span>
             </Button>
           )}
           <span className="ml-auto flex gap-1">
-            {post.author === me ? (
-              <Button size="sm" variant="ghost" onClick={() => community.remove(post.id).then(onChange)} aria-label="Delete my post">
+            {local.author === me ? (
+              <Button size="sm" variant="ghost" onClick={() => community.remove(local.id).then(onChange)} aria-label="Delete my post">
                 <Trash2 size={14} />
               </Button>
             ) : (
-              <Button size="sm" variant="ghost" onClick={onReport} aria-label="Report post">
+              <Button size="sm" variant="ghost" onClick={() => onReport({ type: 'post', id: local.id, label: nested ? 'reply' : 'post' })} aria-label="Report post">
                 <Flag size={14} />
               </Button>
             )}
           </span>
-        </div>
-      </Card>
+        </footer>
+        {threadOpen && <Thread post={local} onReport={onReport} onReplied={onChange} />}
+      </article>
     </li>
   );
 }
 
-function Thread({ post, channel, onClose }: { post: Post; channel: Channel; onClose: () => void }) {
+function Thread({ post, onReport, onReplied }: { post: Post; onReport: (t: ReportTargetWithLabel) => void; onReplied: () => void }) {
   const me = useAuth((s) => s.user!.id);
   const [replies, setReplies] = useState<Post[] | null>(null);
+  const [more, setMore] = useState(false);
   const [body, setBody] = useState('');
   const [err, setErr] = useState<string | null>(null);
-  const [rep, setRep] = useState<{ type: 'post'; id: string; userId: string; label: string } | null>(null);
-  const load = useCallback(() => community.posts(channel.id, undefined, post.id).then(setReplies).catch((e) => setErr(e.message)), [channel.id, post.id]);
+  const load = useCallback(
+    () =>
+      community
+        .feed({ channelId: post.channel_id, parentId: post.id, limit: 30 })
+        .then((r) => {
+          setReplies(r);
+          setMore(r.length >= 30);
+        })
+        .catch((e) => setErr(e.message)),
+    [post.channel_id, post.id],
+  );
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
+  const later = async () => {
+    const last = replies?.[replies.length - 1];
+    if (!last) return;
+    const r = await community.feed({ channelId: post.channel_id, parentId: post.id, before: last.created_at, limit: 30 }).catch(() => []);
+    setReplies((x) => [...(x ?? []), ...r]);
+    setMore(r.length >= 30);
+  };
   return (
-    <Card className="flex flex-col gap-3 ring-2 ring-pink">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-lg">
-          <MessageCircle size={18} className="text-[#e58aab]" /> Replies to {post.profile?.display_name ?? 'Member'}
-        </h3>
-        <Button size="sm" variant="ghost" onClick={onClose}>
-          <X size={14} /> Close
-        </Button>
-      </div>
+    <div className="flex flex-col gap-2 border-l-4 border-pink/60 pl-3">
       {replies === null ? (
         <Spinner label="Loading replies" />
-      ) : replies.length === 0 ? (
-        <p className="rounded-2xl bg-bg2 px-4 py-3 text-sm text-muted">No replies yet — be the first friendly voice.</p>
       ) : (
-        <ul className="flex flex-col gap-2 border-l-4 border-pink/60 pl-3">
+        <ul className="flex flex-col gap-2">
           {replies.map((r) => (
-            <PostCard key={r.id} post={r} me={me} nested onReport={() => setRep({ type: 'post', id: r.id, userId: r.author, label: 'reply' })} onChange={load} />
+            <PostCard key={r.id} post={r} me={me} nested onReport={onReport} onChange={load} />
           ))}
         </ul>
+      )}
+      {more && (
+        <button className="self-start text-xs font-extrabold text-leaf" onClick={later}>
+          More replies
+        </button>
       )}
       <form
         className="flex gap-2"
@@ -316,22 +432,22 @@ function Thread({ post, channel, onClose }: { post: Post; channel: Channel; onCl
           const issue = checkCommunityText(text, 600);
           if (issue) return setErr(issueMessage[issue]);
           try {
-            await community.create(channel.id, text, { parentId: post.id });
+            await community.create(post.channel_id, text, { parentId: post.id });
             setBody('');
             setErr(null);
-            load();
+            void load();
+            onReplied();
           } catch (er) {
             setErr((er as Error).message);
           }
         }}
       >
-        <Input value={body} onChange={(e) => setBody(e.target.value)} maxLength={600} placeholder="Write a kind reply" aria-label="Reply" />
-        <Button type="submit" disabled={!body.trim()}>
-          <Send size={14} /> Reply
+        <Input value={body} onChange={(e) => setBody(e.target.value)} maxLength={600} placeholder="Write a kind reply" aria-label="Reply" className="py-2" />
+        <Button type="submit" size="icon" disabled={!body.trim()} aria-label="Send reply">
+          <Send size={15} />
         </Button>
       </form>
-      {err && <p className="text-sm font-bold text-danger">{err}</p>}
-      <ReportDialog target={rep} onClose={() => setRep(null)} />
-    </Card>
+      {err && <p className="text-xs font-bold text-danger">{err}</p>}
+    </div>
   );
 }

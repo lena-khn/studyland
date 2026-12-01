@@ -30,14 +30,13 @@ export function NotebookTabs<T extends string>({
             aria-selected={on}
             onClick={() => onChange(t.id)}
             className={cn(
-              'flex shrink-0 items-center gap-1.5 rounded-t-[1.1rem] px-4 font-display text-[0.95rem] font-semibold transition-all duration-200',
-              on ? 'relative z-10 bg-card pb-3 pt-2.5 text-ink shadow-[0_-6px_14px_-10px_rgba(57,71,62,.45)]' : 'pb-2 pt-2 text-ink/80 hover:-translate-y-0.5',
+              'relative flex shrink-0 items-center gap-2 rounded-t-[1.1rem] px-4 font-display text-[0.95rem] font-semibold transition-[transform,background-color,color] duration-200 ease-out',
+              on ? 'z-10 bg-card pb-3 pt-2.5 text-ink shadow-[0_-6px_14px_-10px_rgba(57,71,62,.45)]' : 'mt-1.5 bg-bg2 pb-2 pt-2 text-ink/65 hover:-translate-y-0.5 hover:text-ink',
             )}
-            style={on ? undefined : { background: t.tint }}
           >
+            <span aria-hidden className="h-2.5 w-2.5 rounded-full ring-2 ring-white/80" style={{ background: t.tint }} />
             {t.icon}
             {t.label}
-            {on && <span aria-hidden className="absolute inset-x-3 top-1 h-1 rounded-full" style={{ background: t.tint }} />}
           </button>
         );
       })}

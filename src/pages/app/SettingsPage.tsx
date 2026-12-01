@@ -10,6 +10,8 @@ import { useAuth } from '@/stores/auth';
 import { Button, Card, Confirm, Input, PageHeader, SectionTitle, Select, Toggle } from '@/components/ui';
 import { NavIcon, type NavIconName } from '@/components/illustrations';
 import { SoundMixer } from '@/features/sound/SoundMixer';
+import { ThemeThumb } from '@/components/ThemeThumb';
+import type { LandTheme } from '@/components/GardenBackdrop';
 import { cn, downloadBlob } from '@/lib/utils';
 import { clearAllLocalData } from '@/lib/idbStorage';
 import { supabase, cloudEnabled } from '@/services/supabase';
@@ -30,7 +32,7 @@ const CATS: Array<[NotifCategory, string]> = [
 /** Grouped settings card with an illustrated section badge (one tint per section). */
 function Group({ title, icon, tint, hint, id, children }: { title: string; icon: NavIconName; tint: string; hint?: string; id?: string; children: React.ReactNode }) {
   return (
-    <Card id={id} className="scroll-mt-24 p-6">
+    <Card id={id} className="scroll-mt-32 p-5 md:p-6">
       <SectionTitle
         icon={
           <span className={cn('grid h-10 w-10 place-items-center rounded-[0.9rem]', tint)}>
@@ -55,6 +57,22 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+const SURROUNDINGS: Array<{ id: LandTheme; name: string }> = [
+  { id: 'meadow', name: 'Flower Meadow' },
+  { id: 'forest', name: 'Forest Garden' },
+  { id: 'riverside', name: 'Riverside' },
+  { id: 'blossom', name: 'Cherry Blossom' },
+  { id: 'countryside', name: 'Countryside' },
+];
+const SECTIONS: Array<[id: string, label: string]> = [
+  ['appearance', 'Appearance'],
+  ['focus', 'Focus'],
+  ['audio', 'Audio'],
+  ['notifications', 'Notifications'],
+  ['privacy', 'Privacy'],
+  ['account', 'Account & data'],
+];
+
 const THEMES: Array<{ id: Theme; label: string; note: string; icon: React.ReactNode; swatch: string }> = [
   { id: 'light', label: 'Light', note: 'Recommended · sunny garden', icon: <Sun size={18} />, swatch: 'bg-[linear-gradient(180deg,#d9f1fb_0_55%,#c9ebcb_55%)]' },
   { id: 'system', label: 'Match my device', note: 'Follows your system setting', icon: <MonitorSmartphone size={18} />, swatch: 'bg-[linear-gradient(90deg,#d9f1fb_0_50%,#2a3631_50%)]' },
@@ -63,6 +81,8 @@ const THEMES: Array<{ id: Theme; label: string; note: string; icon: React.ReactN
 
 export default function SettingsPage() {
   const s = useSettings();
+  const landTheme = useGame((g) => (g.profile.landTheme ?? 'meadow') as LandTheme);
+  const updateProfile = useGame((g) => g.updateProfile);
   const user = useAuth((st) => st.user);
   const nav = useNavigate();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -120,18 +140,25 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
-      <PageHeader mascot={{ who: 'llama', prop: 'gear' }} title="Settings" subtitle="Make StudyLand feel just right for you. Everything here can be changed anytime." art={<NavIcon name="settings" size={40} />} />
+      <PageHeader mascot={{ who: 'llama', prop: 'gear' }} title="Settings" subtitle="Make StudyLand feel just right for you." art={<NavIcon name="settings" size={40} />} />
+      <nav aria-label="Settings sections" className="sl-hud sl-noscrollbar sticky top-[3.6rem] z-20 -mt-1 flex gap-1 overflow-x-auto rounded-full p-1 md:top-[4.1rem]">
+        {SECTIONS.map(([id, label]) => (
+          <a key={id} href={`#${id}`} className="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-extrabold text-muted transition-colors hover:bg-[#eef8ea] hover:text-ink">
+            {label}
+          </a>
+        ))}
+      </nav>
       {msg && (
         <p className="anim-rise rounded-[1.25rem] bg-butter px-4 py-3 font-bold shadow-soft" role="status">
           {msg}
         </p>
       )}
 
-      <Group title="Appearance" icon="avatar" tint="bg-lav" hint="Light is StudyLand’s home look. Dark is a calm evening garden, if you prefer it.">
+      <Group id="appearance" title="Appearance" icon="avatar" tint="bg-lav" hint="Light is StudyLand’s home look. Dark is a calm evening garden, if you prefer it.">
         <p className="pt-1 font-bold" id="theme-label">
           Theme
         </p>
-        <div role="radiogroup" aria-labelledby="theme-label" className="grid gap-3 py-2 sm:grid-cols-3">
+        <div role="radiogroup" aria-labelledby="theme-label" className="grid grid-cols-3 gap-2 py-2 sm:gap-3">
           {THEMES.map((t) => {
             const on = s.theme === t.id;
             return (
@@ -142,19 +169,41 @@ export default function SettingsPage() {
                 aria-checked={on}
                 onClick={() => s.set({ theme: t.id })}
                 className={cn(
-                  'group flex flex-col gap-2 rounded-[1.3rem] p-3 text-left transition-all hover:-translate-y-0.5',
-                  on ? 'bg-mint shadow-[0_4px_0_#9fd3a6] ring-2 ring-brand' : 'bg-bg2 ring-1 ring-line hover:ring-brand/50',
+                  'group flex flex-col gap-2 rounded-[1.3rem] p-3 text-left transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5',
+                  on ? 'bg-[#e6f5df] shadow-[inset_0_0_0_2px_#38a853] dark:bg-mint' : 'bg-bg2 shadow-[inset_0_0_0_1px_var(--sl-border)] hover:shadow-[inset_0_0_0_1px_#9fd3a6]',
                 )}
               >
-                <span className={cn('h-14 w-full rounded-[0.9rem] ring-1 ring-ink/10 transition-transform group-hover:-rotate-1', t.swatch)} aria-hidden />
-                <span className="flex items-center gap-1.5 font-extrabold">
-                  {t.icon} {t.label}
+                <span className={cn('h-10 w-full rounded-[0.9rem] ring-1 ring-ink/10 transition-transform group-hover:-rotate-1 sm:h-14', t.swatch)} aria-hidden />
+                <span className="flex items-center gap-1.5 text-sm font-extrabold sm:text-base">
+                  <span className="max-sm:hidden">{t.icon}</span> {t.id === 'system' ? <><span className="sm:hidden">Auto</span><span className="max-sm:hidden">{t.label}</span></> : t.label}
                 </span>
-                <span className="text-sm font-semibold text-muted">{t.note}</span>
+                <span className="text-sm font-semibold text-muted max-sm:hidden">{t.note}</span>
               </button>
             );
           })}
         </div>
+        <fieldset className="py-2">
+          <legend className="font-bold">Your land’s surroundings</legend>
+          <p className="mb-2 text-sm text-muted">The view around your plot. Your house stays exactly as it is.</p>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-2.5" role="radiogroup" aria-label="Land surroundings">
+            {SURROUNDINGS.map((t) => {
+              const on = landTheme === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => updateProfile({ landTheme: t.id })}
+                  className={cn('group overflow-hidden rounded-[1.1rem] bg-bg2 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5', on ? 'shadow-[inset_0_0_0_2px_#38a853,0_0_0_2px_#38a853]' : 'shadow-[inset_0_0_0_1px_var(--sl-border)]')}
+                >
+                  <ThemeThumb theme={t.id} className="block h-16 w-full transition-transform duration-300 group-hover:scale-105" />
+                  <span className={cn('block px-2.5 py-1.5 text-xs font-extrabold', on ? 'text-[#1f5e33] dark:text-ink' : 'text-muted')}>{t.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
         <fieldset className="py-2">
           <legend className="font-bold">Time of day in your world</legend>
           <p className="mb-2 text-sm text-muted">Automatic follows your clock on your land; towns share one town clock. Or pick your favourite moment.</p>
@@ -165,7 +214,7 @@ export default function SettingsPage() {
                 role="radio"
                 aria-checked={(s.environment ?? 'auto') === id}
                 onClick={() => s.set({ environment: id })}
-                className={cn('rounded-full px-3.5 py-1.5 text-sm font-extrabold transition-colors', (s.environment ?? 'auto') === id ? 'bg-[#38a853] text-white shadow-[0_3px_0_#22733a]' : 'bg-ink/[0.05] text-muted hover:text-ink')}
+                className={cn('rounded-full px-3.5 py-1.5 text-sm font-extrabold transition-colors', (s.environment ?? 'auto') === id ? 'bg-[#38a853] text-white shadow-[inset_0_-2px_0_#22733a]' : 'bg-ink/[0.05] text-muted hover:text-ink')}
               >
                 {id === 'auto' ? 'Automatic' : id[0].toUpperCase() + id.slice(1)}
               </button>
@@ -183,8 +232,8 @@ export default function SettingsPage() {
         </Row>
       </Group>
 
-      <Group title="Focus" icon="focus" tint="bg-butter" hint="Your usual rhythm. A little progress is still progress.">
-        <div className="mb-2 grid grid-cols-2 gap-3 rounded-[1.3rem] bg-butter/35 p-3 sm:grid-cols-5">
+      <Group id="focus" title="Focus" icon="focus" tint="bg-butter" hint="Your usual rhythm. A little progress is still progress.">
+        <div className="mb-2 grid grid-cols-2 gap-3 rounded-[1.3rem] bg-[color-mix(in_srgb,var(--sl-yellow)_28%,var(--sl-card))] p-3 sm:grid-cols-4">
           {(
             [
               ['focusMin', 'Focus (min)'],
@@ -212,7 +261,7 @@ export default function SettingsPage() {
         <Toggle checked={s.autoStartFocus} onChange={(v) => s.set({ autoStartFocus: v })} label="Start next focus automatically" />
       </Group>
 
-      <Group title="Audio" icon="companion" tint="bg-sky">
+      <Group id="audio" title="Audio" icon="companion" tint="bg-sky">
         <SoundMixer />
         <Toggle checked={s.muteAmbientOnAlerts} onChange={(v) => s.set({ muteAmbientOnAlerts: v })} label="Quiet ambient audio during alerts" />
       </Group>
@@ -251,7 +300,7 @@ export default function SettingsPage() {
         )}
       </Group>
 
-      <Group title="Privacy" icon="friends" tint="bg-mint" hint="Everything is private by default. Your email, schedule and statistics are never shown publicly.">
+      <Group id="privacy" title="Privacy" icon="friends" tint="bg-mint" hint="Everything is private by default. Your email, schedule and statistics are never shown publicly.">
         <Row label="Who can see my profile">
           <Select value={s.privacy.profileVisibility} onChange={(e) => setPrivacy({ profileVisibility: e.target.value as 'private' | 'friends' })} className="w-48">
             <option value="private">Only me</option>
@@ -297,7 +346,7 @@ export default function SettingsPage() {
         )}
       </Group>
 
-      <Group title="Account & data" icon="home" tint="bg-pink">
+      <Group id="account" title="Account & data" icon="home" tint="bg-pink">
         {!cloudEnabled ? (
           <p className="text-muted">You’re in local guest mode. Everything is saved on this device only.</p>
         ) : !user ? (

@@ -31,6 +31,7 @@ export const BUILTIN_PRESETS: SoundPreset[] = [
   { id: 'cozy-cafe', name: 'Cozy café', volumes: { cafe: 0.55, keyboard: 0.2, rain: 0.15 } },
   { id: 'seaside', name: 'Seaside', volumes: { ocean: 0.6, wind: 0.2, birds: 0.15 } },
   { id: 'deep-focus', name: 'Deep focus', volumes: { brown: 0.5 } },
+  { id: 'starry-night', name: 'Starry night', volumes: { crickets: 0.55, wind: 0.12 } },
 ];
 
 export const useSound = create<SoundState>()(

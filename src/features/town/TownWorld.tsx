@@ -1,13 +1,14 @@
 /**
  * The illustrated StudyLand town, as one SVG <g>. Split into memoised layers so
- * panning, zooming and hovering never re-render the scenery:
+ * panning, zooming and walking never re-render the scenery:
  *   GroundLayer  – flat land, roads, water, sand, plots (never changes)
- *   ObjectLayer  – depth-sorted buildings, homes, trees, props and villagers
+ *   ObjectLayer  – depth-sorted buildings, residents' homes, trees, props and NPC townsfolk
+ *   players      – real people online (rendered by TownPage, see Players.tsx)
+ *   lighting     – time-of-day light sources (lighting.tsx)
  *   LabelLayer   – signs and name tags, always on top
- * Ambient life (walkers, ducks, butterflies, shimmer) is pure CSS animation.
+ * Ambient life (NPC walkers, ducks, butterflies, the train, shimmer) is pure CSS animation.
  */
-import { memo, useMemo, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import { Avatar, type AvatarConfig } from '@/assets/characters';
+import { memo, useMemo, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Box, Top, iso, shade } from '@/assets/draw';
 import { MaterialDefs } from '@/assets/structure';
 import { HouseScene } from '@/engine/HouseScene';
@@ -42,12 +43,8 @@ import {
 import { depthSort, type DepthItem } from './depth';
 import { BEACH, BUILDINGS, IDLERS, PARK, SCENERY, STREET_LIGHTS, WALKERS, buildingBounds } from './layout';
 import { Villager } from './villagers';
-
-export interface TownFriend {
-  id: string;
-  display_name: string;
-  plot_id?: number | null;
-}
+import { cn } from '@/lib/utils';
+import type { DayPhase } from '@/world/daynight';
 
 /** World bounds in screen units (for the SVG viewBox and camera clamping). */
 export const TOWN_VIEWBOX = { x: -TOWN_D * 32 - 60, y: -170, w: (TOWN_W + TOWN_D) * 32 + 120, h: (TOWN_W + TOWN_D) * 16 + 230 };
@@ -81,14 +78,20 @@ const GroundLayer = memo(function GroundLayer() {
           <path d="M10 22 l2 -5 l2 5 M44 50 l2 -5 l2 5" stroke="#7cc66a" strokeWidth={1.2} fill="none" strokeLinecap="round" />
         </pattern>
         <pattern id="tw-cobble" width={16} height={16} patternUnits="userSpaceOnUse">
-          <rect width={16} height={16} fill="#f1e4cf" />
-          <rect x={1} y={1} width={6.5} height={6.5} rx={2} fill="#f7eddc" />
-          <rect x={9} y={9} width={6.5} height={6.5} rx={2} fill="#f7eddc" />
+          <rect width={16} height={16} fill="#eadbc3" />
+          <rect x={0.8} y={0.8} width={6.6} height={6.4} rx={2.2} fill="#f6ecdb" />
+          <rect x={8.6} y={0.8} width={6.6} height={6.4} rx={2.2} fill="#f3e7d3" />
+          <rect x={-3.2} y={8.8} width={6.6} height={6.4} rx={2.2} fill="#f3e7d3" />
+          <rect x={4.6} y={8.8} width={6.6} height={6.4} rx={2.2} fill="#f6ecdb" />
+          <rect x={12.6} y={8.8} width={6.6} height={6.4} rx={2.2} fill="#f6ecdb" />
+          <path d="M1.8 2 h3 M9.6 2 h3 M5.6 10 h3" stroke="#fff" strokeOpacity={0.7} strokeWidth={0.8} strokeLinecap="round" />
         </pattern>
         <pattern id="tw-sand" width={24} height={24} patternUnits="userSpaceOnUse">
           <rect width={24} height={24} fill="#f8e6b8" />
           <circle cx={5} cy={7} r={1} fill="#e8cf95" />
           <circle cx={17} cy={18} r={1} fill="#e8cf95" />
+          <circle cx={13} cy={4} r={0.7} fill="#fff6dc" />
+          <path d="M19 9 q1.4 -1.4 2.8 0" stroke="#e8cf95" strokeWidth={0.8} fill="none" />
         </pattern>
       </defs>
       {/* floating land slab + sea */}
@@ -100,16 +103,21 @@ const GroundLayer = memo(function GroundLayer() {
         {/* sand & foam */}
         <rect y={BEACH_Y * 32 - 10} width={W * 32} height={(SEA_Y - BEACH_Y) * 32 + 10} rx={12} fill="url(#tw-sand)" />
         {/* roads */}
+        {/* roads: cobbles with a kerb and a soft grass-edge shadow */}
         {AVENUES.map((y) => (
           <g key={`a${y}`}>
-            <rect x={0} y={y * 32 - 2} width={W * 32} height={36} fill="#e6d6bd" />
+            <rect x={0} y={y * 32 - 4} width={W * 32} height={40} fill="#7cc66a" opacity={0.35} />
+            <rect x={0} y={y * 32 - 2.5} width={W * 32} height={37} fill="#e2d1b5" />
             <rect x={0} y={y * 32} width={W * 32} height={32} fill={roadFill} />
+            <path d={`M0 ${y * 32 - 1.2}H${W * 32}`} stroke="#fff" strokeOpacity={0.55} strokeWidth={1} />
           </g>
         ))}
         {STREETS.map((x) => (
           <g key={`s${x}`}>
-            <rect x={x * 32 - 2} y={0} width={36} height={BEACH_Y * 32 - 8} fill="#e6d6bd" />
+            <rect x={x * 32 - 4} y={0} width={40} height={BEACH_Y * 32 - 8} fill="#7cc66a" opacity={0.35} />
+            <rect x={x * 32 - 2.5} y={0} width={37} height={BEACH_Y * 32 - 8} fill="#e2d1b5" />
             <rect x={x * 32} y={0} width={32} height={BEACH_Y * 32 - 8} fill={roadFill} />
+            <path d={`M${x * 32 - 1.2} 0V${BEACH_Y * 32 - 8}`} stroke="#fff" strokeOpacity={0.55} strokeWidth={1} />
           </g>
         ))}
         {/* garden walk along the south homes + park path */}
@@ -126,7 +134,15 @@ const GroundLayer = memo(function GroundLayer() {
         {/* creek */}
         <rect x={CREEK_X * 32 - 6} y={-2} width={76} height={SEA_Y * 32 + 2} fill="#c9a77d" opacity={0.45} />
         <rect x={CREEK_X * 32 - 2} y={0} width={68} height={SEA_Y * 32} fill="#8fd6f2" />
+        <rect x={CREEK_X * 32 - 2} y={0} width={6} height={SEA_Y * 32} fill="#7fc9e8" />
         <rect x={CREEK_X * 32 + 18} y={0} width={20} height={SEA_Y * 32} fill="#a9e2f6" />
+        {/* pebbles along both banks */}
+        {Array.from({ length: Math.round(SEA_Y * 1.6) }).map((_, i) => (
+          <g key={`pb${i}`}>
+            <ellipse cx={CREEK_X * 32 - 4 + (i % 3)} cy={i * 20 + 6} rx={3 + (i % 2)} ry={2.2} fill={i % 3 ? '#efe7dc' : '#ddd1bf'} />
+            <ellipse cx={CREEK_X * 32 + 67 - (i % 2)} cy={i * 20 + 15} rx={2.6 + ((i + 1) % 2)} ry={2} fill={i % 2 ? '#efe7dc' : '#ddd1bf'} />
+          </g>
+        ))}
       </Top>
       {/* water shimmer (slow) */}
       <Top x={0} y={0} z={0.4}>
@@ -135,7 +151,8 @@ const GroundLayer = memo(function GroundLayer() {
         ))}
       </Top>
       <Top x={0} y={SEA_Y} z={-5.8}>
-        <rect y={-6} width={TOWN_W * 32} height={10} fill="#fff" opacity={0.7} rx={5} />
+        <rect y={-9} width={TOWN_W * 32} height={8} fill="#e9cf98" opacity={0.6} />
+        <path d={`M0 -2 ${Array.from({ length: TOWN_W * 2 }).map(() => 'q8 6 16 0').join(' ')} V-6 H0Z`} fill="#fff" opacity={0.8} />
         {Array.from({ length: 26 }).map((_, i) => (
           <path key={i} d={`M${(i * 97) % (TOWN_W * 32)} ${20 + ((i * 37) % 60)} q8 -5 16 0 t16 0`} stroke="#fff" strokeWidth={2} fill="none" strokeLinecap="round" className="anim-shimmer" style={{ animationDelay: `${(i % 6) * 0.6}s`, animationDuration: '5s' }} />
         ))}
@@ -162,13 +179,15 @@ const GroundLayer = memo(function GroundLayer() {
   );
 });
 
-/* ───────── characters ───────── */
+/* ───────── NPC townsfolk ───────── */
+// Townsfolk are NPCs: they never have name tags (real people always do) and say so on hover.
 function WalkerNode({ w }: { w: (typeof WALKERS)[number] }) {
   const [sx, sy] = iso(w.from[0], w.from[1], 0);
   const [ex, ey] = iso(w.to[0], w.to[1], 0);
   const style = { '--dx': `${ex - sx}px`, '--dy': `${ey - sy}px`, animationDuration: `${w.dur}s`, animationDelay: `${w.delay}s` } as CSSProperties;
   return (
     <g transform={`translate(${sx} ${sy})`}>
+      <title>Townsfolk (NPC)</title>
       <g className="tw-walk" style={style}>
         <g className="anim-bob" style={{ animationDuration: '0.9s' }}>
           <Villager look={w.look} pose="walk" scale={w.look.type === 'avatar' ? 0.72 : 0.95} />
@@ -178,53 +197,75 @@ function WalkerNode({ w }: { w: (typeof WALKERS)[number] }) {
   );
 }
 
-/* ───────── homes on plots ───────── */
-interface PlotsProps {
-  house: HouseLayout;
-  avatar: AvatarConfig;
-  myPlotId: number;
-  friends: TownFriend[];
-  onGo: (route: string) => void;
-  onFriend: (f: TownFriend) => void;
+/* ───────── viewport culling for detailed houses ───────── */
+// TownPage publishes which plots are on screen; only those render the full HouseScene.
+let visiblePlots = new Set<number>(PLOTS.map((p) => p.id));
+const plotListeners = new Set<() => void>();
+export const plotVisibility = {
+  set(ids: Set<number>) {
+    const same = ids.size === visiblePlots.size && [...ids].every((i) => visiblePlots.has(i));
+    if (same) return;
+    visiblePlots = ids;
+    plotListeners.forEach((l) => l());
+  },
+};
+function usePlotVisible(id: number) {
+  return useSyncExternalStore(
+    (l) => {
+      plotListeners.add(l);
+      return () => plotListeners.delete(l);
+    },
+    () => visiblePlots.has(id),
+  );
 }
 
-function plotItems({ house, avatar, myPlotId, friends, onGo, onFriend }: PlotsProps): DepthItem[] {
+function PlotHouse({ plotId, layout, fallback }: { plotId: number; layout: HouseLayout; fallback: ReactNode }) {
+  const p = PLOTS.find((q) => q.id === plotId)!;
+  const visible = usePlotVisible(plotId);
+  const [sx, sy] = iso(p.x + PLOT_SIZE / 2, p.y + PLOT_SIZE / 2, 0);
+  if (!visible) return <>{fallback}</>;
+  return (
+    <g transform={`translate(${sx - 70} ${sy - 112})`}>
+      <HouseScene house={layout} view="exterior" interactive={false} fit="content" className="" width={140} height={130} />
+    </g>
+  );
+}
+
+/* ───────── homes on plots ───────── */
+export interface PlotHome {
+  /** whose home: 'me', a resident, or an anonymous (private) home */
+  kind: 'me' | 'resident' | 'private';
+  name?: string | null;
+  layout?: HouseLayout | null;
+  featured?: boolean;
+  friend?: boolean;
+}
+
+interface PlotsProps {
+  homes: Record<number, PlotHome | undefined>;
+  onHome: (plotId: number) => void;
+}
+
+function plotItems({ homes, onHome }: PlotsProps): DepthItem[] {
   return PLOTS.map((p, i) => {
-    const isMine = p.id === myPlotId;
-    const friend = friends.find((f) => f.plot_id === p.id);
-    const cx = p.x + PLOT_SIZE / 2;
-    const cy = p.y + PLOT_SIZE / 2;
-    const [sx, sy] = iso(cx, cy, 0);
+    const home = homes[p.id];
     let node: ReactNode;
-    if (isMine) {
-      node = (
-        <g role="link" tabIndex={0} aria-label="Your house — open it" className="tw-hit" onClick={() => onGo('/app')} onKeyDown={activate(() => onGo('/app'))}>
-          <g className="tw-body">
-            <Top x={p.x} y={p.y} z={1}>
-              <rect x={3} y={3} width={PLOT_SIZE * 32 - 6} height={PLOT_SIZE * 32 - 6} rx={8} fill="#c3ecb0" stroke="#57ad82" strokeWidth={3} />
-            </Top>
-            <PlotHedge x={p.x} y={p.y} size={PLOT_SIZE} />
-            <g transform={`translate(${sx - 70} ${sy - 112})`}>
-              <HouseScene house={house} view="exterior" interactive={false} fit="content" className="" width={140} height={130} />
-            </g>
-            <Mailbox x={p.x + PLOT_SIZE - 0.3} y={p.y + PLOT_SIZE - 0.35} c="#a8dcb6" />
-            <g transform={`translate(${iso(p.x + PLOT_SIZE - 0.75, p.y + PLOT_SIZE - 0.3, 0).join(' ')})`}>
-              <g className="anim-bob">
-                <Avatar cfg={avatar} pose="wave" scale={0.75} />
-              </g>
-            </g>
-          </g>
-        </g>
-      );
-    } else if (friend) {
+    if (home) {
       const col = COTTAGE_COLORS[i % COTTAGE_COLORS.length];
+      const cottage = <Cottage x={p.x + 0.55} y={p.y + 0.4} wall={col.wall} roof={col.roof} />;
+      const label = home.kind === 'me' ? 'Your house' : home.kind === 'private' ? 'A neighbour’s house (private)' : `${home.name ?? 'Neighbour'}’s house`;
       node = (
-        <g role="button" tabIndex={0} aria-label={`Visit ${friend.display_name}'s house`} className="tw-hit" onClick={() => onFriend(friend)} onKeyDown={activate(() => onFriend(friend))}>
+        <g data-hit role="button" tabIndex={0} aria-label={label} className="tw-hit" onClick={() => onHome(p.id)} onKeyDown={activate(() => onHome(p.id))}>
           <g className="tw-body">
+            {home.kind === 'me' && (
+              <Top x={p.x} y={p.y} z={1}>
+                <rect x={3} y={3} width={PLOT_SIZE * 32 - 6} height={PLOT_SIZE * 32 - 6} rx={8} fill="#c3ecb0" stroke="#57ad82" strokeWidth={3} />
+              </Top>
+            )}
             <PlotHedge x={p.x} y={p.y} size={PLOT_SIZE} />
-            <Cottage x={p.x + 0.55} y={p.y + 0.55} wall={col.wall} roof={col.roof} />
-            <Mailbox x={p.x + PLOT_SIZE - 0.3} y={p.y + PLOT_SIZE - 0.35} />
-            <Bush x={p.x + 0.45} y={p.y + PLOT_SIZE - 0.4} flowers="#f7a7bf" />
+            {home.layout && Object.keys(home.layout.floors ?? {}).length > 0 ? <PlotHouse plotId={p.id} layout={home.layout} fallback={cottage} /> : cottage}
+            <Mailbox x={p.x + PLOT_SIZE - 0.3} y={p.y + PLOT_SIZE - 0.35} c={home.kind === 'me' ? '#a8dcb6' : home.friend ? '#f7a7bf' : '#e8d8c4'} />
+            {home.kind !== 'me' && <Bush x={p.x + 0.45} y={p.y + PLOT_SIZE - 0.4} flowers={home.featured ? '#ffd86b' : '#f7a7bf'} />}
           </g>
         </g>
       );
@@ -232,68 +273,65 @@ function plotItems({ house, avatar, myPlotId, friends, onGo, onFriend }: PlotsPr
       node = (
         <g aria-hidden>
           <PlotHedge x={p.x} y={p.y} size={PLOT_SIZE} />
-          <PlotSign x={p.x + PLOT_SIZE / 2} y={p.y + PLOT_SIZE / 2 + 0.3} label={`Plot ${p.id}`} />
+          <PlotSign x={p.x + PLOT_SIZE / 2} y={p.y + PLOT_SIZE / 2 + 0.3} label="Open plot" />
           <Bush x={p.x + 0.5} y={p.y + 0.6} />
         </g>
       );
     }
-    return { id: `plot${p.id}`, x0: p.x, x1: p.x + PLOT_SIZE, y0: p.y, y1: p.y + PLOT_SIZE, node };
+    // keep the house footprint behind the walkable front row
+    return { id: `plot${p.id}`, x0: p.x, x1: p.x + PLOT_SIZE, y0: p.y, y1: p.y + PLOT_SIZE - 0.9, node };
   });
 }
 
 /* ───────── static scenery items ───────── */
-function sceneryItems(onGo: (route: string) => void, onHover: (id: string | null) => void): DepthItem[] {
+function sceneryItems(phase: DayPhase, onBuilding: (id: string) => void, onBench: (i: number) => void, onHover: (id: string | null) => void): DepthItem[] {
   const items: DepthItem[] = [];
+  const night = phase === 'night';
+  const select = (id: string, label: string, child: ReactNode) => (
+    <g
+      data-hit
+      role="button"
+      tabIndex={0}
+      aria-label={label}
+      className="tw-hit"
+      onClick={() => onBuilding(id)}
+      onKeyDown={activate(() => onBuilding(id))}
+      onPointerEnter={() => onHover(id)}
+      onPointerLeave={() => onHover(null)}
+      onFocus={() => onHover(id)}
+      onBlur={() => onHover(null)}
+    >
+      <g className="tw-body">{child}</g>
+    </g>
+  );
   BUILDINGS.forEach((b) => {
     const r = buildingBounds(b);
-    items.push({
-      id: b.id,
-      ...r,
-      node: (
-        <g
-          role="link"
-          tabIndex={0}
-          aria-label={`${b.name}: ${b.desc}`}
-          className="tw-hit"
-          onClick={() => onGo(b.route)}
-          onKeyDown={activate(() => onGo(b.route))}
-          onPointerEnter={() => onHover(b.id)}
-          onPointerLeave={() => onHover(null)}
-          onFocus={() => onHover(b.id)}
-          onBlur={() => onHover(null)}
-        >
-          <g className="tw-body">
-            <Building b={b} />
-          </g>
-        </g>
-      ),
-    });
+    items.push({ id: b.id, ...r, node: select(b.id, `${b.name}: ${b.desc}`, <Building b={b} />) });
   });
   SCENERY.trees.forEach((t, i) => items.push({ id: `t${i}`, x0: t.x - 0.3, x1: t.x + 0.3, y0: t.y - 0.3, y1: t.y + 0.3, node: <Tree {...t} /> }));
   SCENERY.bushes.forEach((b, i) => items.push({ id: `b${i}`, x0: b.x - 0.25, x1: b.x + 0.25, y0: b.y - 0.25, y1: b.y + 0.25, node: <Bush {...b} /> }));
   STREET_LIGHTS.forEach(([x, y], i) => items.push({ id: `l${i}`, x0: x - 0.1, x1: x + 0.1, y0: y - 0.1, y1: y + 0.1, node: <StreetLight x={x} y={y} /> }));
   PARK.benches.forEach((b, i) =>
-    items.push({ id: `bench${i}`, x0: b.x, x1: b.x + (b.alongY ? 0.3 : 0.9), y0: b.y, y1: b.y + (b.alongY ? 0.9 : 0.3), node: <ParkBench {...b} /> }),
-  );
-  // the fountain plaza is the town square: it opens the showcase
-  items.push({
-    id: 'fountain',
-    x0: PARK.plaza.x - 0.9,
-    x1: PARK.plaza.x + 0.9,
-    y0: PARK.plaza.y - 0.9,
-    y1: PARK.plaza.y + 0.9,
-    node: (
-      <g role="link" tabIndex={0} aria-label="Town square fountain — see the community showcase" className="tw-hit" onClick={() => onGo('/app/showcase')} onKeyDown={activate(() => onGo('/app/showcase'))}>
-        <g className="tw-body">
-          <Fountain x={PARK.plaza.x} y={PARK.plaza.y} />
+    items.push({
+      id: `bench${i}`,
+      x0: b.x,
+      x1: b.x + (b.alongY ? 0.3 : 0.9),
+      y0: b.y,
+      y1: b.y + (b.alongY ? 0.9 : 0.3),
+      node: (
+        <g data-hit role="button" tabIndex={0} aria-label="Park bench: sit down" className="tw-hit" onClick={() => onBench(i)} onKeyDown={activate(() => onBench(i))}>
+          <g className="tw-body">
+            <ParkBench {...b} />
+          </g>
         </g>
-      </g>
-    ),
-  });
-  items.push({ id: 'gazebo', x0: PARK.gazebo.x, x1: PARK.gazebo.x + 1.6, y0: PARK.gazebo.y, y1: PARK.gazebo.y + 1.6, node: <Gazebo {...PARK.gazebo} /> });
-  items.push({ id: 'playground', x0: PARK.playground.x, x1: PARK.playground.x + 3, y0: PARK.playground.y, y1: PARK.playground.y + 2, node: <Playground {...PARK.playground} /> });
+      ),
+    }),
+  );
+  items.push({ id: 'fountain', x0: PARK.plaza.x - 0.9, x1: PARK.plaza.x + 0.9, y0: PARK.plaza.y - 0.9, y1: PARK.plaza.y + 0.9, node: select('fountain', 'Town square fountain', <Fountain x={PARK.plaza.x} y={PARK.plaza.y} />) });
+  items.push({ id: 'gazebo', x0: PARK.gazebo.x, x1: PARK.gazebo.x + 1.6, y0: PARK.gazebo.y, y1: PARK.gazebo.y + 1.6, node: select('gazebo', 'Study gazebo: public study rooms', <Gazebo {...PARK.gazebo} />) });
+  items.push({ id: 'playground', x0: PARK.playground.x, x1: PARK.playground.x + 3, y0: PARK.playground.y, y1: PARK.playground.y + 2, node: select('playground', 'Playground', <Playground {...PARK.playground} />) });
   items.push({ id: 'court', x0: PARK.court.x + PARK.court.w - 0.4, x1: PARK.court.x + PARK.court.w, y0: PARK.court.y + 0.9, y1: PARK.court.y + 1.6, node: <Court {...PARK.court} /> });
-  items.push({ id: 'train', x0: RAIL_X, x1: RAIL_X + 0.9, y0: 11, y1: 15.6, node: <Train x={RAIL_X + 0.05} y={11} /> });
+  items.push({ id: 'train', x0: RAIL_X, x1: RAIL_X + 0.9, y0: 11, y1: 15.6, node: <g className="tw-train"><Train x={RAIL_X + 0.05} y={11} /></g> });
   BEACH.umbrellas.forEach((u, i) => items.push({ id: `u${i}`, x0: u.x - 0.3, x1: u.x + 0.3, y0: u.y - 0.1, y1: u.y + 0.9, node: <Umbrella {...u} /> }));
   items.push({ id: 'castle', x0: BEACH.castle.x, x1: BEACH.castle.x + 0.4, y0: BEACH.castle.y, y1: BEACH.castle.y + 0.4, node: <SandCastle {...BEACH.castle} /> });
   items.push({ id: 'lighthouse', x0: BEACH.lighthouse.x - 0.4, x1: BEACH.lighthouse.x + 0.4, y0: BEACH.lighthouse.y - 0.4, y1: BEACH.lighthouse.y + 0.4, node: <Lighthouse {...BEACH.lighthouse} /> });
@@ -313,6 +351,8 @@ function sceneryItems(onGo: (route: string) => void, onHover: (id: string | null
     ),
   });
   IDLERS.forEach((v) => {
+    // at night the human townsfolk have gone home and the animals doze off
+    if (night && v.look.type === 'avatar') return;
     const [sx, sy] = iso(v.x, v.y, v.z ?? 0);
     items.push({
       id: v.id,
@@ -323,38 +363,46 @@ function sceneryItems(onGo: (route: string) => void, onHover: (id: string | null
       bias: 0.2,
       node: (
         <g transform={`translate(${sx} ${sy})`}>
+          <title>Townsfolk (NPC)</title>
           <g className="anim-breathe">
-            <Villager look={v.look} pose={v.pose} scale={v.look.type === 'avatar' ? 0.72 : 0.95} />
+            <Villager look={v.look} pose={night ? 'nap' : v.pose} scale={v.look.type === 'avatar' ? 0.72 : 0.95} />
           </g>
         </g>
       ),
     });
   });
-  WALKERS.forEach((w) =>
-    items.push({
-      id: w.id,
-      x0: Math.min(w.from[0], w.to[0]) - 0.2,
-      x1: Math.max(w.from[0], w.to[0]) + 0.2,
-      y0: Math.min(w.from[1], w.to[1]) - 0.2,
-      y1: Math.max(w.from[1], w.to[1]) + 0.2,
-      node: <WalkerNode w={w} />,
-    }),
-  );
+  if (!night)
+    WALKERS.forEach((w) =>
+      items.push({
+        id: w.id,
+        x0: Math.min(w.from[0], w.to[0]) - 0.2,
+        x1: Math.max(w.from[0], w.to[0]) + 0.2,
+        y0: Math.min(w.from[1], w.to[1]) - 0.2,
+        y1: Math.max(w.from[1], w.to[1]) + 0.2,
+        node: <WalkerNode w={w} />,
+      }),
+    );
   return items;
 }
 
 interface WorldProps extends PlotsProps {
-  playerName: string;
+  phase: DayPhase;
+  /** plot ids whose owners are asleep at home (a little “zzz” above the roof) */
+  sleeping: number[];
+  /** hide the static street labels when the neighbourhood name is shown elsewhere */
+  streetLabels: boolean;
+  onBuilding: (id: string) => void;
+  onBench: (i: number) => void;
   onHover: (id: string | null) => void;
+  /** live players, rendered above the scenery */
+  players?: ReactNode;
+  /** lighting for the current phase, rendered above everything but labels */
+  lighting?: ReactNode;
 }
 
-const ObjectLayer = memo(function ObjectLayer(p: WorldProps) {
-  const { house, avatar, myPlotId, friends, onGo, onFriend, onHover } = p;
-  const scenery = useMemo(() => sceneryItems(onGo, onHover), [onGo, onHover]);
-  const sorted = useMemo(
-    () => depthSort([...scenery, ...plotItems({ house, avatar, myPlotId, friends, onGo, onFriend })]),
-    [scenery, house, avatar, myPlotId, friends, onGo, onFriend],
-  );
+const ObjectLayer = memo(function ObjectLayer({ homes, phase, onHome, onBuilding, onBench, onHover }: Pick<WorldProps, 'homes' | 'phase' | 'onHome' | 'onBuilding' | 'onBench' | 'onHover'>) {
+  const scenery = useMemo(() => sceneryItems(phase, onBuilding, onBench, onHover), [phase, onBuilding, onBench, onHover]);
+  const sorted = useMemo(() => depthSort([...scenery, ...plotItems({ homes, onHome })]), [scenery, homes, onHome]);
   return (
     <g>
       {sorted.map((d) => (
@@ -364,19 +412,20 @@ const ObjectLayer = memo(function ObjectLayer(p: WorldProps) {
   );
 });
 
-function Tag({ x, y, text, tone = '#fffaf3', ring = '#e9dccb', size = 9.5 }: { x: number; y: number; text: string; tone?: string; ring?: string; size?: number }) {
-  const w = text.length * size * 0.58 + 18;
+function Tag({ x, y, text, tone = '#fffaf3', ring = '#e9dccb', size = 9.5, star }: { x: number; y: number; text: string; tone?: string; ring?: string; size?: number; star?: boolean }) {
+  const w = text.length * size * 0.58 + 18 + (star ? 12 : 0);
   return (
     <g transform={`translate(${x} ${y})`}>
       <rect x={-w / 2} y={-size - 2} width={w} height={size * 2 + 2} rx={size + 1} fill={tone} stroke={ring} strokeWidth={1.5} />
-      <text textAnchor="middle" y={size * 0.38} fontSize={size} fontWeight={800} fill="#39473e" style={{ fontFamily: 'var(--font-display)' }}>
+      {star && <path transform={`translate(${-w / 2 + 11} ${-1}) scale(0.5)`} d="M0 -9 L2.6 -3 L9 -2.6 L4 1.6 L5.6 8 L0 4.6 L-5.6 8 L-4 1.6 L-9 -2.6 L-2.6 -3Z" fill="#f5c542" />}
+      <text x={star ? 6 : 0} textAnchor="middle" y={size * 0.38} fontSize={size} fontWeight={800} fill="#39473e" style={{ fontFamily: 'var(--font-display)' }}>
         {text}
       </text>
     </g>
   );
 }
 
-const LabelLayer = memo(function LabelLayer({ myPlotId, friends, playerName }: { myPlotId: number; friends: TownFriend[]; playerName: string }) {
+const LabelLayer = memo(function LabelLayer({ homes, sleeping, streetLabels }: Pick<WorldProps, 'homes' | 'sleeping' | 'streetLabels'>) {
   return (
     <g pointerEvents="none" aria-hidden>
       {BUILDINGS.map((b) => {
@@ -384,35 +433,52 @@ const LabelLayer = memo(function LabelLayer({ myPlotId, friends, playerName }: {
         const [sx, sy] = iso(b.x + b.w / 2, r.y1, 0);
         return <Tag key={b.id} x={sx} y={sy + 12} text={b.name} ring="#a8dcb6" />;
       })}
-      {NEIGHBORHOODS.map((n) => {
-        const ps = PLOTS.filter((p) => p.neighborhood === n.id);
-        const [sx, sy] = iso(ps[0].x - 0.2, ps[0].y - 0.6, 0);
+      {streetLabels &&
+        NEIGHBORHOODS.map((n) => {
+          const ps = PLOTS.filter((p) => p.neighborhood === n.id);
+          const [sx, sy] = iso(ps[0].x - 0.2, ps[0].y - 0.6, 0);
+          return (
+            <g key={n.id} transform={`translate(${sx} ${sy})`}>
+              <text fontSize={13} fontWeight={700} fill={shade(n.color, -0.45)} stroke="#fffaf3" strokeWidth={4} paintOrder="stroke" style={{ fontFamily: 'var(--font-display)' }}>
+                {n.name}
+              </text>
+            </g>
+          );
+        })}
+      {PLOTS.map((p) => {
+        const h = homes[p.id];
+        if (!h || h.kind === 'private') return null;
+        const [sx, sy] = iso(p.x + PLOT_SIZE, p.y + PLOT_SIZE, 0);
+        const text = h.kind === 'me' ? 'Your home' : `${(h.name ?? 'Neighbour').slice(0, 14)}`;
+        return <Tag key={p.id} x={sx - 30} y={sy + 4} text={text} tone={h.kind === 'me' ? '#f9bdd1' : h.friend ? '#ffe3ec' : '#fffaf3'} ring={h.kind === 'me' ? '#e58aab' : h.friend ? '#f3b3c8' : '#e9dccb'} size={9} star={h.featured} />;
+      })}
+      {sleeping.map((id) => {
+        const p = PLOTS.find((q) => q.id === id);
+        if (!p) return null;
+        const [sx, sy] = iso(p.x + PLOT_SIZE / 2, p.y + PLOT_SIZE / 2, 120);
         return (
-          <g key={n.id} transform={`translate(${sx} ${sy})`}>
-            <text fontSize={13} fontWeight={700} fill={shade(n.color, -0.45)} stroke="#fffaf3" strokeWidth={4} paintOrder="stroke" style={{ fontFamily: 'var(--font-display)' }}>
-              {n.name}
+          <g key={`z${id}`} transform={`translate(${sx} ${sy})`} fill="#c9d6f5" fontWeight={900} style={{ fontFamily: 'var(--font-display)' }}>
+            <text fontSize={12} className="anim-zzz">
+              z
+            </text>
+            <text x={9} y={-10} fontSize={16} className="anim-zzz" style={{ animationDelay: '0.9s' }}>
+              z
             </text>
           </g>
         );
-      })}
-      {PLOTS.map((p) => {
-        const isMine = p.id === myPlotId;
-        const friend = friends.find((f) => f.plot_id === p.id);
-        if (!isMine && !friend) return null;
-        const [sx, sy] = iso(p.x + PLOT_SIZE, p.y + PLOT_SIZE, 0);
-        const text = isMine ? (playerName ? `${playerName.slice(0, 12)}’s home` : 'Your home') : friend!.display_name.slice(0, 14);
-        return <Tag key={p.id} x={sx - 30} y={sy + 4} text={text} tone={isMine ? '#f9bdd1' : '#fffaf3'} ring={isMine ? '#e58aab' : '#e9dccb'} size={9} />;
       })}
     </g>
   );
 });
 
-const AmbientLayer = memo(function AmbientLayer() {
+const AmbientLayer = memo(function AmbientLayer({ phase }: { phase: DayPhase }) {
+  if (phase === 'night') return null;
   return (
     <g pointerEvents="none">
       <ButterflyFlock x={16} y={13} colors={['#f7a7bf', '#ffd86b']} />
       <ButterflyFlock x={3} y={24} colors={['#c6b3f2']} />
       <ButterflyFlock x={30} y={12.5} colors={['#9fd3f0', '#f7a7bf']} />
+      {phase !== 'sunset' && <ButterflyFlock x={8} y={13.5} colors={['#ffd86b']} />}
     </g>
   );
 });
@@ -420,29 +486,40 @@ const AmbientLayer = memo(function AmbientLayer() {
 const TOWN_CSS = `
 .tw-walk { animation-name: tw-walk; animation-timing-function: linear; animation-iteration-count: infinite; }
 @keyframes tw-walk { 0% { transform: translate(0,0); } 46% { transform: translate(var(--dx), var(--dy)); } 50% { transform: translate(var(--dx), var(--dy)); } 96% { transform: translate(0,0); } 100% { transform: translate(0,0); } }
+.tw-train { animation: tw-train 42s ease-in-out infinite; }
+@keyframes tw-train { 0%, 18% { transform: translate(0, 0); } 45%, 62% { transform: translate(${9 * 32}px, -${9 * 16}px); } 90%, 100% { transform: translate(0, 0); } }
 .tw-hit { cursor: pointer; outline: none; }
 .tw-hit .tw-body { transition: filter .2s ease; }
 .tw-hit:hover .tw-body, .tw-hit:focus-visible .tw-body { filter: brightness(1.06) drop-shadow(0 0 5px #fff6c9) drop-shadow(0 0 2px #fff); }
-@media (prefers-reduced-motion: reduce) { .tw-walk { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .tw-walk, .tw-train { animation: none !important; } }
 `;
 
-/** The whole town. Pure and memoised: only plot/friend changes re-render objects. */
+/** The whole town. Pure and memoised: only data changes re-render objects. */
 export const TownWorld = memo(function TownWorld(p: WorldProps) {
   return (
     <g>
       <style>{TOWN_CSS}</style>
       <MaterialDefs />
-      <GroundLayer />
-      <ObjectLayer {...p} />
-      <AmbientLayer />
-      <LabelLayer myPlotId={p.myPlotId} friends={p.friends} playerName={p.playerName} />
+      <g className={cn('tw-grade', `tw-${p.phase}`)}>
+        <GroundLayer />
+        <ObjectLayer homes={p.homes} phase={p.phase} onHome={p.onHome} onBuilding={p.onBuilding} onBench={p.onBench} onHover={p.onHover} />
+        <AmbientLayer phase={p.phase} />
+        {p.players}
+      </g>
+      {p.lighting}
+      <LabelLayer homes={p.homes} sleeping={p.sleeping} streetLabels={p.streetLabels} />
     </g>
   );
 });
 
+/** Screen position (world units) of a tile point, for camera focus. */
+export function worldPoint(x: number, y: number, z = 40) {
+  const [sx, sy] = iso(x, y, z);
+  return { x: sx, y: sy };
+}
+
 /** Screen position (world units) of a plot's centre, for camera focus. */
 export function plotCentre(plotId: number) {
   const p = PLOTS.find((q) => q.id === plotId) ?? PLOTS[0];
-  const [x, y] = iso(p.x + PLOT_SIZE / 2, p.y + PLOT_SIZE / 2, 40);
-  return { x, y };
+  return worldPoint(p.x + PLOT_SIZE / 2, p.y + PLOT_SIZE / 2);
 }

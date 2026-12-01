@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { CATALOG } from './catalog';
 import { FURNITURE, WALL_DECOR } from '@/assets/furniture';
 
@@ -17,8 +17,12 @@ describe('catalog', () => {
       if (i.placement === 'wall-decor') expect(WALL_DECOR[i.id], i.id).toBeTypeOf('function');
     }
   });
-  it('is mirrored in the database seed', () => {
-    const seed = readFileSync('supabase/migrations/0004_seed.sql', 'utf8');
+  it('is mirrored in the database seed (0004 plus later catch-up migrations)', () => {
+    const dir = 'supabase/migrations';
+    const seed = readdirSync(dir)
+      .filter((f) => f.endsWith('.sql'))
+      .map((f) => readFileSync(`${dir}/${f}`, 'utf8'))
+      .join('\n');
     for (const i of CATALOG) expect(seed.includes(`('${i.id}'`), i.id).toBe(true);
   });
 });

@@ -1,7 +1,21 @@
 import { format, startOfISOWeek } from 'date-fns';
 
+import { extendTailwindMerge } from 'tailwind-merge';
+
+/** tailwind-merge taught about StudyLand's theme tokens, so later classes reliably override earlier ones. */
+const twMerge = extendTailwindMerge({
+  extend: {
+    theme: {
+      color: ['bg', 'bg2', 'card', 'card2', 'ink', 'muted', 'line', 'brand', 'mint', 'peach', 'pink', 'rose', 'sage', 'leaf', 'lav', 'butter', 'sky', 'danger'],
+      font: ['sans', 'display'],
+      radius: ['blob'],
+      shadow: ['soft', 'lift'],
+    },
+  },
+});
+
 export function cn(...parts: Array<string | false | null | undefined | 0>): string {
-  return parts.filter(Boolean).join(' ');
+  return twMerge(parts.filter(Boolean).join(' '));
 }
 
 /** Collision-resistant id; uses crypto.randomUUID when available. */

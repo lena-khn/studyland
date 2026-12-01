@@ -29,7 +29,7 @@ You can start from the landing page, or go straight to `/onboarding`. Progress i
 ## Enabling StudyLand Cloud (optional, free tier)
 
 1. Create a project at [supabase.com](https://supabase.com) (free tier).
-2. Apply the migrations **in order**: `supabase/migrations/0001_schema.sql` → `0002_rls.sql` → `0003_functions.sql` → `0004_seed.sql`. You can use `supabase db push` with the Supabase CLI, or paste each file into the SQL editor.
+2. Apply the migrations **in order**: `supabase/migrations/0001_schema.sql` → `0002_rls.sql` → `0003_functions.sql` → `0004_seed.sql` → `0005_land_expansion.sql` → `0007_live_town.sql` → `0008_living_town.sql`. You can use `supabase db push` with the Supabase CLI, or paste each file into the SQL editor.
 3. In **Authentication → URL configuration**, add `http://localhost:5173/auth/callback`, `http://localhost:5173/reset` and your production equivalents as redirect URLs.
 4. In **Realtime settings**, make sure private channels / Realtime Authorization is enabled. Study rooms use private `room:<id>` channels guarded by RLS on `realtime.messages`.
 5. Copy `.env.example` to `.env.local` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. **Never** put the `service_role` key in the frontend.
@@ -83,6 +83,14 @@ The daily cap on focus points is 200, so there's no incentive to over-study. XP 
 ### Timer
 
 Timers store timestamps, not ticks (`src/game/timer.ts`). They stay accurate in throttled background tabs, survive refreshes (persisted in IndexedDB) and complete exactly once.
+
+## Live town
+
+- **Neighbourhoods** (`0007`, `0008`): the community is split into neighbourhoods of 12 homes. Joining prefers one where friends live; teens and adults never share one; under-13s get a solo town. Homes show only as their owners' house-visibility setting allows. Private homes appear as an anonymous cottage, and blocked users never appear.
+- **Realtime** (`src/features/town/multiplayer.ts`): one private `town:<id>` channel per neighbourhood. Presence holds who is here: only people with *Show online status* on ever appear, capped at 24 walkers per neighbourhood. Broadcast carries a walk path (sent once per click and animated locally by every client), emotes, and "my house changed" pings. No movement is written to the database. Incoming payloads are validated (`multiplayer.test.ts`).
+- **Walking** (`pathing.ts`): A* over a walkability grid built from the town layout, with string-pulling. `pathing.test.ts` checks that every home can reach every public building.
+- **Day & night**: shared towns use one virtual clock (`src/world/daynight.ts`), and your land follows local time. `lighting.tsx` draws the light sources: lamp pools, window glow, the lighthouse beam, moonlight, fireflies, morning mist and birds.
+- NPC townsfolk never have name tags, while real players always do.
 
 ## Security & privacy summary
 

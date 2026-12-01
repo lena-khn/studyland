@@ -90,24 +90,74 @@
   --shadow-lift: var(--sl-shadow-lift);
 }
 
-html {
-  font-size: calc(16px * var(--sl-scale));
-}
-body {
-  @apply bg-bg text-ink font-sans antialiased;
-}
-h1, h2, h3, h4 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.005em;
+@layer base {
+  html {
+    font-size: calc(16px * var(--sl-scale));
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+  button, [role='button'], a, summary, label[for] { cursor: pointer; }
+  button:disabled { cursor: default; }
+  /* Focus ring lives in the base layer so utilities (outline-none, ring-*) can override it. */
+  :focus-visible {
+    outline: 3px solid var(--sl-green);
+    outline-offset: 2px;
+  }
+  ::selection { background: var(--sl-mint); }
+  img, svg { -webkit-user-drag: none; }
 }
 
-:focus-visible {
-  outline: 3px solid var(--sl-green);
-  outline-offset: 2px;
-  border-radius: 10px;
+/* ───────── Design-system tokens (docs/DESIGN_SYSTEM.md) ─────────
+ * Radii   : chip 999px · control 1rem · card 1.5rem · sheet 2rem
+ * Spacing : 4px grid — 1 / 2 / 3 / 4 / 6 / 8 (Tailwind units)
+ * Motion  : quick 150ms · base 240ms · gentle 420ms · scene 1200ms
+ */
+:root {
+  --sl-r-control: 1rem;
+  --sl-r-card: 1.5rem;
+  --sl-r-sheet: 2rem;
+  --sl-ease-out: cubic-bezier(.2, .8, .3, 1);
+  --sl-ease-spring: cubic-bezier(.3, 1.4, .6, 1);
+  --sl-dur-quick: 150ms;
+  --sl-dur-base: 240ms;
+  --sl-dur-gentle: 420ms;
+  --sl-surface-ring: 0 0 0 1px rgba(57, 71, 62, .06);
+  --sl-float: 0 1px 0 rgba(57, 71, 62, .04), 0 8px 24px -12px rgba(40, 70, 50, .35);
 }
-::selection { background: var(--sl-mint); }
+.dark { --sl-surface-ring: 0 0 0 1px rgba(255, 255, 255, .06); --sl-float: 0 10px 28px -14px rgba(0, 0, 0, .6); }
+
+@layer components {
+  /* Solid surface used by every panel that floats over the illustrated world. */
+  .sl-surface {
+    background: var(--sl-card);
+    border-radius: var(--sl-r-card);
+    box-shadow: var(--sl-surface-ring), var(--sl-float);
+  }
+  /* Small solid HUD chip (counters, toggles) on top of scenes. */
+  .sl-hud {
+    background: var(--sl-card);
+    box-shadow: var(--sl-surface-ring), 0 6px 16px -10px rgba(40, 70, 50, .45);
+  }
+  /* Icon-only round control used on scenes (zoom, share, …). */
+  .sl-ctl {
+    display: grid; place-items: center;
+    width: 2.5rem; height: 2.5rem; border-radius: 999px;
+    background: var(--sl-card); color: var(--sl-text);
+    box-shadow: var(--sl-surface-ring), 0 6px 14px -8px rgba(40, 70, 50, .45);
+    transition: transform var(--sl-dur-quick) var(--sl-ease-out), background-color var(--sl-dur-quick);
+  }
+  .sl-ctl:hover { transform: translateY(-1px); background: color-mix(in srgb, var(--sl-mint) 35%, var(--sl-card)); }
+  .sl-ctl:active { transform: scale(.94); }
+  .sl-ctl[aria-pressed='true'] { background: var(--sl-mint); }
+}
 
 /* App background: warm cream with a faint dotted-paper texture and soft garden light. */
 .sl-paper {
@@ -128,6 +178,7 @@ h1, h2, h3, h4 {
 }
 
 .sl-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+.sl-scroll { scrollbar-width: thin; scrollbar-color: var(--sl-border) transparent; }
 .sl-scroll::-webkit-scrollbar-thumb { background: var(--sl-border); border-radius: 99px; border: 3px solid transparent; background-clip: padding-box; }
 .sl-noscrollbar { scrollbar-width: none; }
 .sl-noscrollbar::-webkit-scrollbar { display: none; }
@@ -324,9 +375,48 @@ h1, h2, h3, h4 {
 .sl-night-grade { filter: brightness(.68) saturate(.82) hue-rotate(-14deg) contrast(1.04); transition: filter 1.6s ease; }
 .sl-sunset-grade { filter: sepia(.18) saturate(1.12) hue-rotate(-8deg) brightness(.98); transition: filter 1.6s ease; }
 .sl-morning-grade { filter: sepia(.08) saturate(1.05) brightness(1.03); transition: filter 1.6s ease; }
-.sl-night-grade [fill="#ffe9b3"], .sl-night-grade [fill="#bfe6f5"], .sl-night-grade [fill="#cfeaf5"], .sl-night-grade [fill="#bce7f5"] {
+/* Town: the grade applies to the scenery only; lighting.tsx draws the light sources on top. */
+.tw-grade { transition: filter 1.6s ease; }
+.tw-night { filter: brightness(.56) saturate(.78) hue-rotate(-18deg) contrast(1.06); }
+.tw-sunset { filter: sepia(.22) saturate(1.16) hue-rotate(-10deg) brightness(.95); }
+.tw-morning { filter: sepia(.06) saturate(1.06) brightness(1.05); }
+:is(.sl-night-grade, .tw-night) :is([fill="#ffe9b3"], [fill="#bfe6f5"], [fill="#cfeaf5"], [fill="#bce7f5"]) {
   fill: #ffd66e; filter: brightness(1.55);
 }
-.sl-night-grade [fill="#ffe680"] { filter: brightness(1.7); }
+:is(.sl-night-grade, .tw-night) [fill="#ffe680"] { filter: brightness(1.7); }
 .sl-night-grade [fill="#fff4c2"] { fill: #ffe7a0; opacity: .6 !important; r: 26px; filter: brightness(1.5) blur(3px); }
 .sl-night-grade [fill="url(#sl-meadow)"] { opacity: .3; }
+
+/* ───────── Dialog entrance ───────── */
+@keyframes sl-sheet-in { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes sl-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.sl-sheet { animation: sl-sheet-in var(--sl-dur-gentle) var(--sl-ease-out) both; }
+.sl-backdrop { animation: sl-fade-in var(--sl-dur-base) ease-out both; }
+@media (prefers-reduced-motion: reduce) { .sl-sheet, .sl-backdrop { animation: none; } }
+/* Butterflies sleep at night — fireflies take over (WorldScene). */
+.sl-night-grade .sl-butterflies { display: none; }
+
+/* Small captions that sit straight on the illustrated world get a soft solid backing so they read day or night. */
+@layer components {
+  .sl-caption {
+    display: block; width: fit-content; max-width: 100%;
+    margin-inline: auto; padding: .3rem .8rem; border-radius: 999px;
+    background: color-mix(in srgb, var(--sl-card) 92%, transparent);
+    color: var(--sl-muted); font-size: .75rem; font-weight: 600; text-align: center;
+  }
+}
+
+/* Entrance animations must never freeze on their first (invisible) frame: with Reduce motion they are
+   skipped outright instead of paused, so dialogs, toasts and greeting cards always appear. */
+.reduce-motion :is(.anim-rise, .anim-pop, .anim-grow, .anim-coin, .anim-sparkle, .sl-sheet, .sl-backdrop, .m-hop, .m-burst) {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .anim-rise, .anim-pop, .anim-grow, .anim-coin { animation: none !important; }
+}
+
+/* Scenery islets around your plot drift very slightly, out of step with each other. */
+@keyframes sl-islet { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.2px); } }
+.sl-islet { animation: sl-islet 7s ease-in-out infinite; }
+.focus-calm .sl-islet { animation-duration: 14s; }
+@media (prefers-reduced-motion: reduce) { .sl-islet { animation: none; } }

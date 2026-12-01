@@ -266,7 +266,7 @@ export default function LandingPage() {
 
       {/* Final CTA */}
       <section className="mx-auto max-w-5xl px-4 py-10">
-        <Card className="flex flex-col items-center gap-4 bg-pink/40 p-10 text-center">
+        <Card className="flex flex-col items-center gap-4 bg-[color-mix(in_srgb,var(--sl-pink)_40%,var(--sl-card))] p-10 text-center">
           <svg viewBox="-30 -66 60 72" width={90} aria-hidden>
             <Avatar cfg={DEFAULT_AVATAR} pose="wave" />
           </svg>

@@ -15,7 +15,8 @@ import { Button, ProgressBar } from '@/components/ui';
 import { NavIcon, type NavIconName } from '@/components/illustrations';
 import { nextGoal } from '@/features/house/nextGoal';
 import { landArea } from '@/engine/land';
-import { greeting, cn } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import { useDayPhase } from '@/world/daynight';
 import { houseStats } from '@/engine/layout';
 import { useTimer } from '@/stores/timer';
 import { PointCoin } from '@/components/brand';
@@ -41,7 +42,7 @@ export function useTutorial() {
   return { steps, current, dismissed: step === -1 };
 }
 
-const floating = 'bg-white/90 backdrop-blur-md shadow-[0_10px_26px_-14px_rgba(40,70,50,.55)] dark:bg-card/90';
+const floating = 'sl-hud';
 
 export default function HomePage() {
   const name = useGame((s) => s.profile.displayName);
@@ -55,6 +56,9 @@ export default function HomePage() {
   const [share, setShare] = useState(false);
   const [panel, setPanel] = useState(false);
   const tut = useTutorial();
+  // greet for the time of day the world is showing (Settings can pin a phase)
+  const phase = useDayPhase('local');
+  const hello = { morning: 'Good morning', afternoon: 'Good afternoon', sunset: 'Good evening', night: 'Cozy late night' }[phase];
   const stats = houseStats(house);
   const empty = Object.keys(house.floors).length === 0;
   const goal = nextGoal(house, owned, wallet.points, wallet.xp);
@@ -70,25 +74,26 @@ export default function HomePage() {
       <HouseStage
         bare
         fit="land"
+        frameInset={{ top: 0.1, bottom: 0.12 }}
         house={house}
         avatar={chars.avatar}
         companion={chars.companion}
         freshLand={freshLand}
         onShare={() => setShare(true)}
-        className="h-[calc(100dvh-10rem)] min-h-[420px] md:h-[calc(100dvh-6.4rem)]"
+        className="h-[calc(100dvh-10rem)] min-h-[420px] md:h-[calc(100dvh-4.75rem)]"
         topLeft={
-          <div className="anim-rise relative max-w-sm rounded-[1.6rem] bg-white/90 px-4 py-2.5 backdrop-blur-md dark:bg-card/90">
-            <p className="font-display text-xl font-semibold leading-tight">
-              {greeting()}
+          <div className="anim-rise sl-hud relative max-w-sm rounded-[1.4rem] px-4 py-2.5">
+            <p className="font-display text-lg font-semibold leading-tight">
+              {hello}
               {name ? `, ${name}` : ''}!
             </p>
             <p className="text-sm text-muted">{line}</p>
-            <span className="absolute -bottom-1.5 left-8 h-3.5 w-3.5 rotate-45 bg-white/90 dark:bg-card/90" aria-hidden />
+            <span className="absolute -bottom-1.5 left-8 h-3.5 w-3.5 rotate-45 bg-card" aria-hidden />
           </div>
         }
         extraControls={
           <>
-            <div className="flex flex-col items-start gap-2">
+            <div className="flex flex-col items-center gap-2 max-sm:hidden lg:items-start lg:justify-self-start">
               {!tut.dismissed && tut.current >= 0 && <TutorialCard tut={tut} onDismiss={() => updateProfile({ tutorialStep: -1 })} points={wallet.points} />}
               <FloatingTimer />
             </div>
@@ -101,7 +106,7 @@ export default function HomePage() {
               <ToolLink to="/app/build?tool=land" icon="land" label="Grow land" />
               <ToolLink to="/app/shop" icon="shop" label="Shop" />
               <ToolLink to="/app/town" icon="town" label="Town" />
-              <button onClick={() => setPanel((o) => !o)} aria-expanded={panel} aria-controls="today-panel" aria-label="Today" className="grid h-10 w-10 place-items-center rounded-full hover:bg-[#eef8ea] md:hidden">
+              <button onClick={() => setPanel((o) => !o)} aria-expanded={panel} aria-controls="today-panel" aria-label="Today" className="grid h-10 w-10 place-items-center rounded-full hover:bg-[#eef8ea] lg:hidden">
                 <NavIcon name="planner" size={24} />
               </button>
             </nav>
@@ -109,7 +114,7 @@ export default function HomePage() {
               onClick={() => setPanel((o) => !o)}
               aria-expanded={panel}
               aria-controls="today-panel"
-              className={cn('hidden items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 font-extrabold transition-transform hover:-translate-y-0.5 md:flex', floating)}
+              className={cn('hidden items-center gap-2 justify-self-end rounded-full py-1.5 pl-1.5 pr-4 font-extrabold transition-transform hover:-translate-y-0.5 lg:flex', floating, panel && 'bg-mint')}
             >
               <span className="grid h-9 w-9 place-items-center rounded-full bg-[#eef8ea] dark:bg-bg2">
                 <NavIcon name="planner" size={24} />
@@ -244,13 +249,13 @@ function TutorialCard({ tut, onDismiss, points }: { tut: ReturnType<typeof useTu
   const [open, setOpen] = useState(false);
   const s = tut.steps[tut.current];
   return (
-    <div className="max-w-sm rounded-[1.4rem] bg-white/90 px-3 py-2 backdrop-blur-md dark:bg-card/90">
+    <div className="sl-hud w-[min(24rem,100%)] rounded-[1.4rem] py-2 pl-2 pr-3">
       <div className="flex items-center gap-2">
         <button onClick={() => setOpen((o) => !o)} className="flex min-w-0 flex-1 items-center gap-2 text-left" aria-expanded={open}>
           <span className="shrink-0 rounded-full bg-butter px-2 py-0.5 text-[11px] font-black">
             {tut.current + 1}/{tut.steps.length}
           </span>
-          <span className="truncate text-sm font-extrabold">{s.title}</span>
+          <span className="min-w-0 text-sm font-extrabold leading-tight">{s.title}</span>
         </button>
         <Link to={s.to}>
           <Button size="sm">{s.cta}</Button>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Coffee, Copy, Hand, Heart, Link2, LogOut, PartyPopper, Play, Star, UserMinus, WifiOff } from 'lucide-react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { rooms, type PublicProfile, type RoomSession, type StudyRoom } from '@/services/social';
+import { rooms, type RoomSession, type StudyRoom } from '@/services/social';
 import { CloudGate } from '@/features/social/CloudGate';
 import { EnvironmentScene, STUDY_ENVIRONMENTS } from '@/features/focus/environments';
 import { Sky } from '@/features/house/HouseStage';
@@ -51,7 +51,7 @@ function Room() {
   const reward = useGame((s) => s.reward);
   const nav = useNavigate();
   const [room, setRoom] = useState<StudyRoom | null | undefined>(undefined);
-  const [members, setMembers] = useState<Array<{ user_id: string; role: string; profile: PublicProfile }>>([]);
+  const [members, setMembers] = useState<Array<{ user_id: string; role: string; profile: { display_name: string } }>>([]);
   const [session, setSession] = useState<RoomSession | null>(null);
   const [peers, setPeers] = useState<Record<string, Peer>>({});
   const [conn, setConn] = useState<'connecting' | 'live' | 'lost'>('connecting');
@@ -71,8 +71,8 @@ function Room() {
       .get(id)
       .then((r) => {
         setRoom(r.room);
-        setMembers(r.members);
         setSession(r.session);
+        if (r.room) void rooms.people(id).then((ps) => setMembers(ps.map((x) => ({ user_id: x.user_id, role: x.role, profile: { display_name: x.display_name } })))).catch(() => undefined);
       })
       .catch((e) => {
         setErr(e.message);
@@ -87,7 +87,7 @@ function Room() {
 
   useEffect(() => {
     if (!room) return;
-    const ch = rooms.channel(id);
+    const ch = rooms.channel(room, profile.ageGroup === 'adult' ? 'adult' : 'teen');
     chRef.current = ch;
     ch.on('presence', { event: 'sync' }, () => {
       const st = ch.presenceState<Peer>();
@@ -195,7 +195,7 @@ function Room() {
             <Button
               variant="ghost"
               onClick={async () => {
-                await rooms.leave(id).catch(() => undefined);
+                await rooms.leave(id).catch(() => null);
                 chRef.current?.send({ type: 'broadcast', event: 'members', payload: {} });
                 nav('/app/focus');
               }}

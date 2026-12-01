@@ -42,7 +42,7 @@ export default function CompanionsPage() {
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
       <PageHeader mascot={{ who: 'panda', prop: 'heart' }}
         title="Companions"
-        subtitle="Companions keep you company at home and react to what you’re doing. They are always happy to see you — no matter how long you’ve been away."
+        subtitle="Friends who keep you company — always happy to see you."
         art={<NavIcon name="companion" size={40} />}
         actions={
           <Pill tone="butter" className="px-3 py-1 text-sm">

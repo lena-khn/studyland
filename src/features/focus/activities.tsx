@@ -425,6 +425,7 @@ export function FocusScene({ kind, accessory, activity, stage, mode, running }: 
   const mood = resting ? (mode === 'long' ? 'sleep' : 'break') : stage === 4 ? 'cheer' : running ? 'focus' : 'idle';
   return (
     <g>
+      <RoomBackdrop resting={mode === 'long'} />
       {/* floor */}
       <ellipse cx={0} cy={46} rx={130} ry={16} fill="#f3e6cc" />
       <g transform="translate(-50 40) scale(2.9)">
@@ -462,6 +463,71 @@ export function FocusScene({ kind, accessory, activity, stage, mode, running }: 
       ) : (
         <g transform="translate(58 14) scale(1.12)">{ART[activity](stage)}</g>
       )}
+    </g>
+  );
+}
+
+/** Quiet room behind the companion: a window onto the real sky, a shelf and a hanging plant. */
+function RoomBackdrop({ resting }: { resting: boolean }) {
+  const h = new Date().getHours();
+  const night = h >= 20 || h < 6;
+  const dusk = !night && (h >= 17 || h < 8);
+  const sky = night ? ['#2e3a74', '#56649e'] : dusk ? ['#f7b98a', '#fde2b8'] : ['#9fd8f2', '#d9f1fb'];
+  const ink = '#8a6b4a';
+  return (
+    <g aria-hidden>
+      <defs>
+        <linearGradient id="fs-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={sky[0]} />
+          <stop offset="1" stopColor={sky[1]} />
+        </linearGradient>
+        <clipPath id="fs-glass">
+          <rect x={-34} y={-92} width={68} height={56} rx={10} />
+        </clipPath>
+      </defs>
+      {/* wall wash + skirting line */}
+      <ellipse cx={0} cy={-30} rx={150} ry={90} fill="#fbf0dc" opacity={0.7} />
+      {/* window */}
+      <rect x={-39} y={-97} width={78} height={66} rx={14} fill="#f1dfbf" />
+      <g clipPath="url(#fs-glass)">
+        <rect x={-34} y={-92} width={68} height={56} fill="url(#fs-sky)" />
+        {night ? (
+          <>
+            <circle cx={16} cy={-76} r={7} fill="#fff6d6" />
+            <circle cx={19} cy={-78} r={6} fill={sky[0]} />
+            {[[-22, -80], [-8, -70], [-18, -56], [4, -84], [24, -54]].map(([x, y], i) => (
+              <circle key={i} cx={x} cy={y} r={1.1} fill="#fff" className="anim-twinkle" style={{ animationDelay: `${i * 0.7}s` }} />
+            ))}
+          </>
+        ) : (
+          <>
+            <circle cx={18} cy={-76} r={8} fill={dusk ? '#ffd27a' : '#fff4b8'} />
+            <g className="w-cloud" style={{ animationDuration: '26s' }}>
+              <path d="M-40 -58 q4 -9 13 -6 q4 -8 13 -3 q8 -2 9 6 q5 1 4 6 h-40 q-3 -2 1 -3z" fill="#fff" opacity={0.95} />
+            </g>
+          </>
+        )}
+        {/* far hills */}
+        <path d="M-40 -40 q20 -12 40 -6 q22 -10 42 2 v12 h-82z" fill={night ? '#3b5a55' : '#a6d98e'} />
+      </g>
+      <path d="M0 -92 V-36 M-34 -64 H34" stroke="#f1dfbf" strokeWidth={4} />
+      <rect x={-44} y={-34} width={88} height={6} rx={3} fill="#e6cfa6" />
+      {resting && <path d="M-36 -92 q8 30 -2 56 h-6 v-56z M36 -92 q-8 30 2 56 h6 v-56z" fill="#c9b8ef" opacity={0.9} />}
+      {/* little shelf with a pot, right */}
+      <rect x={70} y={-66} width={44} height={4} rx={2} fill="#d9b88a" />
+      <path d="M78 -66 h12 l-2 -10 h-8z" fill="#f4a27a" />
+      <path d="M84 -76 q-6 -10 -1 -16 q4 6 1 16 M84 -76 q7 -8 12 -6 q-3 6 -12 6" fill="#7cc46b" />
+      <rect x={96} y={-80} width={6} height={14} rx={1.5} fill="#b3e3f6" />
+      <rect x={103} y={-78} width={6} height={12} rx={1.5} fill="#f9bdd1" />
+      {/* hanging plant, left */}
+      <path d="M-96 -106 V-70" stroke={ink} strokeOpacity={0.35} strokeWidth={1.2} />
+      <g className="anim-sway" style={{ animationDuration: '6s' }}>
+        <path d="M-106 -70 h20 l-3 10 h-14z" fill="#f2c27a" />
+        <path d="M-102 -60 q-4 10 -2 20 M-96 -60 q0 12 2 22 M-90 -60 q4 8 2 16" stroke="#57ad82" strokeWidth={2.2} fill="none" strokeLinecap="round" />
+        <circle cx={-104} cy={-42} r={2.4} fill="#7cc46b" />
+        <circle cx={-94} cy={-38} r={2.4} fill="#7cc46b" />
+        <circle cx={-88} cy={-44} r={2.2} fill="#7cc46b" />
+      </g>
     </g>
   );
 }

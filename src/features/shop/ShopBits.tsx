@@ -5,7 +5,26 @@
  */
 import type { ReactNode } from 'react';
 import { PointCoin } from '@/components/brand';
+import type { Category } from '@/engine/catalog';
 import { cn } from '@/lib/utils';
+
+/** Soft display-well colour per aisle, so the shelves read as different corners of the shop. */
+export const CATEGORY_TINT: Record<Category, string> = {
+  furniture: '#fde9d9',
+  kitchen: '#fff3cc',
+  plant: '#e3f4dd',
+  lighting: '#fff6d8',
+  rug: '#ece5fb',
+  decor: '#fde4ec',
+  garden: '#e3f4dd',
+  floor: '#f6ecdc',
+  wall: '#f6ecdc',
+  opening: '#e1f2fa',
+  roof: '#fde9d9',
+  stairs: '#f6ecdc',
+  paint: '#ece5fb',
+  upgrade: '#e1f2fa',
+};
 
 /** Scalloped striped awning that tops the shop "stall" panel. */
 export function StallAwning({ className, stripes = ['#f9bdd1', '#fffaf3'] }: { className?: string; stripes?: [string, string] }) {

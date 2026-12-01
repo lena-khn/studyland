@@ -6,7 +6,8 @@
 | ~70 furniture, plant, lighting, rug, wall-décor and garden illustrations (`src/assets/furniture.tsx`) | Original, procedural SVG | Project-owned |
 | Avatars and 6 companions: cat, bunny, penguin, bear, star, cloud (`src/assets/characters.tsx`) | Original SVG | Project-owned |
 | 19 achievement badges (`src/game/achievements.tsx`) | Original SVG | Project-owned |
-| Town buildings, trees, paths, beach (`src/pages/app/TownPage.tsx`) | Original SVG | Project-owned |
+| Town civic buildings, cottages, trees, street lights, benches, fountain, bridges, train, beach props (`src/features/town/art.tsx`) and the architectural drawing kit: windows, doors, shingled roofs, dormers, domes, signage pictograms, garlands (`src/features/town/artKit.tsx`) | Original, procedural SVG drawn for StudyLand (no third-party packs used) | Project-owned |
+| Town ground: cobbled roads, creek banks, shoreline (`src/features/town/TownWorld.tsx`) | Original SVG | Project-owned |
 | Llama and panda mascots, reading/cocoa vignettes (`src/world/mascots.tsx`) | Original SVG, drawn to match the owner's onboarding designs | Project-owned |
 | Parallax world panorama: meadow, flower garden, forest path, riverside, village, orchard, building plot, skies (`src/world/WorldScene.tsx`) | Original procedural SVG | Project-owned |
 | Logo, Study Point coin, XP leaf, app icon (`src/components/brand.tsx`, `public/icon.svg`) | Original SVG | Project-owned |

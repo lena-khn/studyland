@@ -13,7 +13,7 @@ export default function ModerationPage() {
       <PageHeader mascot={{ who: 'panda', prop: 'shield' }}
         art={<ShieldCheck size={36} className="text-leaf" />}
         title="Moderation"
-        subtitle="Human review of reports. Automated filters help, but people make the final call — thank you for keeping the town kind."
+        subtitle="Human review of reports — thank you for keeping the town kind."
       />
       <CloudGate feature="Moderation tools">
         <Inner />
@@ -60,32 +60,32 @@ function Inner() {
         ) : (
           <ul className="flex flex-col gap-3">
             {queue.map((r) => (
-              <li key={r.id} className="rounded-[1.4rem] bg-card2 p-4 ring-1 ring-line/70">
+              <li key={r.report_id} className="rounded-[1.4rem] bg-card2 p-4 ring-1 ring-line/70">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Pill tone={r.reason === 'underage_safety' ? 'danger' : 'pink'}>{r.reason.replace('_', ' ')}</Pill>
+                  <Pill tone={r.reasons.join(", ") === 'underage_safety' ? 'danger' : 'pink'}>{r.reasons.join(", ").replace('_', ' ')}</Pill>
                   <Pill>{r.target_type}</Pill>
-                  <span className="text-xs text-muted">{formatDistanceToNow(new Date(r.created_at), { addSuffix: true })}</span>
+                  <span className="text-xs text-muted">{formatDistanceToNow(new Date(r.first_at), { addSuffix: true })}</span>
                 </div>
                 {r.details && <p className="mt-2 rounded-xl bg-white px-3 py-2 text-sm shadow-soft">{r.details}</p>}
                 <p className="mt-1 break-all text-xs text-muted">Target: {r.target_id}</p>
-                <Input className="mt-3 bg-card py-2" placeholder="Moderator note (internal)" aria-label="Moderator note" value={notes[r.id] ?? ''} onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })} />
+                <Input className="mt-3 bg-card py-2" placeholder="Moderator note (internal)" aria-label="Moderator note" value={notes[r.report_id] ?? ''} onChange={(e) => setNotes({ ...notes, [r.report_id]: e.target.value })} />
                 <div className="mt-3 flex flex-wrap gap-2">
                   {r.target_type === 'post' && (
-                    <Button size="sm" variant="danger" onClick={() => act(r.id, 'hide_post', r.target_id)}>
+                    <Button size="sm" variant="danger" onClick={() => act(r.report_id, 'hide_post', r.target_id)}>
                       Hide post
                     </Button>
                   )}
                   {r.target_user && (
                     <>
-                      <Button size="sm" variant="secondary" onClick={() => act(r.id, 'warn_user', r.target_user)}>
+                      <Button size="sm" variant="secondary" onClick={() => act(r.report_id, 'warn_user', r.target_user)}>
                         Warn user
                       </Button>
-                      <Button size="sm" variant="secondary" onClick={() => act(r.id, 'suspend_user', r.target_user)}>
+                      <Button size="sm" variant="secondary" onClick={() => act(r.report_id, 'suspend_user', r.target_user)}>
                         Suspend from community
                       </Button>
                     </>
                   )}
-                  <Button size="sm" variant="ghost" onClick={() => act(r.id, 'dismiss', null)}>
+                  <Button size="sm" variant="ghost" onClick={() => act(r.report_id, 'dismiss', null)}>
                     Dismiss
                   </Button>
                 </div>

@@ -28,7 +28,7 @@ const ANIMAL_MOOD: Record<VillagerPose, Mood> = { stand: 'idle', walk: 'walk', s
 
 /** A villager with feet at (0,0). */
 export const Villager = memo(function Villager({ look, pose = 'stand', scale = 1 }: { look: VillagerLook; pose?: VillagerPose; scale?: number }) {
-  if (look.type === 'avatar') return <Avatar cfg={lookToAvatar(look)} pose={AVATAR_POSE[pose]} scale={scale} />;
+  if (look.type === 'avatar') return <Avatar cfg={lookToAvatar(look)} pose={AVATAR_POSE[pose]} scale={scale} snack={pose === 'sip' ? 'mug' : 'cookie'} />;
   return (
     <g transform={`scale(${scale})`}>
       <Companion kind={look.kind} mood={ANIMAL_MOOD[pose]} color={look.color} />

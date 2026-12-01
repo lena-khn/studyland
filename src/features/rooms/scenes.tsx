@@ -41,7 +41,6 @@ import {
   type SeatSpec,
 } from './kit';
 
-const av = (skin: number, hair: number, hairColor: number, outfit: number, outfitColor: number, accessory = 0): VillagerLook => ({ type: 'avatar', skin, hair, hairColor, outfit, outfitColor, accessory });
 const an = (kind: AnimalKind, color?: string): VillagerLook => ({ type: 'animal', kind, color });
 
 /** Small builder so room definitions read like a floor plan. */

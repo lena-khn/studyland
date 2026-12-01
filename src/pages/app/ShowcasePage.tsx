@@ -21,7 +21,7 @@ export default function ShowcasePage() {
       <PageHeader mascot={{ who: 'llama', prop: 'frame' }}
         art={<NavIcon name="showcase" size={40} />}
         title="Town Showcase"
-        subtitle="A sunny gallery of neighbors’ homes. Opt-in only — tiny cottages and grand villas are celebrated equally, and nobody is ranked by study hours."
+        subtitle="A sunny, opt-in gallery of neighbors’ homes — never ranked."
       />
       <CloudGate feature="The Town Showcase">
         <Inner />

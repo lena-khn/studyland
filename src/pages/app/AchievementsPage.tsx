@@ -76,11 +76,11 @@ export default function AchievementsPage() {
       <PageHeader mascot={{ who: 'panda', prop: 'trophy' }}
         art={<NavIcon name="achievements" size={40} />}
         title="Achievements"
-        subtitle="Little stars for every step. They’re yours forever — taking a break never resets them."
+        subtitle="Little stars for every step — breaks never reset them."
       />
 
       <div className="grid gap-4 md:grid-cols-[1.3fr_1fr]">
-        <Card className="flex items-center gap-5 bg-butter/40 p-6">
+        <Card className="flex items-center gap-5 bg-[color-mix(in_srgb,var(--sl-yellow)_38%,var(--sl-card))] p-6">
           <div className="relative grid h-24 w-24 shrink-0 place-items-center rounded-full bg-card shadow-soft">
             <span className="font-display text-3xl font-semibold">{count}</span>
             <span className="absolute -bottom-2 rounded-full bg-[var(--sl-yellow-strong)] px-2.5 py-0.5 text-xs font-extrabold text-ink shadow-soft">of {ACHIEVEMENTS.length}</span>
@@ -113,7 +113,7 @@ export default function AchievementsPage() {
           const [v, target] = a.progress(ctx);
           return (
             <li key={a.id}>
-              <Card className={cn('group flex h-full items-start gap-4 transition-all duration-200 hover:-translate-y-1 hover:shadow-lift', !at && 'bg-card/80')}>
+              <Card className={cn('group flex h-full items-start gap-4 transition-all duration-200 hover:-translate-y-1 hover:shadow-lift')}>
                 <div data-badge={a.id} className={cn('shrink-0 rounded-[1.4rem] p-1 transition-transform duration-300', at ? 'bg-butter/50 group-hover:-rotate-6 group-hover:scale-105' : 'bg-bg2')}>
                   <AchievementBadge id={a.id} unlocked={!!at} size={84} />
                 </div>

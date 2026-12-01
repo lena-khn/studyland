@@ -198,14 +198,23 @@ const ICONS: Record<NavIconName, ReactNode> = {
   ),
   companion: (
     <g>
-      <path d="M6 24 c-1 -7 2 -12 8 -12 s9 5 8 12z" fill="#ffd5b8" {...s} />
-      <path d="M7.5 9 l1.5 -5 4 3.5 M20.5 9 l-1.5 -5 -4 3.5" fill="#ffd5b8" {...s} />
-      <circle cx={14} cy={12.5} r={6.5} fill="#ffd5b8" {...s} />
-      <circle cx={11.6} cy={12.4} r={0.95} fill={INK} />
-      <circle cx={16.4} cy={12.4} r={0.95} fill={INK} />
-      <path d="M13 14.6 q1 0.9 2 0" stroke={INK} strokeWidth={1} fill="none" strokeLinecap="round" />
-      <circle cx={9.6} cy={14.4} r={1.1} fill="#f7a7bf" opacity={0.8} />
-      <circle cx={18.4} cy={14.4} r={1.1} fill="#f7a7bf" opacity={0.8} />
+      {/* a round little cat sitting, tail curled around */}
+      <path d="M19.5 23.5 q5 0 4.6 -4.4 q-0.3 -2.4 -2.4 -2" fill="none" {...s} stroke="#e3a477" strokeOpacity={1} strokeWidth={2.6} />
+      <path d="M19.5 23.5 q5 0 4.6 -4.4 q-0.3 -2.4 -2.4 -2" fill="none" {...s} strokeWidth={0.9} strokeOpacity={0.5} />
+      <path d="M7.2 24.5 q-1.2 -6.4 6.8 -7.4 q8 1 6.8 7.4z" fill="#ffd5b8" {...s} />
+      <path d="M6.8 12.6 L7.2 5.2 L11.6 8.4 M21.2 12.6 L20.8 5.2 L16.4 8.4" fill="#ffd5b8" {...s} />
+      <path d="M8.2 7.2 l0.2 2.4 1.6 -1z M19.8 7.2 l-0.2 2.4 -1.6 -1z" fill="#f7a7bf" />
+      <ellipse cx={14} cy={13} rx={7.6} ry={6.4} fill="#ffd5b8" {...s} />
+      <path d="M10.2 9.4 q1.4 -1.4 3 -1.4" stroke="#fff" strokeOpacity={0.75} strokeWidth={1.2} fill="none" strokeLinecap="round" />
+      <ellipse cx={11.3} cy={12.9} rx={1} ry={1.25} fill={INK} />
+      <ellipse cx={16.7} cy={12.9} rx={1} ry={1.25} fill={INK} />
+      <circle cx={11} cy={12.5} r={0.38} fill="#fff" />
+      <circle cx={16.4} cy={12.5} r={0.38} fill="#fff" />
+      <path d="M13.4 14.6 l0.6 0.5 0.6 -0.5" fill="#e98aa9" />
+      <path d="M12.6 15.6 q0.7 0.7 1.4 0 q0.7 0.7 1.4 0" stroke={INK} strokeWidth={0.9} fill="none" strokeLinecap="round" />
+      <ellipse cx={9.4} cy={15} rx={1.2} ry={0.8} fill="#f7a7bf" opacity={0.8} />
+      <ellipse cx={18.6} cy={15} rx={1.2} ry={0.8} fill="#f7a7bf" opacity={0.8} />
+      <path d="M11 24.4 v-2 M17 24.4 v-2" stroke={INK} strokeOpacity={0.4} strokeWidth={1} strokeLinecap="round" />
     </g>
   ),
   avatar: (

@@ -1,18 +1,21 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Check, Eye, Lock, Search, Sparkles } from 'lucide-react';
+import { Check, Lock, Search, Sparkles } from 'lucide-react';
 import { CATALOG, CATEGORY_LABEL, getItem, type Category } from '@/engine/catalog';
 import { placedCounts, wallKey } from '@/engine/layout';
 import { emptyHouse, type HouseLayout } from '@/engine/types';
 import { HouseScene } from '@/engine/HouseScene';
 import { ItemThumb } from '@/assets/registry';
 import { meetsRequirement, useGame } from '@/stores/game';
-import { Button, Card, EmptyState, Input, Modal, PageHeader, Pill } from '@/components/ui';
-import { PointCoin } from '@/components/brand';
-import { NavIcon } from '@/components/illustrations';
-import { CategoryChips, MarketStallArt, OwnershipPill, PriceChip, StallAwning, Swatches } from '@/features/shop/ShopBits';
+import { Button, EmptyState, Input, Modal, Pill } from '@/components/ui';
+import { CATEGORY_TINT, MarketStallArt, OwnershipPill, PriceChip, StallAwning, Swatches } from '@/features/shop/ShopBits';
+import { cn } from '@/lib/utils';
 
 const CATS: Array<Category | 'all'> = ['all', 'furniture', 'kitchen', 'plant', 'lighting', 'rug', 'decor', 'garden', 'floor', 'wall', 'opening', 'roof', 'stairs', 'paint', 'upgrade'];
+/** The first item of each aisle doubles as its little sign. */
+const CAT_ICON: Partial<Record<Category, string>> = Object.fromEntries(
+  CATS.filter((c): c is Category => c !== 'all').map((c) => [c, CATALOG.find((i) => i.category === c && !i.retired)?.id]),
+);
 
 /** Small sample room used to preview an item before buying. `color` only changes the preview variant. */
 export function demoLayoutFor(itemId: string, color = 0): HouseLayout {
@@ -51,7 +54,9 @@ export default function ShopPage() {
   const counts = useMemo(() => placedCounts(house), [house]);
 
   // Retired items (legacy square land upgrades) are no longer sold — land is bought in Build Mode → Land.
-  const list = CATALOG.filter((i) => !i.retired && i.id !== 'paint-cream' && (cat === 'all' || i.category === cat) && (!q || i.name.toLowerCase().includes(q.toLowerCase())) && (!showOwned || owned[i.id]));
+  const list = CATALOG.filter((i) => !i.retired && i.id !== 'paint-cream' && (cat === 'all' || i.category === cat) && (!q || i.name.toLowerCase().includes(q.toLowerCase())) && (!showOwned || owned[i.id]))
+    // browse like a shop: cozy furniture at the front, building materials towards the back
+    .sort((x, y) => CATS.indexOf(x.category) - CATS.indexOf(y.category));
   const d = detail ? getItem(detail) : undefined;
   const oneTime = d && (d.category === 'paint' || d.category === 'upgrade');
   const dReq = d ? meetsRequirement(d.id, owned, wallet.xp) : { ok: true };
@@ -63,95 +68,110 @@ export default function ShopPage() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
-      <PageHeader mascot={{ who: 'llama', prop: 'bag' }}
-        art={<NavIcon name="shop" size={40} />}
-        title="The Little Shop"
-        subtitle="Cozy finds for your home, paid for with Study Points you’ve grown by studying."
-        actions={
-          <Link to="/app/upgrades">
-            <Button variant="secondary">Land & construction permits</Button>
-          </Link>
-        }
-      />
-
-      {/* Market stall: striped awning over the browsing counter */}
-      <section className="overflow-hidden rounded-[2rem] bg-card shadow-soft ring-1 ring-line/70" aria-label="Browse the shop">
+      {/* Shopfront: awning, stall, sign and the browsing counter in one piece */}
+      <section className="sl-surface overflow-hidden rounded-[var(--sl-r-sheet)]" aria-label="Browse the shop">
         <StallAwning />
-        <div className="flex flex-col gap-4 p-5 pt-3 md:flex-row md:items-center">
-          <div className="hidden shrink-0 md:block">
-            <MarketStallArt size={128} />
+        <div className="flex gap-5 px-4 pb-4 pt-2 md:px-6">
+          <div className="hidden shrink-0 self-center md:block">
+            <MarketStallArt size={120} />
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div className="min-w-0 flex-1 max-sm:basis-full">
+                <h1 className="sl-world-title text-left text-[1.6rem] leading-none md:text-[2rem]">The Little Shop</h1>
+                <p className="mt-1.5 text-[0.95rem] font-semibold text-muted max-sm:hidden">Cozy finds for your home, paid for with Study Points.</p>
+              </div>
+              <Link to="/app/upgrades">
+                <Button variant="secondary" size="sm">
+                  Land & permits
+                </Button>
+              </Link>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
               <label className="relative min-w-52 flex-1">
                 <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
                 <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="What are you dreaming of?" aria-label="Search items" className="pl-10" />
               </label>
-              <label className="flex cursor-pointer items-center gap-2 rounded-full bg-ink/[0.05] px-3.5 py-2 text-sm font-bold">
+              <label className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-ink/[0.05] px-4 text-sm font-bold transition-colors hover:bg-ink/[0.08]">
                 <input type="checkbox" checked={showOwned} onChange={(e) => setShowOwned(e.target.checked)} className="h-4 w-4 accent-[var(--sl-green)]" /> Owned only
               </label>
-              <span className="flex items-center gap-1.5 rounded-full bg-butter px-3.5 py-2 font-display text-lg font-semibold shadow-[inset_0_-2px_0_rgba(242,189,75,.55)]">
-                <PointCoin size={22} /> {wallet.points}
-                <span className="sr-only">Study Points available</span>
-              </span>
             </div>
-            <CategoryChips label="Shop categories" value={cat} onChange={setCat} options={CATS.map((c) => ({ id: c, label: c === 'all' ? 'Everything' : CATEGORY_LABEL[c] }))} />
           </div>
         </div>
+        {/* aisles */}
+        <div className="sl-noscrollbar flex gap-1 overflow-x-auto border-t border-line/70 px-3 py-2 md:px-5" role="group" aria-label="Shop categories">
+          {CATS.map((c) => {
+            const on = cat === c;
+            const icon = c === 'all' ? undefined : CAT_ICON[c];
+            return (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCat(c)}
+                aria-pressed={on}
+                className={cn(
+                  'flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-sm font-extrabold transition-colors duration-150',
+                  on ? 'bg-[#38a853] text-white shadow-[inset_0_-2px_0_#22733a]' : 'text-muted hover:bg-ink/[0.05] hover:text-ink',
+                )}
+              >
+                <span className={cn('grid h-7 w-7 place-items-center rounded-full', on ? 'bg-white' : 'bg-bg2')}>
+                  {icon ? <ItemThumb itemId={icon} size={24} /> : <Sparkles size={14} className="text-[#e5a92f]" />}
+                </span>
+                {c === 'all' ? 'Everything' : CATEGORY_LABEL[c]}
+              </button>
+            );
+          })}
+        </div>
       </section>
-      <p className="-mt-2 px-2 text-sm text-muted">Study Points are earned only by studying — they have no real-world value and can’t be bought.</p>
 
       {list.length === 0 ? (
         <EmptyState title="Nothing on the shelves for that" body="Try a different search or category — new treasures are always around the corner." />
       ) : (
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5">
           {list.map((i) => {
             const req = meetsRequirement(i.id, owned, wallet.xp);
             const have = owned[i.id] ?? 0;
             const used = counts[i.id] ?? 0;
             const t = tint[i.id] ?? 0;
+            const soldOut = (i.category === 'paint' || i.category === 'upgrade') && have > 0;
             return (
               <li key={i.id}>
-                <Card className="group flex h-full flex-col items-center gap-2 p-3 pb-4 text-center transition-all duration-200 hover:-translate-y-1 hover:shadow-lift">
-                  <div className="relative grid h-36 w-full place-items-center rounded-[1.4rem] bg-pink/35">
-                    <span className="transition-transform duration-300 group-hover:-rotate-2 group-hover:scale-105">
-                      <ItemThumb itemId={i.id} color={t} size={120} />
-                    </span>
-                    {have > 0 && (
-                      <span className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-brand text-[#1f3a2b] shadow-[0_2px_0_var(--sl-green-edge)]" aria-hidden>
-                        <Check size={16} strokeWidth={3} />
+                <article className={cn('sl-surface group relative flex h-full flex-col overflow-hidden p-2 transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:shadow-lift')}>
+                  <button type="button" onClick={() => open(i.id)} className="flex flex-1 flex-col text-left" aria-label={`${i.name}, ${i.price} Study Points. Open details`}>
+                    <div className="relative grid h-32 w-full place-items-center overflow-hidden rounded-[1.1rem]" style={{ background: CATEGORY_TINT[i.category] }}>
+                      {/* little wooden shelf the item sits on */}
+                      <span aria-hidden className="absolute inset-x-3 bottom-4 h-2 rounded-full bg-[#e7cfa6] shadow-[0_3px_0_#d4b483]" />
+                      <span className={cn('relative -mt-2 transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-105', !req.ok && 'opacity-55 grayscale-[.35]')}>
+                        <ItemThumb itemId={i.id} color={t} size={104} />
                       </span>
-                    )}
+                      {have > 0 && (
+                        <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-card/95 px-2 py-0.5 text-[11px] font-extrabold text-leaf shadow-sm">
+                          <Check size={12} strokeWidth={3} />
+                          {i.placement === 'none' ? 'Owned' : `${have - used > 0 ? `${have - used} spare` : 'All placed'}`}
+                        </span>
+                      )}
+                      {!req.ok && (
+                        <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-card/95 px-2 py-0.5 text-[11px] font-extrabold text-muted shadow-sm">
+                          <Lock size={11} /> {req.reason?.replace('Unlocks at level', 'Level')}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-1 flex-col px-1.5 pb-1 pt-2">
+                      <h3 className="line-clamp-2 text-[0.95rem] leading-tight">{i.name}</h3>
+                      <span className="mt-0.5 text-xs font-bold text-muted">{CATEGORY_LABEL[i.category]}</span>
+                    </div>
+                  </button>
+                  <div className="flex items-center justify-between gap-2 px-1.5 pb-1 pt-1">
+                    {soldOut ? <OwnershipPill tone="owned">Unlocked</OwnershipPill> : <PriceChip price={i.price} size="sm" suffix={i.placement !== 'none' && ['floor', 'wall', 'roof'].includes(i.category) ? '/pc' : undefined} />}
+                    {i.colors && i.colors.length > 1 && <Swatches label={`${i.name} color preview`} colors={i.colors.slice(0, 4)} value={t} onPick={(n) => setTint((m) => ({ ...m, [i.id]: n }))} size={14} />}
                   </div>
-                  <h3 className="mt-1 text-base leading-tight">{i.name}</h3>
-                  <span className="text-xs font-bold text-muted">{CATEGORY_LABEL[i.category]}</span>
-                  {i.colors && i.colors.length > 1 && <Swatches label={`${i.name} color preview`} colors={i.colors} value={t} onPick={(n) => setTint((m) => ({ ...m, [i.id]: n }))} size={16} />}
-                  <PriceChip price={i.price} suffix={i.placement !== 'none' && ['floor', 'wall', 'roof'].includes(i.category) ? '/piece' : undefined} />
-                  <div className="min-h-6">
-                    {!req.ok ? (
-                      <OwnershipPill tone="locked">
-                        <Lock size={12} /> {req.reason}
-                      </OwnershipPill>
-                    ) : have > 0 ? (
-                      <OwnershipPill tone="owned">{i.placement === 'none' ? 'Unlocked' : `Owned ${have} · placed ${used}`}</OwnershipPill>
-                    ) : (
-                      <OwnershipPill tone="available">Available</OwnershipPill>
-                    )}
-                  </div>
-                  <div className="mt-auto flex w-full gap-1.5 pt-1">
-                    <Button size="sm" variant="secondary" className="flex-1 justify-center" onClick={() => open(i.id)} aria-label={`Preview ${i.name}`}>
-                      <Eye size={15} /> Peek
-                    </Button>
-                    <Button size="sm" className="flex-1 justify-center" disabled={!req.ok || ((i.category === 'paint' || i.category === 'upgrade') && have > 0)} onClick={() => open(i.id)}>
-                      Buy
-                    </Button>
-                  </div>
-                </Card>
+                </article>
               </li>
             );
           })}
         </ul>
       )}
+      <p className="sl-caption">Study Points are earned only by studying — they have no real-world value and can’t be bought.</p>
 
       <Modal open={!!d} onClose={() => setDetail(null)} title={d?.name ?? ''} wide>
         {d && (

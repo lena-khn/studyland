@@ -65,6 +65,8 @@ interface Props {
   freshLand?: string[];
   /** Decorative meadow trees around the plot. */
   scenery?: boolean;
+  /** Fraction of the viewport kept clear of the land at the top / bottom (floating UI). */
+  frameInset?: { top?: number; bottom?: number };
 }
 
 interface Drawable {
@@ -149,6 +151,7 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
     expansion,
     freshLand,
     scenery = true,
+    frameInset,
   },
   ref,
 ) {
@@ -236,7 +239,15 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
     return { x: cxm - w / 2, y: y1 - h, w, h: h + 24 };
   }, [fit, bounds, pad, topY, house.floors, house.objects, levelsUsed, maxVisible]);
   // Ease the camera to a new frame (e.g. after buying land) instead of jumping.
-  const vb = useEasedBox(vbTarget, !!reducedMotion);
+  const insetTop = frameInset?.top ?? 0;
+  const insetBottom = frameInset?.bottom ?? 0;
+  const vbFramed = useMemo(() => {
+    const keep = Math.max(0.3, 1 - insetTop - insetBottom);
+    if (keep >= 0.999) return vbTarget;
+    const h = vbTarget.h / keep;
+    return { ...vbTarget, y: vbTarget.y - h * insetTop, h };
+  }, [vbTarget, insetTop, insetBottom]);
+  const vb = useEasedBox(vbFramed, !!reducedMotion);
 
   const occupied = useMemo(() => {
     const o = new Set<string>();

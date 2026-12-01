@@ -13,6 +13,9 @@ const ART: Record<string, NavIconName> = {
   books: 'stats',
   challenges: 'showcase',
   suggestions: 'more',
+  'study-together': 'friends',
+  'garden-inspiration': 'achievements',
+  events: 'planner',
 };
 
 export const channelIcon = (slug: string): NavIconName => ART[slug] ?? 'community';

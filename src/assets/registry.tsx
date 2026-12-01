@@ -3,7 +3,7 @@
  * add `IMAGE_OVERRIDES[id] = { href, width, height, anchorX, anchorY }` — the
  * scene will draw the image instead of the procedural SVG without other changes.
  */
-import { memo } from 'react';
+import { memo, useLayoutEffect, useRef, useState } from 'react';
 import { getItem } from '@/engine/catalog';
 import { FURNITURE, WALL_DECOR } from './furniture';
 import { FloorTileView, MaterialDefs, PAINT, RoofView, StairsArt, WallView } from './structure';
@@ -48,11 +48,42 @@ function bounds(itemId: string) {
   return { x: -d * 32 - 6, y: -tall - 6, w: (w + d) * 32 + 12, h: (w + d) * 16 + tall + 14 };
 }
 
+/** Measured art frames (per item + colour), so every thumbnail is framed to its real silhouette. */
+const FIT_CACHE = new Map<string, string>();
+const MIN_SIDE = 66; // keeps tiny pieces (stools, mugs) cute rather than blown up
+function fitBox(bb: { x: number; y: number; width: number; height: number }) {
+  const side = Math.max(MIN_SIDE, bb.width * 1.14, bb.height * 1.1);
+  const cx = bb.x + bb.width / 2;
+  // sit on a shared baseline near the bottom so items line up on shop shelves
+  const bottom = bb.y + bb.height + side * 0.07;
+  return `${cx - side / 2} ${bottom - side} ${side} ${side}`;
+}
+
 /** Standalone thumbnail used in shop cards, inventory and Build Mode palette. */
 export const ItemThumb = memo(function ItemThumb({ itemId, color = 0, size = 88, className }: { itemId: string; color?: number; size?: number; className?: string }) {
   const item = getItem(itemId);
+  const fitKey = `${itemId}:${color}`;
+  const artRef = useRef<SVGGElement>(null);
+  const [fitted, setFitted] = useState(() => FIT_CACHE.get(fitKey));
+  useLayoutEffect(() => {
+    const cached = FIT_CACHE.get(fitKey);
+    if (cached) return setFitted(cached);
+    const g = artRef.current;
+    if (!g) return;
+    try {
+      const bb = g.getBBox();
+      if (bb.width > 0 && bb.height > 0) {
+        const box = fitBox(bb);
+        FIT_CACHE.set(fitKey, box);
+        setFitted(box);
+      }
+    } catch {
+      /* not rendered (e.g. display:none) — keep the default frame */
+    }
+  }, [fitKey]);
   if (!item) return null;
   let vb = '-40 -110 80 130';
+  let fit = false;
   let content: React.ReactNode = null;
   switch (item.placement) {
     case 'floor-tile':
@@ -127,14 +158,15 @@ export const ItemThumb = memo(function ItemThumb({ itemId, color = 0, size = 88,
       break;
     default: {
       const b = bounds(itemId);
-      vb = `${b.x} ${b.y} ${b.w} ${b.h}`;
+      vb = fitted ?? `${b.x} ${b.y} ${b.w} ${b.h}`;
+      fit = true;
       content = <ItemArt itemId={itemId} color={color} />;
     }
   }
   return (
     <svg viewBox={vb} width={size} height={size} className={className} role="img" aria-label={item.name}>
       <MaterialDefs />
-      {content}
+      {fit ? <g ref={artRef}>{content}</g> : content}
     </svg>
   );
 });

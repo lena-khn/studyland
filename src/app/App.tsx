@@ -12,6 +12,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { RewardToast } from '@/components/Toast';
 import { CompletionDialog } from '@/features/focus/CompletionDialog';
 import { CloudSync } from '@/features/social/CloudSync';
+import { CommunityLive } from '@/features/community/CommunityLive';
 
 const Landing = lazy(() => import('@/pages/public/LandingPage'));
 const Legal = lazy(() => import('@/pages/public/LegalPage'));
@@ -29,6 +30,10 @@ const StudyRoom = lazy(() => import('@/pages/app/StudyRoomPage'));
 const JoinInvite = lazy(() => import('@/pages/app/StudyRoomPage').then((m) => ({ default: m.JoinInvite })));
 const Friends = lazy(() => import('@/pages/app/FriendsPage'));
 const Community = lazy(() => import('@/pages/app/CommunityPage'));
+const CommunityHub = lazy(() => import('@/pages/app/community/CommunityHub'));
+const RoomsTab = lazy(() => import('@/pages/app/community/RoomsTab'));
+const MessagesTab = lazy(() => import('@/pages/app/community/MessagesTab'));
+const ProfileTab = lazy(() => import('@/pages/app/community/ProfileTab'));
 const Showcase = lazy(() => import('@/pages/app/ShowcasePage'));
 const Shop = lazy(() => import('@/pages/app/ShopPage'));
 const Inventory = lazy(() => import('@/pages/app/InventoryPage'));
@@ -97,6 +102,7 @@ export function App() {
       <BrowserRouter>
         <Engines />
         <CloudSync />
+        <CommunityLive />
         <Suspense fallback={<Loading />}>
           <Routes>
             <Route path="/" element={<Landing />} />
@@ -127,10 +133,19 @@ export function App() {
               <Route path="town" element={<Town />} />
               <Route path="focus" element={<Focus />} />
               <Route path="study/:id" element={<StudyRoom />} />
-              <Route path="friends" element={<Friends />} />
-              <Route path="community" element={<Community />} />
-              <Route path="community/:slug" element={<Community />} />
-              <Route path="showcase" element={<Showcase />} />
+              <Route path="friends" element={<Navigate to="/app/community/friends" replace />} />
+              <Route path="community" element={<CommunityHub />}>
+                <Route index element={<Community />} />
+                <Route path="c/:slug" element={<Community />} />
+                <Route path="rooms" element={<RoomsTab />} />
+                <Route path="friends" element={<Friends />} />
+                <Route path="messages" element={<MessagesTab />} />
+                <Route path="messages/:id" element={<MessagesTab />} />
+                <Route path="showcases" element={<Showcase />} />
+                <Route path="u/:id" element={<ProfileTab />} />
+                <Route path=":slug" element={<Community />} />
+              </Route>
+              <Route path="showcase" element={<Navigate to="/app/community/showcases" replace />} />
               <Route path="shop" element={<Shop />} />
               <Route path="inventory" element={<Inventory />} />
               <Route path="companions" element={<Companions />} />

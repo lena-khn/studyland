@@ -2,20 +2,24 @@ import { Link } from 'react-router-dom';
 import { Companion } from '@/assets/characters';
 import { Button } from '@/components/ui';
 import { Logo } from '@/components/brand';
+import { WorldBackdrop } from '@/world/WorldBackdrop';
 
 function Shell({ title, body, mood, action }: { title: string; body: string; mood: 'sleep' | 'idle' | 'happy'; action?: React.ReactNode }) {
   return (
-    <main className="sl-paper grid min-h-dvh place-items-center p-6 text-center">
-      <div className="flex max-w-md flex-col items-center gap-4">
+    <WorldBackdrop zone="riverside">
+      <main className="sl-surface anim-rise flex w-full max-w-md flex-col items-center gap-3 rounded-[var(--sl-r-sheet)] p-8 text-center">
         <Logo />
-        <svg viewBox="-24 -36 48 40" width={140} height={116} aria-hidden>
-          <Companion kind="penguin" mood={mood} />
+        <svg viewBox="-24 -36 48 40" width={128} height={106} aria-hidden>
+          <ellipse cx={0} cy={1} rx={14} ry={3} fill="#2f4a3a" opacity={0.12} />
+          <g className="anim-breathe">
+            <Companion kind="penguin" mood={mood} />
+          </g>
         </svg>
-        <h1 className="text-3xl">{title}</h1>
-        <p className="text-muted">{body}</p>
-        {action}
-      </div>
-    </main>
+        <h1 className="text-balance text-[1.7rem] leading-tight">{title}</h1>
+        <p className="text-balance text-muted">{body}</p>
+        {action && <div className="mt-2">{action}</div>}
+      </main>
+    </WorldBackdrop>
   );
 }
 

@@ -8,7 +8,7 @@
  * keeps the session running in the floating timer.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, ChevronDown, Maximize2, Minimize2, Pause, Pencil, Play, Plus, RotateCcw, SkipForward, SlidersHorizontal, Square, Users, Volume2 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { AnimatePresence, motion } from 'motion/react';
@@ -75,7 +75,9 @@ function FocusRoom() {
   const companion = useGame((s) => s.companion);
   const reduced = usePrefersReducedMotion(settings.reducedMotion);
   const [mode, setMode] = useState<TimerMode>('focus');
-  const [sheet, setSheet] = useState<null | 'durations' | 'sounds' | 'details' | 'together'>(null);
+  const [params] = useSearchParams();
+  // the town's Study Gazebo links here with ?together=1
+  const [sheet, setSheet] = useState<null | 'durations' | 'sounds' | 'details' | 'together'>(() => (params.get('together') ? 'together' : null));
   const [picker, setPicker] = useState(false);
   const [full, setFull] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -87,9 +89,15 @@ function FocusRoom() {
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setSize(Math.max(240, Math.min(400, el.clientWidth))));
+    // Fit the ring to both the width and the height left over by the timer, controls and extras.
+    const fit = () => setSize(Math.round(Math.max(220, Math.min(390, el.clientWidth, window.innerHeight - 430))));
+    const ro = new ResizeObserver(fit);
     ro.observe(el);
-    return () => ro.disconnect();
+    window.addEventListener('resize', fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', fit);
+    };
   }, []);
   useEffect(() => {
     const on = () => setFull(!!document.fullscreenElement);
@@ -143,10 +151,10 @@ function FocusRoom() {
   const tip = Math.min(1, progress) * 2 * Math.PI - Math.PI / 2;
 
   return (
-    <div ref={wrap} className={cn('mx-auto flex max-w-2xl flex-col items-center pb-6 pt-2', full && 'min-h-dvh justify-center bg-[#fbf5ea] p-6 dark:bg-bg')}>
+    <div ref={wrap} className={cn('relative mx-auto flex max-w-2xl flex-col items-center pb-4 pt-1', full && 'min-h-dvh justify-center bg-[#fbf5ea] p-6 dark:bg-bg')}>
       {/* modes */}
       {!active ? (
-        <div role="tablist" aria-label="Timer mode" className="flex flex-wrap items-center justify-center gap-1 rounded-full bg-[#f3ead9] p-1 dark:bg-card">
+        <div role="tablist" aria-label="Timer mode" className="flex flex-wrap items-center justify-center gap-0.5 rounded-full bg-[#f3ead9] p-1 dark:bg-card">
           {[...MAIN_MODES, ...EXTRA_MODES].map((m) => (
             <button
               key={m.id}
@@ -170,7 +178,7 @@ function FocusRoom() {
       )}
 
       {/* activity picker */}
-      <div className="relative mt-4">
+      <div className="relative mt-3">
         <button
           onClick={() => setPicker((p) => !p)}
           disabled={brk}
@@ -215,7 +223,7 @@ function FocusRoom() {
       </div>
 
       {/* ring + scene */}
-      <div ref={box} className="mt-3 flex w-full justify-center">
+      <div ref={box} className="mt-2 flex w-full justify-center">
         <div className="relative" style={{ width: size, height: size }}>
           <svg width={size} height={size} className="absolute inset-0" aria-hidden>
             <circle cx={size / 2} cy={size / 2} r={r} fill="#fffdf6" className="dark:fill-[var(--sl-card)]" />
@@ -238,7 +246,7 @@ function FocusRoom() {
             )}
           </svg>
           <div className="absolute overflow-hidden rounded-full" style={{ inset: stroke * 1.6 }}>
-            <svg viewBox="-118 -100 236 160" className={cn('h-full w-full', active && !active.running && '[&_*]:![animation-play-state:paused]')} role="img" aria-label={caption}>
+            <svg viewBox="-134 -106 268 176" className={cn('h-full w-full', active && !active.running && '[&_*]:![animation-play-state:paused]')} role="img" aria-label={caption}>
               <FocusScene kind={companion.kind} accessory={companion.accessory} activity={activity.id} stage={stage} mode={sceneMode} running={!!active?.running} />
             </svg>
           </div>
@@ -247,7 +255,7 @@ function FocusRoom() {
       </div>
 
       {/* countdown */}
-      <div className="mt-2 font-display text-[4.6rem] font-semibold leading-none tabular-nums tracking-tight sm:text-[5.6rem]" role="timer" aria-live="off" aria-label={`${display} ${shownMode === 'stopwatch' ? 'elapsed' : 'remaining'}`}>
+      <div className="mt-3 font-display text-[4.2rem] font-semibold leading-none tabular-nums tracking-tight sm:text-[5rem]" role="timer" aria-live="off" aria-label={`${display} ${shownMode === 'stopwatch' ? 'elapsed' : 'remaining'}`}>
         {display}
       </div>
       <p className="mt-2 flex items-center gap-1.5 rounded-full bg-[#fff1c7] px-3 py-1 text-sm font-extrabold dark:bg-butter">
@@ -256,7 +264,7 @@ function FocusRoom() {
       </p>
 
       {/* controls */}
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
         {!active && (
           <Button size="lg" onClick={begin} className="min-w-52 rounded-full">
             <Play size={20} fill="currentColor" /> Start {isBreak(mode) ? 'break' : mode === 'stopwatch' ? 'stopwatch' : 'focus'}
@@ -290,7 +298,7 @@ function FocusRoom() {
       </div>
 
       {/* quiet extras */}
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-1">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-1">
         <Extra icon={<SlidersHorizontal size={16} />} label="Durations" onClick={() => setSheet('durations')} />
         <Extra icon={<Volume2 size={16} />} label="Sounds" onClick={() => setSheet('sounds')} />
         {!active && !brk && <Extra icon={<Pencil size={16} />} label="Session details" onClick={() => setSheet('details')} />}

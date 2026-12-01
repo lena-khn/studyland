@@ -40,7 +40,7 @@ export function FloatingTimer({ className }: { className?: string }) {
   };
 
   return (
-    <div className={cn('flex items-center gap-2 rounded-full bg-white/90 py-1.5 pl-1.5 pr-2 shadow-[0_8px_22px_-12px_rgba(40,70,50,.5)] backdrop-blur-md dark:bg-card/90', className)} role="group" aria-label="Focus timer">
+    <div className={cn('sl-hud flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-2', className)} role="group" aria-label="Focus timer">
       <svg viewBox="0 0 36 36" width={36} height={36} aria-hidden className="shrink-0">
         <circle cx={18} cy={18} r={r} fill={brk ? '#e6f4fb' : '#eef8ea'} />
         <circle cx={18} cy={18} r={r} fill="none" stroke={brk ? 'var(--sl-sky-strong)' : '#38a853'} strokeWidth={4} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(1, progress))} transform="rotate(-90 18 18)" style={{ transition: 'stroke-dashoffset 1s linear' }} />

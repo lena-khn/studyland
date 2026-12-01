@@ -36,6 +36,12 @@ export interface Settings {
     activitySharing: boolean;
     discoverable: boolean;
     friendRequests: 'everyone' | 'nobody';
+    /** Who sees my online status: everyone in my age group (and I walk around the live town), friends only, or nobody. */
+    onlineVisibility: 'everyone' | 'friends' | 'nobody';
+    /** Private messages from friends, or nobody. */
+    messages: 'friends' | 'nobody';
+    /** Gifts from friends, or nobody. */
+    gifts: 'friends' | 'nobody';
   };
 }
 
@@ -74,6 +80,9 @@ export const DEFAULT_SETTINGS: Settings = {
     activitySharing: false,
     discoverable: false,
     friendRequests: 'everyone',
+    onlineVisibility: 'nobody',
+    messages: 'friends',
+    gifts: 'friends',
   },
 };
 
@@ -82,18 +91,35 @@ export const useSettings = create<S>()(
     (set, get) => ({
       ...DEFAULT_SETTINGS,
       set: (p) => set(p),
-      setPrivacy: (p) => set({ privacy: { ...get().privacy, ...p } }),
+      // `onlineStatus` (the older on/off switch) and `onlineVisibility` stay in step
+      setPrivacy: (p) => {
+        const next = { ...get().privacy, ...p };
+        if (p.onlineVisibility) next.onlineStatus = p.onlineVisibility !== 'nobody';
+        else if (p.onlineStatus === false) next.onlineVisibility = 'nobody';
+        else if (p.onlineStatus === true && next.onlineVisibility === 'nobody') next.onlineVisibility = 'friends';
+        set({ privacy: next });
+      },
       reset: () => set(DEFAULT_SETTINGS),
     }),
     {
       name: 'sl-settings',
       storage: createJSONStorage(() => idbStorage),
-      version: 2,
+      version: 3,
       // v2: light mode became the default. 'system' was the old implicit default, so move it to light once.
+      // v3: new privacy fields for the community (online visibility, messages, gifts).
       migrate: (persisted, version) => {
         const p = (persisted ?? {}) as Partial<Settings>;
         if (version < 2 && p.theme === 'system') p.theme = 'light';
+        if (version < 3) {
+          const old = (p.privacy ?? {}) as Partial<Settings['privacy']>;
+          p.privacy = { ...DEFAULT_SETTINGS.privacy, ...old, onlineVisibility: old.onlineStatus ? 'friends' : 'nobody' };
+        }
         return p as S;
+      },
+      // nested objects added in later versions keep their defaults
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<S>;
+        return { ...current, ...p, privacy: { ...current.privacy, ...(p.privacy ?? {}) } };
       },
     },
   ),

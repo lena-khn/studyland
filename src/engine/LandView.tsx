@@ -42,8 +42,8 @@ export const LandDefs = memo(function LandDefs() {
         ))}
       </pattern>
       <radialGradient id="sl-meadow" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stopColor="#b9e79c" stopOpacity={0.95} />
-        <stop offset="62%" stopColor="#c6ecaa" stopOpacity={0.75} />
+        <stop offset="0%" stopColor="#b9e79c" stopOpacity={0.6} />
+        <stop offset="62%" stopColor="#c6ecaa" stopOpacity={0.35} />
         <stop offset="100%" stopColor="#d6f2bf" stopOpacity={0} />
       </radialGradient>
       <pattern id="sl-build-grid" width={32} height={32} patternUnits="userSpaceOnUse">
@@ -81,18 +81,37 @@ export const Meadow = memo(function Meadow({ house, scenery = true }: { house: P
     <g pointerEvents="none">
       <ellipse cx={sx} cy={sy} rx={span * HALF_W * 1.05} ry={span * HALF_H * 1.05} fill="url(#sl-meadow)" />
       {trees.map((t, i) => (
-        <SceneryTree key={i} x={t.x} y={t.y} kind={t.kind} s={t.s} />
+        <g key={i} className="sl-islet" style={{ animationDelay: `${-i * 1.7}s`, animationDuration: `${6.5 + (i % 3)}s` }}>
+          <SceneryTree x={t.x} y={t.y} kind={t.kind} s={t.s} />
+        </g>
       ))}
     </g>
   );
 });
+
+/** A tiny floating grass islet (soil underside, rounded grass lip) that scenery stands on. */
+function Islet({ w = 26 }: { w?: number }) {
+  const h = w / 2;
+  return (
+    <g>
+      <path d={`M${-w} 0 L0 ${h} L${w} 0 L${w * 0.55} ${h + 9} Q0 ${h + 22} ${-w * 0.55} ${h + 9} Z`} fill="#c08955" />
+      <path d={`M0 ${h} L${w} 0 L${w * 0.55} ${h + 9} Q${w * 0.2} ${h + 17} 0 ${h + 17} Z`} fill="#a9744a" />
+      <path d={`M${-w * 0.3} ${h + 8} q4 3 8 1 M${w * 0.2} ${h + 6} q3 2 6 0`} stroke="#8a5a3c" strokeOpacity={0.5} strokeWidth={1.2} fill="none" strokeLinecap="round" />
+      <path d={`M${-w} 0 L0 ${-h} L${w} 0 L0 ${h} Z`} fill="#8fd176" />
+      <path d={`M${-w} 0 L0 ${h} L${w} 0 v3 L0 ${h + 3} L${-w} 3 Z`} fill="#6fbf5e" />
+      <path d={`M${-w * 0.5} ${-h * 0.35} L0 ${-h * 0.8}`} stroke="#fff" strokeOpacity={0.35} strokeWidth={2} strokeLinecap="round" />
+      <path d={`M${w * 0.35} ${h * 0.05} q0.8 -3 0 -5 M${w * 0.42} ${h * 0.1} q0.6 -2.6 1.8 -4`} stroke="#5aaa4c" strokeWidth={1.1} fill="none" strokeLinecap="round" />
+    </g>
+  );
+}
 
 function SceneryTree({ x, y, kind, s }: { x: number; y: number; kind: number; s: number }) {
   const [sx, sy] = iso(x, y, -RIM);
   if (kind === 2)
     return (
       <g transform={`translate(${sx} ${sy}) scale(${s})`} opacity={0.95}>
-        <ellipse cx={0} cy={2} rx={22} ry={8} fill="#2f4a3a" opacity={0.1} />
+        <Islet w={26} />
+        <ellipse cx={0} cy={2} rx={18} ry={6} fill="#2f4a3a" opacity={0.12} />
         <circle cx={-10} cy={-8} r={11} fill="#4fae55" />
         <circle cx={8} cy={-10} r={13} fill="#62bd62" />
         <circle cx={-2} cy={-16} r={9} fill="#9ad987" />
@@ -105,7 +124,8 @@ function SceneryTree({ x, y, kind, s }: { x: number; y: number; kind: number; s:
   const dark = kind === 0 ? '#45a54f' : '#3f9a60';
   return (
     <g transform={`translate(${sx} ${sy}) scale(${s})`}>
-      <ellipse cx={0} cy={2} rx={20} ry={8} fill="#2f4a3a" opacity={0.12} />
+      <Islet w={24} />
+      <ellipse cx={0} cy={2} rx={14} ry={5} fill="#2f4a3a" opacity={0.14} />
       <path d="M-4 2 C -3 -12 -4 -22 -2 -30 h4 C 4 -22 3 -12 4 2Z" fill="#8a5a3c" />
       <path d="M-1 -18 L-9 -27 M1 -22 L8 -31" stroke="#8a5a3c" strokeWidth={2.4} strokeLinecap="round" />
       <g className="anim-sway" style={{ animationDuration: `${5 + kind}s` }}>
@@ -143,6 +163,44 @@ function lipPath(w: number) {
   return `${d}Z`;
 }
 
+/** One rounded soil underside beneath the whole floating plot (screen space, below the rim). */
+function IslandBelly({ house }: { house: Pick<HouseLayout, 'land' | 'plots'> }) {
+  const b = landBounds(house);
+  const [lx, ly] = iso(b.x0, b.y1, -RIM);
+  const [bx, by] = iso(b.x1, b.y1, -RIM);
+  const [rx, ry] = iso(b.x1, b.y0, -RIM);
+  const span = Math.max(b.x1 - b.x0, b.y1 - b.y0);
+  const depth = Math.min(54, 24 + span * 3);
+  const ax = bx;
+  const ay = by + depth;
+  const outline = `M${lx} ${ly} C${lx + (bx - lx) * 0.08} ${ly + depth * 0.55} ${ax - (bx - lx) * 0.42} ${ay} ${ax} ${ay} C${ax + (rx - bx) * 0.42} ${ay} ${rx - (rx - bx) * 0.08} ${ry + depth * 0.55} ${rx} ${ry} L${bx} ${by} Z`;
+  const right = `M${bx} ${by} L${rx} ${ry} C${rx - (rx - bx) * 0.08} ${ry + depth * 0.55} ${ax + (rx - bx) * 0.42} ${ay} ${ax} ${ay} Z`;
+  const strata = (t: number) => {
+    const y0 = ly + depth * t * 0.55;
+    const y1 = ry + depth * t * 0.55;
+    const yb = by + depth * t;
+    const xl = lx + (bx - lx) * t * 0.35;
+    const xr = rx - (rx - bx) * t * 0.35;
+    return `M${xl} ${y0} Q${(xl + bx) / 2} ${(y0 + yb) / 2 + 6} ${bx} ${yb} Q${(xr + bx) / 2} ${(y1 + yb) / 2 + 6} ${xr} ${y1}`;
+  };
+  return (
+    <g pointerEvents="none">
+      <ellipse cx={ax} cy={ay + 26} rx={(rx - lx) * 0.22} ry={7} fill="#2f4a3a" opacity={0.07} />
+      <path d={outline} fill="#b67c4b" />
+      <path d={right} fill="#8f5c35" opacity={0.55} />
+      <path d={strata(0.38)} stroke="#8a5a34" strokeOpacity={0.35} strokeWidth={2.2} fill="none" strokeLinecap="round" />
+      <path d={strata(0.68)} stroke="#7a4e2d" strokeOpacity={0.3} strokeWidth={2} fill="none" strokeLinecap="round" />
+      {[0.22, 0.5, 0.78].map((t, i) => (
+        <ellipse key={i} cx={lx + (bx - lx) * (0.3 + t * 0.6)} cy={ly + (by - ly) * (0.3 + t * 0.6) + depth * (0.2 + (i % 2) * 0.22)} rx={4 - i * 0.6} ry={2.4 - i * 0.3} fill="#e6c49a" opacity={0.8} />
+      ))}
+      <ellipse cx={bx + (rx - bx) * 0.4} cy={by + (ry - by) * 0.4 + depth * 0.45} rx={3.2} ry={2} fill="#c99a6a" opacity={0.75} />
+      <path d={`M${ax - 6} ${ay - 4} q-3 9 1 15 q3 5 -1 10`} stroke="#6f4a2c" strokeOpacity={0.6} strokeWidth={1.6} fill="none" strokeLinecap="round" />
+      <path d={`M${ax + 10} ${ay - 10} q4 7 1 12`} stroke="#6f4a2c" strokeOpacity={0.5} strokeWidth={1.3} fill="none" strokeLinecap="round" />
+      <path d={`M${lx + 6} ${ly + 4} C${lx + (bx - lx) * 0.1} ${ly + depth * 0.45} ${ax - (bx - lx) * 0.4} ${ay - 4} ${ax - 4} ${ay - 2}`} stroke="#d9a66f" strokeOpacity={0.55} strokeWidth={2.4} fill="none" strokeLinecap="round" />
+    </g>
+  );
+}
+
 /** The raised grass plot itself. */
 export const LandPlot = memo(function LandPlot({ house, fresh = [] }: { house: Pick<HouseLayout, 'land' | 'plots'>; fresh?: BlockKey[] }) {
   const blocks = ownedBlocks(house);
@@ -167,6 +225,7 @@ export const LandPlot = memo(function LandPlot({ house, fresh = [] }: { house: P
   }
   return (
     <g pointerEvents="none">
+      <IslandBelly house={house} />
       {/* soil rim on exposed front faces */}
       {sorted.map(({ bx, by }) => {
         const k = blockKey(bx, by);
@@ -396,7 +455,7 @@ export const LandCreatures = memo(function LandCreatures({ house }: { house: Pic
   const [ax, ay] = iso(b.x0 + 1, b.y1 - 1.5, 40);
   const [cx, cy] = iso(b.x1 - 1.5, b.y0 + 1, 55);
   return (
-    <g className="sl-ambient" pointerEvents="none">
+    <g className="sl-ambient sl-butterflies" pointerEvents="none">
       <g className="anim-fly-a">
         <Fly x={ax} y={ay} c="#ff9fc0" />
       </g>

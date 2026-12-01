@@ -4,7 +4,7 @@ import { cloudEnabled } from '@/services/supabase';
 import { useAuth } from '@/stores/auth';
 import { useOnline } from '@/lib/hooks';
 import { Button, EmptyState } from '@/components/ui';
-import { NavIcon, SproutPot } from '@/components/illustrations';
+import { NavIcon } from '@/components/illustrations';
 
 const o = { stroke: '#39473e', strokeOpacity: 0.85, strokeWidth: 1.6, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
 
@@ -26,6 +26,37 @@ function SleepyCloud({ size = 96 }: { size?: number }) {
   );
 }
 
+/** A little wooden signpost with a "back soon" board and flowers — the town square isn't open here yet. */
+function SignpostArt({ size = 132 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 132 104" width={size} height={(size * 104) / 132} aria-hidden>
+      <ellipse cx={66} cy={96} rx={46} ry={5} fill="#2f4a3a" opacity={0.12} />
+      <path d="M24 96 q4 -10 10 -2 M30 96 q2 -12 8 -4 M96 96 q3 -10 9 -3 M104 96 q2 -9 7 -2" stroke="#57ad82" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+      <rect x={61} y={30} width={10} height={66} rx={3} fill="#b98458" {...o} />
+      <g className="anim-sway" style={{ animationDuration: '5s' }}>
+        <path d="M66 26 L44 42 M66 26 L88 42" stroke="#8a6b4a" strokeWidth={1.6} strokeOpacity={0.7} />
+        <rect x={30} y={40} width={72} height={34} rx={9} fill="#f1d6b0" {...o} />
+        <path d="M36 50 h60 M36 64 h60" stroke="#c08955" strokeOpacity={0.25} strokeWidth={1.2} />
+        <text x={66} y={62} textAnchor="middle" fontFamily="Fredoka Variable, Fredoka, sans-serif" fontWeight={700} fontSize={14} fill="#6b5246">
+          Back soon
+        </text>
+      </g>
+      <circle cx={66} cy={26} r={5} fill="#f6806a" {...o} strokeWidth={1.2} />
+      <g transform="translate(22 90)">
+        <circle r={4.5} fill="#f7a7bf" {...o} strokeWidth={1.1} />
+        <circle r={1.6} fill="#ffd86b" />
+      </g>
+      <g transform="translate(108 88)">
+        <circle r={4} fill="#c6b3f2" {...o} strokeWidth={1.1} />
+        <circle r={1.4} fill="#ffd86b" />
+      </g>
+      <g transform="translate(98 26)" className="anim-bob">
+        <path d="M0 0 c-6 -8 -12 -4 -9 1 c-4 4 0 8 6 4z M0 0 c6 -8 12 -4 9 1 c4 4 0 8 -6 4z" fill="#ffd76a" {...o} strokeWidth={1} />
+      </g>
+    </svg>
+  );
+}
+
 function Badge({ children }: { children: ReactNode }) {
   return <span className="grid h-24 w-24 place-items-center rounded-[1.75rem] bg-white shadow-soft">{children}</span>;
 }
@@ -39,9 +70,19 @@ export function CloudGate({ children, feature, compact }: { children: ReactNode;
       <p className="text-sm text-muted">{feature} needs StudyLand Cloud, which isn’t set up on this site yet.</p>
     ) : (
       <EmptyState
-        art={<SproutPot size={96} />}
-        title={`${feature} needs StudyLand Cloud`}
-        body="This copy of StudyLand is running fully offline (guest mode). The site owner can connect a free Supabase project to enable accounts, friends, study rooms and the community — see the README."
+        art={<SignpostArt />}
+        title={`${feature} isn’t open here yet`}
+        body={
+          <>
+            You’re exploring StudyLand as a guest, so shared spaces are resting for now. Your land, focus timer, planner and shop all work offline.
+            {import.meta.env.DEV && <span className="mt-2 block text-xs opacity-80">Developer note: connect a Supabase project (see README) to enable accounts and social features.</span>}
+          </>
+        }
+        action={
+          <Link to="/app">
+            <Button variant="secondary">Back to my land</Button>
+          </Link>
+        }
       />
     );
   if (!online)

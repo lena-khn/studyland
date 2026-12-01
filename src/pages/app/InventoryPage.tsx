@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Lock, Search } from 'lucide-react';
+import { Check, Lock, Search, Sparkles } from 'lucide-react';
 import { CATALOG, CATEGORY_LABEL, type Category } from '@/engine/catalog';
 import { placedCounts } from '@/engine/layout';
 import { meetsRequirement, useGame } from '@/stores/game';
 import { ItemThumb } from '@/assets/registry';
-import { Button, Card, EmptyState, Input, PageHeader, Tabs } from '@/components/ui';
-import { NavIcon } from '@/components/illustrations';
-import { CategoryChips, ChestArt, OwnershipPill, Swatches } from '@/features/shop/ShopBits';
+import { Button, EmptyState, Input, Tabs } from '@/components/ui';
+import { CATEGORY_TINT, ChestArt, OwnershipPill, Swatches } from '@/features/shop/ShopBits';
+import { cn } from '@/lib/utils';
 
 type Filter = 'owned' | 'placed' | 'available' | 'locked';
 
@@ -38,40 +38,41 @@ export default function InventoryPage() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
-      <PageHeader mascot={{ who: 'panda', prop: 'box' }}
-        art={<NavIcon name="inventory" size={40} />}
-        title="Inventory"
-        subtitle="Your treasure chest. Everything you own stays yours forever — stored pieces can be placed again for free."
-        actions={
-          <>
-            <Link to="/app/build">
-              <Button>Place items</Button>
-            </Link>
-            <Link to="/app/companions">
-              <Button variant="secondary">Companions ({companions.length})</Button>
-            </Link>
-          </>
-        }
-      />
-
-      {/* Wooden chest lid: filters live on a warm wood-trimmed panel */}
-      <section className="overflow-hidden rounded-[2rem] bg-card shadow-soft ring-1 ring-line/70" aria-label="Sort your treasures">
+      {/* Treasure chest: a wooden lid strip over one panel with title, filters and aisles */}
+      <section className="sl-surface overflow-hidden rounded-[var(--sl-r-sheet)]" aria-label="Sort your treasures">
         <div className="h-3 bg-[#e0ad7c] shadow-[inset_0_-3px_0_#b98458]" aria-hidden />
-        <div className="flex flex-col gap-4 p-5 md:flex-row md:items-center">
-          <div className="hidden shrink-0 flex-col items-center gap-1 md:flex">
-            <ChestArt size={118} />
-            <span className="rounded-full bg-peach px-3 py-0.5 text-xs font-extrabold">{totalOwned} kinds of treasure</span>
+        <div className="flex gap-5 px-4 pb-4 pt-3 md:px-6">
+          <div className="hidden shrink-0 flex-col items-center gap-1.5 self-center md:flex">
+            <ChestArt size={108} />
+            <span className="rounded-full bg-peach px-2.5 py-0.5 text-[11px] font-extrabold">{totalOwned} {totalOwned === 1 ? "kind" : "kinds"} of treasure</span>
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div className="min-w-0 flex-1 max-sm:basis-full">
+                <h1 className="sl-world-title text-left text-[1.6rem] leading-none md:text-[2rem]">Inventory</h1>
+                <p className="mt-1.5 text-[0.95rem] font-semibold text-muted max-sm:hidden">Everything you own stays yours — placing stored pieces is free.</p>
+              </div>
+              <div className="flex gap-2">
+                <Link to="/app/companions">
+                  <Button variant="secondary" size="sm">
+                    Companions · {companions.length}
+                  </Button>
+                </Link>
+                <Link to="/app/build">
+                  <Button size="sm">Place items</Button>
+                </Link>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
               <Tabs
+                className="sl-noscrollbar max-sm:w-full max-sm:flex-nowrap max-sm:overflow-x-auto"
                 label="Ownership filter"
                 value={filter}
                 onChange={setFilter}
                 tabs={[
                   { id: 'owned', label: 'Owned' },
                   { id: 'placed', label: 'In my house' },
-                  { id: 'available', label: 'Available to buy' },
+                  { id: 'available', label: 'To discover' },
                   { id: 'locked', label: 'Locked' },
                 ]}
               />
@@ -80,8 +81,25 @@ export default function InventoryPage() {
                 <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rummage through your chest" aria-label="Search inventory" className="pl-10" />
               </label>
             </div>
-            <CategoryChips label="Inventory categories" tone="bg-peach" value={cat} onChange={setCat} options={(['all', ...cats] as const).map((c) => ({ id: c, label: c === 'all' ? 'All' : CATEGORY_LABEL[c] }))} />
           </div>
+        </div>
+        <div className="sl-noscrollbar flex gap-1 overflow-x-auto border-t border-line/70 px-3 py-2 md:px-5" role="group" aria-label="Inventory categories">
+          {(['all', ...cats] as const).map((c) => {
+            const on = cat === c;
+            const icon = c === 'all' ? undefined : CATALOG.find((i) => i.category === c && !i.retired)?.id;
+            return (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCat(c)}
+                aria-pressed={on}
+                className={cn('flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-sm font-extrabold transition-colors duration-150', on ? 'bg-[#38a853] text-white shadow-[inset_0_-2px_0_#22733a]' : 'text-muted hover:bg-ink/[0.05] hover:text-ink')}
+              >
+                <span className={cn('grid h-7 w-7 place-items-center rounded-full', on ? 'bg-white' : 'bg-bg2')}>{icon ? <ItemThumb itemId={icon} size={24} /> : <Sparkles size={14} className="text-[#e5a92f]" />}</span>
+                {c === 'all' ? 'All' : CATEGORY_LABEL[c]}
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -97,44 +115,54 @@ export default function InventoryPage() {
           }
         />
       ) : (
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5">
           {items.map((i) => {
             const have = owned[i.id] ?? 0;
             const placed = counts[i.id] ?? 0;
             const req = meetsRequirement(i.id, owned, xp);
             const t = tint[i.id] ?? 0;
+            const stored = Math.max(0, have - placed);
             return (
               <li key={i.id}>
-                <Card className="group flex h-full flex-col items-center gap-2 p-3 pb-4 text-center transition-all duration-200 hover:-translate-y-1 hover:shadow-lift">
-                  <div className="grid h-32 w-full place-items-center rounded-[1.4rem] bg-peach/40">
-                    <span className={have === 0 && !req.ok ? 'opacity-50 grayscale-[0.4]' : 'transition-transform duration-300 group-hover:rotate-2 group-hover:scale-105'}>
+                <article className="sl-surface group flex h-full flex-col overflow-hidden p-2 transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:shadow-lift">
+                  <div className="relative grid h-32 w-full place-items-center overflow-hidden rounded-[1.1rem]" style={{ background: CATEGORY_TINT[i.category] }}>
+                    <span aria-hidden className="absolute inset-x-3 bottom-4 h-2 rounded-full bg-[#e7cfa6] shadow-[0_3px_0_#d4b483]" />
+                    <span className={cn('relative -mt-2 transition-transform duration-300 ease-out', have === 0 && !req.ok ? 'opacity-55 grayscale-[.35]' : 'group-hover:-translate-y-1 group-hover:scale-105')}>
                       <ItemThumb itemId={i.id} color={t} size={104} />
                     </span>
-                  </div>
-                  <h3 className="mt-1 text-base leading-tight">{i.name}</h3>
-                  <span className="text-xs font-bold text-muted">{CATEGORY_LABEL[i.category]}</span>
-                  {i.colors && i.colors.length > 1 && <Swatches label={`${i.name} color preview`} colors={i.colors} value={t} onPick={(n) => setTint((m) => ({ ...m, [i.id]: n }))} size={16} />}
-                  <div className="mt-auto flex flex-wrap justify-center gap-1">
-                    {have > 0 ? (
-                      i.placement === 'none' ? (
-                        <OwnershipPill tone="owned">Unlocked{i.id === house.paint ? ' · equipped' : ''}</OwnershipPill>
-                      ) : (
-                        <>
-                          <OwnershipPill tone="owned">{have} owned</OwnershipPill>
-                          <OwnershipPill tone="available">
-                            {placed} placed · {Math.max(0, have - placed)} stored
-                          </OwnershipPill>
-                        </>
-                      )
-                    ) : req.ok ? (
-                      <OwnershipPill tone="available">Available to purchase</OwnershipPill>
-                    ) : (
-                      <OwnershipPill tone="locked">
-                        <Lock size={12} /> Locked: {req.reason}
-                      </OwnershipPill>
+                    {have > 0 && i.placement !== 'none' && (
+                      <span className="absolute right-2 top-2 rounded-full bg-card/95 px-2 py-0.5 font-display text-sm font-semibold shadow-sm" aria-label={`${have} owned`}>
+                        ×{have}
+                      </span>
                     )}
                   </div>
-                </Card>
+                  <div className="flex flex-1 flex-col px-1.5 pb-1 pt-2">
+                    <h3 className="line-clamp-2 text-[0.95rem] leading-tight">{i.name}</h3>
+                    <span className="mt-0.5 text-xs font-bold text-muted">{CATEGORY_LABEL[i.category]}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 px-1.5 pb-1 pt-1">
+                    {have > 0 ? (
+                      i.placement === 'none' ? (
+                        <OwnershipPill tone="owned">
+                          <Check size={12} strokeWidth={3} /> {i.id === house.paint ? 'Equipped' : 'Unlocked'}
+                        </OwnershipPill>
+                      ) : (
+                        <span className="text-xs font-extrabold text-muted">
+                          <span className="text-leaf">{placed} placed</span> · {stored} stored
+                        </span>
+                      )
+                    ) : req.ok ? (
+                      <Link to="/app/shop" className="text-xs font-extrabold text-leaf hover:underline">
+                        In the shop →
+                      </Link>
+                    ) : (
+                      <OwnershipPill tone="locked">
+                        <Lock size={11} /> {req.reason?.replace('Unlocks at level', 'Level')}
+                      </OwnershipPill>
+                    )}
+                    {i.colors && i.colors.length > 1 && <Swatches label={`${i.name} color preview`} colors={i.colors.slice(0, 4)} value={t} onPick={(n) => setTint((m) => ({ ...m, [i.id]: n }))} size={14} />}
+                  </div>
+                </article>
               </li>
             );
           })}

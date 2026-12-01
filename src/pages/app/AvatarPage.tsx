@@ -16,7 +16,7 @@ export default function AvatarPage() {
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
       <PageHeader mascot={{ who: 'llama', prop: 'star' }}
         title="Avatar studio"
-        subtitle="Hairstyles, outfits, colors and expressions are all free — your avatar sits at your desk while you study."
+        subtitle="Every hairstyle, outfit and color is free."
         art={<NavIcon name="avatar" size={40} />}
         actions={
           <>

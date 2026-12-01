@@ -7,6 +7,9 @@ import { fileURLToPath, URL } from 'node:url';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  // Tailwind runs as a Vite plugin; an inline (empty) PostCSS config stops Vite from
+  // picking up stray postcss configs in parent folders.
+  css: { postcss: { plugins: [] } },
   build: {
     rollupOptions: {
       output: {
@@ -18,5 +21,11 @@ export default defineConfig({
       },
     },
   },
-  test: { environment: 'node', include: ['src/**/*.test.ts'] },
+  test: {
+    environment: 'node',
+    include: ['src/**/*.test.ts', 'supabase/tests/**/*.test.ts'],
+    // supabase/tests boot an in-process Postgres and apply every migration
+    testTimeout: 60_000,
+    hookTimeout: 120_000,
+  },
 });

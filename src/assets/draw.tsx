@@ -90,7 +90,13 @@ export function Ball({ cx, cy, z, r, c }: { cx: number; cy: number; z: number; r
 /** Shadow ellipse under objects. */
 export function Shadow({ cx, cy, r, z = 0 }: { cx: number; cy: number; r: number; z?: number }) {
   const [sx, sy] = iso(cx, cy, z);
-  return <ellipse cx={sx} cy={sy} rx={r * RX} ry={r * RY} fill="#2f4a3a" opacity={0.13} />;
+  // soft contact shadow: a faint warm halo with a slightly darker core (no gradient defs needed)
+  return (
+    <g pointerEvents="none">
+      <ellipse cx={sx} cy={sy} rx={r * RX} ry={r * RY} fill="#4a3b2c" opacity={0.07} />
+      <ellipse cx={sx} cy={sy} rx={r * RX * 0.72} ry={r * RY * 0.7} fill="#4a3b2c" opacity={0.08} />
+    </g>
+  );
 }
 
 /** Terracotta pot used by plants. */

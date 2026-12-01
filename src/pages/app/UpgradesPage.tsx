@@ -4,7 +4,8 @@ import { ArrowRight, Check, Hammer, Lock, Paintbrush } from 'lucide-react';
 import { CATALOG, getItem } from '@/engine/catalog';
 import { HouseScene } from '@/engine/HouseScene';
 import { meetsRequirement, useGame } from '@/stores/game';
-import { Button, Card, Modal, Pill, SectionTitle } from '@/components/ui';
+import { Button, Card, Modal, PageHeader, Pill } from '@/components/ui';
+import { Link } from 'react-router-dom';
 import { PointCoin } from '@/components/brand';
 import { ItemThumb } from '@/assets/registry';
 import { levelFromXp } from '@/game/config';
@@ -19,7 +20,7 @@ export default function UpgradesPage() {
   const [confirm, setConfirm] = useState<string | null>(null);
   const [building, setBuilding] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const upgrades = CATALOG.filter((i) => i.category === 'upgrade');
+  const upgrades = CATALOG.filter((i) => i.category === 'upgrade' && !i.retired);
   const paints = CATALOG.filter((i) => i.category === 'paint');
   const lvl = levelFromXp(wallet.xp);
   const c = confirm ? getItem(confirm) : undefined;
@@ -38,25 +39,32 @@ export default function UpgradesPage() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
-      <header>
-        <h1 className="flex items-center gap-2 text-3xl">
-          <Hammer /> Construction Office
-        </h1>
-        <p className="text-muted">Grow your land, unlock new storeys and repaint your house. You’re level {lvl} with {wallet.points} Study Points.</p>
-      </header>
+      <PageHeader
+        mascot={{ who: 'llama', prop: 'gear' }}
+        art={<Hammer size={26} className="text-[#b98458]" />}
+        title="Construction Office"
+        subtitle="Unlock new storeys and repaint your house. New land is bought block by block in Build mode."
+        actions={
+          <Link to="/app/build?tool=land">
+            <Button variant="secondary" size="sm">
+              Grow land <ArrowRight size={15} />
+            </Button>
+          </Link>
+        }
+      />
       {msg && (
-        <p className="rounded-2xl bg-sage/70 px-4 py-2 font-bold" role="status">
+        <p className="anim-rise rounded-2xl bg-mint px-4 py-2 font-bold shadow-soft" role="status">
           {msg}
         </p>
       )}
       <section>
-        <SectionTitle>Land & permits</SectionTitle>
+        <h2 className="sl-hud mb-3 flex w-fit items-center gap-2 rounded-full px-4 py-1.5 text-lg">Construction permits</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {upgrades.map((u) => {
             const have = !!owned[u.id];
             const req = meetsRequirement(u.id, owned, wallet.xp);
             return (
-              <Card key={u.id} className={cn('flex flex-col gap-2', have && 'opacity-80')}>
+              <Card key={u.id} className="flex flex-col gap-2">
                 <div className="flex items-center gap-3">
                   <ItemThumb itemId={u.id} size={64} />
                   <div>
@@ -92,7 +100,7 @@ export default function UpgradesPage() {
         </div>
       </section>
       <section>
-        <SectionTitle icon={<Paintbrush size={20} />}>Exterior paint</SectionTitle>
+        <h2 className="sl-hud mb-3 flex w-fit items-center gap-2 rounded-full px-4 py-1.5 text-lg"><Paintbrush size={18} /> Exterior paint</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {paints.map((p) => {
             const have = !!owned[p.id];
