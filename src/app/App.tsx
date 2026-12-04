@@ -34,7 +34,9 @@ const CommunityHub = lazy(() => import('@/pages/app/community/CommunityHub'));
 const RoomsTab = lazy(() => import('@/pages/app/community/RoomsTab'));
 const MessagesTab = lazy(() => import('@/pages/app/community/MessagesTab'));
 const ProfileTab = lazy(() => import('@/pages/app/community/ProfileTab'));
-const Showcase = lazy(() => import('@/pages/app/ShowcasePage'));
+const ShowcasesTab = lazy(() => import('@/pages/app/ShowcasePage').then((m) => ({ default: m.ShowcasesTab })));
+const ClubsTab = lazy(() => import('@/pages/app/community/ClubsTab'));
+const ClubPage = lazy(() => import('@/pages/app/community/ClubsTab').then((m) => ({ default: m.ClubPage })));
 const Shop = lazy(() => import('@/pages/app/ShopPage'));
 const Inventory = lazy(() => import('@/pages/app/InventoryPage'));
 const Companions = lazy(() => import('@/pages/app/CompanionsPage'));
@@ -139,9 +141,11 @@ export function App() {
                 <Route path="c/:slug" element={<Community />} />
                 <Route path="rooms" element={<RoomsTab />} />
                 <Route path="friends" element={<Friends />} />
+                <Route path="clubs" element={<ClubsTab />} />
+                <Route path="clubs/:id" element={<ClubPage />} />
                 <Route path="messages" element={<MessagesTab />} />
                 <Route path="messages/:id" element={<MessagesTab />} />
-                <Route path="showcases" element={<Showcase />} />
+                <Route path="showcases" element={<ShowcasesTab />} />
                 <Route path="u/:id" element={<ProfileTab />} />
                 <Route path=":slug" element={<Community />} />
               </Route>

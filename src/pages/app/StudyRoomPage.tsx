@@ -1,35 +1,40 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+/**
+ * A live study room. Everyone sees the same focus/break phase (derived from the server's
+ * session start time), sits in the illustrated room with their own avatar and pet, can send
+ * reactions and (in private rooms) chat. Each client sends a heartbeat every 30 s; the server
+ * credits only continuous presence during focus phases and grants the together bonus from
+ * that, so points can't be claimed by the client. Leaving is always free.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Coffee, Copy, Hand, Heart, Link2, LogOut, PartyPopper, Play, Star, UserMinus, WifiOff } from 'lucide-react';
+import { ChevronDown, ChevronUp, Coffee, Copy, Hand, Heart, Link2, LogOut, MessageCircle, PartyPopper, Play, Settings2, Square, Star, UserMinus, UserPlus, WifiOff } from 'lucide-react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { rooms, type RoomSession, type StudyRoom } from '@/services/social';
+import { friends, rooms, type FriendEntry, type RoomPerson, type RoomSession, type SessionSummaryRow, type StudyRoom } from '@/services/social';
 import { CloudGate } from '@/features/social/CloudGate';
 import { EnvironmentScene, STUDY_ENVIRONMENTS } from '@/features/focus/environments';
 import { Sky } from '@/features/house/HouseStage';
-import { Button, Card, EmptyState, Modal, SectionTitle, Select, Spinner } from '@/components/ui';
+import { Button, Card, EmptyState, Modal, ProgressRing, Select, Spinner } from '@/components/ui';
+import { Confetti } from '@/components/illustrations';
 import { useAuth } from '@/stores/auth';
 import { useGame } from '@/stores/game';
 import { useTimer } from '@/stores/timer';
 import { startTimer } from '@/features/engine';
-import { DEFAULT_AVATAR, type AvatarConfig } from '@/assets/characters';
+import { DEFAULT_AVATAR, type AvatarConfig, type CompanionKind } from '@/assets/characters';
 import { isBreak } from '@/game/timer';
 import { timeOfDay, useNow } from '@/lib/hooks';
-import { formatDuration } from '@/lib/utils';
-import { ECONOMY } from '@/game/config';
+import { cn, formatDuration } from '@/lib/utils';
 import { Logo } from '@/components/brand';
+import { ChatPanel } from '@/features/community/ChatPanel';
+import { roomPhase, sessionMinutes } from '@/features/community/rules';
+import { EmptyArt } from '@/features/community/art';
+import { AvatarWithStatus, Notice, STATUS_LABEL } from '@/features/community/bits';
 
-type Status = 'focusing' | 'break' | 'available';
-interface Peer {
-  user_id: string;
-  name: string;
-  avatar: AvatarConfig;
-  status: Status;
-}
+const HEARTBEAT_MS = 30_000;
 const REACTIONS = [
   { id: 'wave', label: 'Wave', icon: <Hand size={18} /> },
   { id: 'cheer', label: 'Cheer', icon: <PartyPopper size={18} /> },
   { id: 'heart', label: 'Heart', icon: <Heart size={18} /> },
-  { id: 'coffee', label: 'Coffee break?', icon: <Coffee size={18} /> },
+  { id: 'coffee', label: 'Break soon?', icon: <Coffee size={18} /> },
   { id: 'star', label: 'Great job', icon: <Star size={18} /> },
 ];
 
@@ -41,249 +46,358 @@ export default function StudyRoomPage() {
   );
 }
 
+type Status = 'focusing' | 'break' | 'available';
+interface Live {
+  user_id: string;
+  status: Status;
+}
+const petOf = (c: unknown): { kind: CompanionKind; accessory?: string } | null => {
+  const p = c as { kind?: CompanionKind; accessory?: string } | null;
+  return p?.kind ? { kind: p.kind, accessory: p.accessory } : null;
+};
+
 function Room() {
   const { id = '' } = useParams();
-  const me = useAuth((s) => s.user!);
-  const profile = useGame((s) => s.profile);
-  const avatar = useGame((s) => s.avatar);
-  const active = useTimer((s) => s.active);
-  const summary = useTimer((s) => s.summary);
-  const reward = useGame((s) => s.reward);
   const nav = useNavigate();
+  const me = useAuth((s) => s.user!.id);
+  const ageGroup = useGame((s) => (s.profile.ageGroup === 'adult' ? 'adult' : 'teen'));
+  const active = useTimer((s) => s.active);
   const [room, setRoom] = useState<StudyRoom | null | undefined>(undefined);
-  const [members, setMembers] = useState<Array<{ user_id: string; role: string; profile: { display_name: string } }>>([]);
   const [session, setSession] = useState<RoomSession | null>(null);
-  const [peers, setPeers] = useState<Record<string, Peer>>({});
+  const [people, setPeople] = useState<RoomPerson[]>([]);
+  const [live, setLive] = useState<Record<string, Live>>({});
   const [conn, setConn] = useState<'connecting' | 'live' | 'lost'>('connecting');
   const [offset, setOffset] = useState(0);
   const [bubbles, setBubbles] = useState<Array<{ id: number; from: string; reaction: string }>>([]);
+  const [reactionCount, setReactionCount] = useState(0);
+  const [mySeconds, setMySeconds] = useState(0);
+  const [chatOpen, setChatOpen] = useState(true);
+  const [chatId, setChatId] = useState<string | null>(null);
   const [invite, setInvite] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const [summary, setSummary] = useState<{ rows: SessionSummaryRow[]; minutes: number; points: number } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const chRef = useRef<RealtimeChannel | null>(null);
-  const togetherSession = useRef<{ timerId: string; roomSession: string } | null>(null);
+  const celebrated = useRef<string | null>(null);
   const now = useNow(1000);
+  const serverNow = now + offset;
 
-  const status: Status = active?.running ? (isBreak(active.mode) ? 'break' : 'focusing') : 'available';
-  const isOwner = room?.owner === me.id;
+  const myStatus: Status = active?.running ? (isBreak(active.mode) ? 'break' : 'focusing') : 'available';
+  const phase = session ? roomPhase(session, serverNow) : null;
+  const sharedStatus: Status = phase?.phase === 'focus' ? 'focusing' : phase?.phase === 'break' ? 'break' : myStatus;
+  const isHost = room?.owner === me;
 
-  const load = () =>
-    rooms
-      .get(id)
-      .then((r) => {
-        setRoom(r.room);
-        setSession(r.session);
-        if (r.room) void rooms.people(id).then((ps) => setMembers(ps.map((x) => ({ user_id: x.user_id, role: x.role, profile: { display_name: x.display_name } })))).catch(() => undefined);
-      })
-      .catch((e) => {
-        setErr(e.message);
-        setRoom(null);
-      });
-
-  useEffect(() => {
-    load();
-    rooms.serverNow().then(setOffset).catch(() => undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const load = useCallback(async () => {
+    try {
+      const r = await rooms.get(id);
+      setRoom(r.room);
+      setSession(r.session);
+      if (r.room) setPeople(await rooms.people(id));
+    } catch (e) {
+      setErr((e as Error).message);
+      setRoom(null);
+    }
   }, [id]);
 
   useEffect(() => {
+    void load();
+    rooms.serverNow().then(setOffset).catch(() => undefined);
+  }, [load]);
+
+  // chat for private rooms
+  useEffect(() => {
+    if (room && !room.is_public && room.chat_enabled) rooms.openChat(room.id).then(setChatId).catch(() => setChatId(null));
+    else setChatId(null);
+  }, [room]);
+
+  // realtime: presence for instant seat updates, broadcast for reactions and session changes
+  const statusRef = useRef(sharedStatus);
+  statusRef.current = sharedStatus;
+  useEffect(() => {
     if (!room) return;
-    const ch = rooms.channel(room, profile.ageGroup === 'adult' ? 'adult' : 'teen');
+    const ch = rooms.channel(room, ageGroup);
     chRef.current = ch;
     ch.on('presence', { event: 'sync' }, () => {
-      const st = ch.presenceState<Peer>();
-      const next: Record<string, Peer> = {};
-      Object.entries(st).forEach(([k, v]) => v[0] && (next[k] = v[0]));
-      setPeers(next);
+      const st = ch.presenceState<Live>();
+      const next: Record<string, Live> = {};
+      Object.entries(st).forEach(([k, v]) => {
+        const p = v[v.length - 1];
+        if (p && p.user_id === k) next[k] = { user_id: k, status: p.status === 'focusing' || p.status === 'break' ? p.status : 'available' };
+      });
+      setLive(next);
     })
       .on('broadcast', { event: 'reaction' }, ({ payload }) => {
+        if (typeof payload?.from !== 'string' || !REACTIONS.some((r) => r.id === payload.reaction)) return;
         const b = { id: Math.random(), from: payload.from as string, reaction: payload.reaction as string };
         setBubbles((x) => [...x.slice(-8), b]);
+        setReactionCount((n) => n + 1);
         window.setTimeout(() => setBubbles((x) => x.filter((y) => y.id !== b.id)), 3500);
       })
-      .on('broadcast', { event: 'session' }, () => load())
-      .on('broadcast', { event: 'members' }, () => load())
+      .on('broadcast', { event: 'session' }, () => void load())
+      .on('broadcast', { event: 'members' }, () => void load())
       .subscribe((s) => {
         if (s === 'SUBSCRIBED') {
           setConn('live');
-          ch.track({ user_id: me.id, name: profile.displayName, avatar, status });
+          void ch.track({ user_id: me, status: statusRef.current });
+          void load();
         } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' || s === 'CLOSED') setConn('lost');
       });
+    const back = () => {
+      setConn('connecting');
+      void load();
+    };
+    window.addEventListener('online', back);
     return () => {
+      window.removeEventListener('online', back);
       void ch.untrack();
       void ch.unsubscribe();
       chRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room?.id]);
+  }, [room?.id, ageGroup]);
 
-  // keep presence status fresh
   useEffect(() => {
-    if (conn === 'live') chRef.current?.track({ user_id: me.id, name: profile.displayName, avatar, status });
-  }, [status, conn, me.id, profile.displayName, avatar]);
+    if (conn === 'live') void chRef.current?.track({ user_id: me, status: sharedStatus });
+  }, [sharedStatus, conn, me]);
 
-  // reconnect on network return
+  // server heartbeat (verified minutes)
+  const roomId = room?.id;
   useEffect(() => {
-    const on = () => {
-      setConn('connecting');
-      chRef.current?.subscribe();
-      load();
+    if (!roomId) return;
+    let dead = false;
+    const beat = () =>
+      rooms
+        .heartbeat(roomId, statusRef.current)
+        .then((r) => !dead && setMySeconds(r.focus_seconds ?? 0))
+        .catch(() => undefined);
+    void beat();
+    const t = window.setInterval(beat, HEARTBEAT_MS);
+    const vis = () => document.visibilityState === 'visible' && void beat();
+    document.addEventListener('visibilitychange', vis);
+    return () => {
+      dead = true;
+      window.clearInterval(t);
+      document.removeEventListener('visibilitychange', vis);
     };
-    window.addEventListener('online', on);
-    return () => window.removeEventListener('online', on);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [roomId, session?.id]);
 
-  // collaborative reward when a synced focus completes
+  // end of session: claim the verified reward and celebrate together
+  const phaseName = phase?.phase;
   useEffect(() => {
-    const t = togetherSession.current;
-    if (!summary || !t || summary.id !== t.timerId || summary.kind !== 'focus') return;
-    if (Object.keys(peers).length >= 2 && summary.durationMs >= ECONOMY.focus.shortMinutes * 60000) {
-      reward({ key: `together:${t.roomSession}`, kind: 'together', points: ECONOMY.together.points, xp: ECONOMY.together.xp, label: 'Studied together' });
-      useTimer.setState({ history: useTimer.getState().history.map((h) => (h.id === summary.id ? { ...h, together: true } : h)) });
-    }
-    togetherSession.current = null;
-  }, [summary, peers, reward]);
+    if (!session || phaseName !== 'done' || celebrated.current === session.id) return;
+    if (Date.now() + offset - new Date(session.started_at).getTime() > (session.duration_min + 10) * 60_000) return; // an old session
+    celebrated.current = session.id;
+    void (async () => {
+      await rooms.heartbeat(id, 'available').catch(() => undefined);
+      const r = await rooms.claim(session.id).catch(() => null);
+      const rows = await rooms.summary(session.id).catch(() => [] as SessionSummaryRow[]);
+      if (r?.wallet) {
+        const g = useGame.getState();
+        useGame.setState({ wallet: { ...g.wallet, points: r.wallet.points, xp: r.wallet.xp } });
+      }
+      if (rows.length) setSummary({ rows, minutes: r?.minutes ?? 0, points: r?.points ?? 0 });
+    })();
+  }, [phaseName, session, offset, id]);
 
-  const serverNow = now + offset;
-  const sessionEnd = session ? new Date(session.started_at).getTime() + session.duration_min * 60000 : 0;
-  const sessionLive = session && serverNow < sessionEnd;
-
-  const startSynced = async (min: number) => {
+  const startShared = async (focus: number, brk: number, cycles: number) => {
     try {
-      const s = await rooms.startSynced(id, min);
+      const s = await rooms.startTimer(id, focus, brk, cycles);
       setSession(s);
-      chRef.current?.send({ type: 'broadcast', event: 'session', payload: {} });
+      celebrated.current = null;
+      void chRef.current?.send({ type: 'broadcast', event: 'session', payload: {} });
     } catch (e) {
       setErr((e as Error).message);
     }
   };
   const focusAlong = () => {
-    if (!session) return;
-    const remainingMin = Math.max(1, (sessionEnd - serverNow) / 60000);
-    useTimer.getState().setMeta({ customMin: Math.round(remainingMin * 10) / 10, label: room?.name ?? 'Study room', location: room?.environment ?? 'cafe' });
-    const t = startTimer('custom');
-    togetherSession.current = { timerId: t.id, roomSession: session.id };
+    if (!phase || phase.phase !== 'focus') return;
+    useTimer.getState().setMeta({ customMin: Math.max(1, Math.round((phase.phaseLeftMs / 60000) * 10) / 10), label: room?.name ?? 'Study room', location: room?.environment ?? 'cafe' });
+    startTimer('custom');
   };
-  const react = (reaction: string) => chRef.current?.send({ type: 'broadcast', event: 'reaction', payload: { from: me.id, reaction } });
+  const react = (reaction: string) => void chRef.current?.send({ type: 'broadcast', event: 'reaction', payload: { from: me, reaction } });
+  const leave = async () => {
+    const r = await rooms.leave(id).catch(() => null);
+    void chRef.current?.send({ type: 'broadcast', event: 'members', payload: {} });
+    if (r && r.minutes > 0) {
+      const rows = session ? await rooms.summary(session.id).catch(() => [] as SessionSummaryRow[]) : [];
+      celebrated.current = 'left';
+      setSummary({ rows, minutes: r.minutes, points: r.points });
+    } else nav('/app/community/rooms');
+  };
 
   const seated = useMemo(() => {
-    const list = Object.values(peers);
-    if (!list.find((p) => p.user_id === me.id)) list.unshift({ user_id: me.id, name: profile.displayName, avatar, status });
-    return list.map((p) => ({ cfg: { ...DEFAULT_AVATAR, ...(p.avatar ?? {}) }, pose: p.status === 'focusing' ? ('study' as const) : p.status === 'break' ? ('sit' as const) : ('stand' as const), label: p.user_id === me.id ? 'You' : p.name || 'Friend', status: p.status }));
-  }, [peers, me.id, profile.displayName, avatar, status]);
+    const here = people.filter((p) => p.here || live[p.user_id] || p.user_id === me);
+    return here.map((p) => {
+      const st = live[p.user_id]?.status ?? (p.status === 'away' ? 'available' : p.status);
+      return {
+        cfg: { ...DEFAULT_AVATAR, ...((p.avatar as AvatarConfig) ?? {}) },
+        pose: st === 'focusing' ? ('study' as const) : st === 'break' ? ('eat' as const) : ('sit' as const),
+        label: p.user_id === me ? 'You' : p.display_name,
+        status: st,
+        pet: petOf(p.companion),
+      };
+    });
+  }, [people, live, me]);
 
   if (room === undefined) return <Spinner label="Opening the study room" />;
-  if (room === null) return <EmptyState title="Room unavailable" body={err ?? 'This room doesn’t exist or you’re not a member.'} action={<Link to="/app/focus"><Button>Back to focus</Button></Link>} />;
+  if (room === null)
+    return (
+      <EmptyState
+        art={<EmptyArt kind="bench" />}
+        title="Room unavailable"
+        body={err ?? 'This room doesn’t exist or you’re not a member.'}
+        action={
+          <Link to="/app/community/rooms">
+            <Button>Back to the lobby</Button>
+          </Link>
+        }
+      />
+    );
   const env = STUDY_ENVIRONMENTS.find((e) => e.id === room.environment);
+  const presentCount = Object.keys(live).length || seated.length;
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-5 lg:grid-cols-[1fr_320px]">
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h1 className="text-2xl">{room.name}</h1>
+    <div className="mx-auto grid max-w-6xl gap-4 lg:grid-cols-[1fr_330px]">
+      <div className="flex flex-col gap-3">
+        <div className="sl-surface flex flex-wrap items-center justify-between gap-2 p-3">
+          <div className="min-w-0">
+            <h1 className="truncate text-2xl">{room.name}</h1>
             <p className="text-sm text-muted">
-              {env?.name} · {room.is_public ? 'Public moderated space' : 'Private room'}
+              {env?.name} · {room.is_public ? 'Public space' : 'Private room'} · {presentCount} here
             </p>
           </div>
           <div className="flex gap-2">
-            {isOwner && !room.is_public && (
-              <Button variant="secondary" onClick={() => setInvite(true)}>
-                <Link2 size={16} /> Invite
+            {!room.is_public && (
+              <Button variant="secondary" size="sm" onClick={() => setInvite(true)}>
+                <UserPlus size={15} /> Invite
               </Button>
             )}
-            <Button
-              variant="ghost"
-              onClick={async () => {
-                await rooms.leave(id).catch(() => null);
-                chRef.current?.send({ type: 'broadcast', event: 'members', payload: {} });
-                nav('/app/focus');
-              }}
-            >
-              <LogOut size={16} /> Leave
+            {isHost && !room.is_public && (
+              <Button variant="soft" size="sm" onClick={() => setSettings(true)} aria-label="Room settings">
+                <Settings2 size={15} />
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" onClick={leave}>
+              <LogOut size={15} /> Leave
             </Button>
           </div>
         </div>
         {conn !== 'live' && (
-          <div className="flex items-center gap-2 rounded-2xl bg-butter px-4 py-2 text-sm font-bold" role="status">
-            <WifiOff size={16} /> {conn === 'connecting' ? 'Connecting to the room…' : 'Connection lost — trying to reconnect. Your own timer keeps running.'}
-          </div>
+          <Notice>
+            <WifiOff size={15} className="mr-1 inline" /> {conn === 'connecting' ? 'Connecting to the room…' : 'Connection lost. Reconnecting; your minutes keep counting when you’re back.'}
+          </Notice>
         )}
         <div className="relative overflow-hidden rounded-blob border-2 border-line shadow-soft">
-          <Sky tod={timeOfDay()} weather="clear" className="h-[48vh] min-h-80">
+          <Sky tod={timeOfDay()} weather="clear" className="h-[46vh] min-h-80">
             <EnvironmentScene id={room.environment} avatars={seated} />
           </Sky>
           <div className="pointer-events-none absolute inset-x-0 top-3 flex flex-wrap justify-center gap-2" aria-live="polite">
             {bubbles.map((b) => {
               const r = REACTIONS.find((x) => x.id === b.reaction);
-              const who = b.from === me.id ? 'You' : peers[b.from]?.name || 'Someone';
+              const who = b.from === me ? 'You' : (people.find((p) => p.user_id === b.from)?.display_name ?? 'Someone');
               return (
                 <span key={b.id} className="anim-pop flex items-center gap-1 rounded-full bg-card px-3 py-1 text-sm font-bold shadow-soft">
-                  {r?.icon} {who}: {r?.label}
+                  {r?.icon} {who}
                 </span>
               );
             })}
           </div>
+          {phase && phase.phase !== 'done' && (
+            <div className={cn('absolute left-3 top-3 rounded-full px-3 py-1 text-sm font-extrabold shadow-soft', phase.phase === 'focus' ? 'bg-mint' : 'bg-sky')}>
+              {phase.phase === 'focus' ? 'Focus' : 'Break'} · {formatDuration(phase.phaseLeftMs)}
+            </div>
+          )}
         </div>
-        <Card className="flex flex-wrap items-center gap-2">
-          <span className="mr-2 text-sm font-bold">Send a friendly reaction:</span>
+        <div className="sl-surface flex flex-wrap items-center justify-center gap-2 p-2.5">
           {REACTIONS.map((r) => (
-            <Button key={r.id} size="sm" variant="soft" onClick={() => react(r.id)} aria-label={r.label}>
+            <Button key={r.id} size="sm" variant="soft" onClick={() => react(r.id)} aria-label={r.label} title={r.label}>
               {r.icon}
-              <span className="hidden sm:inline">{r.label}</span>
             </Button>
           ))}
-        </Card>
+        </div>
+        {chatId && (
+          <section className="sl-surface p-3">
+            <button className="flex w-full items-center gap-2 font-display text-lg" onClick={() => setChatOpen((o) => !o)} aria-expanded={chatOpen}>
+              <MessageCircle size={18} className="text-leaf" /> Room chat
+              <span className="flex-1" />
+              {chatOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+            </button>
+            {chatOpen && (
+              <ChatPanel
+                className="mt-2"
+                compact
+                conversationId={chatId}
+                people={Object.fromEntries(people.map((p) => [p.user_id, { name: p.display_name }]))}
+                placeholder={phase?.phase === 'focus' ? 'Quiet focus time. Save it for the break?' : 'Say something kind'}
+                emptyHint="Chat stays in this room."
+              />
+            )}
+          </section>
+        )}
       </div>
       <aside className="flex flex-col gap-4">
-        <Card>
-          <SectionTitle>Synced timer</SectionTitle>
-          {sessionLive ? (
-            <div className="flex flex-col items-center gap-3">
-              <div className="text-5xl font-black tabular-nums">{formatDuration(sessionEnd - serverNow)}</div>
-              <p className="text-center text-sm text-muted">Everyone’s countdown uses the server clock, so you all finish together.</p>
-              {active ? <p className="text-sm font-bold">Your timer is running — great!</p> : <Button onClick={focusAlong}><Play size={16} /> Focus along</Button>}
-            </div>
+        <Card className="flex flex-col items-center gap-3">
+          {phase && phase.phase !== 'done' ? (
+            <>
+              <ProgressRing value={phase.progress} size={170} color={phase.phase === 'focus' ? 'var(--sl-green)' : 'var(--sl-sky-strong)'}>
+                <div className="text-center">
+                  <div className="text-3xl font-black tabular-nums">{formatDuration(phase.phaseLeftMs)}</div>
+                  <div className="text-xs font-extrabold uppercase text-muted">
+                    {phase.phase === 'focus' ? 'Focus' : 'Break'} {phase.cycles > 1 ? `${phase.cycle}/${phase.cycles}` : ''}
+                  </div>
+                </div>
+              </ProgressRing>
+              <p className="text-center text-xs font-bold text-muted">Verified together: {Math.floor(mySeconds / 60)} min</p>
+              {phase.phase === 'focus' && !active && (
+                <Button size="sm" variant="secondary" onClick={focusAlong}>
+                  <Play size={14} /> Also run my own timer
+                </Button>
+              )}
+              {(isHost || session?.started_by === me) && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    rooms
+                      .endSession(id)
+                      .then(() => chRef.current?.send({ type: 'broadcast', event: 'session', payload: {} }))
+                      .then(load)
+                      .catch((e) => setErr(e.message))
+                  }
+                >
+                  <Square size={13} /> End for everyone
+                </Button>
+              )}
+            </>
           ) : (
-            <div className="flex flex-col gap-2">
-              <p className="text-sm text-muted">Start a shared session — anyone in the room can join. Or just run your own timer independently.</p>
-              <div className="flex flex-wrap gap-2">
-                {[25, 45, 50].map((m) => (
-                  <Button key={m} size="sm" onClick={() => startSynced(m)}>
-                    {m} min
-                  </Button>
-                ))}
-              </div>
-              <Link to="/app/focus" className="text-sm font-bold text-rose">
-                Use my own timer →
-              </Link>
-            </div>
+            <StartPanel defaults={{ focus: room.focus_min ?? 25, brk: room.break_min ?? 5 }} onStart={startShared} />
           )}
         </Card>
         <Card>
-          <SectionTitle>In this room</SectionTitle>
-          <ul className="flex flex-col gap-2">
-            {members.map((m) => {
-              const p = peers[m.user_id];
+          <h2 className="mb-2 font-display text-lg">In this room</h2>
+          <ul className="flex flex-col gap-1.5">
+            {people.map((p) => {
+              const here: Live | undefined = live[p.user_id];
+              const st: Status | 'away' = here ? here.status : p.here ? p.status : 'away';
               return (
-                <li key={m.user_id} className="flex items-center gap-2 text-sm">
-                  <span className={`h-2.5 w-2.5 rounded-full ${p ? (p.status === 'focusing' ? 'bg-rose' : p.status === 'break' ? 'bg-[#f3c86b]' : 'bg-leaf') : 'bg-ink/20'}`} aria-hidden />
-                  <span className="flex-1 truncate font-bold">
-                    {m.user_id === me.id ? 'You' : m.profile?.display_name}
-                    {m.role === 'owner' && <span className="ml-1 text-xs text-muted">(host)</span>}
+                <li key={p.user_id} className="flex items-center gap-2 text-sm">
+                  <AvatarWithStatus cfg={p.avatar} status={st === 'away' ? null : (st as Status)} size={30} />
+                  <span className="min-w-0 flex-1 truncate font-bold">
+                    {p.user_id === me ? 'You' : p.display_name}
+                    {p.role === 'owner' && <span className="ml-1 text-xs text-muted">host</span>}
                   </span>
-                  <span className="text-xs text-muted">{p ? { focusing: 'Focusing', break: 'Taking a break', available: 'Available' }[p.status] : 'Offline'}</span>
-                  {isOwner && m.user_id !== me.id && (
+                  <span className="text-xs text-muted">{STATUS_LABEL[st] ?? 'Away'}</span>
+                  {isHost && p.user_id !== me && !room.is_public && (
                     <button
                       className="text-muted hover:text-danger"
-                      aria-label={`Remove ${m.profile?.display_name}`}
+                      aria-label={`Remove ${p.display_name}`}
                       onClick={async () => {
-                        await rooms.removeMember(id, m.user_id).catch((e) => setErr(e.message));
-                        chRef.current?.send({ type: 'broadcast', event: 'members', payload: {} });
-                        load();
+                        await rooms.removeMember(id, p.user_id).catch((e) => setErr(e.message));
+                        void chRef.current?.send({ type: 'broadcast', event: 'members', payload: {} });
+                        void load();
                       }}
                     >
-                      <UserMinus size={16} />
+                      <UserMinus size={15} />
                     </button>
                   )}
                 </li>
@@ -293,87 +407,236 @@ function Room() {
           {err && <p className="mt-2 text-sm font-bold text-danger">{err}</p>}
         </Card>
       </aside>
-      {isOwner && <InviteDialog open={invite} onClose={() => setInvite(false)} roomId={id} />}
+      {!room.is_public && <InviteDialog open={invite} onClose={() => setInvite(false)} roomId={id} isHost={isHost} memberIds={people.map((p) => p.user_id)} />}
+      {isHost && <RoomSettings open={settings} onClose={() => setSettings(false)} room={room} onSaved={load} />}
+      <Modal
+        open={!!summary}
+        onClose={() => {
+          setSummary(null);
+          if (celebrated.current === 'left') nav('/app/community/rooms');
+        }}
+        title="Session complete!"
+      >
+        {summary && (
+          <div className="relative flex flex-col items-center gap-3 text-center">
+            <Confetti />
+            <p className="font-display text-2xl">
+              {summary.minutes} min together{summary.points > 0 ? ` · +${summary.points} points` : ''}
+            </p>
+            {summary.points === 0 && <p className="text-sm text-muted">Points come after 10 verified minutes with someone else studying too.</p>}
+            {reactionCount > 0 && <p className="text-sm font-bold text-muted">{reactionCount} kind reactions shared</p>}
+            <ul className="flex w-full flex-col gap-1.5">
+              {summary.rows.map((r) => (
+                <li key={r.user_id} className={cn('flex items-center gap-2 rounded-[1rem] px-3 py-1.5', r.is_me ? 'bg-mint' : 'bg-bg2')}>
+                  <AvatarWithStatus cfg={r.avatar} size={30} />
+                  <span className="flex-1 text-left font-bold">{r.is_me ? 'You' : r.display_name}</span>
+                  <span className="text-sm font-extrabold tabular-nums">{r.minutes} min</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
 
-function InviteDialog({ open, onClose, roomId }: { open: boolean; onClose: () => void; roomId: string }) {
-  const [hours, setHours] = useState(72);
-  const [uses, setUses] = useState(5);
-  const [link, setLink] = useState<string | null>(null);
-  const [list, setList] = useState<Awaited<ReturnType<typeof rooms.invites>>>([]);
-  const [err, setErr] = useState<string | null>(null);
-  const refresh = () => rooms.invites(roomId).then(setList).catch(() => undefined);
-  useEffect(() => {
-    if (open) refresh();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+function StartPanel({ defaults, onStart }: { defaults: { focus: number; brk: number }; onStart: (f: number, b: number, c: number) => void }) {
+  const [focus, setFocus] = useState(defaults.focus);
+  const [brk, setBrk] = useState(defaults.brk);
+  const [cycles, setCycles] = useState(2);
   return (
-    <Modal open={open} onClose={onClose} title="Invite friends">
+    <div className="flex w-full flex-col gap-2">
+      <h2 className="font-display text-lg">Start a shared timer</h2>
+      <div className="grid grid-cols-3 gap-2 text-xs font-bold">
+        <label className="flex flex-col gap-1">
+          Focus
+          <Select value={focus} onChange={(e) => setFocus(Number(e.target.value))}>
+            {[15, 25, 30, 45, 50, 60, 90].map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label className="flex flex-col gap-1">
+          Break
+          <Select value={brk} onChange={(e) => setBrk(Number(e.target.value))}>
+            {[3, 5, 10, 15].map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label className="flex flex-col gap-1">
+          Rounds
+          <Select value={cycles} onChange={(e) => setCycles(Number(e.target.value))}>
+            {[1, 2, 3, 4].map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </Select>
+        </label>
+      </div>
+      <Button onClick={() => onStart(focus, brk, cycles)}>
+        <Play size={15} /> Start · {sessionMinutes(focus, brk, cycles)} min
+      </Button>
+      <p className="text-xs text-muted">Everyone in the room follows the same timer. Leaving early is fine.</p>
+    </div>
+  );
+}
+
+function RoomSettings({ open, onClose, room, onSaved }: { open: boolean; onClose: () => void; room: StudyRoom; onSaved: () => void }) {
+  const [env, setEnv] = useState(room.environment);
+  const [chat, setChat] = useState(room.chat_enabled ?? true);
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <Modal open={open} onClose={onClose} title="Room settings">
       <div className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-2">
-          <label className="text-sm font-bold">
-            Expires after
-            <Select value={hours} onChange={(e) => setHours(Number(e.target.value))}>
-              <option value={24}>1 day</option>
-              <option value={72}>3 days</option>
-              <option value={168}>7 days</option>
-            </Select>
-          </label>
-          <label className="text-sm font-bold">
-            Max uses
-            <Select value={uses} onChange={(e) => setUses(Number(e.target.value))}>
-              {[1, 3, 5, 10].map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </Select>
-          </label>
-        </div>
+        <label className="flex flex-col gap-1 text-sm font-bold">
+          Place
+          <Select value={env} onChange={(e) => setEnv(e.target.value)}>
+            {STUDY_ENVIRONMENTS.filter((e) => e.id !== 'home').map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label className="flex items-center gap-2 text-sm font-bold">
+          <input type="checkbox" checked={chat} onChange={(e) => setChat(e.target.checked)} /> Room chat on
+        </label>
+        {err && <Notice tone="danger">{err}</Notice>}
         <Button
           onClick={async () => {
             try {
-              const token = await rooms.invite(roomId, hours, uses);
-              setLink(`${location.origin}/join/${token}`);
-              refresh();
+              await rooms.update(room.id, { environment: env, chat });
+              onSaved();
+              onClose();
             } catch (e) {
               setErr((e as Error).message);
             }
           }}
         >
-          Create secure link
+          Save
         </Button>
-        {link && (
-          <div className="flex items-center gap-2 rounded-2xl bg-ink/5 p-2">
-            <input readOnly value={link} className="min-w-0 flex-1 bg-transparent px-2 text-sm" aria-label="Invite link" onFocus={(e) => e.currentTarget.select()} />
-            <Button size="sm" variant="soft" onClick={() => navigator.clipboard?.writeText(link)}>
-              <Copy size={14} /> Copy
-            </Button>
-          </div>
-        )}
-        <p className="text-xs text-muted">Only share links with people you know. The full link is shown once; we store only a hash of it.</p>
-        {list.length > 0 && (
-          <ul className="flex flex-col gap-1 text-sm">
-            {list.map((i) => {
-              const expired = new Date(i.expires_at).getTime() < Date.now();
-              return (
-                <li key={i.id} className="flex items-center justify-between gap-2 rounded-xl bg-ink/5 px-3 py-1.5">
-                  <span>
-                    {i.uses}/{i.max_uses} used · {i.revoked ? 'revoked' : expired ? 'expired' : `expires ${new Date(i.expires_at).toLocaleDateString()}`}
-                  </span>
-                  {!i.revoked && !expired && (
-                    <button className="font-bold text-danger" onClick={() => rooms.revoke(i.id).then(refresh)}>
-                      Revoke
-                    </button>
-                  )}
+      </div>
+    </Modal>
+  );
+}
+
+function InviteDialog({ open, onClose, roomId, isHost, memberIds }: { open: boolean; onClose: () => void; roomId: string; isHost: boolean; memberIds: string[] }) {
+  const [list, setList] = useState<FriendEntry[] | null>(null);
+  const [sent, setSent] = useState<Record<string, boolean>>({});
+  const [hours, setHours] = useState(72);
+  const [uses, setUses] = useState(5);
+  const [link, setLink] = useState<string | null>(null);
+  const [links, setLinks] = useState<Awaited<ReturnType<typeof rooms.invites>>>([]);
+  const [err, setErr] = useState<string | null>(null);
+  const refresh = useCallback(() => rooms.invites(roomId).then(setLinks).catch(() => undefined), [roomId]);
+  useEffect(() => {
+    if (!open) return;
+    friends.list().then(setList).catch(() => setList([]));
+    if (isHost) void refresh();
+  }, [open, isHost, refresh]);
+  const candidates = list?.filter((f) => !memberIds.includes(f.id)) ?? [];
+  return (
+    <Modal open={open} onClose={onClose} title="Invite to this room">
+      <div className="flex flex-col gap-4">
+        <section>
+          <h3 className="mb-1.5 font-display text-lg">Friends</h3>
+          {list === null ? (
+            <Spinner label="Loading friends" />
+          ) : candidates.length === 0 ? (
+            <p className="text-sm text-muted">All your friends are already here.</p>
+          ) : (
+            <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto">
+              {candidates.map((f) => (
+                <li key={f.id} className="flex items-center gap-2 rounded-[1rem] p-1.5">
+                  <AvatarWithStatus cfg={f.avatar} status={f.status} size={32} />
+                  <span className="flex-1 font-bold">{f.display_name}</span>
+                  <Button
+                    size="sm"
+                    variant={sent[f.id] ? 'leaf' : 'secondary'}
+                    disabled={sent[f.id]}
+                    onClick={() =>
+                      rooms
+                        .inviteFriend(roomId, f.id)
+                        .then(() => setSent((s) => ({ ...s, [f.id]: true })))
+                        .catch((e) => setErr(e.message))
+                    }
+                  >
+                    {sent[f.id] ? 'Invited' : 'Invite'}
+                  </Button>
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          )}
+        </section>
+        {isHost && (
+          <section className="flex flex-col gap-2">
+            <h3 className="font-display text-lg">Share link</h3>
+            <div className="grid grid-cols-2 gap-2 text-sm font-bold">
+              <Select value={hours} onChange={(e) => setHours(Number(e.target.value))} aria-label="Expires after">
+                <option value={24}>1 day</option>
+                <option value={72}>3 days</option>
+                <option value={168}>7 days</option>
+              </Select>
+              <Select value={uses} onChange={(e) => setUses(Number(e.target.value))} aria-label="Max uses">
+                {[1, 3, 5, 10].map((n) => (
+                  <option key={n} value={n}>
+                    {n} use{n > 1 ? 's' : ''}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <Button
+              variant="secondary"
+              onClick={async () => {
+                try {
+                  const token = await rooms.invite(roomId, hours, uses);
+                  setLink(`${location.origin}/join/${token}`);
+                  void refresh();
+                } catch (e) {
+                  setErr((e as Error).message);
+                }
+              }}
+            >
+              <Link2 size={15} /> Create link
+            </Button>
+            {link && (
+              <div className="flex items-center gap-2 rounded-2xl bg-ink/5 p-2">
+                <input readOnly value={link} className="min-w-0 flex-1 bg-transparent px-2 text-sm" aria-label="Invite link" onFocus={(e) => e.currentTarget.select()} />
+                <Button size="sm" variant="soft" onClick={() => navigator.clipboard?.writeText(link)}>
+                  <Copy size={14} /> Copy
+                </Button>
+              </div>
+            )}
+            {links.length > 0 && (
+              <ul className="flex flex-col gap-1 text-xs">
+                {links.map((i) => {
+                  const expired = new Date(i.expires_at).getTime() < Date.now();
+                  return (
+                    <li key={i.id} className="flex items-center justify-between gap-2 rounded-xl bg-ink/5 px-3 py-1.5">
+                      <span>
+                        {i.uses}/{i.max_uses} used · {i.revoked ? 'revoked' : expired ? 'expired' : `until ${new Date(i.expires_at).toLocaleDateString()}`}
+                      </span>
+                      {!i.revoked && !expired && (
+                        <button className="font-bold text-danger" onClick={() => rooms.revoke(i.id).then(refresh)}>
+                          Revoke
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <p className="text-xs text-muted">Only share links with people you know. Links work only for your age group.</p>
+          </section>
         )}
-        {err && <p className="text-sm font-bold text-danger">{err}</p>}
+        {err && <Notice tone="danger">{err}</Notice>}
       </div>
     </Modal>
   );
@@ -413,8 +676,8 @@ export function JoinInvite() {
             <>
               <h1 className="mb-2 text-2xl">{/expired/i.test(msg) ? 'Invitation expired' : 'Invitation unavailable'}</h1>
               <p className="text-muted">{msg}</p>
-              <Link to="/app/focus">
-                <Button className="mt-4">Go to my focus room</Button>
+              <Link to="/app/community/rooms">
+                <Button className="mt-4">Go to the lobby</Button>
               </Link>
             </>
           ) : (

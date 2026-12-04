@@ -117,7 +117,8 @@ const groupFor = (ageGroup: string | null | undefined) => (ageGroup === 'adult' 
  */
 export function CommunityPresenceBeacon() {
   const user = useAuth((s) => s.user);
-  const share = useSettings((s) => s.privacy.onlineStatus);
+  // only public-presence players may track here (RLS in migration 0013)
+  const share = useSettings((s) => s.privacy.onlineVisibility === 'everyone');
   const ageGroup = useGame((s) => s.profile.ageGroup);
   const name = useGame((s) => s.profile.displayName);
   const avatar = useGame((s) => s.avatar);

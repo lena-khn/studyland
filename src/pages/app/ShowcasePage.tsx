@@ -30,6 +30,11 @@ export default function ShowcasePage() {
   );
 }
 
+/** The Showcases tab inside the Community hub (the hub provides the header and cloud gate). */
+export function ShowcasesTab() {
+  return <Inner />;
+}
+
 function Inner() {
   const house = useGame((s) => s.house);
   const privacy = useSettings((s) => s.privacy);
@@ -42,11 +47,27 @@ function Inner() {
   const [title, setTitle] = useState('My cozy home');
   const [msg, setMsg] = useState<string | null>(null);
   const [reacted, setReacted] = useState<Record<string, boolean>>({});
+  const [friendsOnly, setFriendsOnly] = useState(false);
+  const [more, setMore] = useState(false);
 
   useEffect(() => {
     setList(null);
-    showcase.list(sort).then(setList).catch((e) => setMsg(e.message));
-  }, [sort]);
+    showcase
+      .list(sort, 0, friendsOnly)
+      .then((l) => {
+        setList(l);
+        setMore(l.length >= 24);
+      })
+      .catch((e) => setMsg(e.message));
+  }, [sort, friendsOnly]);
+  const loadMore = () =>
+    showcase
+      .list(sort, list?.length ?? 0, friendsOnly)
+      .then((l) => {
+        setList((x) => [...(x ?? []), ...l.filter((r) => !x?.some((y) => y.user_id === r.user_id))]);
+        setMore(l.length >= 24);
+      })
+      .catch((e) => setMsg(e.message));
   useEffect(() => {
     showcase.ranking().then(setRanking).catch(() => setRanking([]));
   }, []);
@@ -74,6 +95,9 @@ function Inner() {
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
       <div className="flex min-w-0 flex-col gap-4">
+        <label className="flex items-center gap-2 self-start rounded-full bg-card px-3 py-1.5 text-sm font-extrabold shadow-soft">
+          <input type="checkbox" checked={friendsOnly} onChange={(e) => setFriendsOnly(e.target.checked)} /> Friends’ houses only
+        </label>
         <div role="tablist" aria-label="Showcase categories" className="flex flex-wrap gap-2">
           {CATEGORIES.map((c) => {
             const on = c.id === cat;
@@ -145,6 +169,11 @@ function Inner() {
               </li>
             ))}
           </ul>
+        )}
+        {more && (
+          <Button variant="secondary" className="self-center" onClick={loadMore}>
+            Show more houses
+          </Button>
         )}
       </div>
 

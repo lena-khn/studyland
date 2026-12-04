@@ -14,7 +14,7 @@
  * Guests and offline players get the same town with just their own home.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { Armchair, ChevronDown, Crosshair, Eye, EyeOff, Flag, Heart, Home, LocateFixed, Map as MapIcon, Minus, Moon, Plus, Sun, Sunrise, Sunset, Users, X } from 'lucide-react';
 import { HouseScene } from '@/engine/HouseScene';
@@ -26,6 +26,7 @@ import { useTimer } from '@/stores/timer';
 import { useSound } from '@/stores/sound';
 import { cloudEnabled } from '@/services/supabase';
 import { friends, type PublicProfile } from '@/services/social';
+import { useEvents, EVENT_KINDS } from '@/features/community/Events';
 import { town, type Neighbourhood, type TownHome } from '@/services/town';
 import { Button, Modal, Spinner } from '@/components/ui';
 import { GardenBackdrop } from '@/components/GardenBackdrop';
@@ -96,7 +97,8 @@ export default function TownPage() {
   const ageGroup = useGame((s) => s.profile.ageGroup);
   const avatar = useGame((s) => s.avatar);
   const companion = useGame((s) => s.companion);
-  const share = useSettings((s) => s.privacy.onlineStatus);
+  // walking around town is the public presence opt-in (enforced by RLS in migration 0013)
+  const share = useSettings((s) => s.privacy.onlineVisibility === 'everyone');
   const setPrivacy = useSettings((s) => s.setPrivacy);
   const envMode = useSettings((s) => s.environment ?? 'auto');
   const setSettings = useSettings((s) => s.set);
@@ -658,6 +660,7 @@ export default function TownPage() {
                 {online && <ChevronDown size={16} className="text-muted" />}
               </button>
               {hovered && <span className="anim-rise rounded-full bg-card/90 px-3 py-1 text-sm font-extrabold shadow-soft backdrop-blur">{hovered}</span>}
+              {online && <TownEventChip />}
               {(live.state === 'reconnecting' || live.state === 'watching' || townErr) && (
                 <span className="rounded-full bg-butter/90 px-3 py-1 text-xs font-extrabold shadow-soft">
                   {townErr ?? (live.state === 'reconnecting' ? 'Reconnecting…' : 'This neighbourhood is busy, so you’re looking around without appearing.')}
@@ -736,7 +739,7 @@ export default function TownPage() {
                   {!share && (
                     <div className="mb-3 rounded-2xl bg-butter/60 p-3 text-sm">
                       <p className="font-bold">You’re looking around privately — others can’t see you.</p>
-                      <button className="mt-1 font-extrabold text-leaf underline decoration-2 underline-offset-2" onClick={() => setPrivacy({ onlineStatus: true })}>
+                      <button className="mt-1 font-extrabold text-leaf underline decoration-2 underline-offset-2" onClick={() => setPrivacy({ onlineVisibility: 'everyone' })}>
                         Show me in town
                       </button>
                     </div>
@@ -766,7 +769,7 @@ export default function TownPage() {
                     </ul>
                   )}
                   {share && (
-                    <button className="mt-2 text-xs font-bold text-muted underline" onClick={() => setPrivacy({ onlineStatus: false })}>
+                    <button className="mt-2 text-xs font-bold text-muted underline" onClick={() => setPrivacy({ onlineVisibility: 'friends' })}>
                       Hide me from town
                     </button>
                   )}
@@ -1102,5 +1105,19 @@ function HomeCard({
         )}
       </div>
     </>
+  );
+}
+
+/** A live community event, shown as a festival chip in town (only while one is running). */
+function TownEventChip() {
+  const { list } = useEvents(null);
+  const live = list?.find((e) => e.live);
+  if (!live) return null;
+  return (
+    <Link to="/app/community" className="anim-rise flex items-center gap-2 rounded-full bg-butter px-3 py-1.5 text-sm font-extrabold shadow-soft">
+      <span aria-hidden>{EVENT_KINDS[live.kind].glyph}</span>
+      <span className="max-w-[14rem] truncate">{live.title}</span>
+      <span className="rounded-full bg-white/70 px-2 text-xs">{live.joined ? `${live.my_minutes} min` : 'Join'}</span>
+    </Link>
   );
 }

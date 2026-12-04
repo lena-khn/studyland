@@ -28,6 +28,7 @@ const TABS: Array<{ to: string; label: string; icon: NavIconName; tint: string; 
 export default function CommunityHub() {
   const ageGroup = useGame((s) => s.profile.ageGroup);
   const role = useAuth((s) => s.role);
+  const signedIn = useAuth((s) => !!s.user);
   const [privacy, setPrivacy] = useState(false);
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
@@ -45,9 +46,11 @@ export default function CommunityHub() {
                 </Button>
               </Link>
             )}
-            <Button variant="secondary" size="sm" onClick={() => setPrivacy(true)}>
-              <SlidersHorizontal size={16} /> Privacy
-            </Button>
+            {signedIn && (
+              <Button variant="secondary" size="sm" onClick={() => setPrivacy(true)}>
+                <SlidersHorizontal size={16} /> Privacy
+              </Button>
+            )}
             <Link to="/guidelines">
               <Button variant="soft" size="sm" aria-label="Community guidelines">
                 <BookHeart size={16} /> <span className="hidden sm:inline">Guidelines</span>

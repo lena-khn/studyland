@@ -109,15 +109,21 @@ export default function AuthPages({ mode }: { mode: Mode }) {
             if (!isValidUsername(u)) return setErr('Usernames use 3–20 lowercase letters, numbers or underscores.');
             if (password.length < 8) return setErr('Use at least 8 characters for your password.');
             if (!adult) return setErr('Please confirm you are 13 or older. Younger students can use guest mode.');
-            run(
-              () =>
-                supabase!.auth.signUp({
-                  email,
-                  password,
-                  options: { emailRedirectTo: `${SITE_URL}/auth/callback`, data: { username: u, display_name: useGame.getState().profile.displayName || u } },
-                }),
-              'We sent you a confirmation link. Open it to finish creating your account.',
-            );
+            // Email confirmation is off for this project: sign-up returns a session and the
+            // effect above takes the new player straight in. The inbox message only shows if a
+            // project still requires confirmation (no session comes back).
+            void (async () => {
+              setBusy(true);
+              setErr(null);
+              const { data, error } = await supabase!.auth.signUp({
+                email,
+                password,
+                options: { emailRedirectTo: `${SITE_URL}/auth/callback`, data: { username: u, display_name: useGame.getState().profile.displayName || u } },
+              });
+              setBusy(false);
+              if (error) setErr(friendlyAuthError(error.message));
+              else if (!data.session) setDone('We sent you a confirmation link. Open it to finish creating your account.');
+            })();
           }}
         >
           <Field label="Email" hint="Used only for sign-in and account recovery. Never shown to anyone.">

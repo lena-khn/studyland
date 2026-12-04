@@ -32,6 +32,7 @@ export interface Seated {
   pose: Pose;
   label: string;
   status?: string;
+  pet?: { kind: CompanionKind; accessory?: string } | null;
 }
 
 const cache = new Map<string, RoomSpec>();
