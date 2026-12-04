@@ -20,6 +20,7 @@ import { Armchair, ChevronDown, Crosshair, Eye, EyeOff, Flag, Heart, Home, Locat
 import { HouseScene } from '@/engine/HouseScene';
 import { unIso } from '@/engine/iso';
 import { useGame } from '@/stores/game';
+import { cloud } from '@/services/cloud';
 import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
 import { useTimer } from '@/stores/timer';
@@ -198,13 +199,42 @@ export default function TownPage() {
     [myId, displayName, avatar, companion, status, mePos, studying, myPlot],
   );
 
+  const houseRefresh = useRef(0);
+  const lastHouseRefresh = useRef(0);
+  useEffect(() => () => window.clearTimeout(houseRefresh.current), []);
+
+  /* ───── appearing in town: saved to the server first (RLS in 0013 checks the saved setting) ───── */
+  const [visBusy, setVisBusy] = useState(false);
+  const setTownVisibility = useCallback(
+    async (v: 'everyone' | 'friends') => {
+      setTownErr(null);
+      if (v !== 'everyone') setPrivacy({ onlineVisibility: v }); // hiding takes effect right away
+      setVisBusy(true);
+      const ok = await cloud.saveProfile({ privacy: { ...useSettings.getState().privacy, onlineVisibility: v } });
+      setVisBusy(false);
+      if (!ok) {
+        setTownErr(v === 'everyone' ? 'Couldn’t turn on your town visibility. Please try again.' : 'Couldn’t save your visibility. You’re hidden on this device; please try again.');
+        return;
+      }
+      if (v === 'everyone') setPrivacy({ onlineVisibility: v });
+    },
+    [setPrivacy],
+  );
+
   const live = useTownLive({
     instanceId: online ? viewing : null,
     me: online ? meSnap : null,
     share,
     blocked,
     onHouseUpdated: useCallback(() => {
-      window.setTimeout(refreshHomes, 400);
+      // coalesce "my house changed" pings: at most one refresh every 10 s
+      if (houseRefresh.current) return;
+      const wait = Math.max(400, 10_000 - (Date.now() - lastHouseRefresh.current));
+      houseRefresh.current = window.setTimeout(() => {
+        houseRefresh.current = 0;
+        lastHouseRefresh.current = Date.now();
+        refreshHomes();
+      }, wait);
     }, [refreshHomes]),
   });
   const { motions, updateMe, sendMove, sendEmote, sendHouseUpdated, pushEmote } = live;
@@ -251,7 +281,7 @@ export default function TownPage() {
     if (!resting) list.push({ snap: meSnap, isMe: true });
     return list;
   }, [others, resting, meSnap, friendIds]);
-  const onlineCount = others.filter((p) => !p.leaving).length + (share && live.state === 'live' ? 1 : 0);
+  const onlineCount = others.filter((p) => !p.leaving).length + (live.appearing ? 1 : 0);
 
   /* ───── camera (applied straight to the DOM so panning never re-renders the town) ───── */
   const svgRef = useRef<SVGSVGElement>(null);
@@ -661,9 +691,14 @@ export default function TownPage() {
               </button>
               {hovered && <span className="anim-rise rounded-full bg-card/90 px-3 py-1 text-sm font-extrabold shadow-soft backdrop-blur">{hovered}</span>}
               {online && <TownEventChip />}
-              {(live.state === 'reconnecting' || live.state === 'watching' || townErr) && (
+              {(live.state === 'reconnecting' || live.state === 'watching' || live.state === 'denied' || townErr) && (
                 <span className="rounded-full bg-butter/90 px-3 py-1 text-xs font-extrabold shadow-soft">
-                  {townErr ?? (live.state === 'reconnecting' ? 'Reconnecting…' : 'This neighbourhood is busy, so you’re looking around without appearing.')}
+                  {townErr ??
+                    (live.state === 'reconnecting'
+                      ? 'Reconnecting…'
+                      : live.state === 'denied'
+                        ? 'You’re looking around privately: your town visibility hasn’t reached the server yet.'
+                        : 'This neighbourhood is busy, so you’re looking around without appearing.')}
                 </span>
               )}
             </div>
@@ -739,8 +774,8 @@ export default function TownPage() {
                   {!share && (
                     <div className="mb-3 rounded-2xl bg-butter/60 p-3 text-sm">
                       <p className="font-bold">You’re looking around privately — others can’t see you.</p>
-                      <button className="mt-1 font-extrabold text-leaf underline decoration-2 underline-offset-2" onClick={() => setPrivacy({ onlineVisibility: 'everyone' })}>
-                        Show me in town
+                      <button className="mt-1 font-extrabold text-leaf underline decoration-2 underline-offset-2" disabled={visBusy} onClick={() => void setTownVisibility('everyone')}>
+                        {visBusy ? 'Saving…' : 'Show me in town'}
                       </button>
                     </div>
                   )}
@@ -769,7 +804,7 @@ export default function TownPage() {
                     </ul>
                   )}
                   {share && (
-                    <button className="mt-2 text-xs font-bold text-muted underline" onClick={() => setPrivacy({ onlineVisibility: 'friends' })}>
+                    <button className="mt-2 text-xs font-bold text-muted underline" disabled={visBusy} onClick={() => void setTownVisibility('friends')}>
                       Hide me from town
                     </button>
                   )}

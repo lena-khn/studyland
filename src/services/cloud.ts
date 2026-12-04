@@ -119,9 +119,11 @@ export const cloud = {
     return error ? { ok: false, error: error.message } : { ok: true, data };
   },
 
-  async saveProfile(p: Record<string, unknown>) {
+  /** Returns whether the server accepted the change (callers may ignore it). */
+  async saveProfile(p: Record<string, unknown>): Promise<boolean> {
     const sb = active();
-    if (!sb) return;
-    await sb.rpc('update_my_profile', { p_patch: p });
+    if (!sb) return false;
+    const { error } = await sb.rpc('update_my_profile', { p_patch: p });
+    return !error;
   },
 };

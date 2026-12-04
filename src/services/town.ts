@@ -73,4 +73,17 @@ export const town = {
     }
   },
   moveHome: (instanceId: string) => rpc<number>('move_town_home', { p_instance: instanceId }),
+  /**
+   * Who these presence keys really are (migration 0015). Presence payloads are
+   * client-chosen, so only people returned here are shown, with these names.
+   */
+  people: (ids: string[]) => rpc<TownPerson[]>('town_people', { p_ids: ids.slice(0, 64) }),
 };
+
+export interface TownPerson {
+  user_id: string;
+  username: string | null;
+  display_name: string;
+  avatar: unknown;
+  companion: unknown;
+}
