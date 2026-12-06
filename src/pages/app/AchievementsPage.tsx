@@ -4,7 +4,7 @@ import { Download } from 'lucide-react';
 import { ACHIEVEMENTS, AchievementBadge } from '@/game/achievements';
 import { achievementContext } from '@/features/engine';
 import { useGame } from '@/stores/game';
-import { Button, Card, PageHeader, ProgressBar, Toggle } from '@/components/ui';
+import { PageHeader, ProgressBar, ProgressRing, Toggle } from '@/components/ui';
 import { PointCoin, XpLeaf } from '@/components/brand';
 import { NavIcon } from '@/components/illustrations';
 import { levelProgress } from '@/game/config';
@@ -70,82 +70,115 @@ export default function AchievementsPage() {
   const ctx = useMemo(() => achievementContext(), []);
   const lp = levelProgress(xp);
   const count = Object.keys(unlocked).length;
+  const all = ACHIEVEMENTS.map((a) => {
+    const [v, target] = a.progress(ctx);
+    return { a, at: unlocked[a.id], v, target, pct: target ? Math.min(1, v / target) : 0 };
+  });
+  // Collected: newest first. Still growing: the closest ones first, so the next win is always in view.
+  const collected = all.filter((x) => x.at).sort((x, y) => (y.at ?? 0) - (x.at ?? 0));
+  const growing = all.filter((x) => !x.at).sort((x, y) => y.pct - x.pct);
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5">
-      <PageHeader mascot={{ who: 'panda', prop: 'trophy' }}
-        art={<NavIcon name="achievements" size={40} />}
-        title="Achievements"
-        subtitle="Little stars for every step — breaks never reset them."
-      />
+    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+      <PageHeader mascot={{ who: 'panda', prop: 'trophy' }} art={<NavIcon name="achievements" size={40} />} title="Badges" subtitle="Little stars for every step — breaks never reset them." />
 
-      <div className="grid gap-4 md:grid-cols-[1.3fr_1fr]">
-        <Card className="flex items-center gap-5 bg-[color-mix(in_srgb,var(--sl-yellow)_38%,var(--sl-card))] p-6">
-          <div className="relative grid h-24 w-24 shrink-0 place-items-center rounded-full bg-card shadow-soft">
-            <span className="font-display text-3xl font-semibold">{count}</span>
-            <span className="absolute -bottom-2 rounded-full bg-[var(--sl-yellow-strong)] px-2.5 py-0.5 text-xs font-extrabold text-ink shadow-soft">of {ACHIEVEMENTS.length}</span>
+      {/* Reflective moment: one big number, your level, and the shelf of things you've earned. */}
+      <section className="sl-surface overflow-hidden rounded-[var(--sl-r-sheet)]" aria-labelledby="shelf-title">
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-4 px-5 pb-2 pt-5 md:px-7">
+          <div className="flex items-baseline gap-2">
+            <span className="font-display text-[3.4rem] font-semibold leading-none text-[#d99a1e] [text-shadow:0_2px_0_#fff3c4]">{count}</span>
+            <span className="font-display text-xl font-semibold text-muted">/ {ACHIEVEMENTS.length}</span>
           </div>
           <div className="min-w-0 flex-1">
-            <h2 className="text-xl">Your badge collection</h2>
-            <p className="text-sm text-muted">{count === 0 ? 'Your first badge is just one focus session away.' : 'A little progress is still progress — look how far you’ve come!'}</p>
-            <ProgressBar className="mt-3" value={count / ACHIEVEMENTS.length} tone="butter" label="Achievements collected" />
+            <h2 id="shelf-title" className="text-xl leading-tight">
+              Your trophy shelf
+            </h2>
+            <p className="text-sm text-muted">{count === 0 ? 'Your first badge is just one focus session away.' : count === ACHIEVEMENTS.length ? 'Every badge collected. What a journey!' : 'A little progress is still progress — look how far you’ve come.'}</p>
           </div>
-        </Card>
-        <Card className="flex flex-col justify-center gap-2 p-6">
-          <div className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-2 font-display text-xl font-semibold">
-              <XpLeaf size={26} /> Level {lp.level}
+          <div className="flex w-full max-w-[15rem] flex-col gap-1.5">
+            <span className="flex items-center justify-between font-display text-base font-semibold">
+              <span className="flex items-center gap-1.5">
+                <XpLeaf size={20} /> Level {lp.level}
+              </span>
+              <span className="text-xs font-bold text-muted">
+                {lp.into}/{lp.needed} XP
+              </span>
             </span>
-            <span className="text-sm font-bold text-muted">
-              {lp.into}/{lp.needed} XP
-            </span>
+            <ProgressBar value={lp.pct} tone="sage" label="Level progress" />
           </div>
-          <ProgressBar value={lp.pct} tone="sage" label="Level progress" />
-          <div className="mt-1 rounded-2xl bg-bg2 px-3 py-1">
-            <Toggle checked={withName} onChange={setWithName} label="Name on shared cards" description="Include my name when I download a badge card." />
-          </div>
-        </Card>
-      </div>
-
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {ACHIEVEMENTS.map((a) => {
-          const at = unlocked[a.id];
-          const [v, target] = a.progress(ctx);
-          return (
-            <li key={a.id}>
-              <Card className={cn('group flex h-full items-start gap-4 transition-all duration-200 hover:-translate-y-1 hover:shadow-lift')}>
-                <div data-badge={a.id} className={cn('shrink-0 rounded-[1.4rem] p-1 transition-transform duration-300', at ? 'bg-butter/50 group-hover:-rotate-6 group-hover:scale-105' : 'bg-bg2')}>
-                  <AchievementBadge id={a.id} unlocked={!!at} size={84} />
-                </div>
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <h3 className="text-lg leading-tight">{a.title}</h3>
-                  <p className="text-sm text-muted">{a.desc}</p>
-                  {at ? (
-                    <p className="w-fit rounded-full bg-mint px-2.5 py-0.5 text-xs font-extrabold text-leaf">Collected {format(at, 'MMM d, yyyy')}</p>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <ProgressBar value={Math.min(1, v / target)} tone="butter" label={`${a.title} progress`} />
-                      <span className="shrink-0 text-xs font-extrabold text-muted">
-                        {Math.min(v, target)}/{target}
-                      </span>
-                    </div>
-                  )}
-                  <div className="mt-auto flex items-center justify-between pt-1">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-butter/70 px-2 py-0.5 text-xs font-extrabold">
-                      <PointCoin size={15} /> {a.points} bonus
-                    </span>
-                    {at && (
-                      <Button size="sm" variant="secondary" onClick={() => achievementCard(a.id, a.title, a.desc, withName ? name : null)} aria-label={`Download ${a.title} card`}>
-                        <Download size={15} /> Share card
-                      </Button>
-                    )}
+        </div>
+        <div className="sl-shop-wall px-3 pt-4 md:px-6">
+          {collected.length === 0 ? (
+            <div className="sl-shelves grid grid-cols-3 sm:grid-cols-5" aria-label="Empty trophy shelf">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex flex-col items-center">
+                  <div className="mt-[1.4rem] grid h-[5.6rem] w-[5.6rem] place-items-center rounded-full border-[3px] border-dashed border-[#d9bf95] text-2xl text-[#d9bf95]" aria-hidden>
+                    ?
                   </div>
                 </div>
-              </Card>
-            </li>
-          );
-        })}
-      </ul>
+              ))}
+            </div>
+          ) : (
+            <ul className="sl-shelves grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+              {collected.map(({ a, at }) => (
+                <li key={a.id} className="group flex flex-col items-center">
+                  <div data-badge={a.id} className="relative mt-1 transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:-rotate-6">
+                    <span aria-hidden className="absolute inset-2 rounded-full bg-[#ffe08a] opacity-60 blur-xl" />
+                    <span className="relative block">
+                      <AchievementBadge id={a.id} unlocked size={104} />
+                    </span>
+                  </div>
+                  <span className="mt-[1.1rem] max-w-[10rem] text-center font-display text-[0.95rem] font-semibold leading-tight">{a.title}</span>
+                  <span className="text-[11px] font-bold text-muted">{at ? format(at, 'MMM d, yyyy') : ''}</span>
+                  <button onClick={() => achievementCard(a.id, a.title, a.desc, withName ? name : null)} className="mt-0.5 flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold text-leaf opacity-70 transition-opacity hover:bg-ink/[0.05] hover:opacity-100 focus-visible:opacity-100" aria-label={`Download ${a.title} card`}>
+                    <Download size={12} /> Card
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      {growing.length > 0 && (
+        <section aria-labelledby="growing-title">
+          <h2 id="growing-title" className="mb-3 w-fit rounded-full bg-card/95 px-3 py-1 text-lg shadow-[var(--sl-surface-ring)]">
+            Still growing
+          </h2>
+          {/* One region, no card per badge: the ring around each badge *is* its progress (closure). */}
+          <ul className="sl-surface grid grid-cols-2 gap-x-3 gap-y-6 rounded-[var(--sl-r-sheet)] p-5 sm:grid-cols-3 md:p-6 lg:grid-cols-4 xl:grid-cols-6">
+            {growing.map(({ a, v, target, pct }) => (
+              <li key={a.id} className="group flex flex-col items-center text-center" data-badge={a.id}>
+                <div className="transition-transform duration-300 ease-out group-hover:-translate-y-0.5">
+                  <ProgressRing value={pct} size={96} stroke={6} color="var(--sl-yellow-strong)">
+                    <span className={cn('transition-[filter,opacity] duration-300', pct > 0 ? 'opacity-90' : 'opacity-70 grayscale')}>
+                      <AchievementBadge id={a.id} unlocked={false} size={74} />
+                    </span>
+                  </ProgressRing>
+                </div>
+                <span className="mt-2 font-display text-[0.95rem] font-semibold leading-tight">{a.title}</span>
+                <span className="mt-0.5 line-clamp-2 text-xs text-muted">{a.desc}</span>
+                <span className="mt-1.5 flex items-center gap-1.5 text-[11px] font-extrabold text-muted">
+                  <span className="tabular-nums">
+                    {Math.min(v, target)}/{target}
+                  </span>
+                  <span aria-hidden>·</span>
+                  <span className="flex items-center gap-0.5">
+                    <PointCoin size={12} /> +{a.points}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Advanced, rarely changed: tucked at the bottom. */}
+      {count > 0 && (
+        <div className="sl-surface mx-auto w-full max-w-md rounded-[var(--sl-r-card)] px-4 py-1">
+          <Toggle checked={withName} onChange={setWithName} label="Name on shared cards" description="Include my name when I download a badge card." />
+        </div>
+      )}
     </div>
   );
 }

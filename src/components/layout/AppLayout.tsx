@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { MotionConfig, motion } from 'motion/react';
 import { BookOpen, ChevronsLeft, ChevronsRight, Moon, Sun, WifiOff } from 'lucide-react';
 import { Logo, PointCoin, XpLeaf } from '@/components/brand';
 import { useGame } from '@/stores/game';
@@ -19,22 +20,25 @@ import { FloatingTimer } from '@/features/focus/FloatingTimer';
 import { CommunityPresenceBeacon } from '@/features/social/presence';
 import { SKY_FOR, useDayPhase } from '@/world/daynight';
 
-export const NAV: Array<{ to: string; label: string; icon: NavIconName; end?: boolean; group: string; tint: string }> = [
-  { to: '/app', label: 'My Land', icon: 'home', end: true, group: 'My world', tint: '#c9ebcb' },
-  { to: '/app/build', label: 'Build', icon: 'build', group: 'My world', tint: '#ffd5b8' },
-  { to: '/app/town', label: 'Town', icon: 'town', group: 'My world', tint: '#b3e3f6' },
-  { to: '/app/focus', label: 'Focus', icon: 'focus', group: 'Study', tint: '#ffe08a' },
-  { to: '/app/planner', label: 'Planner', icon: 'planner', group: 'Study', tint: '#c9ebcb' },
-  { to: '/app/stats', label: 'Statistics', icon: 'stats', group: 'Study', tint: '#b3e3f6' },
-  { to: '/app/community', label: 'Community', icon: 'community', group: 'Together', tint: '#f9bdd1' },
-  { to: '/app/community/rooms', label: 'Study Rooms', icon: 'focus', group: 'Together', tint: '#ffe08a' },
-  { to: '/app/community/messages', label: 'Messages', icon: 'friends', group: 'Together', tint: '#dcd1f6' },
-  { to: '/app/shop', label: 'Shop', icon: 'shop', group: 'Collection', tint: '#f9bdd1' },
-  { to: '/app/inventory', label: 'Inventory', icon: 'inventory', group: 'Collection', tint: '#ffd5b8' },
-  { to: '/app/achievements', label: 'Achievements', icon: 'achievements', group: 'Collection', tint: '#ffe08a' },
-  { to: '/app/settings', label: 'Settings', icon: 'settings', group: 'Settings', tint: '#dcd1f6' },
+/**
+ * Navigation follows Hick's Law: five places you visit (primary), a quiet shelf of
+ * things you check now and then (secondary), and Settings at the foot. Build lives
+ * inside My Land; Study Rooms and Messages live inside Community.
+ */
+export const NAV: Array<{ to: string; label: string; icon: NavIconName; end?: boolean; group: 'primary' | 'secondary' | 'settings'; tint: string; match?: string[] }> = [
+  { to: '/app', label: 'My Land', icon: 'home', end: true, group: 'primary', tint: '#c9ebcb', match: ['/app/build', '/app/upgrades', '/app/companions', '/app/avatar'] },
+  { to: '/app/focus', label: 'Focus', icon: 'focus', group: 'primary', tint: '#ffe08a' },
+  { to: '/app/town', label: 'Town', icon: 'town', group: 'primary', tint: '#b3e3f6' },
+  { to: '/app/community', label: 'Together', icon: 'community', group: 'primary', tint: '#f9bdd1', match: ['/app/study'] },
+  { to: '/app/shop', label: 'Shop', icon: 'shop', group: 'primary', tint: '#ffd5b8' },
+  { to: '/app/planner', label: 'Planner', icon: 'planner', group: 'secondary', tint: '#c9ebcb' },
+  { to: '/app/stats', label: 'Progress', icon: 'stats', group: 'secondary', tint: '#b3e3f6' },
+  { to: '/app/achievements', label: 'Badges', icon: 'achievements', group: 'secondary', tint: '#ffe08a' },
+  { to: '/app/inventory', label: 'Storage', icon: 'inventory', group: 'secondary', tint: '#ffd5b8' },
+  { to: '/app/settings', label: 'Settings', icon: 'settings', group: 'settings', tint: '#dcd1f6' },
 ];
-const MOBILE = ['/app', '/app/focus', '/app/town', '/app/planner'];
+const MOBILE = ['/app', '/app/focus', '/app/town', '/app/community'];
+const isNavActive = (n: (typeof NAV)[number], path: string) => (n.end ? path === n.to || path === `${n.to}/` : path.startsWith(n.to)) || !!n.match?.some((m) => path.startsWith(m));
 
 /** Each page lives in a fitting corner of the world; navigating pans the camera there. */
 const THEME_ZONE: Record<LandTheme, ZoneId> = { meadow: 'meadow', blossom: 'garden', forest: 'forest', riverside: 'riverside', countryside: 'orchard' };
@@ -68,7 +72,13 @@ function AppWorld({ path, theme }: { path: string; theme: LandTheme }) {
   const reduced = usePrefersReducedMotion(reducedSetting);
   const phase: SkyPhase = SKY_FOR[useDayPhase('local')];
   if (path.startsWith('/app/focus'))
-    return (
+    // The Focus room: deliberately empty. Warm cream by day; at night the lamp is the only light.
+    return phase === 'night' ? (
+      <div className="fixed inset-0 bg-[#221f30]" aria-hidden>
+        <div className="absolute inset-0 bg-[radial-gradient(48%_46%_at_50%_44%,rgba(255,196,120,.16)_0%,rgba(255,196,120,0)_70%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-[22vh] bg-[linear-gradient(180deg,rgba(20,18,30,0)_0%,#1a1726_100%)]" />
+      </div>
+    ) : (
       <div className="fixed inset-0 bg-[#fbf5ea] dark:bg-bg" aria-hidden>
         <div className="absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_42%,#fffaf0_0%,rgba(255,250,240,0)_70%)] dark:hidden" />
         <div className="absolute inset-x-0 bottom-0 h-[22vh] bg-[linear-gradient(180deg,rgba(243,234,217,0)_0%,#f3ead9_100%)] dark:hidden" />
@@ -90,7 +100,6 @@ function AppWorld({ path, theme }: { path: string; theme: LandTheme }) {
     />
   );
 }
-const GROUPS = ['My world', 'Study', 'Together', 'Collection', 'Settings'];
 
 function useMedia(query: string) {
   const [on, setOn] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
@@ -110,12 +119,17 @@ export function AppLayout() {
   const loc = useLocation();
   // The Focus room stays distraction-free: the sidebar shrinks to a slim rail there.
   const tablet = useMedia('(max-width: 1100px)');
-  const narrow = collapsed || tablet || loc.pathname.startsWith('/app/focus');
+  // Focus is the calm exception: no sidebar, no HUD, no bottom bar — just the room.
+  const focusRoute = loc.pathname.startsWith('/app/focus');
+  const narrow = collapsed || tablet;
   const online = useOnline();
   const theme = useGame((s) => (s.profile.landTheme ?? 'meadow') as LandTheme);
+  const reduceMotion = usePrefersReducedMotion(useSettings((s) => s.reducedMotion));
   const fullBleed = loc.pathname === '/app' || loc.pathname === '/app/' || loc.pathname.startsWith('/app/build') || loc.pathname.startsWith('/app/town');
 
   return (
+    // Every `motion` animation in the app honours both the OS setting and StudyLand's own Reduce motion toggle.
+    <MotionConfig reducedMotion={reduceMotion ? 'always' : 'user'}>
     <div className="relative flex min-h-dvh">
       {/* The illustrated world sits behind every screen; panels float on top of it. */}
       <AppWorld path={loc.pathname} theme={theme} />
@@ -123,43 +137,70 @@ export function AppLayout() {
         Skip to content
       </a>
 
-      <aside className={cn('sticky top-0 z-20 hidden h-dvh shrink-0 p-3 md:block', narrow ? 'w-[80px]' : 'w-[13.5rem]')} aria-label="Main navigation">
+      <aside className={cn('sticky top-0 z-20 hidden h-dvh shrink-0 p-3', !focusRoute && 'md:block', narrow ? 'w-[88px]' : 'w-[13.5rem]')} aria-label="Main navigation">
         <div className="sl-surface flex h-full flex-col rounded-[var(--sl-r-sheet)] p-2">
           <Link to="/app" className={cn('mb-1 flex items-center rounded-2xl py-1.5', narrow ? 'justify-center' : 'px-2')} aria-label="StudyLand home">
             <Logo compact={narrow} />
           </Link>
-          <nav className="sl-scroll sl-noscrollbar flex flex-1 flex-col overflow-y-auto">
-            {GROUPS.map((g, gi) => (
-              <div key={g} className={cn(g === 'Settings' && 'mt-auto')}>
-                {gi > 0 && (narrow || g === 'Settings' ? <div className="mx-auto my-2 h-px w-8 bg-line" /> : <p className="px-3 pb-1 pt-3 text-[10px] font-black uppercase tracking-[0.16em] text-muted/60">{g}</p>)}
-                {NAV.filter((n) => n.group === g).map((n) => (
-                  <NavLink
+          <nav className="sl-scroll sl-noscrollbar flex flex-1 flex-col overflow-y-auto pt-2">
+            {/* Primary places: big, friendly, the only things that shout. */}
+            <div className="flex flex-col gap-1">
+              {NAV.filter((n) => n.group === 'primary').map((n) => {
+                const on = isNavActive(n, loc.pathname);
+                return (
+                  <Link
                     key={n.to}
                     to={n.to}
-                    end={n.end}
                     title={narrow ? n.label : undefined}
                     aria-label={narrow ? n.label : undefined}
-                    className={({ isActive }) =>
-                      cn(
-                        'group relative my-px flex items-center gap-2.5 rounded-2xl px-1.5 py-1 text-[0.93rem] font-extrabold transition-colors duration-150',
-                        isActive ? 'bg-[#e6f5df] text-[#1f5e33] dark:bg-mint dark:text-ink' : 'text-ink/65 hover:bg-ink/[0.04] hover:text-ink',
-                        narrow && 'justify-center px-0',
-                      )
-                    }
-                  >
-                    {({ isActive }) => (
-                      <>
-                        {isActive && !narrow && <span aria-hidden className="absolute -left-2 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-[#38a853]" />}
-                        <span className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-xl transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-110', isActive && 'bg-white shadow-[0_2px_6px_-3px_rgba(40,70,50,.4)] dark:bg-card')}>
-                          <NavIcon name={n.icon} size={22} />
-                        </span>
-                        {!narrow && <span className="truncate">{n.label}</span>}
-                      </>
+                    aria-current={on ? 'page' : undefined}
+                    className={cn(
+                      'group relative flex items-center gap-3 rounded-[1.1rem] px-1.5 py-1.5 font-display text-[1.02rem] font-semibold transition-colors duration-150',
+                      on ? 'text-[#1f5e33] dark:text-ink' : 'text-ink/75 hover:bg-ink/[0.04] hover:text-ink',
+                      narrow && 'justify-center px-0',
                     )}
-                  </NavLink>
-                ))}
-              </div>
-            ))}
+                  >
+                    {on && <motion.span layoutId="sl-nav-pill" aria-hidden className="absolute inset-0 rounded-[1.1rem] bg-[#e6f5df] dark:bg-mint" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
+                    <span
+                      className={cn('relative grid h-10 w-10 shrink-0 place-items-center rounded-[0.9rem] transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-110 group-active:scale-95', on && 'bg-white shadow-[0_2px_6px_-3px_rgba(40,70,50,.45)] dark:bg-card')}
+                      style={on ? undefined : { background: `color-mix(in srgb, ${n.tint} 45%, transparent)` }}
+                    >
+                      <NavIcon name={n.icon} size={28} />
+                    </span>
+                    {!narrow && <span className="relative truncate">{n.label}</span>}
+                  </Link>
+                );
+              })}
+            </div>
+            {/* Secondary: smaller, quieter, no icon tiles — they don't compete with the five places above. */}
+            <div className={cn('mt-4 flex flex-col border-t border-line pt-3', narrow && 'items-center')}>
+              {NAV.filter((n) => n.group === 'secondary').map((n) => {
+                const on = isNavActive(n, loc.pathname);
+                return (
+                  <Link
+                    key={n.to}
+                    to={n.to}
+                    title={narrow ? n.label : undefined}
+                    aria-label={narrow ? n.label : undefined}
+                    aria-current={on ? 'page' : undefined}
+                    className={cn('group flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[0.86rem] font-bold transition-colors duration-150', on ? 'bg-[#e6f5df] text-[#1f5e33] dark:bg-mint dark:text-ink' : 'text-muted hover:bg-ink/[0.04] hover:text-ink', narrow && 'justify-center px-1.5')}
+                  >
+                    <span className={cn('transition-[filter,opacity,transform] duration-200 group-hover:scale-110', !on && 'opacity-80 grayscale-[.35] group-hover:opacity-100 group-hover:grayscale-0')}>
+                      <NavIcon name={n.icon} size={20} />
+                    </span>
+                    {!narrow && <span className="truncate">{n.label}</span>}
+                  </Link>
+                );
+              })}
+            </div>
+            <div className={cn('mt-auto pt-3', narrow && 'flex justify-center')}>
+              {NAV.filter((n) => n.group === 'settings').map((n) => (
+                <NavLink key={n.to} to={n.to} title={narrow ? n.label : undefined} aria-label={narrow ? n.label : undefined} className={({ isActive }) => cn('flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[0.86rem] font-bold transition-colors', isActive ? 'bg-[#e6f5df] text-[#1f5e33] dark:bg-mint dark:text-ink' : 'text-muted hover:bg-ink/[0.04] hover:text-ink', narrow && 'justify-center px-1.5')}>
+                  <NavIcon name={n.icon} size={20} />
+                  {!narrow && n.label}
+                </NavLink>
+              ))}
+            </div>
           </nav>
           <button onClick={() => setCollapsed((c) => !c)} hidden={tablet} className="mt-1 flex items-center justify-center gap-2 rounded-2xl py-2 text-xs font-extrabold text-muted transition-colors hover:bg-ink/5 hover:text-ink" aria-label={narrow ? 'Expand sidebar' : 'Collapse sidebar'}>
             {narrow ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
@@ -169,7 +210,7 @@ export function AppLayout() {
       </aside>
 
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <TopBar />
+        {!focusRoute && <TopBar />}
         {!online && (
           <div className="mx-2 mt-2 flex items-center gap-2 rounded-2xl bg-butter px-4 py-2 text-sm font-bold shadow-soft md:mx-3 md:ml-0" role="status">
             <WifiOff size={16} /> You’re offline. Your timer, tasks and house keep working on this device; friends, community and cloud sync will resume when you reconnect.
@@ -184,19 +225,18 @@ export function AppLayout() {
       <CommunityPresenceBeacon />
 
       {/* Mobile bottom nav */}
-      <nav className="sl-surface fixed inset-x-2 bottom-2 z-40 flex justify-around rounded-[1.6rem] px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1 md:hidden" aria-label="Quick navigation">
-        {NAV.filter((n) => MOBILE.includes(n.to)).map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cn('flex min-w-16 flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-extrabold', isActive ? 'text-ink' : 'text-muted')}>
-            {({ isActive }) => (
-              <>
-                <span className={cn('grid h-8 w-12 place-items-center rounded-full transition-[transform,background-color] duration-200', isActive && 'bg-mint')}>
-                  <NavIcon name={n.icon} size={26} />
-                </span>
-                {n.label}
-              </>
-            )}
-          </NavLink>
-        ))}
+      <nav hidden={focusRoute} className="sl-surface fixed inset-x-2 bottom-2 z-40 flex justify-around rounded-[1.6rem] px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1 md:hidden" aria-label="Quick navigation">
+        {NAV.filter((n) => MOBILE.includes(n.to)).map((n) => {
+          const on = isNavActive(n, loc.pathname);
+          return (
+            <Link key={n.to} to={n.to} aria-current={on ? 'page' : undefined} className={cn('flex min-w-16 flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-extrabold transition-colors active:scale-95', on ? 'text-[#1f5e33] dark:text-ink' : 'text-muted')}>
+              <span className={cn('grid h-8 w-12 place-items-center rounded-full transition-[transform,background-color] duration-200', on && 'bg-mint -translate-y-0.5')}>
+                <NavIcon name={n.icon} size={26} />
+              </span>
+              {n.label}
+            </Link>
+          );
+        })}
         <button onClick={() => setMore(true)} className="flex min-w-16 flex-col items-center gap-0.5 px-2 py-1.5 text-[11px] font-extrabold text-muted">
           <span className="grid h-9 w-12 place-items-center">
             <NavIcon name="more" size={26} />
@@ -204,9 +244,9 @@ export function AppLayout() {
           More
         </button>
       </nav>
-      <Modal open={more} onClose={() => setMore(false)} title="Explore StudyLand">
+      <Modal open={more} onClose={() => setMore(false)} title="More places">
         <div className="grid grid-cols-3 gap-2">
-          {NAV.map((n) => (
+          {NAV.filter((n) => !MOBILE.includes(n.to)).map((n) => (
             <Link key={n.to} to={n.to} onClick={() => setMore(false)} className="flex flex-col items-center gap-1.5 rounded-[1.2rem] p-3 text-center text-xs font-extrabold transition-transform active:scale-95" style={{ background: `${n.tint}66` }}>
               <NavIcon name={n.icon} size={34} />
               {n.label}
@@ -215,6 +255,7 @@ export function AppLayout() {
         </div>
       </Modal>
     </div>
+    </MotionConfig>
   );
 }
 

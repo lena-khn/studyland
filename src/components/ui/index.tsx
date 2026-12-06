@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { LoadingCritter, SproutPot } from '@/components/illustrations';
-import { CameoBack, CameoFront, type CameoSpec } from '@/world/cameos';
+import { CameoBack, CameoFront, EDGE, type CameoSpec } from '@/world/cameos';
 import { PandaArt } from '@/world/mascots';
 
 /* ───────── Button ─────────
@@ -64,30 +64,37 @@ export function SectionTitle({ children, action, icon }: { children: ReactNode; 
   );
 }
 
-/** Illustrated page header: a frosted sign board with a big friendly title, an optional art badge,
- *  actions, and a mascot peeking over its top edge holding something that fits the page. */
+/** Page header painted straight onto the world: a big friendly title, an optional art badge, actions,
+ *  and a mascot peeking over the top edge of the first panel below, holding something that fits the page. */
 export function PageHeader({ title, subtitle, art, actions, className, mascot }: { title: ReactNode; subtitle?: ReactNode; art?: ReactNode; actions?: ReactNode; className?: string; mascot?: CameoSpec }) {
-  const cameo = (layer: 'back' | 'front') =>
-    mascot && (
-      <svg
-        viewBox="-120 -235 240 165"
-        className="pointer-events-none absolute right-5 top-0 h-[76px] -translate-y-[89%] overflow-visible md:right-8 md:h-[100px]"
-        aria-hidden
-      >
-        {layer === 'back' ? <CameoBack spec={mascot} /> : <CameoFront spec={mascot} />}
-      </svg>
-    );
+  const clip = useId().replace(/:/g, '');
   return (
-    <header className={cn('relative isolate mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5 md:px-5', mascot && 'mt-[4.2rem] md:mt-[5.4rem]', className)}>
-      {cameo('back')}
-      <div aria-hidden className="sl-surface absolute inset-0 rounded-[var(--sl-r-sheet)]" />
-      {art && <div className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#eef8ea] dark:bg-bg2">{art}</div>}
+    // No container: the title is white-outlined so it reads on any sky, and only the one-line subtitle
+    // gets a small solid caption. Fewer boxes, more world.
+    <header className={cn('relative isolate mb-6 flex flex-wrap items-end gap-x-4 gap-y-3 px-1 pt-2', className)}>
+      {art && <div className="relative grid h-14 w-14 shrink-0 -rotate-3 place-items-center rounded-[1.2rem] bg-card shadow-[var(--sl-surface-ring),var(--sl-float)] md:h-16 md:w-16">{art}</div>}
       <div className="relative min-w-0 flex-1">
-        <h1 className="sl-world-title text-left text-[1.6rem] leading-none md:text-[2rem]">{title}</h1>
-        {subtitle && <p className="mt-1.5 line-clamp-2 max-w-2xl text-[0.95rem] font-semibold leading-snug text-muted">{subtitle}</p>}
+        <h1 className="sl-world-title text-left text-[2rem] leading-none md:text-[2.6rem]">{title}</h1>
+        {subtitle && <p className="mt-2 w-fit max-w-2xl rounded-full bg-card/95 px-3 py-1 text-[0.9rem] font-bold leading-snug text-muted shadow-[var(--sl-surface-ring)]">{subtitle}</p>}
       </div>
+      {mascot && (
+        // The svg's sign edge (y = EDGE) lines up with the top of the panel below (header margin = 1.5rem);
+        // the body under the edge is clipped away so it reads as standing behind that panel.
+        <div className="pointer-events-none relative hidden w-[118px] self-stretch sm:block md:w-[145px]" aria-hidden>
+          <svg viewBox="-120 -235 240 165" className="absolute bottom-[calc(-1.5rem-8px)] right-0 h-[76px] overflow-visible md:bottom-[calc(-1.5rem-11px)] md:h-[100px]">
+            <defs>
+              <clipPath id={clip}>
+                <rect x={-140} y={-260} width={280} height={260 + EDGE} />
+              </clipPath>
+            </defs>
+            <g clipPath={`url(#${clip})`}>
+              <CameoBack spec={mascot} />
+            </g>
+            <CameoFront spec={mascot} />
+          </svg>
+        </div>
+      )}
       {actions && <div className="relative flex flex-wrap gap-2">{actions}</div>}
-      {cameo('front')}
     </header>
   );
 }
@@ -191,7 +198,7 @@ export function Tabs<T extends string>({ value, onChange, tabs, className, label
 }
 
 /* ───────── Modal (accessible dialog) ───────── */
-export function Modal({ open, onClose, title, children, wide, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; footer?: ReactNode }) {
+export function Modal({ open, onClose, title, children, wide, footer, hero }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; footer?: ReactNode; /** Celebration layout: the title is for screen readers, the content is the headline. */ hero?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -225,9 +232,9 @@ export function Modal({ open, onClose, title, children, wide, footer }: { open: 
   if (!open) return null;
   return createPortal(
     <div className="sl-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#23362b]/35 p-3 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className={cn('sl-sheet max-h-[90vh] w-full overflow-auto rounded-[var(--sl-r-sheet)] bg-bg p-6 shadow-lift ring-1 ring-line sl-scroll', wide ? 'max-w-3xl' : 'max-w-md')}>
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 id={titleId} className="text-[1.4rem] leading-tight">
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className={cn('sl-sheet relative max-h-[90vh] w-full overflow-auto rounded-[var(--sl-r-sheet)] bg-bg p-6 shadow-lift ring-1 ring-line sl-scroll', wide ? 'max-w-3xl' : 'max-w-md', hero && 'overflow-x-hidden pt-0')}>
+        <div className={cn('flex items-start justify-between gap-4', hero ? 'absolute right-4 top-4 z-10' : 'mb-4')}>
+          <h2 id={titleId} className={cn('text-[1.4rem] leading-tight', hero && 'sr-only')}>
             {title}
           </h2>
           <button onClick={onClose} aria-label="Close dialog" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-card text-muted shadow-soft ring-1 ring-line transition hover:rotate-90 hover:text-ink">

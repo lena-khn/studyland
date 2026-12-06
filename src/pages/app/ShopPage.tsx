@@ -8,7 +8,8 @@ import { HouseScene } from '@/engine/HouseScene';
 import { ItemThumb } from '@/assets/registry';
 import { meetsRequirement, useGame } from '@/stores/game';
 import { Button, EmptyState, Input, Modal, Pill } from '@/components/ui';
-import { CATEGORY_TINT, MarketStallArt, OwnershipPill, PriceChip, StallAwning, Swatches } from '@/features/shop/ShopBits';
+import { OwnershipPill, PriceChip, StallAwning, Swatches } from '@/features/shop/ShopBits';
+import { CameoBack, CameoFront, EDGE } from '@/world/cameos';
 import { cn } from '@/lib/utils';
 
 const CATS: Array<Category | 'all'> = ['all', 'furniture', 'kitchen', 'plant', 'lighting', 'rug', 'decor', 'garden', 'floor', 'wall', 'opening', 'roof', 'stairs', 'paint', 'upgrade'];
@@ -67,110 +68,132 @@ export default function ShopPage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-5">
-      {/* Shopfront: awning, stall, sign and the browsing counter in one piece */}
-      <section className="sl-surface overflow-hidden rounded-[var(--sl-r-sheet)]" aria-label="Browse the shop">
-        <StallAwning />
-        <div className="flex gap-5 px-4 pb-4 pt-2 md:px-6">
-          <div className="hidden shrink-0 self-center md:block">
-            <MarketStallArt size={120} />
+    <div className="mx-auto flex max-w-6xl flex-col gap-4">
+      {/* Shopfront: a painted sign, the shopkeeper leaning on the counter, the awning. */}
+      <section className="relative" aria-label="Browse the shop">
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-2 px-1">
+          <div className="min-w-0 flex-1 pb-2">
+            <h1 className="sl-world-title text-left text-[2rem] leading-none md:text-[2.6rem]">The Little Shop</h1>
+            <p className="mt-2 w-fit rounded-full bg-card/95 px-3 py-1 text-[0.9rem] font-bold text-muted shadow-[var(--sl-surface-ring)]">Welcome in! Browse at your own pace.</p>
           </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <div className="min-w-0 flex-1 max-sm:basis-full">
-                <h1 className="sl-world-title text-left text-[1.6rem] leading-none md:text-[2rem]">The Little Shop</h1>
-                <p className="mt-1.5 text-[0.95rem] font-semibold text-muted max-sm:hidden">Cozy finds for your home, paid for with Study Points.</p>
-              </div>
-              <Link to="/app/upgrades">
-                <Button variant="secondary" size="sm">
-                  Land & permits
-                </Button>
-              </Link>
-            </div>
+          {/* shopkeeper: peeks over the awning below, holding a shopping bag */}
+          <div className="pointer-events-none relative hidden h-[96px] w-[140px] sm:block" aria-hidden>
+            <svg viewBox="-120 -235 240 165" className="absolute -bottom-[11px] right-0 h-[100px] overflow-visible">
+              <defs>
+                <clipPath id="shop-counter">
+                  <rect x={-140} y={-260} width={280} height={260 + EDGE} />
+                </clipPath>
+              </defs>
+              <g clipPath="url(#shop-counter)">
+                <CameoBack spec={{ who: 'panda', prop: 'bag' }} />
+              </g>
+              <CameoFront spec={{ who: 'panda', prop: 'bag' }} />
+            </svg>
+          </div>
+        </div>
+
+        <div className="overflow-hidden rounded-[var(--sl-r-sheet)] shadow-[var(--sl-surface-ring),var(--sl-float)]">
+          <StallAwning />
+          {/* counter: search, "mine only" and the aisles */}
+          <div className="flex flex-col gap-3 bg-card px-3 pb-3 pt-2 md:px-5">
             <div className="flex flex-wrap items-center gap-2">
               <label className="relative min-w-52 flex-1">
                 <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
                 <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="What are you dreaming of?" aria-label="Search items" className="pl-10" />
               </label>
               <label className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-ink/[0.05] px-4 text-sm font-bold transition-colors hover:bg-ink/[0.08]">
-                <input type="checkbox" checked={showOwned} onChange={(e) => setShowOwned(e.target.checked)} className="h-4 w-4 accent-[var(--sl-green)]" /> Owned only
+                <input type="checkbox" checked={showOwned} onChange={(e) => setShowOwned(e.target.checked)} className="h-4 w-4 accent-[var(--sl-green)]" /> Mine only
               </label>
+              <Link to="/app/upgrades" className="flex h-11 items-center rounded-full px-3 text-sm font-bold text-muted transition-colors hover:bg-ink/[0.05] hover:text-ink">
+                Land &amp; permits →
+              </Link>
+            </div>
+            <div className="sl-noscrollbar -mx-1 flex gap-1 overflow-x-auto px-1" role="group" aria-label="Shop aisles">
+              {CATS.map((c) => {
+                const on = cat === c;
+                const icon = c === 'all' ? undefined : CAT_ICON[c];
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setCat(c)}
+                    aria-pressed={on}
+                    className={cn(
+                      'flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-sm font-extrabold transition-colors duration-150',
+                      on ? 'bg-[#38a853] text-white shadow-[inset_0_-2px_0_#22733a]' : 'text-muted hover:bg-ink/[0.05] hover:text-ink',
+                    )}
+                  >
+                    <span className={cn('grid h-7 w-7 place-items-center rounded-full', on ? 'bg-white' : 'bg-bg2')}>
+                      {icon ? <ItemThumb itemId={icon} size={24} /> : <Sparkles size={14} className="text-[#e5a92f]" />}
+                    </span>
+                    {c === 'all' ? 'Everything' : CATEGORY_LABEL[c]}
+                  </button>
+                );
+              })}
             </div>
           </div>
-        </div>
-        {/* aisles */}
-        <div className="sl-noscrollbar flex gap-1 overflow-x-auto border-t border-line/70 px-3 py-2 md:px-5" role="group" aria-label="Shop categories">
-          {CATS.map((c) => {
-            const on = cat === c;
-            const icon = c === 'all' ? undefined : CAT_ICON[c];
-            return (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setCat(c)}
-                aria-pressed={on}
-                className={cn(
-                  'flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-sm font-extrabold transition-colors duration-150',
-                  on ? 'bg-[#38a853] text-white shadow-[inset_0_-2px_0_#22733a]' : 'text-muted hover:bg-ink/[0.05] hover:text-ink',
-                )}
-              >
-                <span className={cn('grid h-7 w-7 place-items-center rounded-full', on ? 'bg-white' : 'bg-bg2')}>
-                  {icon ? <ItemThumb itemId={icon} size={24} /> : <Sparkles size={14} className="text-[#e5a92f]" />}
-                </span>
-                {c === 'all' ? 'Everything' : CATEGORY_LABEL[c]}
-              </button>
-            );
-          })}
+
+          {/* the shop wall: striped wallpaper and long wooden shelves with things standing on them */}
+          <div className="sl-shop-wall px-3 pb-2 pt-5 md:px-6">
+            {list.length === 0 ? (
+              <div className="py-6">
+                <EmptyState title="Nothing on the shelves for that" body="Try a different search or aisle — new treasures are always around the corner." />
+              </div>
+            ) : (
+              <ul className="sl-shelves grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                {list.map((i, idx) => {
+                  const req = meetsRequirement(i.id, owned, wallet.xp);
+                  const have = owned[i.id] ?? 0;
+                  const used = counts[i.id] ?? 0;
+                  const t = tint[i.id] ?? 0;
+                  const soldOut = (i.category === 'paint' || i.category === 'upgrade') && have > 0;
+                  return (
+                    <li key={i.id} className="group relative flex flex-col items-center">
+                      <button type="button" onClick={() => open(i.id)} className="flex w-full flex-col items-center rounded-[1.2rem] outline-offset-4" aria-label={`${i.name}, ${i.price} Study Points${!req.ok ? `, ${req.reason}` : ''}. Open details`}>
+                        {/* item standing on the shelf */}
+                        <span className="relative grid h-[7rem] w-full place-items-end justify-center">
+                          <span className={cn('relative -mb-1 transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.06]', !req.ok && 'opacity-50 grayscale-[.5]')}>
+                            <ItemThumb itemId={i.id} color={t} size={104} />
+                          </span>
+                          {have > 0 && (
+                            <span className="absolute right-3 top-1 grid h-6 w-6 place-items-center rounded-full bg-[#38a853] text-white shadow-[0_2px_0_#22733a]" title={i.placement === 'none' ? 'Owned' : have - used > 0 ? `${have - used} spare` : 'All placed'}>
+                              <Check size={14} strokeWidth={3.5} />
+                              <span className="sr-only">Owned</span>
+                            </span>
+                          )}
+                        </span>
+                        {/* paper price tag hanging from the shelf edge on a string */}
+                        <span className={cn('relative mt-[0.95rem] flex flex-col items-center transition-transform duration-300 ease-out group-hover:rotate-0', idx % 2 ? 'rotate-[2.5deg]' : '-rotate-[2deg]')}>
+                          <span aria-hidden className="h-2.5 w-px bg-[#b08a5a]" />
+                          <span className={cn('flex items-center gap-1 rounded-[0.6rem] px-2.5 py-1 text-sm font-extrabold shadow-[0_2px_0_rgba(120,90,50,.18)]', soldOut ? 'bg-[#e6f5df] text-[#1f5e33]' : !req.ok ? 'bg-[#efeaf8] text-[#5b4f7a]' : 'bg-[#fffdf7] text-[#39473e]')}>
+                            {soldOut ? (
+                              <>
+                                <Check size={13} strokeWidth={3} /> Yours
+                              </>
+                            ) : !req.ok ? (
+                              <>
+                                <Lock size={12} /> {req.reason?.replace('Unlocks at level', 'Level').replace(/\.$/, '')}
+                              </>
+                            ) : (
+                              <PriceChip price={i.price} size="sm" className="!bg-transparent !p-0 !text-[#39473e] !shadow-none" suffix={i.placement !== 'none' && ['floor', 'wall', 'roof'].includes(i.category) ? '/pc' : undefined} />
+                            )}
+                          </span>
+                          <span className="mt-1 line-clamp-1 max-w-[9.5rem] text-center text-[0.8rem] font-bold leading-tight text-ink/80">{i.name}</span>
+                        </span>
+                      </button>
+                      {i.colors && i.colors.length > 1 && (
+                        <div className="absolute left-1 top-1 opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100">
+                          <Swatches label={`${i.name} color preview`} colors={i.colors.slice(0, 4)} value={t} onPick={(n) => setTint((m) => ({ ...m, [i.id]: n }))} size={13} />
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </div>
       </section>
-
-      {list.length === 0 ? (
-        <EmptyState title="Nothing on the shelves for that" body="Try a different search or category — new treasures are always around the corner." />
-      ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5">
-          {list.map((i) => {
-            const req = meetsRequirement(i.id, owned, wallet.xp);
-            const have = owned[i.id] ?? 0;
-            const used = counts[i.id] ?? 0;
-            const t = tint[i.id] ?? 0;
-            const soldOut = (i.category === 'paint' || i.category === 'upgrade') && have > 0;
-            return (
-              <li key={i.id}>
-                <article className={cn('sl-surface group relative flex h-full flex-col overflow-hidden p-2 transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:shadow-lift')}>
-                  <button type="button" onClick={() => open(i.id)} className="flex flex-1 flex-col text-left" aria-label={`${i.name}, ${i.price} Study Points. Open details`}>
-                    <div className="relative grid h-32 w-full place-items-center overflow-hidden rounded-[1.1rem]" style={{ background: CATEGORY_TINT[i.category] }}>
-                      {/* little wooden shelf the item sits on */}
-                      <span aria-hidden className="absolute inset-x-3 bottom-4 h-2 rounded-full bg-[#e7cfa6] shadow-[0_3px_0_#d4b483]" />
-                      <span className={cn('relative -mt-2 transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-105', !req.ok && 'opacity-55 grayscale-[.35]')}>
-                        <ItemThumb itemId={i.id} color={t} size={104} />
-                      </span>
-                      {have > 0 && (
-                        <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-card/95 px-2 py-0.5 text-[11px] font-extrabold text-leaf shadow-sm">
-                          <Check size={12} strokeWidth={3} />
-                          {i.placement === 'none' ? 'Owned' : `${have - used > 0 ? `${have - used} spare` : 'All placed'}`}
-                        </span>
-                      )}
-                      {!req.ok && (
-                        <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-card/95 px-2 py-0.5 text-[11px] font-extrabold text-muted shadow-sm">
-                          <Lock size={11} /> {req.reason?.replace('Unlocks at level', 'Level')}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex flex-1 flex-col px-1.5 pb-1 pt-2">
-                      <h3 className="line-clamp-2 text-[0.95rem] leading-tight">{i.name}</h3>
-                      <span className="mt-0.5 text-xs font-bold text-muted">{CATEGORY_LABEL[i.category]}</span>
-                    </div>
-                  </button>
-                  <div className="flex items-center justify-between gap-2 px-1.5 pb-1 pt-1">
-                    {soldOut ? <OwnershipPill tone="owned">Unlocked</OwnershipPill> : <PriceChip price={i.price} size="sm" suffix={i.placement !== 'none' && ['floor', 'wall', 'roof'].includes(i.category) ? '/pc' : undefined} />}
-                    {i.colors && i.colors.length > 1 && <Swatches label={`${i.name} color preview`} colors={i.colors.slice(0, 4)} value={t} onPick={(n) => setTint((m) => ({ ...m, [i.id]: n }))} size={14} />}
-                  </div>
-                </article>
-              </li>
-            );
-          })}
-        </ul>
-      )}
       <p className="sl-caption">Study Points are earned only by studying — they have no real-world value and can’t be bought.</p>
 
       <Modal open={!!d} onClose={() => setDetail(null)} title={d?.name ?? ''} wide>

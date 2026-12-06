@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react';
 /**
  * UI pieces in the onboarding art direction: the green pill button with its
  * two rolling knobs, the white pill input with a NEXT bubble, the vertical
@@ -58,14 +59,17 @@ export const WorldButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HT
         'hover:-translate-y-0.5 hover:brightness-105 hover:shadow-[0_7px_0_#22733a,0_18px_26px_-10px_rgba(34,115,58,.55)]',
         'active:translate-y-[4px] active:shadow-[0_1px_0_#22733a,0_6px_12px_-8px_rgba(34,115,58,.5)]',
         'disabled:pointer-events-none disabled:opacity-55',
-        size === 'lg' ? 'h-[3.6rem] min-w-[17rem] px-16 text-[1.05rem]' : 'h-12 min-w-[12rem] px-14 text-base',
+        size === 'lg' ? 'h-[3.6rem] min-w-[17rem] px-10 text-[1.15rem]' : 'h-12 min-w-[12rem] px-9 text-[1.05rem]',
         className,
       )}
       {...p}
     >
-      <span aria-hidden className={cn('absolute left-1.5 top-1/2 -translate-y-1/2 rounded-full bg-[#1f7a37] shadow-[inset_0_-3px_0_rgba(0,0,0,.12),inset_0_3px_0_rgba(255,255,255,.12)] transition-transform duration-300 ease-out group-hover:translate-x-1 group-hover:rotate-180', size === 'lg' ? 'h-10 w-10' : 'h-8 w-8')} />
-      <span aria-hidden className={cn('absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full bg-[#1f7a37] shadow-[inset_0_-3px_0_rgba(0,0,0,.12),inset_0_3px_0_rgba(255,255,255,.12)] transition-transform duration-300 ease-out group-hover:-translate-x-1 group-hover:-rotate-180', size === 'lg' ? 'h-10 w-10' : 'h-8 w-8')} />
-      <span className="relative inline-flex items-center gap-2 drop-shadow-[0_1px_0_rgba(0,0,0,.12)]">{children}</span>
+      {/* soft top sheen instead of decorative caps; the arrow says "onward" and nudges on hover */}
+      <span aria-hidden className="pointer-events-none absolute inset-x-5 top-[3px] h-[38%] rounded-full bg-white/20" />
+      <span className="relative inline-flex items-center gap-2 drop-shadow-[0_1px_0_rgba(0,0,0,.12)]">
+        {children}
+        <ArrowRight aria-hidden size={size === 'lg' ? 20 : 18} strokeWidth={3} className="transition-transform duration-200 ease-out group-hover:translate-x-1" />
+      </span>
     </button>
   );
 });

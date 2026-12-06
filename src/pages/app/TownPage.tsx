@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
-import { Armchair, ChevronDown, Crosshair, Eye, EyeOff, Flag, Heart, Home, LocateFixed, Map as MapIcon, Minus, Moon, Plus, Sun, Sunrise, Sunset, Users, X } from 'lucide-react';
+import { Armchair, ChevronDown, Crosshair, Eye, EyeOff, Flag, Heart, Home, LocateFixed, Map as MapIcon, Minus, MoreHorizontal, Moon, Plus, Sun, Sunrise, Sunset, Users, X } from 'lucide-react';
 import { HouseScene } from '@/engine/HouseScene';
 import { unIso } from '@/engine/iso';
 import { useGame } from '@/stores/game';
@@ -168,6 +168,7 @@ export default function TownPage() {
   /* ───── me ───── */
   const myId = online ? user!.id : LOCAL_ID;
   const spawn = useCallback((): Pt => (myPlot ? plotFront(myPlot) : (buildingDoor('station') ?? [30, 17])), [myPlot]);
+  const [emotesOpen, setEmotesOpen] = useState(false);
   const [mePos, setMePos] = useState<{ x: number; y: number; action: PlayerAction }>(() => {
     const [x, y] = spawn();
     return { x, y, action: 'stand' };
@@ -984,8 +985,9 @@ export default function TownPage() {
             <div className="pointer-events-auto hidden shrink-0 lg:block">
               <FloatingTimer />
             </div>
-            <div className="sl-noscrollbar pointer-events-auto mx-auto flex min-w-0 max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-card/90 p-1 shadow-lift backdrop-blur" role="toolbar" aria-label="Emotes">
-              {EMOTES.map((e) => (
+            <div className="sl-noscrollbar sl-hud pointer-events-auto mx-auto flex min-w-0 max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-1" role="toolbar" aria-label="Emotes">
+              {/* Three favourites up front; the rest wait behind "more" (progressive disclosure). */}
+              {(emotesOpen ? EMOTES : EMOTES.slice(0, 3)).map((e) => (
                 <button key={e} onClick={() => doEmote(e)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full transition-transform hover:-translate-y-0.5 hover:bg-ink/[0.06] active:scale-90" aria-label={`Emote: ${e}`} title={e[0].toUpperCase() + e.slice(1)}>
                   <svg viewBox="0 0 16 16" width={22} height={22} aria-hidden>
                     <EmoteIcon emote={e} />
@@ -1000,6 +1002,15 @@ export default function TownPage() {
                 title={mePos.action === 'sit' ? 'Stand up' : 'Sit down'}
               >
                 <Armchair size={18} />
+              </button>
+              <button
+                onClick={() => setEmotesOpen((o) => !o)}
+                className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-ink/[0.06] hover:text-ink', emotesOpen && 'bg-ink/[0.06]')}
+                aria-expanded={emotesOpen}
+                aria-label={emotesOpen ? 'Fewer emotes' : 'More emotes'}
+                title={emotesOpen ? 'Fewer emotes' : 'More emotes'}
+              >
+                <MoreHorizontal size={18} className={cn('transition-transform duration-300', emotesOpen && 'rotate-90')} />
               </button>
             </div>
           </div>

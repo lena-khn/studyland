@@ -225,25 +225,46 @@ export default function OnboardingPage() {
               )}
 
               {cur.id === 'companion' && (
-                <Step title="Pick a study buddy!" body="They keep you company while you study, and they never mind if you take a day off.">
-                  <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4" role="radiogroup" aria-label="Companion">
+                <Step title="Meet your study buddy!" body="They keep you company while you study, and they never mind if you take a day off.">
+                  {/* The chosen buddy takes the stage — big, happy and reacting to being picked. */}
+                  <div className="relative -mt-2 mb-1 grid w-full place-items-center">
+                    <div aria-hidden className="absolute bottom-3 h-10 w-56 rounded-[50%] bg-[#2f4a3a]/12 blur-[2px]" />
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      <motion.svg
+                        key={companion}
+                        viewBox="-19 -33 38 35"
+                        className="relative h-[min(28vh,14rem)] w-auto overflow-visible"
+                        initial={reduced ? { opacity: 0 } : { opacity: 0, y: 26, scale: 0.7 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={reduced ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.85, transition: { duration: 0.18 } }}
+                        transition={reduced ? { duration: 0.2 } : { type: 'spring', stiffness: 380, damping: 18 }}
+                        aria-hidden
+                      >
+                        <g className={reduced ? undefined : 'anim-bob'}>
+                          <Companion kind={companion} mood="happy" />
+                        </g>
+                      </motion.svg>
+                    </AnimatePresence>
+                    <p className="relative mt-1 rounded-full bg-white/90 px-4 py-1 font-display text-xl font-semibold text-[#2f3d34]" aria-live="polite">
+                      {FREE_COMPANIONS.find((c) => c.kind === companion)?.name ?? ''}
+                      <span className="ml-2 text-sm font-bold text-[#6b786f]">{FREE_COMPANIONS.find((c) => c.kind === companion)?.blurb}</span>
+                    </p>
+                  </div>
+                  <div className="mt-3 grid w-full grid-cols-4 gap-2 sm:gap-3" role="radiogroup" aria-label="Companion">
                     {FREE_COMPANIONS.map((c) => {
                       const on = companion === c.kind;
                       return (
-                        <OptionTile key={c.kind} on={on} onClick={() => (setCompanion(c.kind), react())} className="px-2 pb-3 pt-2">
-                          <svg viewBox="-22 -36 44 40" width={104} height={94} aria-hidden>
+                        <OptionTile key={c.kind} on={on} onClick={() => (setCompanion(c.kind), react())} className="px-1 pb-2 pt-1.5">
+                          <svg viewBox="-22 -36 44 40" width={64} height={58} aria-hidden>
                             <ellipse cx={0} cy={1} rx={16} ry={4} fill="#2f4a3a" opacity={0.1} />
-                            <g className={on ? 'anim-bob' : undefined}>
-                              <Companion kind={c.kind} mood={on ? 'happy' : 'idle'} />
-                            </g>
+                            <Companion kind={c.kind} mood={on ? 'happy' : 'idle'} />
                           </svg>
-                          <span className="font-display text-base font-semibold">{c.name}</span>
-                          <span className="text-xs leading-snug text-[#6b786f]">{c.blurb}</span>
+                          <span className="font-display text-sm font-semibold leading-tight">{c.name.split(' ')[0]}</span>
                         </OptionTile>
                       );
                     })}
                   </div>
-                  <Next onClick={() => go(1)} />
+                  <Next onClick={() => go(1)} label={`Choose ${FREE_COMPANIONS.find((c) => c.kind === companion)?.name.split(' ')[0] ?? 'buddy'}`} />
                 </Step>
               )}
 
@@ -391,7 +412,7 @@ function Reveal({ name, avatar, companion, reduced, ready, night, onExplore }: {
       <WorldTitle className="max-w-[18ch]">{`Welcome to your little world${name ? `, ${name}` : ''}!`}</WorldTitle>
       <WorldBody className={cn('mt-3 transition-colors duration-[1600ms]', night && 'text-white/90')}>This patch of land is all yours. Every focus session helps it grow.</WorldBody>
       <motion.div
-        className="mx-auto mt-1 h-[42vh] w-full max-w-2xl [mask-image:radial-gradient(closest-side,#000_70%,transparent)]"
+        className="mx-auto -mt-2 h-[50vh] w-full max-w-3xl [mask-image:radial-gradient(closest-side,#000_78%,transparent)]"
         initial={{ opacity: 0, scale: 0.9, y: 30 }}
         animate={ready ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.9, y: 30 }}
         transition={{ duration: reduced ? 0 : 1, ease: [0.2, 0.8, 0.3, 1], delay: reduced ? 0 : 0.4 }}
@@ -405,6 +426,7 @@ function Reveal({ name, avatar, companion, reduced, ready, night, onExplore }: {
             freshLand={reduced ? [] : ownedBlocks(starter)}
             reducedMotion={reduced}
             scenery={false}
+            fit="land"
             className="h-full w-full"
             ariaLabel="Your new empty land with your character and companion"
           />
@@ -416,18 +438,6 @@ function Reveal({ name, avatar, companion, reduced, ready, night, onExplore }: {
         animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
         transition={{ duration: reduced ? 0 : 0.6, delay: reduced ? 0 : 1.6 }}
       >
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {[
-            { icon: 'focus' as const, t: 'Study' },
-            { icon: 'achievements' as const, t: 'Earn' },
-            { icon: 'build' as const, t: 'Build' },
-          ].map((s, i) => (
-            <span key={s.t} className="flex items-center gap-1.5 rounded-full border-[3px] border-white bg-white/90 py-1 pl-1 pr-3 font-display font-semibold text-[#2f3a33] shadow-[0_4px_12px_-6px_rgba(40,70,50,.4)]">
-              <NavIcon name={s.icon} size={26} /> {s.t}
-              {i < 2 && <span className="ml-1 text-[#2c9a4b]">→</span>}
-            </span>
-          ))}
-        </div>
         <span className="relative flex items-center gap-2 rounded-full border-[3px] border-white bg-[#ffe08a] px-5 py-2 text-lg font-black text-[#3a2f12] shadow-[0_4px_0_#e0ac39]">
           <Sparkle className="-left-4 -top-3" />
           <PointCoin size={28} /> {ECONOMY.starterPoints} Study Points welcome gift

@@ -262,6 +262,14 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
   /* ───── companion wandering ───── */
   const avatarTile = useMemo(() => pickAvatarTile(house, maxVisible), [house, maxVisible]);
   const [petTile, setPetTile] = useState<{ L: number; x: number; y: number } | null>(null);
+  const [petJoy, setPetJoy] = useState(0);
+  const [petHappy, setPetHappy] = useState(false);
+  useEffect(() => {
+    if (!petJoy) return;
+    setPetHappy(true);
+    const t = window.setTimeout(() => setPetHappy(false), 1600);
+    return () => window.clearTimeout(t);
+  }, [petJoy]);
   useEffect(() => {
     if (!companion) return;
     const choose = () => setPetTile(pickPetTile(house, avatarTile));
@@ -404,14 +412,34 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
           id: 'pet',
           node: (
             <g key="pet" style={{ transform: `translate(${sx}px, ${sy}px)`, transition: reducedMotion ? undefined : 'transform 2.5s ease-in-out' }}>
-              <Companion kind={companion.kind} mood={companion.mood} accessory={companion.accessory} />
+              {/* Pet your companion: a little hop and a few hearts. Purely affectionate — no rewards attached. */}
+              <g
+                onPointerDown={(e) => {
+                  if (companion.mood === 'sleep') return;
+                  e.stopPropagation();
+                  setPetJoy((n) => n + 1);
+                }}
+                style={{ cursor: companion.mood === 'sleep' ? undefined : 'pointer' }}
+              >
+                <ellipse cx={0} cy={-8} rx={14} ry={14} fill="transparent" />
+                <g key={petJoy} className={petJoy && !reducedMotion ? 'm-hop' : undefined}>
+                  <Companion kind={companion.kind} mood={petJoy && petHappy ? 'happy' : companion.mood} accessory={companion.accessory} />
+                </g>
+              </g>
+              {petJoy > 0 && petHappy && (
+                <g key={`h${petJoy}`} pointerEvents="none" aria-hidden>
+                  {[-9, 2, 11].map((dx, i) => (
+                    <path key={i} className="sl-heart-rise" style={{ animationDelay: `${i * 0.12}s` }} transform={`translate(${dx} ${-30 - i * 3}) scale(${0.55 + (i % 2) * 0.15})`} d="M0 3 C-6 -2 -6 -7 -2.5 -7 C-1 -7 0 -6 0 -5 C0 -6 1 -7 2.5 -7 C6 -7 6 -2 0 3Z" fill="#f27a9b" stroke="#fff" strokeWidth={1} />
+                  ))}
+                </g>
+              )}
             </g>
           ),
         },
       });
     }
     return res;
-  }, [avatar, avatarTile, companion, petTile, house, reducedMotion]);
+  }, [avatar, avatarTile, companion, petTile, house, reducedMotion, petJoy, petHappy]);
 
   /* ───── ghost ───── */
   const ghostNode = useMemo(() => {

@@ -9,7 +9,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, ChevronDown, Maximize2, Minimize2, Pause, Pencil, Play, Plus, RotateCcw, SkipForward, SlidersHorizontal, Square, Users, Volume2 } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Maximize2, Minimize2, Pause, Pencil, Play, Plus, RotateCcw, SkipForward, SlidersHorizontal, Square, Users, Volume2 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTimerShortcuts } from '@/features/focus/TimerPanel';
@@ -24,6 +24,7 @@ import { PointCoin } from '@/components/brand';
 import { cn, formatDuration } from '@/lib/utils';
 import { useNow, usePrefersReducedMotion } from '@/lib/hooks';
 import { mixer } from '@/lib/audio';
+import { useDayPhase } from '@/world/daynight';
 import { elapsed, isBreak, remaining, type TimerMode } from '@/game/timer';
 import { durationFor, finishNow, skipBreak, startTimer } from '@/features/engine';
 import { ECONOMY } from '@/game/config';
@@ -74,6 +75,7 @@ function FocusRoom() {
   const setS = useSettings((s) => s.set);
   const companion = useGame((s) => s.companion);
   const reduced = usePrefersReducedMotion(settings.reducedMotion);
+  const night = useDayPhase('local') === 'night';
   const [mode, setMode] = useState<TimerMode>('focus');
   const [params] = useSearchParams();
   // the town's Study Gazebo links here with ?together=1
@@ -151,7 +153,13 @@ function FocusRoom() {
   const tip = Math.min(1, progress) * 2 * Math.PI - Math.PI / 2;
 
   return (
-    <div ref={wrap} className={cn('relative mx-auto flex max-w-2xl flex-col items-center pb-4 pt-1', full && 'min-h-dvh justify-center bg-[#fbf5ea] p-6 dark:bg-bg')}>
+    <div ref={wrap} className={cn('relative mx-auto flex max-w-2xl flex-col items-center pb-4 pt-1', night && 'dark text-ink', full && (night ? 'min-h-dvh justify-center bg-[#221f30] p-6' : 'min-h-dvh justify-center bg-[#fbf5ea] p-6 dark:bg-bg'))}>
+      {/* The only way out is one quiet link — no sidebar, no counters, nothing asking for attention. */}
+      {!full && (
+        <Link to="/app" className="z-20 -mt-1 mb-2 flex items-center gap-1.5 self-start rounded-full px-3 py-2 text-sm font-bold text-muted transition-colors hover:bg-ink/[0.05] hover:text-ink md:fixed md:left-5 md:top-5 md:m-0">
+          <ArrowLeft size={16} /> My Land
+        </Link>
+      )}
       {/* modes */}
       {!active ? (
         <div role="tablist" aria-label="Timer mode" className="flex flex-wrap items-center justify-center gap-0.5 rounded-full bg-[#f3ead9] p-1 dark:bg-card">
@@ -181,7 +189,7 @@ function FocusRoom() {
       <div className="relative mt-3">
         <button
           onClick={() => setPicker((p) => !p)}
-          disabled={brk}
+          disabled={brk || !!active?.running}
           aria-expanded={picker}
           className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 font-display text-lg font-semibold text-ink/85 transition-colors hover:bg-[#f3ead9] disabled:pointer-events-none dark:hover:bg-card"
         >
@@ -189,7 +197,7 @@ function FocusRoom() {
             <ActivityIcon id={activity.id} size={30} />
           </span>
           {caption}
-          {!brk && <ChevronDown size={16} className={cn('text-muted transition-transform', picker && 'rotate-180')} />}
+          {!brk && !active?.running && <ChevronDown size={16} className={cn('text-muted transition-transform', picker && 'rotate-180')} />}
         </button>
         <AnimatePresence>
           {picker && (
@@ -227,7 +235,7 @@ function FocusRoom() {
         <div className="relative" style={{ width: size, height: size }}>
           <svg width={size} height={size} className="absolute inset-0" aria-hidden>
             <circle cx={size / 2} cy={size / 2} r={r} fill="#fffdf6" className="dark:fill-[var(--sl-card)]" />
-            <circle cx={size / 2} cy={size / 2} r={r} stroke="#efe3cc" strokeWidth={stroke} fill="none" />
+            <circle cx={size / 2} cy={size / 2} r={r} stroke={night ? '#3b3652' : '#efe3cc'} strokeWidth={stroke} fill="none" />
             <circle
               cx={size / 2}
               cy={size / 2}
@@ -246,7 +254,7 @@ function FocusRoom() {
             )}
           </svg>
           <div className="absolute overflow-hidden rounded-full" style={{ inset: stroke * 1.6 }}>
-            <svg viewBox="-134 -106 268 176" className={cn('h-full w-full', active && !active.running && '[&_*]:![animation-play-state:paused]')} role="img" aria-label={caption}>
+            <svg viewBox="-134 -106 268 176" className={cn('h-full w-full transition-[filter] duration-1000', night && 'brightness-[.82] saturate-[.9] sepia-[.12]', active && !active.running && '[&_*]:![animation-play-state:paused]')} role="img" aria-label={caption}>
               <FocusScene kind={companion.kind} accessory={companion.accessory} activity={activity.id} stage={stage} mode={sceneMode} running={!!active?.running} />
             </svg>
           </div>
@@ -258,7 +266,7 @@ function FocusRoom() {
       <div className="mt-3 font-display text-[4.2rem] font-semibold leading-none tabular-nums tracking-tight sm:text-[5rem]" role="timer" aria-live="off" aria-label={`${display} ${shownMode === 'stopwatch' ? 'elapsed' : 'remaining'}`}>
         {display}
       </div>
-      <p className="mt-2 flex items-center gap-1.5 rounded-full bg-[#fff1c7] px-3 py-1 text-sm font-extrabold dark:bg-butter">
+      <p className={cn('mt-2 flex items-center gap-1.5 rounded-full bg-[#fff1c7] px-3 py-1 text-sm font-extrabold transition-opacity duration-500 dark:bg-butter', active?.running && !finished && 'opacity-0')} aria-hidden={active?.running && !finished ? true : undefined}>
         <PointCoin size={18} />
         {finished ? `+${reward} Study Points earned!` : reward > 0 ? `${shownMode === 'stopwatch' ? 'Up to ' : ''}+${reward} Study Points` : 'Focus 10+ minutes to earn points'}
       </p>
@@ -298,11 +306,12 @@ function FocusRoom() {
       </div>
 
       {/* quiet extras */}
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-1">
-        <Extra icon={<SlidersHorizontal size={16} />} label="Durations" onClick={() => setSheet('durations')} />
+      {/* Quiet extras. While a session runs only Sounds and Fullscreen remain, and they fade back until you reach for them. */}
+      <div className={cn('mt-4 flex flex-wrap items-center justify-center gap-1 transition-opacity duration-500', active?.running && 'opacity-40 hover:opacity-100 focus-within:opacity-100')}>
+        {!active && <Extra icon={<SlidersHorizontal size={16} />} label="Durations" onClick={() => setSheet('durations')} />}
         <Extra icon={<Volume2 size={16} />} label="Sounds" onClick={() => setSheet('sounds')} />
         {!active && !brk && <Extra icon={<Pencil size={16} />} label="Session details" onClick={() => setSheet('details')} />}
-        <Extra icon={<Users size={16} />} label="Study together" onClick={() => setSheet('together')} />
+        {!active && <Extra icon={<Users size={16} />} label="Study together" onClick={() => setSheet('together')} />}
         <Extra
           icon={full ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
           label={full ? 'Exit fullscreen' : 'Fullscreen'}

@@ -90,6 +90,31 @@
   --shadow-lift: var(--sl-shadow-lift);
 }
 
+/* Tailwind resolves --color-* once at :root, so a nested `.dark` scope (the Focus room at night) must
+   re-point them at its own --sl-* values or text would stay dark-on-dark. */
+.dark {
+  --color-bg: var(--sl-bg);
+  --color-bg2: var(--sl-bg-2);
+  --color-card: var(--sl-card);
+  --color-card2: var(--sl-card-2);
+  --color-ink: var(--sl-text);
+  --color-muted: var(--sl-muted);
+  --color-line: var(--sl-border);
+  --color-brand: var(--sl-green);
+  --color-mint: var(--sl-mint);
+  --color-peach: var(--sl-peach);
+  --color-pink: var(--sl-pink);
+  --color-rose: var(--sl-green-deep);
+  --color-sage: var(--sl-mint);
+  --color-leaf: var(--sl-green-deep);
+  --color-lav: var(--sl-lavender);
+  --color-butter: var(--sl-yellow);
+  --color-sky: var(--sl-sky);
+  --color-danger: var(--sl-danger);
+  --shadow-soft: var(--sl-shadow);
+  --shadow-lift: var(--sl-shadow-lift);
+}
+
 @layer base {
   html {
     font-size: calc(16px * var(--sl-scale));
@@ -420,3 +445,36 @@
 .sl-islet { animation: sl-islet 7s ease-in-out infinite; }
 .focus-calm .sl-islet { animation-duration: 14s; }
 @media (prefers-reduced-motion: reduce) { .sl-islet { animation: none; } }
+
+/* Petting your companion: hearts drift up and fade (HouseScene). */
+@keyframes sl-heart-rise { 0% { opacity: 0; translate: 0 4px; } 20% { opacity: 1; } 100% { opacity: 0; translate: 0 -16px; } }
+.sl-heart-rise { animation: sl-heart-rise 1.3s var(--sl-ease-out) both; transform-box: fill-box; }
+@media (prefers-reduced-motion: reduce) { .sl-heart-rise { animation-duration: .01ms; opacity: 0; } }
+.reduce-motion .sl-heart-rise { display: none; }
+
+/* ───────── The Little Shop (ShopPage) ─────────
+ * Warm striped wallpaper, and shelves drawn once per grid row (each row is exactly
+ * --shelf-row tall) so planks run continuously behind the items, like a real shop wall.
+ */
+.sl-shop-wall {
+  background-color: #fdf3e3;
+  background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.55) 0 18px, transparent 18px 46px);
+}
+.dark .sl-shop-wall { background-color: #2f2a26; background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 18px, transparent 18px 46px); }
+.sl-shelves {
+  --shelf-row: 12.25rem;
+  grid-auto-rows: var(--shelf-row);
+  background-image: linear-gradient(to bottom,
+    transparent 0, transparent 7rem,
+    #e9c995 7rem, #e9c995 7.55rem,
+    #c99b62 7.55rem, #c99b62 7.95rem,
+    rgba(110, 75, 35, .16) 7.95rem, transparent 8.7rem, transparent 100%);
+  background-size: 100% var(--shelf-row);
+}
+.dark .sl-shelves {
+  background-image: linear-gradient(to bottom,
+    transparent 0, transparent 7rem,
+    #8a6a45 7rem, #8a6a45 7.55rem,
+    #5e4429 7.55rem, #5e4429 7.95rem,
+    rgba(0, 0, 0, .3) 7.95rem, transparent 8.7rem, transparent 100%);
+}

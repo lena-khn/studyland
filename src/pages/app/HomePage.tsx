@@ -56,6 +56,7 @@ export default function HomePage() {
   const [share, setShare] = useState(false);
   const [panel, setPanel] = useState(false);
   const tut = useTutorial();
+  const showTut = !tut.dismissed && tut.current >= 0;
   // greet for the time of day the world is showing (Settings can pin a phase)
   const phase = useDayPhase('local');
   const hello = { morning: 'Good morning', afternoon: 'Good afternoon', sunset: 'Good evening', night: 'Cozy late night' }[phase];
@@ -82,30 +83,30 @@ export default function HomePage() {
         onShare={() => setShare(true)}
         className="h-[calc(100dvh-10rem)] min-h-[420px] md:h-[calc(100dvh-4.75rem)]"
         topLeft={
-          <div className="anim-rise sl-hud relative max-w-sm rounded-[1.4rem] px-4 py-2.5">
+          // One speech bubble: a greeting, then (while you're new) the single next step. Replaces the separate tutorial card.
+          <div className="anim-rise sl-hud relative w-[min(23rem,100%)] rounded-[1.4rem] px-4 py-3">
             <p className="font-display text-lg font-semibold leading-tight">
               {hello}
               {name ? `, ${name}` : ''}!
             </p>
-            <p className="text-sm text-muted">{line}</p>
+            {showTut ? <TutorialStep tut={tut} onDismiss={() => updateProfile({ tutorialStep: -1 })} points={wallet.points} /> : <p className="text-sm text-muted">{line}</p>}
             <span className="absolute -bottom-1.5 left-8 h-3.5 w-3.5 rotate-45 bg-card" aria-hidden />
           </div>
         }
         extraControls={
           <>
             <div className="flex flex-col items-center gap-2 max-sm:hidden lg:items-start lg:justify-self-start">
-              {!tut.dismissed && tut.current >= 0 && <TutorialCard tut={tut} onDismiss={() => updateProfile({ tutorialStep: -1 })} points={wallet.points} />}
               <FloatingTimer />
             </div>
+            {/* One clear primary action (Build). Shop and Town already live in the main navigation. */}
             <nav aria-label="Land actions" className={cn('flex items-center gap-1 rounded-full p-1.5', floating)}>
-              <Link to="/app/build">
-                <Button className="rounded-full">
-                  <NavIcon name="build" size={22} /> Build
+              <Link to="/app/build" tabIndex={-1}>
+                <Button className="rounded-full px-6 text-[1.05rem]">
+                  <NavIcon name="build" size={24} /> Build
                 </Button>
               </Link>
               <ToolLink to="/app/build?tool=land" icon="land" label="Grow land" />
-              <ToolLink to="/app/shop" icon="shop" label="Shop" />
-              <ToolLink to="/app/town" icon="town" label="Town" />
+              <ToolLink to="/app/upgrades" icon="settings" label="Paint" />
               <button onClick={() => setPanel((o) => !o)} aria-expanded={panel} aria-controls="today-panel" aria-label="Today" className="grid h-10 w-10 place-items-center rounded-full hover:bg-[#eef8ea] lg:hidden">
                 <NavIcon name="planner" size={24} />
               </button>
@@ -245,44 +246,40 @@ function QuickLink({ to, icon, label }: { to: string; icon: NavIconName; label: 
   );
 }
 
-function TutorialCard({ tut, onDismiss, points }: { tut: ReturnType<typeof useTutorial>; onDismiss: () => void; points: number }) {
+function TutorialStep({ tut, onDismiss, points }: { tut: ReturnType<typeof useTutorial>; onDismiss: () => void; points: number }) {
   const [open, setOpen] = useState(false);
   const s = tut.steps[tut.current];
   return (
-    <div className="sl-hud w-[min(24rem,100%)] rounded-[1.4rem] py-2 pl-2 pr-3">
-      <div className="flex items-center gap-2">
-        <button onClick={() => setOpen((o) => !o)} className="flex min-w-0 flex-1 items-center gap-2 text-left" aria-expanded={open}>
-          <span className="shrink-0 rounded-full bg-butter px-2 py-0.5 text-[11px] font-black">
-            {tut.current + 1}/{tut.steps.length}
-          </span>
-          <span className="min-w-0 text-sm font-extrabold leading-tight">{s.title}</span>
-        </button>
-        <Link to={s.to}>
+    <div className="mt-1.5">
+      <div className="flex items-center gap-1" aria-label={`Step ${tut.current + 1} of ${tut.steps.length}`}>
+        {tut.steps.map((st, i) => (
+          <span key={i} className={cn('h-1.5 flex-1 rounded-full transition-colors duration-500', st.done ? 'bg-[#38a853]' : i === tut.current ? 'bg-[var(--sl-yellow-strong)]' : 'bg-ink/10')} />
+        ))}
+      </div>
+      <button onClick={() => setOpen((o) => !o)} className="mt-2 block text-left text-sm font-bold leading-snug" aria-expanded={open}>
+        <span className="text-muted">Next: </span>
+        {s.title}
+      </button>
+      {open && (
+        <ul className="mt-2 flex flex-col gap-1 text-sm">
+          {tut.steps.map((st, i) => (
+            <li key={i} className={cn('flex items-center gap-2', st.done && 'text-muted line-through')}>
+              {st.done ? <CheckCircle2 size={14} className="text-[#38a853]" /> : <Circle size={14} />} {st.title}
+            </li>
+          ))}
+          <li className="mt-1 flex items-center gap-1 text-xs font-bold text-muted">
+            <PointCoin size={14} /> {points} Study Points to spend · {s.body}
+          </li>
+        </ul>
+      )}
+      <div className="mt-2.5 flex items-center gap-2">
+        <Link to={s.to} tabIndex={-1}>
           <Button size="sm">{s.cta}</Button>
         </Link>
-        <button onClick={onDismiss} className="text-muted hover:text-ink" aria-label="Hide tutorial">
-          <X size={16} />
+        <button onClick={onDismiss} className="ml-auto flex items-center gap-1 text-xs font-bold text-muted hover:text-ink" aria-label="Hide the getting started steps">
+          <X size={14} /> Hide
         </button>
       </div>
-      {open && (
-        <div className="mt-2">
-          <ol className="mb-2 flex gap-1" aria-hidden>
-            {tut.steps.map((st, i) => (
-              <li key={i} className={cn('h-1.5 flex-1 rounded-full', st.done ? 'bg-leaf' : i === tut.current ? 'bg-rose' : 'bg-ink/10')} />
-            ))}
-          </ol>
-          <ul className="flex flex-col gap-1 text-sm">
-            {tut.steps.map((st, i) => (
-              <li key={i} className={cn('flex items-center gap-2', st.done && 'text-muted line-through')}>
-                {st.done ? <CheckCircle2 size={14} /> : <Circle size={14} />} {st.title}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 flex items-center gap-1 text-xs font-bold">
-            <PointCoin size={14} /> {points} Study Points to spend · {s.body}
-          </p>
-        </div>
-      )}
     </div>
   );
 }
