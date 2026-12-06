@@ -7,6 +7,7 @@
  * highlight shape, light from the upper-left. No gradients, no emoji.
  */
 import type { CSSProperties, ReactNode } from 'react';
+import { CritterArt } from '@/assets/critters';
 import { cn } from '@/lib/utils';
 
 const INK = '#39473e';
@@ -262,23 +263,8 @@ export function SproutPot({ size = 96, className }: { size?: number; className?:
 
 /* ───────── Loading critter: a little chick hopping on a seed ───────── */
 export function LoadingCritter({ size = 72 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 72 72" width={size} height={size} aria-hidden>
-      <ellipse cx={36} cy={64} rx={16} ry={3.5} fill={INK} opacity={0.08} />
-      <g className="anim-bob" style={{ animationDuration: '0.9s' }}>
-        <path d="M18 44 c0 -14 8 -24 18 -24 s18 10 18 24 c0 10 -8 16 -18 16 s-18 -6 -18 -16z" fill="#ffe49a" {...s} />
-        <path d="M30 18 q2 -6 6 -4 q-1 2 0 4" fill="#ffe49a" {...s} strokeWidth={1.3} />
-        <circle cx={30} cy={38} r={2} fill={INK} />
-        <circle cx={42} cy={38} r={2} fill={INK} />
-        <path d="M33 43 l3 3 3 -3z" fill="#ffa86b" {...s} strokeWidth={1.2} />
-        <circle cx={25} cy={44} r={3} fill="#f7a7bf" opacity={0.55} />
-        <circle cx={47} cy={44} r={3} fill="#f7a7bf" opacity={0.55} />
-        <path d="M18 46 q-6 -2 -6 -8 q5 1 7 4" fill="#f2cf6e" {...s} strokeWidth={1.3} />
-        <path d="M54 46 q6 -2 6 -8 q-5 1 -7 4" fill="#f2cf6e" {...s} strokeWidth={1.3} />
-        <path d="M24 28 q4 -5 9 -6" stroke="#fff" strokeOpacity={0.8} strokeWidth={2} strokeLinecap="round" fill="none" />
-      </g>
-    </svg>
-  );
+  // Sunny the duckling waddling along while things load (from the companion family).
+  return <CritterArt kind="duckling" mood="walk" size={size * 0.82} />;
 }
 
 /* ───────── Confetti burst (celebrations) ───────── */

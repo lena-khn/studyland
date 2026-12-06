@@ -69,7 +69,7 @@ export function CompletionDialog() {
           <svg viewBox="-30 -42 60 48" width={170} height={136} className="relative mt-6" aria-hidden>
             <ellipse cx={0} cy={2} rx={18} ry={4} fill="#5a4a2a" opacity={0.12} />
             <g className={reduced ? undefined : 'm-hop'} style={{ animationDelay: '.25s' }}>
-              <Companion kind={companion.kind} mood="happy" accessory={companion.accessory} />
+              <Companion kind={companion.kind} mood="cheer" accessory={companion.accessory} />
             </g>
           </svg>
         </div>

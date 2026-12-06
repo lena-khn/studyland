@@ -136,7 +136,7 @@ export const RoomScene = memo(function RoomScene({
             </g>
             {m.pet && (
               <g transform="translate(20 6) scale(0.5)" className="anim-breathe" style={{ animationDelay: `${-i * 0.5}s` }}>
-                <Companion kind={m.pet.kind} mood={m.status === 'focusing' ? 'focus' : 'idle'} accessory={m.pet.accessory} />
+                <Companion kind={m.pet.kind} mood={m.status === 'focusing' ? 'focus' : m.status === 'break' ? 'break' : 'idle'} accessory={m.pet.accessory} />
               </g>
             )}
             <NameTag label={m.label} status={m.status} y={-64} />

@@ -1,8 +1,17 @@
 import { useState, type ReactNode } from 'react';
-import { Check, Scissors, Shirt, Shuffle, Smile, Sparkles } from 'lucide-react';
+import { Check, Footprints, Scissors, Shirt, Shuffle, Smile, Sparkles } from 'lucide-react';
 import {
+  ACCENT_COLORS,
   ACCESSORIES,
   Avatar,
+  BAGS,
+  BOTTOM_COLORS,
+  BOTTOMS,
+  GLASSES,
+  HATS,
+  SHOE_STYLES,
+  wornGlasses,
+  wornHat,
   EXPRESSIONS,
   HAIR_COLORS,
   HAIR_STYLES,
@@ -153,9 +162,34 @@ const POSE_LABEL: Record<Pose, string> = {
   sit: 'Sit',
   study: 'Study',
   sleep: 'Doze',
+  wake: 'Wake up',
+  cook: 'Cook',
+  garden: 'Garden',
+  build: 'Build',
+  paint: 'Paint',
+  play: 'Play',
 };
 
-type Section = 'face' | 'hair' | 'outfit' | 'extras';
+const NICE: Record<string, string> = { auto: 'Matching', maryjanes: 'Mary Janes', sunhat: 'Sun hat', none: 'None' };
+const nice = (v: string) => NICE[v] ?? v;
+
+/** A labelled grid of illustrated option tiles. */
+function Choices<T extends string>({ label, values, value, onPick, thumb }: { label: string; values: readonly T[]; value: T; onPick: (v: T) => void; thumb: (v: T) => ReactNode }) {
+  return (
+    <fieldset>
+      <legend className="mb-2 text-sm font-extrabold text-muted">{label}</legend>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2.5">
+        {values.map((v) => (
+          <OptionTile key={v} label={nice(v)} selected={value === v} onClick={() => onPick(v)}>
+            {thumb(v)}
+          </OptionTile>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+type Section = 'face' | 'hair' | 'outfit' | 'shoes' | 'extras';
 const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];
 
 export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChange: (a: AvatarConfig) => void }) {
@@ -171,9 +205,22 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
       hairColor: pick(HAIR_COLORS),
       outfit: pick(OUTFITS),
       outfitColor: pick(OUTFIT_COLORS),
-      accessory: pick(ACCESSORIES),
+      accessory: pick(ACCESSORIES.filter((a) => a !== 'glasses' && a !== 'beanie')),
       expression: pick(EXPRESSIONS),
+      bottom: pick(BOTTOMS),
+      bottomColor: pick(BOTTOM_COLORS),
+      shoes: pick(SHOE_STYLES),
+      shoeColor: pick(ACCENT_COLORS),
+      hat: Math.random() < 0.5 ? 'none' : pick(HATS),
+      hatColor: pick(ACCENT_COLORS),
+      glasses: Math.random() < 0.6 ? 'none' : pick(GLASSES),
+      bag: Math.random() < 0.5 ? 'none' : pick(BAGS),
+      bagColor: pick(ACCENT_COLORS),
     });
+  const hat = wornHat(value);
+  const glasses = wornGlasses(value);
+  // choosing a hat/glasses layer retires the old single-slot accessory of the same kind
+  const legacyClear = (kind: 'beanie' | 'glasses') => (value.accessory === kind ? { accessory: 'none' as const } : {});
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(240px,320px)_1fr]">
@@ -215,8 +262,9 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
           tabs={[
             { id: 'hair', label: <span className="flex items-center gap-1.5"><Scissors size={15} /> Hair</span> },
             { id: 'face', label: <span className="flex items-center gap-1.5"><Smile size={15} /> Face</span> },
-            { id: 'outfit', label: <span className="flex items-center gap-1.5"><Shirt size={15} /> Outfit</span> },
-            { id: 'extras', label: <span className="flex items-center gap-1.5"><Sparkles size={15} /> Extras</span> },
+            { id: 'outfit', label: <span className="flex items-center gap-1.5"><Shirt size={15} /> Clothes</span> },
+            { id: 'shoes', label: <span className="flex items-center gap-1.5"><Footprints size={15} /> Shoes</span> },
+            { id: 'extras', label: <span className="flex items-center gap-1.5"><Sparkles size={15} /> Hats & bags</span> },
           ]}
         />
 
@@ -264,21 +312,40 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
                 ))}
               </div>
             </fieldset>
-            <Swatches label="Outfit color" values={OUTFIT_COLORS} value={value.outfitColor} onChange={(outfitColor) => set({ outfitColor })} />
+            <Swatches label="Top color" values={OUTFIT_COLORS} value={value.outfitColor} onChange={(outfitColor) => set({ outfitColor })} />
+            {value.outfit === 'dress' || value.outfit === 'overalls' || value.outfit === 'pajamas' ? (
+              <p className="text-sm font-semibold text-muted">This outfit comes with its own bottoms.</p>
+            ) : (
+              <>
+                <Choices label="Bottoms" values={BOTTOMS} value={value.bottom ?? 'auto'} onPick={(bottom) => set({ bottom })} thumb={(b) => <Thumb cfg={{ ...value, bottom: b, bag: 'none' }} viewBox="-14 -24 28 26" />} />
+                <Swatches label="Bottoms color" values={BOTTOM_COLORS} value={value.bottomColor ?? ''} onChange={(bottomColor) => set({ bottomColor })} />
+              </>
+            )}
+          </>
+        )}
+
+        {tab === 'shoes' && (
+          <>
+            <Choices label="Shoes" values={SHOE_STYLES} value={value.shoes ?? 'auto'} onPick={(shoes) => set({ shoes })} thumb={(v) => <Thumb cfg={{ ...value, shoes: v }} viewBox="-10 -9 20 10" />} />
+            <Swatches label="Shoe color" values={ACCENT_COLORS} value={value.shoeColor ?? ''} onChange={(shoeColor) => set({ shoeColor })} />
           </>
         )}
 
         {tab === 'extras' && (
-          <fieldset>
-            <legend className="mb-2 text-sm font-extrabold text-muted">Accessory</legend>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2.5">
-              {ACCESSORIES.map((a) => (
-                <OptionTile key={a} label={a} selected={value.accessory === a} onClick={() => set({ accessory: a })}>
-                  <Thumb cfg={{ ...value, accessory: a }} viewBox={a === 'scarf' ? '-18 -60 36 40' : '-21 -66 42 42'} />
-                </OptionTile>
-              ))}
-            </div>
-          </fieldset>
+          <>
+            <Choices label="Hat" values={HATS} value={hat} onPick={(v) => set({ hat: v, ...legacyClear('beanie') })} thumb={(v) => <Thumb cfg={{ ...value, hat: v, accessory: 'none' }} viewBox="-22 -68 44 42" />} />
+            {hat !== 'none' && <Swatches label="Hat color" values={ACCENT_COLORS} value={value.hatColor ?? ''} onChange={(hatColor) => set({ hatColor })} />}
+            <Choices label="Glasses" values={GLASSES} value={glasses} onPick={(v) => set({ glasses: v, ...legacyClear('glasses') })} thumb={(v) => <Thumb cfg={{ ...value, glasses: v, hat: 'none', accessory: 'none' }} viewBox="-15 -56 30 26" />} />
+            <Choices label="Bag" values={BAGS} value={value.bag ?? 'none'} onPick={(bag) => set({ bag })} thumb={(v) => <Thumb cfg={{ ...value, bag: v }} viewBox="-20 -36 40 40" />} />
+            {(value.bag ?? 'none') !== 'none' && <Swatches label="Bag color" values={ACCENT_COLORS} value={value.bagColor ?? ''} onChange={(bagColor) => set({ bagColor })} />}
+            <Choices
+              label="Little extras"
+              values={ACCESSORIES.filter((a) => a !== 'glasses' && a !== 'beanie')}
+              value={value.accessory === 'glasses' || value.accessory === 'beanie' ? 'none' : value.accessory}
+              onPick={(accessory) => set({ accessory, ...(value.accessory === 'glasses' ? { glasses: 'round' as const } : value.accessory === 'beanie' ? { hat: 'beanie' as const } : {}) })}
+              thumb={(a) => <Thumb cfg={{ ...value, accessory: a, hat: a === 'headphones' || a === 'flower' || a === 'sprout' || a === 'bow' ? 'none' : value.hat }} viewBox={a === 'scarf' ? '-18 -60 36 40' : '-21 -66 42 42'} />}
+            />
+          </>
         )}
         <p className="text-xs text-muted">Every style is free — mix and match as often as you like.</p>
       </div>

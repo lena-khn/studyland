@@ -329,6 +329,11 @@ export const useGame = create<GameState>()(
 
 export const COMPANION_NAMES: Record<CompanionKind, string> = {
   cat: 'Mochi',
+  panda: 'Bao',
+  llama: 'Lulu',
+  capybara: 'Yuzu',
+  frog: 'Mossy',
+  hamster: 'Nibbles',
   bunny: 'Puff',
   penguin: 'Pip',
   bear: 'Bun',

@@ -78,15 +78,22 @@ shared sky/backdrop gradients.
 
 ## 7. Characters
 
+Full reference: [CHARACTERS.md](CHARACTERS.md).
+
 * Chibi proportions: big round head, small rounded body, stubby limbs.
-* Eyes: vertical ovals with a 1-px white catch-light; blush circles at 50%.
-* Expressions are part of the asset API: `happy`, `idle`, `focus`, `sleep`,
-  `cheer` for companions; `smile`, `grin`, `calm`, `wink` for avatars.
-* Poses: `stand`, `walk`, `sit`, `study`, `read`, `wave`, `sleep`, `cheer`.
-* Animation is done with lightweight CSS transforms on SVG groups (bob,
-  breathe, blink, wave, wag) — no per-frame sprite sheets are needed at this
-  size. If raster sprite sheets are added later: 64 × 64 px frames, 8 fps,
-  feet on the bottom-centre pixel, WebP atlas per character.
+* **No outlines.** Flat soft fills with one step of shading, made by a slightly
+  darker copy of the shape offset down-right. One soft highlight per head.
+* Eyes: small glossy dark ovals with two catch-lights. Cheeks are rosy
+  `#f79f9c`. Ink is `#3a2b28`, never pure black.
+* Every companion shares one skeleton (about 190 units tall, origin at the feet).
+  Species differ only in ears, face markings, nose, tail, palette and an
+  optional head item, which keeps the family consistent.
+* Companion moods: `idle happy focus break sleep cheer walk wake eat read wave
+  play cook garden build paint`. Avatar poses: `stand walk wave cheer play read
+  study eat cook garden build paint sit sleep wake`.
+* Animation uses lightweight CSS transforms on SVG groups, with no sprite
+  sheets. If raster sprite sheets are added later, use 64 × 64 px frames at
+  8 fps, with feet on the bottom-centre pixel and one WebP atlas per character.
 
 ## 8. Animation
 

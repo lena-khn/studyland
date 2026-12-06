@@ -17,10 +17,19 @@ const ACCESSORIES = [
 ];
 const MOODS: Array<{ id: Mood; label: string }> = [
   { id: 'idle', label: 'Idle' },
+  { id: 'wave', label: 'Waving' },
   { id: 'walk', label: 'Walking' },
-  { id: 'focus', label: 'Reading' },
+  { id: 'focus', label: 'Studying' },
+  { id: 'read', label: 'Reading' },
   { id: 'break', label: 'Tea break' },
+  { id: 'eat', label: 'Snack' },
+  { id: 'cook', label: 'Cooking' },
+  { id: 'garden', label: 'Gardening' },
+  { id: 'build', label: 'Building' },
+  { id: 'paint', label: 'Painting' },
+  { id: 'play', label: 'Playing' },
   { id: 'sleep', label: 'Napping' },
+  { id: 'wake', label: 'Waking up' },
   { id: 'happy', label: 'Happy' },
   { id: 'cheer', label: 'Cheering' },
 ];

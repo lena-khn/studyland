@@ -11,7 +11,7 @@
  * same style as the world art.
  */
 import type { ReactNode } from 'react';
-import { Companion, type CompanionKind } from '@/assets/characters';
+import { Companion, type CompanionKind, type Mood } from '@/assets/characters';
 
 export type ActivityId = 'baking' | 'cooking' | 'building' | 'gardening' | 'reading' | 'painting' | 'decorating' | 'fishing' | 'knitting' | 'studying';
 
@@ -411,6 +411,17 @@ const ART: Record<ActivityId, (s: number) => ReactNode> = {
   ),
 };
 
+/** What your companion does alongside each activity (anything else: studies). */
+const ACTIVITY_MOOD: Partial<Record<ActivityId, Mood>> = {
+  baking: 'cook',
+  cooking: 'cook',
+  gardening: 'garden',
+  building: 'build',
+  decorating: 'build',
+  painting: 'paint',
+  reading: 'read',
+};
+
 export function activityStage(progress: number, finished: boolean) {
   if (finished) return 4;
   return Math.max(0, Math.min(3, Math.floor(progress * 4)));
@@ -422,7 +433,7 @@ export function activityStage(progress: number, finished: boolean) {
  */
 export function FocusScene({ kind, accessory, activity, stage, mode, running }: { kind: CompanionKind; accessory?: string; activity: ActivityId; stage: number; mode: 'idle' | 'focus' | 'short' | 'long'; running: boolean }) {
   const resting = mode === 'short' || mode === 'long';
-  const mood = resting ? (mode === 'long' ? 'sleep' : 'break') : stage === 4 ? 'cheer' : running ? 'focus' : 'idle';
+  const mood: Mood = resting ? (mode === 'long' ? 'sleep' : 'break') : stage === 4 ? 'cheer' : running ? (ACTIVITY_MOOD[activity] ?? 'focus') : 'idle';
   return (
     <g>
       <RoomBackdrop resting={mode === 'long'} />

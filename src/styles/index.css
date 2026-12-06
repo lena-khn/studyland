@@ -478,3 +478,49 @@
     #5e4429 7.55rem, #5e4429 7.95rem,
     rgba(0, 0, 0, .3) 7.95rem, transparent 8.7rem, transparent 100%);
 }
+
+/* ── Companion family (src/assets/critters.tsx) ── */
+@keyframes c-bounce { 0%, 100% { transform: translateY(0) scale(1, 1); } 12% { transform: translateY(0) scale(1.05, .94); } 40% { transform: translateY(-22px) scale(.97, 1.04); } 62% { transform: translateY(0) scale(1.04, .95); } 75% { transform: translateY(0) scale(1, 1); } }
+@keyframes c-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-3.5deg); } 75% { transform: rotate(3.5deg); } }
+@keyframes c-wag { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(14deg); } }
+@keyframes c-snooze { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 1.045); } }
+@keyframes c-nod { 0%, 100% { transform: rotate(5deg) translateY(2px); } 50% { transform: rotate(7deg) translateY(4px); } }
+@keyframes c-munch { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
+@keyframes c-chew { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.55); } }
+@keyframes c-yawn { 0%, 15%, 100% { transform: scale(.35); } 40%, 70% { transform: scale(1); } }
+@keyframes c-stretch { 0%, 100% { transform: scale(1, 1); } 40%, 65% { transform: scale(.98, 1.05); } }
+@keyframes c-arm-l { 0%, 100% { transform: rotate(0); } 40%, 65% { transform: rotate(-12deg); } }
+@keyframes c-arm-r { 0%, 100% { transform: rotate(0); } 40%, 65% { transform: rotate(12deg); } }
+@keyframes c-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes c-zzz { 0% { opacity: 0; transform: translate(0, 6px); } 30%, 70% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, -14px); } }
+@keyframes c-heart { 0% { opacity: 0; transform: translateY(6px) scale(.6); } 30%, 70% { opacity: 1; transform: translateY(-4px) scale(1); } 100% { opacity: 0; transform: translateY(-16px) scale(.9); } }
+@keyframes c-steam { 0% { opacity: 0; transform: translateY(4px); } 40%, 60% { opacity: .9; } 100% { opacity: 0; transform: translateY(-10px); } }
+@keyframes c-ball { 0%, 100% { transform: translate(58px, -14px); } 45% { transform: translate(58px, -40px); } }
+@keyframes c-drop { 0%, 60% { opacity: 0; transform: translateY(-6px); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(16px); } }
+.c-bounce { animation: c-bounce 1.15s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.c-wiggle { animation: c-wiggle 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.c-wag { animation: c-wag .45s ease-in-out infinite; transform-box: fill-box; }
+.c-snooze { animation: c-snooze 4.8s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.c-nod { animation: c-nod 4.8s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.c-munch { animation: c-munch .5s ease-in-out infinite; transform-box: fill-box; }
+.c-chew { animation: c-chew .5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.c-yawn { animation: c-yawn 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0; }
+.c-stretch { animation: c-stretch 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.c-arm-l { animation: c-arm-l 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 100% 100%; }
+.c-arm-r { animation: c-arm-r 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 0 100%; }
+.c-float { animation: c-float 3.4s ease-in-out infinite; transform-box: fill-box; }
+.c-zzz { animation: c-zzz 3s ease-in-out infinite; transform-box: fill-box; }
+.c-heart { animation: c-heart 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.c-steam { animation: c-steam 2.6s ease-in-out infinite; transform-box: fill-box; }
+.c-ball { animation: c-ball 1.15s ease-in-out infinite; }
+.c-drop { animation: c-drop 3.2s ease-in infinite; transform-box: fill-box; }
+@media (prefers-reduced-motion: reduce) {
+  .c-bounce, .c-wiggle, .c-wag, .c-snooze, .c-nod, .c-munch, .c-chew, .c-yawn, .c-stretch, .c-arm-l, .c-arm-r, .c-float, .c-zzz, .c-heart, .c-steam, .c-ball, .c-drop { animation: none !important; }
+}
+.reduce-motion .c-bounce, .reduce-motion .c-wiggle, .reduce-motion .c-wag, .reduce-motion .c-snooze, .reduce-motion .c-nod, .reduce-motion .c-munch, .reduce-motion .c-chew,
+.reduce-motion .c-yawn, .reduce-motion .c-stretch, .reduce-motion .c-arm-l, .reduce-motion .c-arm-r, .reduce-motion .c-float, .reduce-motion .c-zzz, .reduce-motion .c-heart,
+.reduce-motion .c-steam, .reduce-motion .c-ball, .reduce-motion .c-drop { animation: none !important; }
+@keyframes c-toss { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+.c-toss { animation: c-toss .9s ease-in-out infinite; transform-box: fill-box; }
+@media (prefers-reduced-motion: reduce) { .c-toss { animation: none !important; } }
+.reduce-motion .c-toss { animation: none !important; }
