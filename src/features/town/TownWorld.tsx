@@ -9,11 +9,12 @@
  * Ambient life (NPC walkers, ducks, butterflies, the train, shimmer) is pure CSS animation.
  */
 import { memo, useMemo, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import { Box, Top, iso, shade } from '@/assets/draw';
+import { Box, FaceX, Top, iso, shade } from '@/assets/draw';
 import { MaterialDefs } from '@/assets/structure';
 import { HouseScene } from '@/engine/HouseScene';
 import type { HouseLayout } from '@/engine/types';
-import { AVENUES, BEACH_Y, CREEK_X, NEIGHBORHOODS, PLOTS, PLOT_SIZE, RAIL_X, SEA_Y, STREETS, TOWN_D, TOWN_W } from '@/game/town';
+import { AVENUES, BEACH_Y, CREEK_X, NEIGHBORHOODS, PLOTS, PLOT_SIZE, RAIL_X, SEA_Y, TOWN_D, TOWN_W, tileKind } from '@/game/town';
+import { JUNCTIONS, ROADS, roadClearance, screenPath, topPath, type Road } from './roads';
 import {
   Boat,
   Bridge,
@@ -40,14 +41,18 @@ import {
   Tree,
   Umbrella,
 } from './art';
-import { depthSort, type DepthItem } from './depth';
-import { BEACH, BUILDINGS, IDLERS, PARK, SCENERY, STREET_LIGHTS, WALKERS, buildingBounds } from './layout';
+import { depthSort, seeded, type DepthItem } from './depth';
+import { FaceSprite, Sprite, hasSprite, type SpriteName } from '@/assets/sprites';
+import { BEACH, BUILDINGS, IDLERS, LANDMARKS, PARK, SCENERY, STREET_LIGHTS, WALKERS, buildingBounds } from './layout';
 import { Villager } from './villagers';
 import { cn } from '@/lib/utils';
 import type { DayPhase } from '@/world/daynight';
 
 /** World bounds in screen units (for the SVG viewBox and camera clamping). */
 export const TOWN_VIEWBOX = { x: -TOWN_D * 32 - 60, y: -170, w: (TOWN_W + TOWN_D) * 32 + 120, h: (TOWN_W + TOWN_D) * 16 + 230 };
+
+/** Plot homes: six distinct architectures (rendered sprites, see tools/sprites). */
+const HOME_SPRITES: SpriteName[] = ['home/cottage-rose', 'home/twostory-sky', 'home/cottage-peach', 'home/victorian-lilac', 'home/cabin-sage', 'home/garden-butter'];
 
 const COTTAGE_COLORS = [
   { wall: '#fff1dc', roof: '#f7a7bf' },
@@ -65,17 +70,87 @@ const activate = (fn: () => void) => (e: KeyboardEvent) => {
 };
 
 /* ───────── ground ───────── */
+const rndGround = seeded(20261206);
+/** Soft patches of lighter / deeper grass so the land never reads as one flat colour. */
+const GRASS_PATCHES = Array.from({ length: 70 }, () => ({
+  x: rndGround() * TOWN_W,
+  y: rndGround() * (BEACH_Y - 0.5),
+  rx: 1.2 + rndGround() * 2.4,
+  ry: 0.9 + rndGround() * 1.6,
+  c: ['#a8e38b', '#94d577', '#b3e799', '#8ccd70'][Math.floor(rndGround() * 4)],
+  o: 0.35 + rndGround() * 0.3,
+}));
+/** Wildflower meadows (kept off roads, water and rails). */
+const MEADOWS = Array.from({ length: 26 }, () => ({ x: 0.6 + rndGround() * (TOWN_W - 1.2), y: 0.6 + rndGround() * (BEACH_Y - 1.6), r: 0.7 + rndGround() * 0.7, seed: rndGround() })).filter(
+  (m) => roadClearance(m.x, m.y) > m.r * 0.6 && tileKind(Math.floor(m.x), Math.floor(m.y)) !== 'water' && Math.abs(m.x - RAIL_X - 0.5) > 1.2,
+);
+/** Gentle grassy mounds in the quiet corners: [x, y, rx, ry]. */
+const MOUNDS: Array<[number, number, number, number]> = [
+  [2.6, 1.6, 2.3, 1.5],
+  [36.2, 2.2, 1.8, 1.3],
+  [1.6, 23.6, 1.6, 1.1],
+  [35.8, 23.2, 1.9, 1.2],
+  [17.2, 1.0, 1.6, 0.8],
+];
+/** The creek meanders inside its channel (CREEK_X … CREEK_X + 2), so walkability is unchanged. */
+const bankL = (y: number) => CREEK_X + 0.2 * (1 + Math.sin(y * 0.55));
+const bankR = (y: number) => CREEK_X + 2 - 0.2 * (1 + Math.sin(y * 0.55 + 2.1));
+const CREEK_YS = Array.from({ length: SEA_Y * 2 + 1 }, (_, i) => i / 2);
+const bankPath = (off: number) => {
+  const left = CREEK_YS.map((y) => `${((bankL(y) - off) * 32).toFixed(1)},${(y * 32).toFixed(1)}`);
+  const right = [...CREEK_YS].reverse().map((y) => `${((bankR(y) + off) * 32).toFixed(1)},${(y * 32).toFixed(1)}`);
+  return `M${left.join(' L')} L${right.join(' L')} Z`;
+};
+const creekMid = `M${CREEK_YS.map((y) => `${(((bankL(y) + bankR(y)) / 2 + 0.1) * 32).toFixed(1)},${(y * 32).toFixed(1)}`).join(' L')}`;
+const SHORE_EDGE = `M0 ${(BEACH_Y * 32 - 6).toFixed(1)} ${Array.from({ length: TOWN_W }, (_, i) => `q16 ${i % 2 ? 7 : -7} 32 0`).join(' ')}`;
+const SHORE = `${SHORE_EDGE} V${SEA_Y * 32} H0 Z`;
+
+function RoadStroke({ road }: { road: Road }) {
+  const d = topPath(road.pts);
+  const w = road.width * 32;
+  const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+  if (road.kind === 'road')
+    return (
+      <g>
+        <path d={d} stroke="#7cc66a" strokeOpacity={0.35} strokeWidth={w + 9} {...line} />
+        <path d={d} stroke="#e2d1b5" strokeWidth={w + 5} {...line} />
+        <path d={d} stroke="url(#tw-cobble)" strokeWidth={w} {...line} />
+      </g>
+    );
+  if (road.kind === 'lane')
+    return (
+      <g>
+        <path d={d} stroke="#86cf6c" strokeOpacity={0.4} strokeWidth={w + 6} {...line} />
+        <path d={d} stroke="#e6d6bd" strokeWidth={w + 2} {...line} />
+        <path d={d} stroke="url(#tw-gravel)" strokeWidth={w} {...line} />
+      </g>
+    );
+  if (road.kind === 'footpath')
+    return (
+      <g>
+        <path d={d} stroke="#b9dc98" strokeOpacity={0.8} strokeWidth={w + 2} {...line} />
+        <path d={d} stroke="#efe4d2" strokeWidth={w * 0.75} strokeDasharray="1 11" {...line} />
+      </g>
+    );
+  return (
+    <g>
+      <path d={d} stroke="#c99a6c" strokeWidth={w + 2} fill="none" />
+      <path d={d} stroke="#e3bd8f" strokeWidth={w} fill="none" />
+      <path d={d} stroke="#b98458" strokeWidth={w} strokeDasharray="1.2 4.6" fill="none" />
+    </g>
+  );
+}
+
 const GroundLayer = memo(function GroundLayer() {
   const W = TOWN_W;
-  const roadFill = 'url(#tw-cobble)';
   return (
     <g>
       <defs>
-        <pattern id="tw-grass" width={64} height={64} patternUnits="userSpaceOnUse">
-          <rect width={64} height={64} fill="#9ddc7f" />
-          <rect width={32} height={32} fill="#a5e086" />
-          <rect x={32} y={32} width={32} height={32} fill="#a5e086" />
-          <path d="M10 22 l2 -5 l2 5 M44 50 l2 -5 l2 5" stroke="#7cc66a" strokeWidth={1.2} fill="none" strokeLinecap="round" />
+        <pattern id="tw-grass" width={48} height={48} patternUnits="userSpaceOnUse">
+          <rect width={48} height={48} fill="#9ddc7f" />
+          <path d="M8 18 l1.6 -4 l1.6 4 M30 40 l1.6 -4 l1.6 4 M38 12 l1.2 -3 l1.2 3" stroke="#83c96c" strokeWidth={1.1} fill="none" strokeLinecap="round" />
+          <circle cx={22} cy={8} r={1.2} fill="#b6e79c" />
+          <circle cx={6} cy={36} r={1} fill="#b6e79c" />
         </pattern>
         <pattern id="tw-cobble" width={16} height={16} patternUnits="userSpaceOnUse">
           <rect width={16} height={16} fill="#eadbc3" />
@@ -86,6 +161,12 @@ const GroundLayer = memo(function GroundLayer() {
           <rect x={12.6} y={8.8} width={6.6} height={6.4} rx={2.2} fill="#f6ecdb" />
           <path d="M1.8 2 h3 M9.6 2 h3 M5.6 10 h3" stroke="#fff" strokeOpacity={0.7} strokeWidth={0.8} strokeLinecap="round" />
         </pattern>
+        <pattern id="tw-gravel" width={12} height={12} patternUnits="userSpaceOnUse">
+          <rect width={12} height={12} fill="#efe2cf" />
+          <circle cx={3} cy={3} r={1} fill="#e0cfb4" />
+          <circle cx={9} cy={7} r={0.9} fill="#e0cfb4" />
+          <circle cx={5} cy={10} r={0.7} fill="#fff7ea" />
+        </pattern>
         <pattern id="tw-sand" width={24} height={24} patternUnits="userSpaceOnUse">
           <rect width={24} height={24} fill="#f8e6b8" />
           <circle cx={5} cy={7} r={1} fill="#e8cf95" />
@@ -93,63 +174,101 @@ const GroundLayer = memo(function GroundLayer() {
           <circle cx={13} cy={4} r={0.7} fill="#fff6dc" />
           <path d="M19 9 q1.4 -1.4 2.8 0" stroke="#e8cf95" strokeWidth={0.8} fill="none" />
         </pattern>
+        <radialGradient id="tw-mound" cx="38%" cy="34%" r="70%">
+          <stop offset="0%" stopColor="#c2eca6" />
+          <stop offset="55%" stopColor="#a6e188" />
+          <stop offset="100%" stopColor="#8fd173" stopOpacity={0} />
+        </radialGradient>
       </defs>
       {/* floating land slab + sea */}
       <ellipse cx={iso(TOWN_W / 2, TOWN_D / 2)[0]} cy={iso(TOWN_W / 2, TOWN_D / 2)[1] + 70} rx={(TOWN_W + TOWN_D) * 18} ry={(TOWN_W + TOWN_D) * 7} fill="#2f4a3a" opacity={0.08} />
       <Box x={0} y={0} z={-28} w={W} d={SEA_Y} h={28} c="#d9a66f" top="#9ddc7f" />
       <Box x={0} y={SEA_Y} z={-28} w={W} d={TOWN_D - SEA_Y} h={22} c="#7cc6e6" top="#9fd8f0" />
+      {/* soil strata and grass drips on the island's edge */}
+      <FaceX x={W} y={SEA_Y} z={0}>
+        <path d={`M0 12 H${SEA_Y * 32} M0 20 H${SEA_Y * 32}`} stroke="#c08955" strokeOpacity={0.35} strokeWidth={1.4} strokeDasharray="18 9 6 9" />
+        <path d={`M0 0 H${SEA_Y * 32} V3 ${Array.from({ length: SEA_Y * 2 }, (_, i) => `q-8 ${i % 3 ? 6 : 9} -16 0`).join(' ')} Z`} fill="#86cf6c" />
+      </FaceX>
       <Top x={0} y={0} z={0.2}>
         <rect width={W * 32} height={SEA_Y * 32} fill="url(#tw-grass)" />
-        {/* sand & foam */}
-        <rect y={BEACH_Y * 32 - 10} width={W * 32} height={(SEA_Y - BEACH_Y) * 32 + 10} rx={12} fill="url(#tw-sand)" />
-        {/* roads */}
-        {/* roads: cobbles with a kerb and a soft grass-edge shadow */}
-        {AVENUES.map((y) => (
-          <g key={`a${y}`}>
-            <rect x={0} y={y * 32 - 4} width={W * 32} height={40} fill="#7cc66a" opacity={0.35} />
-            <rect x={0} y={y * 32 - 2.5} width={W * 32} height={37} fill="#e2d1b5" />
-            <rect x={0} y={y * 32} width={W * 32} height={32} fill={roadFill} />
-            <path d={`M0 ${y * 32 - 1.2}H${W * 32}`} stroke="#fff" strokeOpacity={0.55} strokeWidth={1} />
+        {GRASS_PATCHES.map((g, i) => (
+          <ellipse key={i} cx={g.x * 32} cy={g.y * 32} rx={g.rx * 32} ry={g.ry * 32} fill={g.c} opacity={g.o} />
+        ))}
+        {MOUNDS.map(([x, y, rx, ry], i) => (
+          <g key={`m${i}`}>
+            <ellipse cx={x * 32 + 10} cy={y * 32 + 10} rx={rx * 32} ry={ry * 32} fill="#6fbb5e" opacity={0.22} />
+            <ellipse cx={x * 32} cy={y * 32} rx={rx * 32} ry={ry * 32} fill="url(#tw-mound)" />
           </g>
         ))}
-        {STREETS.map((x) => (
-          <g key={`s${x}`}>
-            <rect x={x * 32 - 4} y={0} width={40} height={BEACH_Y * 32 - 8} fill="#7cc66a" opacity={0.35} />
-            <rect x={x * 32 - 2.5} y={0} width={37} height={BEACH_Y * 32 - 8} fill="#e2d1b5" />
-            <rect x={x * 32} y={0} width={32} height={BEACH_Y * 32 - 8} fill={roadFill} />
-            <path d={`M${x * 32 - 1.2} 0V${BEACH_Y * 32 - 8}`} stroke="#fff" strokeOpacity={0.55} strokeWidth={1} />
+        {MEADOWS.map((m, i) => (
+          <g key={`md${i}`}>
+            <ellipse cx={m.x * 32} cy={m.y * 32} rx={m.r * 32} ry={m.r * 24} fill="#b4e597" opacity={0.6} />
+            {Array.from({ length: 9 }, (_, k) => {
+              const a = (k / 9) * Math.PI * 2 + m.seed * 6;
+              const rr = (0.25 + ((k * 37 + Math.floor(m.seed * 100)) % 10) / 14) * m.r * 26;
+              return <circle key={k} cx={m.x * 32 + Math.cos(a) * rr} cy={m.y * 32 + Math.sin(a) * rr * 0.75} r={1.6} fill={['#f7a7bf', '#fff', '#ffd86b', '#c6b3f2'][(k + i) % 4]} />;
+            })}
           </g>
         ))}
-        {/* garden walk along the south homes + park path */}
-        <rect x={0} y={25.75 * 32} width={W * 32} height={16} rx={8} fill="#efe2cf" />
-        <path d={`M${12 * 32} ${15.2 * 32} C ${15 * 32} ${14.6 * 32}, ${18 * 32} ${15.6 * 32}, ${23 * 32} ${15 * 32}`} stroke="#efe2cf" strokeWidth={14} fill="none" strokeLinecap="round" />
-        <circle cx={PARK.plaza.x * 32} cy={PARK.plaza.y * 32} r={PARK.plaza.r * 32} fill="#f1e4cf" />
-        <circle cx={PARK.plaza.x * 32} cy={PARK.plaza.y * 32} r={PARK.plaza.r * 32 - 10} fill="none" stroke="#e0cfb4" strokeWidth={2} strokeDasharray="5 6" />
-        {/* railway */}
-        <rect x={RAIL_X * 32} y={0} width={32} height={BEACH_Y * 32 - 8} fill="#dccbb3" />
+        {/* sand & a soft, wavy shoreline */}
+        <path d={SHORE} fill="url(#tw-sand)" />
+        <path d={SHORE_EDGE} stroke="#e9d4a1" strokeWidth={2} fill="none" opacity={0.7} />
+        {/* railway: ballast, sleepers, rails */}
+        <rect x={RAIL_X * 32 - 3} y={0} width={38} height={BEACH_Y * 32 - 8} rx={6} fill="#e3d8c6" />
+        <rect x={RAIL_X * 32} y={0} width={32} height={BEACH_Y * 32 - 8} fill="#d6c7ae" />
         {Array.from({ length: BEACH_Y * 2 - 1 }).map((_, i) => (
           <rect key={i} x={RAIL_X * 32 + 4} y={i * 16 + 4} width={24} height={5} rx={1.5} fill="#b98458" />
         ))}
         <path d={`M${RAIL_X * 32 + 10} 0 V${BEACH_Y * 32 - 8} M${RAIL_X * 32 + 22} 0 V${BEACH_Y * 32 - 8}`} stroke="#8a9a92" strokeWidth={2.2} />
-        {/* creek */}
-        <rect x={CREEK_X * 32 - 6} y={-2} width={76} height={SEA_Y * 32 + 2} fill="#c9a77d" opacity={0.45} />
-        <rect x={CREEK_X * 32 - 2} y={0} width={68} height={SEA_Y * 32} fill="#8fd6f2" />
-        <rect x={CREEK_X * 32 - 2} y={0} width={6} height={SEA_Y * 32} fill="#7fc9e8" />
-        <rect x={CREEK_X * 32 + 18} y={0} width={20} height={SEA_Y * 32} fill="#a9e2f6" />
-        {/* pebbles along both banks */}
-        {Array.from({ length: Math.round(SEA_Y * 1.6) }).map((_, i) => (
+        {/* meandering creek: muddy banks, water, a lighter current */}
+        <path d={bankPath(0.22)} fill="#c9a77d" opacity={0.5} />
+        <path d={bankPath(0.06)} fill="#7fc9e8" />
+        <path d={bankPath(0)} fill="#8fd6f2" />
+        <path d={creekMid} stroke="#a9e2f6" strokeWidth={18} fill="none" strokeLinecap="round" />
+        {CREEK_YS.map((y, i) => (
           <g key={`pb${i}`}>
-            <ellipse cx={CREEK_X * 32 - 4 + (i % 3)} cy={i * 20 + 6} rx={3 + (i % 2)} ry={2.2} fill={i % 3 ? '#efe7dc' : '#ddd1bf'} />
-            <ellipse cx={CREEK_X * 32 + 67 - (i % 2)} cy={i * 20 + 15} rx={2.6 + ((i + 1) % 2)} ry={2} fill={i % 2 ? '#efe7dc' : '#ddd1bf'} />
+            <ellipse cx={(bankL(y) - 0.12) * 32 + (i % 3)} cy={y * 32 + 6} rx={3 + (i % 2)} ry={2.2} fill={i % 3 ? '#efe7dc' : '#ddd1bf'} />
+            <ellipse cx={(bankR(y) + 0.12) * 32 - (i % 2)} cy={y * 32 + 13} rx={2.6 + ((i + 1) % 2)} ry={2} fill={i % 2 ? '#efe7dc' : '#ddd1bf'} />
           </g>
         ))}
+        {/* footpaths & boardwalks, then lanes, then the cobbled roads with round junction aprons */}
+        {ROADS.filter((r) => r.kind === 'footpath' || r.kind === 'boardwalk').map((r) => (
+          <RoadStroke key={r.id} road={r} />
+        ))}
+        {ROADS.filter((r) => r.kind === 'lane').map((r) => (
+          <RoadStroke key={r.id} road={r} />
+        ))}
+        {JUNCTIONS.map(([x, y]) => (
+          <circle key={`jk${x},${y}`} cx={x * 32} cy={y * 32} r={27} fill="#e2d1b5" />
+        ))}
+        {ROADS.filter((r) => r.kind === 'road').map((r) => (
+          <RoadStroke key={r.id} road={r} />
+        ))}
+        {JUNCTIONS.map(([x, y]) => (
+          <circle key={`jc${x},${y}`} cx={x * 32} cy={y * 32} r={24} fill="url(#tw-cobble)" />
+        ))}
+        <circle cx={PARK.plaza.x * 32} cy={PARK.plaza.y * 32} r={PARK.plaza.r * 32 + 3} fill="#e2d1b5" />
+        <circle cx={PARK.plaza.x * 32} cy={PARK.plaza.y * 32} r={PARK.plaza.r * 32} fill="#f1e4cf" />
+        <circle cx={PARK.plaza.x * 32} cy={PARK.plaza.y * 32} r={PARK.plaza.r * 32 - 10} fill="none" stroke="#e0cfb4" strokeWidth={2} strokeDasharray="5 6" />
       </Top>
       {/* water shimmer (slow) */}
       <Top x={0} y={0} z={0.4}>
         {Array.from({ length: 14 }).map((_, i) => (
-          <path key={i} d={`M${CREEK_X * 32 + 12 + (i % 3) * 14} ${i * 70 + 20} q4 6 0 12`} stroke="#fff" strokeWidth={2} fill="none" strokeLinecap="round" className="anim-shimmer" style={{ animationDelay: `${(i % 5) * 0.7}s`, animationDuration: '4s' }} />
+          <path key={i} d={`M${((bankL(i * 2.2) + bankR(i * 2.2)) / 2) * 32 - 12 + (i % 3) * 10} ${i * 70 + 20} q4 6 0 12`} stroke="#fff" strokeWidth={2} fill="none" strokeLinecap="round" className="anim-shimmer" style={{ animationDelay: `${(i % 5) * 0.7}s`, animationDuration: '4s' }} />
         ))}
       </Top>
+      {/* reeds along the creek banks */}
+      {CREEK_YS.filter((_, i) => i % 5 === 2).map((y, i) => {
+        const [rx, ry] = iso(i % 2 ? bankR(y) + 0.05 : bankL(y) - 0.05, y, 0);
+        return (
+          <g key={`reed${i}`} transform={`translate(${rx.toFixed(1)} ${ry.toFixed(1)})`}>
+            <g className="anim-sway" style={{ animationDelay: `${i * -0.6}s` }}>
+              <path d="M-3 0 q-1 -7 -2 -12 M0 0 q0 -9 1 -15 M3 0 q1 -6 3 -10" stroke="#6fb46a" strokeWidth={1.4} fill="none" strokeLinecap="round" />
+              <ellipse cx={1} cy={-15} rx={1.3} ry={3} fill="#a8775a" />
+            </g>
+          </g>
+        );
+      })}
       <Top x={0} y={SEA_Y} z={-5.8}>
         <rect y={-9} width={TOWN_W * 32} height={8} fill="#e9cf98" opacity={0.6} />
         <path d={`M0 -2 ${Array.from({ length: TOWN_W * 2 }).map(() => 'q8 6 16 0').join(' ')} V-6 H0Z`} fill="#fff" opacity={0.8} />
@@ -182,11 +301,10 @@ const GroundLayer = memo(function GroundLayer() {
 /* ───────── NPC townsfolk ───────── */
 // Townsfolk are NPCs: they never have name tags (real people always do) and say so on hover.
 function WalkerNode({ w }: { w: (typeof WALKERS)[number] }) {
-  const [sx, sy] = iso(w.from[0], w.from[1], 0);
-  const [ex, ey] = iso(w.to[0], w.to[1], 0);
-  const style = { '--dx': `${ex - sx}px`, '--dy': `${ey - sy}px`, animationDuration: `${w.dur}s`, animationDelay: `${w.delay}s` } as CSSProperties;
+  // follows the winding road with a CSS motion path (there and back)
+  const style = { offsetPath: `path("${screenPath(w.route)}")`, offsetRotate: '0deg', animationDuration: `${w.dur}s`, animationDelay: `${w.delay}s` } as CSSProperties;
   return (
-    <g transform={`translate(${sx} ${sy})`}>
+    <g>
       <title>Townsfolk (NPC)</title>
       <g className="tw-walk" style={style}>
         <g className="anim-bob" style={{ animationDuration: '0.9s' }}>
@@ -252,7 +370,8 @@ function plotItems({ homes, onHome }: PlotsProps): DepthItem[] {
     let node: ReactNode;
     if (home) {
       const col = COTTAGE_COLORS[i % COTTAGE_COLORS.length];
-      const cottage = <Cottage x={p.x + 0.55} y={p.y + 0.4} wall={col.wall} roof={col.roof} />;
+      const homeSprite = HOME_SPRITES[i % HOME_SPRITES.length];
+      const cottage = hasSprite(homeSprite) ? <Sprite name={homeSprite} x={p.x + 0.5} y={p.y + 0.35} /> : <Cottage x={p.x + 0.55} y={p.y + 0.4} wall={col.wall} roof={col.roof} />;
       const label = home.kind === 'me' ? 'Your house' : home.kind === 'private' ? 'A neighbour’s house (private)' : `${home.name ?? 'Neighbour'}’s house`;
       node = (
         <g data-hit role="button" tabIndex={0} aria-label={label} className="tw-hit" onClick={() => onHome(p.id)} onKeyDown={activate(() => onHome(p.id))}>
@@ -273,6 +392,8 @@ function plotItems({ homes, onHome }: PlotsProps): DepthItem[] {
       node = (
         <g aria-hidden>
           <PlotHedge x={p.x} y={p.y} size={PLOT_SIZE} />
+          {/* a levelled foundation with lumber waiting: clearly free, never an empty lawn */}
+          {hasSprite('home/stage-foundation') && <Sprite name="home/stage-foundation" x={p.x + 0.45} y={p.y + 0.3} />}
           <PlotSign x={p.x + PLOT_SIZE / 2} y={p.y + PLOT_SIZE / 2 + 0.3} label="Open plot" />
           <Bush x={p.x + 0.5} y={p.y + 0.6} />
         </g>
@@ -327,6 +448,29 @@ function sceneryItems(phase: DayPhase, onBuilding: (id: string) => void, onBench
       ),
     }),
   );
+  // landmarks & set-dressing (rendered sprites)
+  const W = LANDMARKS.windmill;
+  items.push({
+    id: 'windmill',
+    x0: W.x,
+    x1: W.x + 1,
+    y0: W.y,
+    y1: W.y + 1,
+    node: (
+      <g>
+        <Sprite name="landmark/windmill" x={W.x} y={W.y} />
+        <FaceSprite name="landmark/windmill-sails" x={W.x + 0.5} y={W.y + 1.08} z={98} className="anim-spin" />
+      </g>
+    ),
+  });
+  const M = LANDMARKS.watermill;
+  items.push({ id: 'watermill', x0: M.x, x1: M.x + 1.6, y0: M.y, y1: M.y + 1, node: <Sprite name="landmark/watermill" x={M.x} y={M.y} /> });
+  LANDMARKS.stalls.forEach((t, i) => items.push({ id: `stall${i}`, x0: t.x - 0.5, x1: t.x + 0.5, y0: t.y - 0.4, y1: t.y + 0.4, node: <Sprite name={t.kind} x={t.x} y={t.y} /> }));
+  LANDMARKS.carts.forEach((t, i) => items.push({ id: `cart${i}`, x0: t.x - 0.4, x1: t.x + 0.4, y0: t.y - 0.3, y1: t.y + 0.3, node: <Sprite name="prop/cart" x={t.x} y={t.y} /> }));
+  LANDMARKS.rocks.forEach(([x, y], i) => items.push({ id: `rock${i}`, x0: x - 0.3, x1: x + 0.3, y0: y - 0.3, y1: y + 0.3, node: <Sprite name="nature/rock" x={x} y={y} /> }));
+  LANDMARKS.stumps.forEach(([x, y], i) => items.push({ id: `stump${i}`, x0: x - 0.2, x1: x + 0.2, y0: y - 0.2, y1: y + 0.2, node: <Sprite name="nature/stump" x={x} y={y} /> }));
+  LANDMARKS.lilies.forEach(([x, y], i) => items.push({ id: `lily${i}`, x0: x - 0.1, x1: x + 0.1, y0: y - 0.1, y1: y + 0.1, bias: -0.5, node: <Sprite name="nature/lily" x={x} y={y} /> }));
+  items.push({ id: 'canoe', x0: LANDMARKS.canoe.x - 0.4, x1: LANDMARKS.canoe.x + 0.4, y0: LANDMARKS.canoe.y - 0.2, y1: LANDMARKS.canoe.y + 0.2, node: <Sprite name="nature/canoe" x={LANDMARKS.canoe.x} y={LANDMARKS.canoe.y} /> });
   items.push({ id: 'fountain', x0: PARK.plaza.x - 0.9, x1: PARK.plaza.x + 0.9, y0: PARK.plaza.y - 0.9, y1: PARK.plaza.y + 0.9, node: select('fountain', 'Town square fountain', <Fountain x={PARK.plaza.x} y={PARK.plaza.y} />) });
   items.push({ id: 'gazebo', x0: PARK.gazebo.x, x1: PARK.gazebo.x + 1.6, y0: PARK.gazebo.y, y1: PARK.gazebo.y + 1.6, node: select('gazebo', 'Study gazebo: public study rooms', <Gazebo {...PARK.gazebo} />) });
   items.push({ id: 'playground', x0: PARK.playground.x, x1: PARK.playground.x + 3, y0: PARK.playground.y, y1: PARK.playground.y + 2, node: select('playground', 'Playground', <Playground {...PARK.playground} />) });
@@ -485,7 +629,7 @@ const AmbientLayer = memo(function AmbientLayer({ phase }: { phase: DayPhase }) 
 
 const TOWN_CSS = `
 .tw-walk { animation-name: tw-walk; animation-timing-function: linear; animation-iteration-count: infinite; }
-@keyframes tw-walk { 0% { transform: translate(0,0); } 46% { transform: translate(var(--dx), var(--dy)); } 50% { transform: translate(var(--dx), var(--dy)); } 96% { transform: translate(0,0); } 100% { transform: translate(0,0); } }
+@keyframes tw-walk { 0% { offset-distance: 0%; } 46%, 50% { offset-distance: 100%; } 96%, 100% { offset-distance: 0%; } }
 .tw-train { animation: tw-train 42s ease-in-out infinite; }
 @keyframes tw-train { 0%, 18% { transform: translate(0, 0); } 45%, 62% { transform: translate(${9 * 32}px, -${9 * 16}px); } 90%, 100% { transform: translate(0, 0); } }
 .tw-hit { cursor: pointer; outline: none; }

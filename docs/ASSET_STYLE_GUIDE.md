@@ -101,6 +101,43 @@ Subtle and slow: sway 3–6 s, bob 3 s, breathe 3.6 s, blink every ~4.5 s,
 creatures 11–40 s loops. Everything flying carries `.sl-ambient` (hidden
 during focus sessions). All loops stop under reduced motion.
 
+## 8b. Rendered world sprites
+
+The town's buildings, homes, nature and props, plus the "Village Garden"
+catalog items, are **pre-rendered sprites** (`public/sprites/**`), produced by
+`tools/sprites/render.mjs` from CC0 Kenney kits. They follow the same rules as
+the SVG art by construction:
+
+| Rule | How the renderer enforces it |
+| --- | --- |
+| Projection | 2:1 dimetric orthographic camera; 1 tile = 64×32 px at 1×, heights 39.2 px per tile-unit (true foreshortening). Garden items use `vscale: 1.2` to sit with the taller house-engine furniture. |
+| Light | One directional light from the upper-left/front: top faces lightest, +y (left-front) face base, +x (right-front) face ≈ 20% darker; soft sky fill; ground-contact AO. |
+| Shadows | Every sprite casts a soft, blurred ground shadow (`#2f4a3a`, 20–26%) in the same direction. Never mirror a sprite to vary it — that would flip its shadow. |
+| Colour | Every source colour is mapped to a StudyLand family (roof, wall, wood, stone, leaf…) in `tools/sprites/palette.mjs`; scenes choose per-building roof/wall tints. Gradients from the kit atlas are kept to ±4% lightness so nothing looks plastic. |
+| Resolution | Rendered at 2× (3× supersampled) and drawn at 1×, so they stay crisp on retina and when zoomed. |
+| Anchor | The manifest (`src/assets/sprites/manifest.json`) stores each sprite's size and the screen position of grid point (0,0,0) — the footprint's back corner, the same anchor as procedural furniture. Use `<Sprite name x y />`. |
+| Animation | Animate on an inner `<g>` (`className` prop) — never on the element carrying the SVG `transform`. In-plane motion (windmill sails) uses `<FaceSprite>`, a flat render projected onto the wall plane so rotation stays in perspective. |
+
+Buildings are original StudyLand compositions (no copied game buildings):
+each civic building and home is designed in `tools/sprites/scenes.mjs` from
+the kit's modular walls, doors, windows, roofs and props.
+
+### Roads & terrain (town)
+
+* Roads, lanes, footpaths and boardwalks are smooth Catmull-Rom curves in
+  `src/features/town/roads.ts` (grid units). Draw them with `topPath()`; keep
+  every creek crossing on a bridge row (`AVENUES`). Roads are visual only:
+  walkability still comes from `tileKind` in `pathing.ts`.
+* Ranks: cobbled road (kerb plus soft grass halo) > gravel lane > stepping-stone
+  footpath > plank boardwalk. Junctions get a round cobbled apron.
+* Scenery placement uses `roadClearance()`, and street lamps come from
+  `lampSpots()` (alternating kerb sides), so nothing sits on a curve.
+* Townsfolk walk the same curves with CSS `offset-path` (`screenPath()`), set on
+  an inner `<g>`.
+* Terrain variety is seeded (`seeded(20261206)`): grass patches, meadows,
+  corner mounds, a meandering creek inside its channel with pebbles and reeds,
+  and a wavy shoreline.
+
 ## 9. Naming & files
 
 * Catalog ids: `kebab-case`, category prefix for structure (`floor-*`,

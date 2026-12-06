@@ -1,6 +1,6 @@
 /* StudyLand service worker — offline app shell for guest-mode timer, tasks and house.
    Same-origin GET requests only; Supabase/API traffic is never cached. */
-const VERSION = 'sl-v1';
+const VERSION = 'sl-v2'; // v2: rendered world sprites (public/sprites)
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (e) => {

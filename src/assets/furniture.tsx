@@ -13,6 +13,7 @@
  */
 import type { ReactElement } from 'react';
 import { Ball, Box, Cyl, FaceX, FaceY, Shadow, Top, iso, pts, shade, tol } from './draw';
+import { SPRITE_FURNITURE } from './spriteItems';
 import { Bloom, BookStack, Glow, I, Leg, Mug, OpenBook, PlantPot, Pillow, Seams, SleepyCat, Soft, Sprout, Steam, frondAt, isoPath, leafAt, roundPath, veinAt } from './details';
 
 type R = (c: string) => ReactElement;
@@ -182,6 +183,7 @@ function quilt(c: string, x: number, y: number, z: number, wPx: number, dPx: num
 }
 
 export const FURNITURE: Record<string, R> = {
+  ...SPRITE_FURNITURE,
   desk: (c) =>
     deskBase(
       c,

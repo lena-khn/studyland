@@ -195,6 +195,24 @@ export const CATALOG: CatalogItem[] = [
   { id: 'garden-bridge', name: 'Arched Garden Bridge', category: 'garden', price: 65, placement: 'outdoor', size: [2, 1], colors: [C.wood, '#e5896f', C.sage], requires: { level: 2 } },
   { id: 'stepping-stones', name: 'Stepping Stones', category: 'garden', price: 6, placement: 'outdoor', size: [1, 1] },
 
+  // ── Village Garden collection (rendered from CC0 Kenney kits, see tools/sprites) ─
+  { id: 'tree-pine', name: 'Cozy Pine', category: 'garden', price: 34, placement: 'outdoor', size: [1, 1], blurb: 'Evergreen and always cosy.' },
+  { id: 'tree-oak', name: 'Shady Oak', category: 'garden', price: 38, placement: 'outdoor', size: [1, 1], blurb: 'A sturdy reading-shade tree.' },
+  { id: 'tree-sakura', name: 'Sakura Tree', category: 'garden', price: 48, placement: 'outdoor', size: [1, 1], blurb: 'Soft pink blossoms all year.' },
+  { id: 'tree-autumn', name: 'Maple in Autumn', category: 'garden', price: 40, placement: 'outdoor', size: [1, 1], seasonal: true, blurb: 'Golden leaves for slow afternoons.' },
+  { id: 'tree-birch', name: 'Silver Birch', category: 'garden', price: 34, placement: 'outdoor', size: [1, 1], blurb: 'Pale bark, bright leaves.' },
+  { id: 'garden-lantern', name: 'Iron Garden Lantern', category: 'garden', price: 26, placement: 'outdoor', size: [1, 1], blurb: 'Glows warmly at night.' },
+  { id: 'market-stall', name: 'Market Stall', category: 'garden', price: 60, placement: 'outdoor', size: [1, 1], requires: { level: 2 }, blurb: 'A striped stall for your homegrown treats.' },
+  { id: 'flower-cart', name: 'Flower Cart', category: 'garden', price: 44, placement: 'outdoor', size: [1, 1], blurb: 'A little cart overflowing with blooms.' },
+  { id: 'log-pile', name: 'Firewood Pile', category: 'garden', price: 14, placement: 'outdoor', size: [1, 1], blurb: 'Stacked for winter evenings.' },
+  { id: 'mossy-stump', name: 'Mushroom Stump', category: 'garden', price: 16, placement: 'outdoor', size: [1, 1], blurb: 'An old stump with a mushroom family.' },
+  { id: 'garden-rocks', name: 'Garden Rocks', category: 'garden', price: 10, placement: 'outdoor', size: [1, 1], blurb: 'Mossy stones and tall grass.' },
+  { id: 'garden-planter', name: 'Big Garden Planter', category: 'garden', price: 28, placement: 'outdoor', size: [1, 1], blurb: 'Terracotta pot with a blooming shrub.' },
+  { id: 'campfire', name: 'Campfire Ring', category: 'garden', price: 30, placement: 'outdoor', size: [1, 1], blurb: 'Gather round for marshmallows.' },
+  { id: 'camp-tent', name: 'Camping Tent', category: 'garden', price: 70, placement: 'outdoor', size: [2, 2], requires: { level: 2 }, blurb: 'A weekend study retreat.' },
+  { id: 'pumpkin-patch', name: 'Pumpkin Patch', category: 'garden', price: 18, placement: 'outdoor', size: [1, 1], seasonal: true, blurb: 'Seasonal harvest corner.' },
+  { id: 'hedge-row', name: 'Hedge Row', category: 'garden', price: 22, placement: 'outdoor', size: [2, 1], blurb: 'A neat green garden border.' },
+
   // ── Exterior paint (one-time unlock, applies house-wide) ─
   { id: 'paint-cream', name: 'Cream Exterior', category: 'paint', price: 0, placement: 'none' },
   { id: 'paint-pink', name: 'Strawberry Milk Exterior', category: 'paint', price: 40, placement: 'none' },

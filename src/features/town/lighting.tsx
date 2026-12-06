@@ -55,7 +55,7 @@ function LampLight({ strength }: { strength: number }) {
     <g style={screen} opacity={strength}>
       {STREET_LIGHTS.map(([x, y], i) => {
         const [gx, gy] = iso(x, y, 0);
-        const [hx, hy] = iso(x, y, 44);
+        const [hx, hy] = iso(x, y, 34);
         return (
           <g key={i}>
             <ellipse cx={gx} cy={gy} rx={58} ry={29} fill="url(#tl-lamp)" />

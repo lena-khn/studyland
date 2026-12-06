@@ -1,0 +1,362 @@
+{
+ "home/cabin-sage": {
+  "w": 181.5,
+  "h": 137,
+  "ax": 79,
+  "ay": 70.5
+ },
+ "home/cottage-peach": {
+  "w": 175,
+  "h": 128.5,
+  "ax": 76,
+  "ay": 52.5
+ },
+ "home/cottage-rose": {
+  "w": 169.5,
+  "h": 155.5,
+  "ax": 70.5,
+  "ay": 76.5
+ },
+ "home/garden-butter": {
+  "w": 182,
+  "h": 146.5,
+  "ax": 69,
+  "ay": 78
+ },
+ "home/stage-foundation": {
+  "w": 211.5,
+  "h": 92.5,
+  "ax": 82,
+  "ay": 3
+ },
+ "home/stage-roof": {
+  "w": 211.5,
+  "h": 160,
+  "ax": 82,
+  "ay": 70.5
+ },
+ "home/stage-walls": {
+  "w": 211.5,
+  "h": 131,
+  "ax": 82,
+  "ay": 41.5
+ },
+ "home/twostory-sky": {
+  "w": 211.5,
+  "h": 180.5,
+  "ax": 80.5,
+  "ay": 109.5
+ },
+ "home/victorian-lilac": {
+  "w": 205,
+  "h": 184,
+  "ax": 77.5,
+  "ay": 109.5
+ },
+ "item/camp-tent": {
+  "w": 102,
+  "h": 88.5,
+  "ax": 48,
+  "ay": 30.5
+ },
+ "item/campfire": {
+  "w": 42,
+  "h": 29.5,
+  "ax": 24.5,
+  "ay": 3
+ },
+ "item/flower-cart": {
+  "w": 59,
+  "h": 53.5,
+  "ax": 22,
+  "ay": 24
+ },
+ "item/garden-lantern": {
+  "w": 45,
+  "h": 60.5,
+  "ax": 6,
+  "ay": 40
+ },
+ "item/garden-planter": {
+  "w": 47,
+  "h": 50,
+  "ax": 17.5,
+  "ay": 23.5
+ },
+ "item/garden-rocks": {
+  "w": 51.5,
+  "h": 41.5,
+  "ax": 33,
+  "ay": 8.5
+ },
+ "item/hedge-row": {
+  "w": 79,
+  "h": 55.5,
+  "ax": 17,
+  "ay": 14.5
+ },
+ "item/log-pile": {
+  "w": 48,
+  "h": 37.5,
+  "ax": 20.5,
+  "ay": 8.5
+ },
+ "item/market-stall": {
+  "w": 86.5,
+  "h": 76.5,
+  "ax": 30.5,
+  "ay": 47.5
+ },
+ "item/mossy-stump": {
+  "w": 56.5,
+  "h": 61.5,
+  "ax": 24.5,
+  "ay": 32
+ },
+ "item/pumpkin-patch": {
+  "w": 51,
+  "h": 43.5,
+  "ax": 26,
+  "ay": 12.5
+ },
+ "item/tree-autumn": {
+  "w": 110.5,
+  "h": 126.5,
+  "ax": 25,
+  "ay": 104.5
+ },
+ "item/tree-birch": {
+  "w": 102,
+  "h": 119,
+  "ax": 23.5,
+  "ay": 98.5
+ },
+ "item/tree-oak": {
+  "w": 119.5,
+  "h": 126.5,
+  "ax": 31,
+  "ay": 100.5
+ },
+ "item/tree-pine": {
+  "w": 81.5,
+  "h": 103.5,
+  "ax": 21,
+  "ay": 75.5
+ },
+ "item/tree-sakura": {
+  "w": 100.5,
+  "h": 107.5,
+  "ax": 29,
+  "ay": 79
+ },
+ "landmark/watermill": {
+  "w": 134,
+  "h": 135,
+  "ax": 53,
+  "ay": 78
+ },
+ "landmark/windmill": {
+  "w": 171,
+  "h": 191.5,
+  "ax": 44,
+  "ay": 147.5
+ },
+ "landmark/windmill-sails": {
+  "w": 106,
+  "h": 106,
+  "ax": 53,
+  "ay": 53
+ },
+ "nature/bush": {
+  "w": 40.5,
+  "h": 35.5,
+  "ax": 15,
+  "ay": 27
+ },
+ "nature/bush-flower": {
+  "w": 40.5,
+  "h": 33.5,
+  "ax": 16.5,
+  "ay": 25
+ },
+ "nature/canoe": {
+  "w": 56,
+  "h": 34.5,
+  "ax": 24,
+  "ay": 21.5
+ },
+ "nature/flowers": {
+  "w": 34.5,
+  "h": 33,
+  "ax": 13,
+  "ay": 23.5
+ },
+ "nature/lily": {
+  "w": 22,
+  "h": 13,
+  "ax": 11,
+  "ay": 8
+ },
+ "nature/rock": {
+  "w": 32.5,
+  "h": 31.5,
+  "ax": 17.5,
+  "ay": 15.5
+ },
+ "nature/stump": {
+  "w": 30,
+  "h": 25,
+  "ax": 12.5,
+  "ay": 14.5
+ },
+ "nature/tree-autumn": {
+  "w": 85,
+  "h": 82,
+  "ax": 19,
+  "ay": 77
+ },
+ "nature/tree-birch": {
+  "w": 77.5,
+  "h": 76,
+  "ax": 18,
+  "ay": 72
+ },
+ "nature/tree-blossom": {
+  "w": 72.5,
+  "h": 66,
+  "ax": 21,
+  "ay": 56.5
+ },
+ "nature/tree-fruit": {
+  "w": 83.5,
+  "h": 77,
+  "ax": 22.5,
+  "ay": 69
+ },
+ "nature/tree-oak": {
+  "w": 95,
+  "h": 86,
+  "ax": 24.5,
+  "ay": 77.5
+ },
+ "nature/tree-palm": {
+  "w": 81,
+  "h": 70.5,
+  "ax": 20.5,
+  "ay": 65
+ },
+ "nature/tree-pine": {
+  "w": 66.5,
+  "h": 73,
+  "ax": 18,
+  "ay": 62.5
+ },
+ "nature/tree-round": {
+  "w": 85,
+  "h": 82,
+  "ax": 19,
+  "ay": 77
+ },
+ "nature/tree-tallpine": {
+  "w": 75,
+  "h": 90.5,
+  "ax": 15.5,
+  "ay": 85
+ },
+ "prop/bench": {
+  "w": 46,
+  "h": 29.5,
+  "ax": 19,
+  "ay": 18
+ },
+ "prop/bench-y": {
+  "w": 46,
+  "h": 29.5,
+  "ax": 19,
+  "ay": 18
+ },
+ "prop/cart": {
+  "w": 67.5,
+  "h": 46,
+  "ax": 23.5,
+  "ay": 32
+ },
+ "prop/lantern": {
+  "w": 37.5,
+  "h": 43.5,
+  "ax": 5,
+  "ay": 39
+ },
+ "prop/stall-mint": {
+  "w": 91,
+  "h": 71,
+  "ax": 32,
+  "ay": 57
+ },
+ "prop/stall-rose": {
+  "w": 91,
+  "h": 71,
+  "ax": 32,
+  "ay": 57
+ },
+ "town/beachcafe": {
+  "w": 222,
+  "h": 156.5,
+  "ax": 71.5,
+  "ay": 78
+ },
+ "town/cafe": {
+  "w": 221.5,
+  "h": 172,
+  "ax": 90.5,
+  "ay": 76.5
+ },
+ "town/community": {
+  "w": 291,
+  "h": 231,
+  "ax": 99.5,
+  "ay": 115.5
+ },
+ "town/greenhouse": {
+  "w": 210,
+  "h": 165,
+  "ax": 79,
+  "ay": 70.5
+ },
+ "town/library": {
+  "w": 282,
+  "h": 220,
+  "ax": 87,
+  "ay": 109.5
+ },
+ "town/office": {
+  "w": 185,
+  "h": 150,
+  "ax": 86,
+  "ay": 70.5
+ },
+ "town/shop": {
+  "w": 269.5,
+  "h": 216.5,
+  "ax": 106.5,
+  "ay": 109.5
+ },
+ "town/showcase": {
+  "w": 283,
+  "h": 252.5,
+  "ax": 91.5,
+  "ay": 139
+ },
+ "town/station": {
+  "w": 214,
+  "h": 194.5,
+  "ax": 95,
+  "ay": 76.5
+ },
+ "town/university": {
+  "w": 297,
+  "h": 231.5,
+  "ax": 105.5,
+  "ay": 109.5
+ }
+}

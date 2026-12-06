@@ -40,6 +40,7 @@ import {
   WOOD,
   scallops,
 } from './artKit';
+import { Sprite, hasSprite, type SpriteName } from '@/assets/sprites';
 
 const WATER = '#9fd8f0';
 const f = (n: number) => n.toFixed(1);
@@ -1090,6 +1091,9 @@ function BeachCafe({ b }: { b: BuildingSpec }) {
 
 export const Building = memo(function Building({ b }: { b: BuildingSpec }) {
   const { x, y, w, d } = b;
+  // rendered architecture (tools/sprites) — falls back to the procedural drawing
+  const sprite = `town/${b.kind}`;
+  if (hasSprite(sprite)) return <Sprite name={sprite} x={x} y={y} />;
   let body: ReactNode;
   switch (b.kind) {
     case 'library':
@@ -1248,9 +1252,14 @@ function Puff({ x, y, r, c }: { x: number; y: number; r: number; c: string }) {
   );
 }
 
-export type TreeKind = 'round' | 'blossom' | 'pine' | 'fruit' | 'birch';
+export type TreeKind = 'round' | 'blossom' | 'pine' | 'fruit' | 'birch' | 'oak' | 'tallpine' | 'autumn' | 'palm';
 export const Tree = memo(function Tree({ x, y, kind = 'round', s = 1 }: { x: number; y: number; kind?: TreeKind; s?: number }) {
   const delay = `${((x * 7 + y * 3) % 5) * 0.7}s`;
+  const sprite = `nature/tree-${kind}`;
+  if (hasSprite(sprite))
+    return (
+      <Sprite name={sprite} x={x} y={y} s={s} className="anim-sway tw-tree" delay={delay} />
+    );
   const [bx, by] = iso(x, y, 0);
   if (kind === 'pine') {
     const tiers = [
@@ -1370,6 +1379,8 @@ export const Tree = memo(function Tree({ x, y, kind = 'round', s = 1 }: { x: num
 });
 
 export function Bush({ x, y, flowers }: { x: number; y: number; flowers?: string }) {
+  const sprite: SpriteName = flowers ? 'nature/bush-flower' : 'nature/bush';
+  if (hasSprite(sprite)) return <Sprite name={sprite} x={x} y={y} />;
   const [sx, sy] = iso(x, y, 6);
   return (
     <g>
@@ -1425,6 +1436,15 @@ export function FlowerPatch({ x, y, colors }: { x: number; y: number; colors: st
 }
 
 export function StreetLight({ x, y }: { x: number; y: number }) {
+  if (hasSprite('prop/lantern')) {
+    const [lx, ly] = iso(x, y, 34);
+    return (
+      <g>
+        <Sprite name="prop/lantern" x={x} y={y} />
+        <circle cx={lx} cy={ly} r={8} fill="#fff4c2" opacity={0.3} className="anim-glow" />
+      </g>
+    );
+  }
   const [sx, sy] = iso(x, y, 44);
   const basket = Math.round(x * 2 + y) % 3 === 0;
   return (
@@ -1461,6 +1481,7 @@ export function StreetLight({ x, y }: { x: number; y: number }) {
 }
 
 export function ParkBench({ x, y, alongY }: { x: number; y: number; alongY?: boolean }) {
+  if (hasSprite('prop/bench')) return alongY ? <Sprite name="prop/bench-y" x={x + 0.15} y={y + 0.45} /> : <Sprite name="prop/bench" x={x + 0.45} y={y + 0.15} />;
   const w = alongY ? 0.3 : 0.9;
   const d = alongY ? 0.9 : 0.3;
   const ends: Array<[number, number]> = alongY

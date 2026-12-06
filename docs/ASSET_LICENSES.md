@@ -16,7 +16,9 @@
 | Nunito Variable font (`@fontsource-variable/nunito`) | Google Fonts via Fontsource | SIL Open Font License 1.1 |
 | Lucide icons (`lucide-react`) | lucide.dev | ISC |
 
-No third-party game art, scraped images or paid assets are included. The reference images supplied during design were used **only as art direction** (palette, isometric cutaway composition, mood). No part of them was traced or copied.
+| **Rendered world sprites** (`public/sprites/**`, 60 PNGs, ~1.3 MB): 10 civic buildings, 6 home designs, 3 construction stages, 9 tree species, bushes, rocks, lanterns, benches, market stalls, carts, windmill + sails, watermill, and the 16-item "Village Garden" catalog collection | Rendered in-house by `tools/sprites/render.mjs` from **Kenney "Fantasy Town Kit" 2.0** (https://kenney.nl/assets/fantasy-town-kit) and **Kenney "Nature Kit"** (https://kenney.nl/assets/nature-kit), both by Kenney (www.kenney.nl). Buildings are original StudyLand compositions of the kit's modular pieces; all colours are remapped to the StudyLand palette | **CC0 1.0** (public domain dedication). Commercial use, modification and redistribution allowed; attribution not required. We credit Kenney anyway. |
+
+No scraped images or paid assets are included. Third-party art is limited to the CC0 Kenney kits above; the raw kits are **not** committed (they're re-downloadable from the URLs above), only our rendered, recoloured sprites. The reference images supplied during design were used **only as art direction** (palette, isometric cutaway composition, mood). No part of them was traced or copied.
 
 **Replacing art later:** register hand-made PNG/WebP/SVG files in `IMAGE_OVERRIDES` in `src/assets/registry.tsx`, and add a row here for each new asset with its source and license.
 
@@ -39,3 +41,20 @@ Before drawing the companion family and the avatar wardrobe, we checked these so
 Since no free, commercially licensed source covered the brief in one consistent style, the characters were drawn from scratch, as the brief allows. The reference apps (Finch, Usagi Shima, Cats & Soup, Pocket Love, Tsuki's Odyssey) informed only the general art direction: rounded bodies, small limbs and expressive faces. No character, shape or palette was copied from them.
 
 **Possible paid upgrades.** These are not purchased and need the owner's approval: "Snug" ($5, one creature) and "Kawaii Cute Pets" (AI-assisted). Neither covers the full species list.
+
+## World asset research (2026-12)
+
+Goal: Township-level environment polish without copying any game's art. Requirements: free for commercial use, one consistent style across buildings, nature, props and decor, and a projection we can match to the 64×32 px engine grid.
+
+| Source | Checked | Verdict |
+| --- | --- | --- |
+| **Kenney.nl** — Fantasy Town Kit (160 models), Nature Kit (330), Furniture Kit, City Kit Suburban | Pages, previews and `License.txt` inspected; two kits downloaded | **Used.** CC0, one consistent stylised low-poly style, modular walls/roofs/doors/windows (ideal for original buildings and construction stages), OBJ files with flat palette colours that we can recolour. The Furniture Kit was reviewed but not used: it's plainer than the existing pastel furniture, and mixing it into rooms would break interior consistency. |
+| Quaternius.com (Medieval Village MegaKit, Stylized Nature MegaKit, Ultimate House Interior) | Pack list inspected | Not used *yet*: CC0 and good quality, but a different (textured, more detailed) style — mixing it with Kenney would violate "one art direction". A good candidate if the world is ever re-rendered in that style wholesale. |
+| Poly Haven | Known catalogue | CC0, but photoreal textures/HDRIs/models — excluded by the "no realistic" rule. |
+| poly.pizza | Known catalogue | Mixed CC0 / CC-BY per model by many authors → inconsistent styles and per-model attribution. |
+| itch.io free isometric / cozy tags, OpenGameArt, CraftPix freebies, GameArt2D, GameDevMarket free section, CGTrader free, Sketchfab | Prior research (see "Character research") + known licences | Mostly pixel art, mixed licences (CC-BY-SA, non-commercial, "no redistribution of source files") or single packs that cover only a slice of the brief in one style. |
+| Freepik, SVGRepo, Rive community, LottieFiles | Prior research | Attribution/redistribution terms per asset, flat-illustration or single-animation assets — not modular game art. |
+
+**Why render instead of using 2D packs:** no free 2D isometric pack covers buildings, nature, props and decor in one style at our grid. Rendering CC0 3D kits with one fixed camera, light and palette (the brief's §4 approach, done with a dependency-free Node rasteriser because Blender isn't installed) gives consistent perspective, lighting, shadows and scale by construction.
+
+**Re-rendering:** download the two kits from the URLs above into a folder outside the repo (one sub-folder per kit, unzipped to `x/`), then run `node tools/sprites/render.mjs <that-folder> [name-filter]`. See `tools/sprites/README.md`.

@@ -5,5 +5,7 @@
   X-Frame-Options: DENY
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+/sprites/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
 /sw.js
   Cache-Control: no-cache
