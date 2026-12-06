@@ -53,9 +53,9 @@ export default function RoomsTab() {
         <Panel title="Invitations">
           <ul className="flex flex-col gap-2">
             {invites.map((r) => (
-              <li key={r.id} className="anim-rise flex flex-wrap items-center gap-3 rounded-[1.3rem] bg-butter/60 p-3">
+              <li key={r.id} className="anim-rise flex flex-wrap items-center gap-3 rounded-tile bg-butter/60 p-3">
                 <span className="min-w-[10rem] flex-1">
-                  <span className="font-display text-[1.05rem] font-semibold">{r.name}</span>
+                  <span className="font-display text-lead font-semibold">{r.name}</span>
                   <span className="block text-xs font-bold text-muted">from {r.invited_by}</span>
                 </span>
                 <Button
@@ -99,7 +99,7 @@ export default function RoomsTab() {
           </ul>
         )}
         <form
-          className="flex flex-wrap items-center gap-2 rounded-[1.1rem] bg-bg2 p-2"
+          className="flex flex-wrap items-center gap-2 rounded-control bg-bg2 p-2"
           onSubmit={async (e) => {
             e.preventDefault();
             const token = joinLink.trim().split('/join/').pop()?.split(/[?#]/)[0] ?? '';
@@ -141,7 +141,7 @@ function RoomCard({ r, onEnter }: { r: LobbyRoom; onEnter: () => void }) {
   const live = phase && phase.phase !== 'done';
   return (
     <li>
-      <button onClick={onEnter} className="group flex w-full flex-col overflow-hidden rounded-[1.4rem] bg-bg2 text-left transition-transform duration-200 hover:-translate-y-1 hover:shadow-lift">
+      <button onClick={onEnter} className="group flex w-full flex-col overflow-hidden rounded-card bg-bg2 text-left transition-transform duration-200 hover:-translate-y-1 hover:shadow-lift">
         <div className="relative h-28 bg-gradient-to-b from-sky/60 to-mint/50">
           <EnvironmentScene id={r.environment} avatars={[]} />
           {live && (
@@ -152,7 +152,7 @@ function RoomCard({ r, onEnter }: { r: LobbyRoom; onEnter: () => void }) {
         </div>
         <div className="flex items-center gap-2 p-3">
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-display text-[1.02rem] font-semibold">{r.name}</span>
+            <span className="block truncate font-display text-lead font-semibold">{r.name}</span>
             <span className="block truncate text-xs text-muted">
               {r.focus_min}/{r.break_min} min{r.owner_name && !r.is_public ? ` · ${r.owner_name}` : ''}
             </span>
@@ -194,7 +194,7 @@ function CreateRoom({ open, onClose, onCreated }: { open: boolean; onClose: () =
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {ROOM_ENVS.map((e) => (
             <li key={e.id}>
-              <button type="button" onClick={() => setEnv(e.id)} aria-pressed={env === e.id} className={cn('flex w-full flex-col overflow-hidden rounded-[1.1rem] text-left text-xs font-bold transition', env === e.id ? 'ring-[3px] ring-[#38a853]' : 'ring-1 ring-line hover:-translate-y-0.5')}>
+              <button type="button" onClick={() => setEnv(e.id)} aria-pressed={env === e.id} className={cn('flex w-full flex-col overflow-hidden rounded-control text-left text-xs font-bold transition', env === e.id ? 'ring-[3px] ring-accent' : 'ring-1 ring-line hover:-translate-y-0.5')}>
                 <span className="h-16 bg-gradient-to-b from-sky/60 to-mint/50">
                   <EnvironmentScene id={e.id} avatars={[]} />
                 </span>

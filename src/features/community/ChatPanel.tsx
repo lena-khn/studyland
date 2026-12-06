@@ -177,7 +177,7 @@ export function ChatPanel({
                     )}
                     <p
                       className={cn(
-                        'anim-rise whitespace-pre-wrap break-words rounded-[1.1rem] px-3 py-1.5 text-[0.95rem] leading-snug',
+                        'anim-rise whitespace-pre-wrap break-words rounded-control px-3 py-1.5 text-small leading-snug',
                         mine ? 'rounded-br-md bg-mint' : 'rounded-bl-md bg-card2 shadow-soft',
                         pending && 'opacity-60',
                         (m.deleted || m.hidden) && 'italic text-muted',

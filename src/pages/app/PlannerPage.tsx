@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { addDays, addMonths, differenceInCalendarDays, endOfMonth, endOfWeek, format, isSameMonth, parseISO, startOfMonth, startOfWeek } from 'date-fns';
-import { Archive, ChevronLeft, ChevronRight, GripVertical, NotebookPen, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Archive, ChevronDown, ChevronLeft, ChevronRight, GripVertical, NotebookPen, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { occursOn, usePlan, type CalEvent, type EventType, type Priority, type Recurrence, type Task } from '@/stores/plan';
 import { completeTask } from '@/features/engine';
 import { TaskCheck } from '@/features/tasks/TodayTasks';
@@ -108,7 +108,7 @@ function TasksTab() {
           if (e.altKey && e.key === 'ArrowUp') moveBy(t.id, -1);
           if (e.altKey && e.key === 'ArrowDown') moveBy(t.id, 1);
         }}
-        className={cn('sl-surface group flex items-center gap-3 rounded-[1.2rem] px-3 py-2.5 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-lift', dragId === t.id && 'rotate-1 opacity-50')}
+        className={cn('sl-surface group flex items-center gap-3 rounded-tile px-3 py-2.5 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-lift', dragId === t.id && 'rotate-1 opacity-50')}
       >
         {view !== 'completed' && <GripVertical size={16} className="shrink-0 cursor-grab text-muted/60 transition-colors group-hover:text-muted" aria-hidden />}
         <TaskCheck done={!!t.completedAt} label={t.title} onToggle={() => (t.completedAt ? reopen(t.id) : completeTask(t.id))} />
@@ -233,6 +233,8 @@ function TaskEditor({ task, onClose }: { task: Task | null; onClose: () => void 
   });
   const [newSub, setNewSub] = useState('');
   const [confirmDel, setConfirmDel] = useState(false);
+  const extras = [d.description, d.subjectId, d.estimateMin !== '' ? 1 : '', d.recurrence !== 'none' ? 1 : '', d.subtasks.length ? 1 : ''].filter(Boolean).length;
+  const [more, setMore] = useState(() => extras > 0);
   const save = () => {
     const title = cleanText(d.title, 200);
     if (!title) return;
@@ -271,31 +273,46 @@ function TaskEditor({ task, onClose }: { task: Task | null; onClose: () => void 
         </>
       }
     >
-      <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), save())}>
-        <label className="text-sm font-bold">
+      <form className="flex flex-col gap-4" onSubmit={(e) => (e.preventDefault(), save())}>
+        {/* The essentials first: what, when, how important. Everything else waits behind "More details". */}
+        <label className="sr-only" htmlFor="task-title">
           Title
-          <Input value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} maxLength={200} autoFocus required />
         </label>
+        <Input id="task-title" value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} maxLength={200} autoFocus required placeholder="What would you like to do?" className="h-[3.25rem] font-display text-lead font-semibold" />
+        <div className="grid grid-cols-[1fr_auto] items-end gap-3">
+          <label className="text-label font-bold text-muted">
+            Deadline
+            <Input type="date" value={d.due} onChange={(e) => setD({ ...d, due: e.target.value })} className="mt-1 py-2" />
+          </label>
+          <fieldset>
+            <legend className="mb-1 text-label font-bold text-muted">Priority</legend>
+            <div className="flex h-11 rounded-control bg-ink/[0.05] p-1" role="radiogroup" aria-label="Priority">
+              {([
+                [1, 'High'],
+                [2, 'Medium'],
+                [3, 'Low'],
+              ] as const).map(([v, l]) => (
+                <button key={v} type="button" role="radio" aria-checked={d.priority === v} onClick={() => setD({ ...d, priority: v as Priority })} className={cn('rounded-[0.7rem] px-3 text-sm font-extrabold transition-colors duration-150', d.priority === v ? 'bg-card text-ink shadow-[0_1px_3px_rgba(57,71,62,.2)]' : 'text-muted hover:text-ink')}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+        <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="flex w-fit items-center gap-1 rounded-full py-1 pr-2 text-sm font-extrabold text-accent hover:underline">
+          <ChevronDown size={16} className={cn('transition-transform duration-200', more && 'rotate-180')} /> {more ? 'Fewer details' : 'More details'}
+          {!more && extras > 0 && <span className="ml-1 rounded-full bg-accent-soft px-1.5 text-[11px] text-accent-ink">{extras}</span>}
+        </button>
+        {more && (
+        <div className="anim-rise flex flex-col gap-3">
         <label className="text-sm font-bold">
-          Description
-          <Textarea value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} maxLength={2000} />
+          Notes
+          <Textarea value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} maxLength={2000} className="mt-1 min-h-20" />
         </label>
         <div className="grid grid-cols-2 gap-2">
           <label className="text-sm font-bold">
-            Deadline
-            <Input type="date" value={d.due} onChange={(e) => setD({ ...d, due: e.target.value })} />
-          </label>
-          <label className="text-sm font-bold">
-            Priority
-            <Select value={d.priority} onChange={(e) => setD({ ...d, priority: Number(e.target.value) as Priority })}>
-              <option value={1}>High</option>
-              <option value={2}>Medium</option>
-              <option value={3}>Low</option>
-            </Select>
-          </label>
-          <label className="text-sm font-bold">
             Subject
-            <Select value={d.subjectId} onChange={(e) => setD({ ...d, subjectId: e.target.value })}>
+            <Select value={d.subjectId} onChange={(e) => setD({ ...d, subjectId: e.target.value })} className="mt-1">
               <option value="">None</option>
               {subjects.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -305,12 +322,12 @@ function TaskEditor({ task, onClose }: { task: Task | null; onClose: () => void 
             </Select>
           </label>
           <label className="text-sm font-bold">
-            Estimated focus (min)
-            <Input type="number" min={1} max={600} value={d.estimateMin} onChange={(e) => setD({ ...d, estimateMin: e.target.value as unknown as number })} />
+            Focus estimate (min)
+            <Input type="number" min={1} max={600} value={d.estimateMin} onChange={(e) => setD({ ...d, estimateMin: e.target.value as unknown as number })} className="mt-1" />
           </label>
           <label className="col-span-2 text-sm font-bold">
             Repeat
-            <Select value={d.recurrence} onChange={(e) => setD({ ...d, recurrence: e.target.value as Recurrence })}>
+            <Select value={d.recurrence} onChange={(e) => setD({ ...d, recurrence: e.target.value as Recurrence })} className="mt-1">
               <option value="none">Doesn’t repeat</option>
               <option value="daily">Every day</option>
               <option value="weekdays">Weekdays</option>
@@ -347,6 +364,8 @@ function TaskEditor({ task, onClose }: { task: Task | null; onClose: () => void 
             </Button>
           </div>
         </fieldset>
+        </div>
+        )}
       </form>
       <Confirm open={confirmDel} onClose={() => setConfirmDel(false)} onConfirm={() => { if (task) deleteTask(task.id); onClose(); }} title="Delete this task?" body="This can’t be undone." confirmLabel="Delete" danger />
     </Modal>
@@ -432,7 +451,7 @@ function CalendarTab({ mode, day, setDay, onOpenDay }: { mode: 'day' | 'week' | 
               );
             })}
           </ol>
-          <div className="flex flex-col gap-3 self-start rounded-[1.4rem] bg-bg2 p-4">
+          <div className="flex flex-col gap-3 self-start rounded-card bg-bg2 p-4">
             <h3 className="text-base">All day</h3>
             {eventsOn(day).filter((e) => !e.start).map((e) => (
               <Chip key={e.id} e={e} k={day} />
@@ -456,7 +475,7 @@ function CalendarTab({ mode, day, setDay, onOpenDay }: { mode: 'day' | 'week' | 
           {Array.from({ length: 7 }).map((_, i) => {
             const k = dayKey(addDays(startOfWeek(d, { weekStartsOn: 1 }), i));
             return (
-              <div key={k} className={cn('flex min-h-40 flex-col gap-1 rounded-[1.2rem] bg-bg2 p-2 transition-shadow', k === dayKey() && 'bg-mint/60 ring-2 ring-brand')} onDragOver={(e) => e.preventDefault()} onDrop={() => dropOn(k)}>
+              <div key={k} className={cn('flex min-h-40 flex-col gap-1 rounded-tile bg-bg2 p-2 transition-shadow', k === dayKey() && 'bg-mint/60 ring-2 ring-brand')} onDragOver={(e) => e.preventDefault()} onDrop={() => dropOn(k)}>
                 <button className="rounded-lg px-1 text-left font-display text-sm font-semibold hover:text-leaf" onClick={() => onOpenDay(k)}>
                   {format(parseISO(k), 'EEE d')}
                 </button>
@@ -495,7 +514,7 @@ function CalendarTab({ mode, day, setDay, onOpenDay }: { mode: 'day' | 'week' | 
                     onClick={() => onOpenDay(k)}
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={() => dropOn(k)}
-                    className={cn('flex min-h-20 flex-col items-start gap-0.5 rounded-[1rem] p-1.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-soft', isSameMonth(x, d) ? 'bg-bg2' : 'bg-transparent opacity-40', k === dayKey() && 'bg-mint/70 ring-2 ring-brand')}
+                    className={cn('flex min-h-20 flex-col items-start gap-0.5 rounded-control p-1.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-soft', isSameMonth(x, d) ? 'bg-bg2' : 'bg-transparent opacity-40', k === dayKey() && 'bg-mint/70 ring-2 ring-brand')}
                     aria-label={`${format(x, 'MMMM d')}: ${evs.length} events, ${ts.length} tasks`}
                   >
                     <span className={cn('grid h-6 min-w-6 place-items-center rounded-full px-1 text-xs font-extrabold', k === dayKey() && 'bg-brand text-[#1f3a2b]')}>{format(x, 'd')}</span>
@@ -653,7 +672,7 @@ function SubjectsTab() {
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2">
           {subjects.map((s) => (
-            <li key={s.id} className="flex items-center gap-2 rounded-[1.3rem] bg-bg2 p-2.5 transition-transform duration-200 hover:-translate-y-0.5">
+            <li key={s.id} className="flex items-center gap-2 rounded-tile bg-bg2 p-2.5 transition-transform duration-200 hover:-translate-y-0.5">
               <input type="color" value={s.color} onChange={(e) => update(s.id, { color: e.target.value })} aria-label={`${s.name} color`} className="h-10 w-10 shrink-0 cursor-pointer rounded-full border-0 bg-transparent" />
               <Input value={s.name} onChange={(e) => update(s.id, { name: e.target.value.slice(0, 40) })} aria-label="Subject name" className="py-1.5" />
               <span className="shrink-0 rounded-full bg-card px-2 py-0.5 text-xs font-bold text-muted">{tasks.filter((t) => t.subjectId === s.id && !t.completedAt).length} open</span>
@@ -678,7 +697,7 @@ function ExamsTab() {
   const upcoming = events.filter((e) => (e.type === 'exam' || e.type === 'assignment') && e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[1.75rem] rounded-tl-none bg-card p-4 shadow-soft ring-1 ring-line/60">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-sheet rounded-tl-none bg-card p-4 shadow-soft ring-1 ring-line/60">
         <p className="text-sm font-semibold text-muted">Gentle countdowns for the big days, with a friendly nudge a couple of days before.</p>
         <Button onClick={() => setEdit(true)}>
           <Plus size={16} /> Add exam or deadline

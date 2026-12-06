@@ -72,7 +72,7 @@ export default function ProfilePage() {
           <div className="min-w-0 flex-1">
             <h1 className="text-3xl md:text-[2.25rem]">{profile.displayName || 'Friend'}</h1>
             {profile.username && <p className="font-bold text-muted">@{profile.username}</p>}
-            <p className="mt-2 max-w-prose text-[1.05rem]">{profile.bio || <span className="text-muted">No bio yet — add a little hello whenever you like.</span>}</p>
+            <p className="mt-2 max-w-prose text-lead">{profile.bio || <span className="text-muted">No bio yet — add a little hello whenever you like.</span>}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Pill tone="lav" className="px-3 py-1 text-sm">
                 Level {levelFromXp(xp)}
@@ -83,7 +83,7 @@ export default function ProfilePage() {
               </Pill>
             </div>
           </div>
-          <div className="flex flex-col items-center gap-1 rounded-[1.4rem] bg-bg2 px-4 pb-2 pt-3">
+          <div className="flex flex-col items-center gap-1 rounded-card bg-bg2 px-4 pb-2 pt-3">
             <svg viewBox="-24 -36 48 40" width={96} height={80} aria-hidden className="anim-bob">
               <Companion kind={companion.kind} mood="happy" accessory={companion.accessory} />
             </svg>
@@ -100,7 +100,7 @@ export default function ProfilePage() {
           <SectionTitle icon={<SectionIcon name="home" tint="bg-mint" />} action={<MoreLink to="/app">Go home</MoreLink>}>
             My house
           </SectionTitle>
-          <div className="overflow-hidden rounded-[1.4rem] bg-gradient-to-b from-sky/60 to-mint/60 p-2">
+          <div className="overflow-hidden rounded-card bg-gradient-to-b from-sky/60 to-mint/60 p-2">
             <HouseScene house={house} view="exterior" interactive={false} className="h-64 w-full" />
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -116,7 +116,7 @@ export default function ProfilePage() {
           <SectionTitle icon={<SectionIcon name="stats" tint="bg-sky" />}>Milestones (private)</SectionTitle>
           <dl className="grid grid-cols-2 gap-3">
             {milestones.map((m) => (
-              <div key={m.k} className="group rounded-[1.25rem] bg-bg2 p-3 transition-transform hover:-translate-y-0.5">
+              <div key={m.k} className="group rounded-tile bg-bg2 p-3 transition-transform hover:-translate-y-0.5">
                 <span className={`mb-1.5 grid h-8 w-8 place-items-center rounded-lg ${m.tint} transition-transform group-hover:-rotate-6`}>
                   <NavIcon name={m.icon} size={22} />
                 </span>
@@ -145,11 +145,11 @@ export default function ProfilePage() {
       <Card>
         <SectionTitle icon={<SectionIcon name="inventory" tint="bg-peach" />}>Favorite decorations</SectionTitle>
         {favIds.length === 0 ? (
-          <p className="rounded-[1.25rem] bg-bg2 p-4 text-muted">Place some furniture and your favorites will show up here.</p>
+          <p className="rounded-tile bg-bg2 p-4 text-muted">Place some furniture and your favorites will show up here.</p>
         ) : (
           <ul className="flex flex-wrap gap-3">
             {favIds.map((id) => (
-              <li key={id} className="flex w-28 flex-col items-center gap-1 rounded-[1.25rem] bg-peach/40 p-3 text-center text-sm font-bold transition-transform hover:-translate-y-1 hover:-rotate-2">
+              <li key={id} className="flex w-28 flex-col items-center gap-1 rounded-tile bg-peach/40 p-3 text-center text-sm font-bold transition-transform hover:-translate-y-1 hover:-rotate-2">
                 <ItemThumb itemId={id} size={72} />
                 {getItem(id)?.name}
               </li>

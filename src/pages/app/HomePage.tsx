@@ -84,7 +84,7 @@ export default function HomePage() {
         className="h-[calc(100dvh-10rem)] min-h-[420px] md:h-[calc(100dvh-4.75rem)]"
         topLeft={
           // One speech bubble: a greeting, then (while you're new) the single next step. Replaces the separate tutorial card.
-          <div className="anim-rise sl-hud relative w-[min(23rem,100%)] rounded-[1.4rem] px-4 py-3">
+          <div className="anim-rise sl-hud relative w-[min(23rem,100%)] rounded-card px-4 py-3">
             <p className="font-display text-lg font-semibold leading-tight">
               {hello}
               {name ? `, ${name}` : ''}!
@@ -101,13 +101,13 @@ export default function HomePage() {
             {/* One clear primary action (Build). Shop and Town already live in the main navigation. */}
             <nav aria-label="Land actions" className={cn('flex items-center gap-1 rounded-full p-1.5', floating)}>
               <Link to="/app/build" tabIndex={-1}>
-                <Button className="rounded-full px-6 text-[1.05rem]">
+                <Button className="rounded-full px-6 text-lead">
                   <NavIcon name="build" size={24} /> Build
                 </Button>
               </Link>
               <ToolLink to="/app/build?tool=land" icon="land" label="Grow land" />
               <ToolLink to="/app/upgrades" icon="settings" label="Paint" />
-              <button onClick={() => setPanel((o) => !o)} aria-expanded={panel} aria-controls="today-panel" aria-label="Today" className="grid h-10 w-10 place-items-center rounded-full hover:bg-[#eef8ea] lg:hidden">
+              <button onClick={() => setPanel((o) => !o)} aria-expanded={panel} aria-controls="today-panel" aria-label="Today" className="grid h-10 w-10 place-items-center rounded-full hover:bg-accent-wash lg:hidden">
                 <NavIcon name="planner" size={24} />
               </button>
             </nav>
@@ -117,7 +117,7 @@ export default function HomePage() {
               aria-controls="today-panel"
               className={cn('hidden items-center gap-2 justify-self-end rounded-full py-1.5 pl-1.5 pr-4 font-extrabold transition-transform hover:-translate-y-0.5 lg:flex', floating, panel && 'bg-mint')}
             >
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-[#eef8ea] dark:bg-bg2">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-accent-wash dark:bg-bg2">
                 <NavIcon name="planner" size={24} />
               </span>
               Today
@@ -131,7 +131,7 @@ export default function HomePage() {
           <motion.aside
             id="today-panel"
             aria-label="Today"
-            className={cn('sl-scroll absolute bottom-24 right-3 top-16 z-10 flex w-[min(360px,calc(100%-1.5rem))] flex-col overflow-y-auto rounded-[1.75rem] p-4', floating)}
+            className={cn('sl-scroll absolute bottom-24 right-3 top-16 z-10 flex w-[min(360px,calc(100%-1.5rem))] flex-col overflow-y-auto rounded-sheet p-4', floating)}
             initial={{ opacity: 0, x: 40 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 40 }}
@@ -187,7 +187,7 @@ function Fold({ title, icon, defaultOpen = false, children }: { title: string; i
   const [open, setOpen] = useState(defaultOpen);
   return (
     <section className="border-t border-ink/[0.06] py-0.5 first-of-type:border-t-0">
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-2 rounded-xl px-1 py-2 text-left font-display text-[1.05rem] font-semibold hover:bg-ink/[0.03]">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-2 rounded-xl px-1 py-2 text-left font-display text-lead font-semibold hover:bg-ink/[0.03]">
         <NavIcon name={icon} size={24} />
         <span className="flex-1">{title}</span>
         <ChevronDown size={18} className={cn('text-muted transition-transform duration-300', open && 'rotate-180')} />
@@ -205,7 +205,7 @@ function Fold({ title, icon, defaultOpen = false, children }: { title: string; i
 
 function ToolLink({ to, icon, label }: { to: string; icon: NavIconName; label: string }) {
   return (
-    <Link to={to} className="group flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-extrabold text-ink/85 transition-colors hover:bg-[#eef8ea] dark:hover:bg-ink/10" title={label} aria-label={label}>
+    <Link to={to} className="group flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-extrabold text-ink/85 transition-colors hover:bg-accent-wash dark:hover:bg-ink/10" title={label} aria-label={label}>
       <span className="transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-110">
         <NavIcon name={icon} size={24} />
       </span>
@@ -237,7 +237,7 @@ function GoalCard({ goal, points }: { goal: ReturnType<typeof nextGoal>; points:
 
 function QuickLink({ to, icon, label }: { to: string; icon: NavIconName; label: string }) {
   return (
-    <Link to={to} className="group flex items-center gap-2 rounded-[1.1rem] px-2 py-2 text-sm font-extrabold transition-colors hover:bg-[#eef8ea] dark:hover:bg-ink/10">
+    <Link to={to} className="group flex items-center gap-2 rounded-control px-2 py-2 text-sm font-extrabold transition-colors hover:bg-accent-wash dark:hover:bg-ink/10">
       <span className="transition-transform group-hover:-rotate-6">
         <NavIcon name={icon} size={24} />
       </span>
@@ -253,7 +253,7 @@ function TutorialStep({ tut, onDismiss, points }: { tut: ReturnType<typeof useTu
     <div className="mt-1.5">
       <div className="flex items-center gap-1" aria-label={`Step ${tut.current + 1} of ${tut.steps.length}`}>
         {tut.steps.map((st, i) => (
-          <span key={i} className={cn('h-1.5 flex-1 rounded-full transition-colors duration-500', st.done ? 'bg-[#38a853]' : i === tut.current ? 'bg-[var(--sl-yellow-strong)]' : 'bg-ink/10')} />
+          <span key={i} className={cn('h-1.5 flex-1 rounded-full transition-colors duration-500', st.done ? 'bg-accent' : i === tut.current ? 'bg-[var(--sl-yellow-strong)]' : 'bg-ink/10')} />
         ))}
       </div>
       <button onClick={() => setOpen((o) => !o)} className="mt-2 block text-left text-sm font-bold leading-snug" aria-expanded={open}>
@@ -264,7 +264,7 @@ function TutorialStep({ tut, onDismiss, points }: { tut: ReturnType<typeof useTu
         <ul className="mt-2 flex flex-col gap-1 text-sm">
           {tut.steps.map((st, i) => (
             <li key={i} className={cn('flex items-center gap-2', st.done && 'text-muted line-through')}>
-              {st.done ? <CheckCircle2 size={14} className="text-[#38a853]" /> : <Circle size={14} />} {st.title}
+              {st.done ? <CheckCircle2 size={14} className="text-accent" /> : <Circle size={14} />} {st.title}
             </li>
           ))}
           <li className="mt-1 flex items-center gap-1 text-xs font-bold text-muted">

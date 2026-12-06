@@ -216,7 +216,7 @@ function Frame({ title, children }: { title: string; children: React.ReactNode }
   return (
     <WorldBackdrop>
       <main className="w-full max-w-md">
-        <Card className="anim-rise rounded-[var(--sl-r-sheet)] p-7 sm:p-8">
+        <Card className="anim-rise rounded-sheet p-7 sm:p-8">
           <Link to="/" className="mb-5 flex justify-center">
             <Logo />
           </Link>

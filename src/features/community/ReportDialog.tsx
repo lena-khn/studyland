@@ -21,7 +21,7 @@ export function ReportDialog({ target, onClose, onBlock }: { target: ReportTarge
   return (
     <Modal open={!!target} onClose={onClose} title={`Report ${target?.label ?? ''}`}>
       {state === 'sent' ? (
-        <div className="flex flex-col items-center gap-3 rounded-[1.4rem] bg-mint/60 p-5 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-card bg-mint/60 p-5 text-center">
           <NavIcon name="companion" size={48} />
           <p className="font-bold">Thank you. A moderator will take a look.</p>
           {onBlock && (

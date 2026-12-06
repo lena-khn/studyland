@@ -59,7 +59,7 @@ function Row({ title, color, body, art, reverse, children, id }: { title: ReactN
 }
 
 function Frame({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('overflow-hidden rounded-[1.75rem] border-2 border-[#e4ebe2] bg-white', className)}>{children}</div>;
+  return <div className={cn('overflow-hidden rounded-sheet border-2 border-[#e4ebe2] bg-white', className)}>{children}</div>;
 }
 
 /* ---------- interactive demos ---------- */
@@ -171,7 +171,7 @@ export default function LandingPage() {
       <section id="how" className="scroll-mt-24 bg-[#c9ebcb] px-4 pb-20 pt-8">
         <div className="mx-auto max-w-5xl">
           <h2 className="text-center font-display text-4xl font-bold tracking-[-0.015em] text-[#2e3a33] md:text-5xl">What one session gets you</h2>
-          <div className="mt-10 grid overflow-hidden rounded-[1.75rem] border-2 border-[#b4dcb7] bg-white md:grid-cols-3">
+          <div className="mt-10 grid overflow-hidden rounded-sheet border-2 border-[#b4dcb7] bg-white md:grid-cols-3">
             <Step label="You focus" note="Pick a task, start the timer. Your avatar sits down at the desk with you.">
               <span className="font-display text-6xl font-bold tabular-nums text-[#2e3a33]">25:00</span>
             </Step>

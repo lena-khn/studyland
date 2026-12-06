@@ -32,7 +32,7 @@ export function SoundMixer({ compact = false }: { compact?: boolean }) {
   const shown = compact ? SOUNDS.filter((x) => ['rain', 'cafe', 'fireplace', 'ocean', 'brown', 'birds'].includes(x.id)) : SOUNDS;
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2.5 rounded-[1.25rem] bg-sky/40 p-2 pr-3">
+      <div className="flex items-center gap-2.5 rounded-tile bg-sky/40 p-2 pr-3">
         {s.playing ? (
           <Button size="sm" variant="secondary" onClick={stop}>
             <Pause size={16} /> Stop
@@ -59,7 +59,7 @@ export function SoundMixer({ compact = false }: { compact?: boolean }) {
             <div
               key={snd.id}
               className={cn(
-                'rounded-[1.1rem] px-3 py-2.5 transition-all duration-200',
+                'rounded-control px-3 py-2.5 transition-all duration-200',
                 v > 0 ? 'bg-sky/45 shadow-[inset_0_-3px_0_rgba(108,185,216,.35)]' : 'bg-bg2/70 hover:-translate-y-0.5 hover:bg-bg2',
               )}
             >

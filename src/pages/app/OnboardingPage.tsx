@@ -270,7 +270,7 @@ export default function OnboardingPage() {
 
               {cur.id === 'character' && (
                 <Step title="Make it you!" body="Dress up however feels most like you. Everything can change later.">
-                  <div className="w-full rounded-[2rem] border-[3px] border-white bg-white/92 p-4 shadow-[0_14px_30px_-14px_rgba(40,70,50,.45)] backdrop-blur-sm sm:p-5" onClickCapture={react}>
+                  <div className="w-full rounded-sheet border-[3px] border-white bg-white/92 p-4 shadow-[0_14px_30px_-14px_rgba(40,70,50,.45)] backdrop-blur-sm sm:p-5" onClickCapture={react}>
                     <AvatarEditor value={avatar} onChange={setAvatar} />
                   </div>
                   <Next onClick={() => go(1)} />
@@ -282,9 +282,9 @@ export default function OnboardingPage() {
                   <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Land surroundings">
                     {THEMES.map((t) => (
                       <OptionTile key={t.id} on={theme === t.id} onClick={() => (setTheme(t.id), react())} className="overflow-hidden p-0 text-left">
-                        <ThemeThumb theme={t.id} className="pointer-events-none h-24 w-full rounded-t-[1.3rem]" />
+                        <ThemeThumb theme={t.id} className="pointer-events-none h-24 w-full rounded-t-tile" />
                         <span className="block w-full px-3 py-2 text-left">
-                          <span className="block font-display text-[0.95rem] font-semibold leading-tight">{t.name}</span>
+                          <span className="block font-display text-small font-semibold leading-tight">{t.name}</span>
                           <span className="text-xs text-[#6b786f]">{t.blurb}</span>
                         </span>
                       </OptionTile>
@@ -301,7 +301,7 @@ export default function OnboardingPage() {
                       const on = goals.includes(g.id);
                       return (
                         <OptionTile key={g.id} role="checkbox" on={on} onClick={() => (setGoals((gs) => (on ? gs.filter((x) => x !== g.id) : [...gs, g.id])), !on && react())} className="gap-1 px-3 py-4">
-                          <span className={cn('grid h-14 w-14 place-items-center rounded-2xl bg-[#eef8ea] transition-transform duration-300', on && 'rotate-[-6deg] scale-110')}>
+                          <span className={cn('grid h-14 w-14 place-items-center rounded-2xl bg-accent-wash transition-transform duration-300', on && 'rotate-[-6deg] scale-110')}>
                             <NavIcon name={g.icon} size={38} />
                           </span>
                           <span className="font-display text-[1rem] font-semibold leading-tight">{g.label}</span>
@@ -316,7 +316,7 @@ export default function OnboardingPage() {
 
               {cur.id === 'rhythm' && (
                 <Step title="Your study rhythm" body="Short and steady is wonderful. Tweak it any time in Settings.">
-                  <div className="w-full rounded-[2rem] border-[3px] border-white bg-white/92 p-5 shadow-[0_14px_30px_-14px_rgba(40,70,50,.45)] backdrop-blur-sm">
+                  <div className="w-full rounded-sheet border-[3px] border-white bg-white/92 p-5 shadow-[0_14px_30px_-14px_rgba(40,70,50,.45)] backdrop-blur-sm">
                     <Choice label="Focus sessions" options={[15, 20, 25, 30, 45, 50]} value={prefs.focusMin} onChange={(v) => (setPrefs({ ...prefs, focusMin: v }), react())} suffix="min" />
                     <Choice label="Cozy breaks" options={[3, 5, 10, 15]} value={prefs.shortMin} onChange={(v) => (setPrefs({ ...prefs, shortMin: v }), react())} suffix="min" />
                     <Choice label="Daily goal (optional)" options={[0, 30, 60, 90, 120]} value={prefs.dailyGoalMin} onChange={(v) => (setPrefs({ ...prefs, dailyGoalMin: v }), react())} suffix="min" zeroLabel="No goal" />
@@ -338,7 +338,7 @@ export default function OnboardingPage() {
                         ))}
                       </div>
                     </fieldset>
-                    {age === 'child' && <p className="mt-3 rounded-[1.2rem] bg-[#fff3c4] p-3 text-sm">Welcome! You can build, study and use every personal feature. Community spaces and friend discovery stay switched off for under-13s.</p>}
+                    {age === 'child' && <p className="mt-3 rounded-tile bg-[#fff3c4] p-3 text-sm">Welcome! You can build, study and use every personal feature. Community spaces and friend discovery stay switched off for under-13s.</p>}
                   </div>
                   <div className="relative mt-7">
                     <Sparkle className="-left-6 -top-4" delay={0.3} />
@@ -478,7 +478,7 @@ function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       onClick={onClick}
       className={cn(
         'min-w-[4.6rem] rounded-full border-[3px] px-4 py-2 font-extrabold transition-all duration-200',
-        on ? 'border-[#38a853] bg-[#e6f6e1] text-[#1f5e33] shadow-[3px_4px_0_#38a853]' : 'border-[#e7ece6] bg-white text-[#3f4a44] hover:-translate-y-0.5 hover:border-[#bfe3c3]',
+        on ? 'border-accent bg-[#e6f6e1] text-accent-ink shadow-[3px_4px_0_var(--sl-accent)]' : 'border-[#e7ece6] bg-white text-[#3f4a44] hover:-translate-y-0.5 hover:border-[#bfe3c3]',
       )}
     >
       {children}

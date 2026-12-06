@@ -83,7 +83,7 @@ export default function AchievementsPage() {
       <PageHeader mascot={{ who: 'panda', prop: 'trophy' }} art={<NavIcon name="achievements" size={40} />} title="Badges" subtitle="Little stars for every step — breaks never reset them." />
 
       {/* Reflective moment: one big number, your level, and the shelf of things you've earned. */}
-      <section className="sl-surface overflow-hidden rounded-[var(--sl-r-sheet)]" aria-labelledby="shelf-title">
+      <section className="sl-surface overflow-hidden rounded-sheet" aria-labelledby="shelf-title">
         <div className="flex flex-wrap items-center gap-x-8 gap-y-4 px-5 pb-2 pt-5 md:px-7">
           <div className="flex items-baseline gap-2">
             <span className="font-display text-[3.4rem] font-semibold leading-none text-[#d99a1e] [text-shadow:0_2px_0_#fff3c4]">{count}</span>
@@ -128,7 +128,7 @@ export default function AchievementsPage() {
                       <AchievementBadge id={a.id} unlocked size={104} />
                     </span>
                   </div>
-                  <span className="mt-[1.1rem] max-w-[10rem] text-center font-display text-[0.95rem] font-semibold leading-tight">{a.title}</span>
+                  <span className="mt-[1.1rem] max-w-[10rem] text-center font-display text-small font-semibold leading-tight">{a.title}</span>
                   <span className="text-[11px] font-bold text-muted">{at ? format(at, 'MMM d, yyyy') : ''}</span>
                   <button onClick={() => achievementCard(a.id, a.title, a.desc, withName ? name : null)} className="mt-0.5 flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold text-leaf opacity-70 transition-opacity hover:bg-ink/[0.05] hover:opacity-100 focus-visible:opacity-100" aria-label={`Download ${a.title} card`}>
                     <Download size={12} /> Card
@@ -146,7 +146,7 @@ export default function AchievementsPage() {
             Still growing
           </h2>
           {/* One region, no card per badge: the ring around each badge *is* its progress (closure). */}
-          <ul className="sl-surface grid grid-cols-2 gap-x-3 gap-y-6 rounded-[var(--sl-r-sheet)] p-5 sm:grid-cols-3 md:p-6 lg:grid-cols-4 xl:grid-cols-6">
+          <ul className="sl-surface grid grid-cols-2 gap-x-3 gap-y-6 rounded-sheet p-5 sm:grid-cols-3 md:p-6 lg:grid-cols-4 xl:grid-cols-6">
             {growing.map(({ a, v, target, pct }) => (
               <li key={a.id} className="group flex flex-col items-center text-center" data-badge={a.id}>
                 <div className="transition-transform duration-300 ease-out group-hover:-translate-y-0.5">
@@ -156,7 +156,7 @@ export default function AchievementsPage() {
                     </span>
                   </ProgressRing>
                 </div>
-                <span className="mt-2 font-display text-[0.95rem] font-semibold leading-tight">{a.title}</span>
+                <span className="mt-2 font-display text-small font-semibold leading-tight">{a.title}</span>
                 <span className="mt-0.5 line-clamp-2 text-xs text-muted">{a.desc}</span>
                 <span className="mt-1.5 flex items-center gap-1.5 text-[11px] font-extrabold text-muted">
                   <span className="tabular-nums">
@@ -175,7 +175,7 @@ export default function AchievementsPage() {
 
       {/* Advanced, rarely changed: tucked at the bottom. */}
       {count > 0 && (
-        <div className="sl-surface mx-auto w-full max-w-md rounded-[var(--sl-r-card)] px-4 py-1">
+        <div className="sl-surface mx-auto w-full max-w-md rounded-card px-4 py-1">
           <Toggle checked={withName} onChange={setWithName} label="Name on shared cards" description="Include my name when I download a badge card." />
         </div>
       )}

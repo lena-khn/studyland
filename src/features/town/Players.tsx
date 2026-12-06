@@ -191,7 +191,7 @@ function NameTag({ name, me, friend, status }: { name: string; me: boolean; frie
   const w = text.length * size * 0.6 + 26;
   const fill = me ? '#f9bdd1' : friend ? '#ffe3ec' : '#fffaf3';
   const ring = me ? '#e58aab' : friend ? '#f3b3c8' : '#d9ccb8';
-  const dot = status === 'focusing' ? '#38a853' : status === 'break' ? '#6cb9d8' : '#f2bd4b';
+  const dot = status === 'focusing' ? 'var(--sl-accent-bright)' : status === 'break' ? '#6cb9d8' : '#f2bd4b';
   return (
     <g transform="translate(0 -66)" pointerEvents="none">
       <rect x={-w / 2} y={-size - 2} width={w} height={size * 2 + 2} rx={size + 1} fill={fill} stroke={ring} strokeWidth={1.4} />

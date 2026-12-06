@@ -11,7 +11,7 @@ import { NavIcon } from '@/components/illustrations';
 import { useSettings } from '@/stores/settings';
 import { GrowingPlant, SproutRow } from '@/features/stats/GrowingPlant';
 import { PointCoin, XpLeaf } from '@/components/brand';
-import { dayKey, downloadBlob, formatMinutes, weekKey } from '@/lib/utils';
+import { cn, dayKey, downloadBlob, formatMinutes, weekKey } from '@/lib/utils';
 import { HouseScene, type SceneHandle } from '@/engine/HouseScene';
 import { renderCard } from '@/lib/exportImage';
 import { getItem } from '@/engine/catalog';
@@ -29,19 +29,6 @@ const C = {
 const HEAT = ['color-mix(in srgb, var(--sl-text) 7%, transparent)', 'var(--sl-mint)', '#9ddc7f', 'var(--sl-green)', 'var(--sl-green-edge)'];
 const tooltipStyle = { background: 'var(--sl-card)', border: 'none', borderRadius: 16, color: 'var(--sl-text)', boxShadow: 'var(--sl-shadow-lift)', fontWeight: 700, padding: '8px 12px' };
 
-/** Big friendly stat tile. */
-function Stat({ label, value, tint }: { label: string; value: string | number; tint?: string }) {
-  return (
-    <Card className="group p-4 transition-transform duration-200 hover:-translate-y-1">
-      <p className="flex items-center gap-1.5 text-sm font-bold text-muted">
-        <span aria-hidden className="h-2.5 w-2.5 rounded-full transition-transform group-hover:scale-125" style={{ background: tint ?? 'var(--sl-green)' }} />
-        {label}
-      </p>
-      <p className="mt-1 font-display text-[1.7rem] font-semibold leading-tight">{value}</p>
-    </Card>
-  );
-}
-
 export default function StatsPage() {
   const [params] = useSearchParams();
   const [tab, setTab] = useState<'focus' | 'points'>(params.get('tab') === 'points' ? 'points' : 'focus');
@@ -50,9 +37,9 @@ export default function StatsPage() {
       <PageHeader mascot={{ who: 'llama', prop: 'chart' }}
         className="mb-0"
         art={<NavIcon name="stats" size={40} />}
-        title="Statistics"
-        subtitle="Your garden of progress — private to you. Rest days are welcome."
-        actions={<Tabs label="Statistics section" value={tab} onChange={setTab} tabs={[{ id: 'focus', label: 'Focus & tasks' }, { id: 'points', label: 'Points history' }]} className="bg-card shadow-soft" />}
+        title="Progress"
+        subtitle="Private to you. Rest days are welcome."
+        actions={<Tabs label="Progress section" value={tab} onChange={setTab} tabs={[{ id: 'focus', label: 'Focus & tasks' }, { id: 'points', label: 'Points history' }]} className="bg-card shadow-soft" />}
       />
       {tab === 'focus' ? <FocusStats /> : <PointsHistory />}
     </div>
@@ -137,36 +124,43 @@ function FocusStats() {
 
   return (
     <>
-      <Card className="grid items-center gap-6 bg-card p-6 md:grid-cols-[auto_1fr_1.2fr]">
-        <div className="justify-self-center rounded-[1.6rem] bg-bg2 px-4 pb-2 pt-4">
-          <GrowingPlant value={todayPct} size={92} />
+      {/* One focal point (today's plant and minutes), three supporting numbers, the rest as a quiet footnote.
+          Replaces eight equally-weighted tiles. */}
+      <section className="sl-surface relative grid items-center gap-x-8 gap-y-5 rounded-sheet p-6 md:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_minmax(16rem,1.1fr)] md:p-7" aria-label="Your progress at a glance">
+        <div className="justify-self-center max-md:absolute max-md:right-5 max-md:top-3 max-md:[&>svg]:h-24 max-md:[&>svg]:w-24">
+          <GrowingPlant value={todayPct} size={128} />
         </div>
-        <div>
-          <p className="text-sm font-bold text-muted">Today’s little plant</p>
-          <p className="font-display text-[2rem] font-semibold leading-tight">{formatMinutes(totals.today)}</p>
-          <p className="text-sm font-semibold text-muted">
-            {goal > 0 ? `of your ${formatMinutes(goal)} daily goal. ` : ''}
-            {todayPct >= 1 ? 'In full bloom — wonderful!' : totals.today > 0 ? 'A little progress is still progress.' : 'A calm day so far — it will be here whenever you are.'}
+        <div className="min-w-0">
+          <p className="text-label font-bold uppercase tracking-wide text-muted">Today</p>
+          <p className="font-display text-hero font-semibold tabular-nums">{formatMinutes(totals.today)}</p>
+          <p className="mt-1 text-small text-muted max-md:pr-24">
+            {goal > 0 ? `of ${formatMinutes(goal)} · ` : ''}
+            {todayPct >= 1 ? 'In full bloom — wonderful!' : totals.today > 0 ? 'A little progress is still progress.' : 'A calm day so far.'}
           </p>
+          <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-3">
+            {([
+              ['This week', formatMinutes(totals.week)],
+              ['All time', formatMinutes(totals.all)],
+              ['Sessions', String(focus.length)],
+            ] as const).map(([k, v], i) => (
+              <div key={k} className={cn(i > 0 && 'border-l border-line pl-6')}>
+                <dt className="text-label font-bold text-muted">{k}</dt>
+                <dd className="font-display text-title font-semibold tabular-nums">{v}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-        <div className="rounded-[1.4rem] bg-bg2 px-4 pb-2 pt-3">
-          <p className="mb-1 text-sm font-bold text-muted">Your week in sprouts</p>
+        <div className="rounded-card bg-bg2 px-4 pb-2 pt-3 md:col-span-2 lg:col-span-1">
+          <p className="mb-1 text-label font-bold text-muted">Your week in sprouts</p>
           <SproutRow days={lastWeek} />
         </div>
-      </Card>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="This week" value={formatMinutes(totals.week)} />
-        <Stat label="This month" value={formatMinutes(totals.month)} />
-        <Stat label="All time" value={formatMinutes(totals.all)} />
-        <Stat label="Focus sessions" value={focus.length} />
-        <Stat label="Tasks completed" value={doneTasks} tint="var(--sl-sky-strong)" />
-        <Stat label="Breaks taken" value={breaks.length} tint="var(--sl-sky-strong)" />
-        <Stat label="Avg. session" value={focus.length ? formatMinutes(totals.all / focus.length) : '—'} tint="var(--sl-sky-strong)" />
-        <Stat label="Today" value={formatMinutes(totals.today)} tint="var(--sl-sky-strong)" />
-      </div>
+        <p className="text-label font-semibold text-muted md:col-span-2 lg:col-span-3">
+          {formatMinutes(totals.month)} this month · {doneTasks} task{doneTasks === 1 ? '' : 's'} done · {breaks.length} break{breaks.length === 1 ? '' : 's'} taken · {focus.length ? `${formatMinutes(totals.all / focus.length)} average session` : 'no sessions yet'}
+        </p>
+      </section>
       <Card>
         <SectionTitle action={<Tabs label="Date range" value={String(range) as '7' | '30' | '90'} onChange={(v) => setRange(Number(v) as Range)} tabs={[{ id: '7', label: '7 days' }, { id: '30', label: '30 days' }, { id: '90', label: '90 days' }]} />}>Daily focus (minutes)</SectionTitle>
-        <div className="h-64 rounded-[1.4rem] bg-bg2/60 p-2 pt-4">
+        <div className="h-64 rounded-card bg-bg2/60 p-2 pt-4">
           <ResponsiveContainer>
             <BarChart data={daily} barCategoryGap={range > 30 ? '15%' : '28%'}>
               <CartesianGrid stroke={C.grid} strokeDasharray="2 6" vertical={false} />
@@ -181,7 +175,7 @@ function FocusStats() {
       <div className="grid gap-5 md:grid-cols-2">
         <Card>
           <SectionTitle>Weekly trend (hours)</SectionTitle>
-          <div className="h-56 rounded-[1.4rem] bg-bg2/60 p-2 pt-4">
+          <div className="h-56 rounded-card bg-bg2/60 p-2 pt-4">
             <ResponsiveContainer>
               <LineChart data={weekly}>
                 <CartesianGrid stroke={C.grid} strokeDasharray="2 6" vertical={false} />
@@ -196,7 +190,7 @@ function FocusStats() {
         <Card>
           <SectionTitle>Subjects (last {range} days)</SectionTitle>
           {bySubject.length === 0 ? (
-            <p className="rounded-[1.4rem] bg-bg2 p-4 text-sm text-muted">No focus sessions in this range — a restful stretch.</p>
+            <p className="rounded-card bg-bg2 p-4 text-sm text-muted">No focus sessions in this range — a restful stretch.</p>
           ) : (
             <div className="flex items-center gap-4">
               <div className="h-48 w-48 shrink-0">
@@ -226,7 +220,7 @@ function FocusStats() {
       </div>
       <Card>
         <SectionTitle>Study calendar</SectionTitle>
-        <div className="sl-scroll flex gap-1.5 overflow-x-auto rounded-[1.4rem] bg-bg2/60 p-3" role="grid" aria-label="Focus minutes per day, last 16 weeks">
+        <div className="sl-scroll flex gap-1.5 overflow-x-auto rounded-card bg-bg2/60 p-3" role="grid" aria-label="Focus minutes per day, last 16 weeks">
           {heat.map((week, i) => (
             <div key={i} className="flex flex-col gap-1.5" role="row">
               {week.map((d) => (
@@ -255,7 +249,7 @@ function FocusStats() {
       <Card>
         <SectionTitle>Break history</SectionTitle>
         {breaks.length === 0 ? (
-          <p className="rounded-[1.4rem] bg-bg2 p-4 text-sm text-muted">No breaks logged yet. Time for a cozy little break soon — your brain will thank you!</p>
+          <p className="rounded-card bg-bg2 p-4 text-sm text-muted">No breaks logged yet. Time for a cozy little break soon — your brain will thank you!</p>
         ) : (
           <ul className="grid gap-1 text-sm sm:grid-cols-2">
             {breaks.slice(0, 12).map((b) => (
@@ -338,14 +332,14 @@ function PointsHistory() {
     <>
       <div className="grid grid-cols-2 gap-3">
         <Card className="flex items-center gap-4 p-5 transition-transform duration-200 hover:-translate-y-1">
-          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-[1.3rem] bg-butter"><PointCoin size={40} className="anim-bob" /></span>
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-tile bg-butter"><PointCoin size={40} className="anim-bob" /></span>
           <div>
             <p className="text-sm font-bold text-muted">Study Points (spendable)</p>
             <p className="font-display text-[1.8rem] font-semibold leading-tight">{wallet.points}</p>
           </div>
         </Card>
         <Card className="flex items-center gap-4 p-5 transition-transform duration-200 hover:-translate-y-1">
-          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-[1.3rem] bg-mint"><XpLeaf size={40} className="anim-sway" /></span>
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-tile bg-mint"><XpLeaf size={40} className="anim-sway" /></span>
           <div>
             <p className="text-sm font-bold text-muted">Experience (permanent)</p>
             <p className="font-display text-[1.8rem] font-semibold leading-tight">{wallet.xp}</p>

@@ -103,7 +103,7 @@ export function HouseStage({ house, avatar, companion, onShare, extraControls, t
   };
 
   return (
-    <div ref={wrap} className={cn('relative overflow-clip', bare ? 'rounded-[1.75rem]' : 'rounded-[2rem] shadow-lift ring-4 ring-white/90', className, full && 'rounded-none ring-0')}>
+    <div ref={wrap} className={cn('relative overflow-clip', bare ? 'rounded-sheet' : 'rounded-sheet shadow-lift ring-4 ring-white/90', className, full && 'rounded-none ring-0')}>
       <Sky tod={tod} weather={weather} className="h-full w-full">
         <HouseScene
           ref={scene}
@@ -151,11 +151,11 @@ export function HouseStage({ house, avatar, companion, onShare, extraControls, t
       </div>
       <div className="absolute right-3 top-3 flex flex-col items-center gap-2">
         <div className="sl-hud flex flex-col overflow-hidden rounded-full" role="group" aria-label="Zoom">
-          <button className="grid h-10 w-10 place-items-center transition-colors hover:bg-[#eef8ea] active:bg-mint dark:hover:bg-ink/10" onClick={() => scene.current?.zoomBy(1.2)} aria-label="Zoom in">
+          <button className="grid h-10 w-10 place-items-center transition-colors hover:bg-accent-wash active:bg-mint dark:hover:bg-ink/10" onClick={() => scene.current?.zoomBy(1.2)} aria-label="Zoom in">
             <Plus size={18} />
           </button>
           <span className="mx-auto h-px w-5 bg-line" aria-hidden />
-          <button className="grid h-10 w-10 place-items-center transition-colors hover:bg-[#eef8ea] active:bg-mint dark:hover:bg-ink/10" onClick={() => scene.current?.zoomBy(1 / 1.2)} aria-label="Zoom out">
+          <button className="grid h-10 w-10 place-items-center transition-colors hover:bg-accent-wash active:bg-mint dark:hover:bg-ink/10" onClick={() => scene.current?.zoomBy(1 / 1.2)} aria-label="Zoom out">
             <Minus size={18} />
           </button>
         </div>

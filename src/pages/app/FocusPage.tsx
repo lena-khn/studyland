@@ -149,7 +149,7 @@ function FocusRoom() {
   const stroke = 14;
   const r = size / 2 - stroke;
   const c = 2 * Math.PI * r;
-  const ringColor = brk ? 'var(--sl-sky-strong)' : '#38a853';
+  const ringColor = brk ? 'var(--sl-sky-strong)' : 'var(--sl-accent-bright)';
   const tip = Math.min(1, progress) * 2 * Math.PI - Math.PI / 2;
 
   return (
@@ -202,7 +202,7 @@ function FocusRoom() {
         <AnimatePresence>
           {picker && (
             <motion.div
-              className="absolute left-1/2 top-full z-20 mt-2 grid w-[min(92vw,26rem)] -translate-x-1/2 grid-cols-5 gap-1 rounded-[1.6rem] bg-white p-2 shadow-[0_18px_40px_-18px_rgba(90,70,40,.5)] dark:bg-card"
+              className="absolute left-1/2 top-full z-20 mt-2 grid w-[min(92vw,26rem)] -translate-x-1/2 grid-cols-5 gap-1 rounded-card bg-white p-2 shadow-[0_18px_40px_-18px_rgba(90,70,40,.5)] dark:bg-card"
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
@@ -328,7 +328,7 @@ function FocusRoom() {
                 key={p.id}
                 aria-pressed={on}
                 onClick={() => setS({ focusMin: p.focusMin, shortMin: p.shortMin, longMin: p.longMin })}
-                className={cn('flex items-center justify-between gap-2 rounded-[1.1rem] px-3.5 py-2.5 text-left transition-colors', on ? 'bg-[#e3f4dd] dark:bg-mint' : 'bg-ink/[0.04] hover:bg-[#eef8ea]')}
+                className={cn('flex items-center justify-between gap-2 rounded-control px-3.5 py-2.5 text-left transition-colors', on ? 'bg-[#e3f4dd] dark:bg-mint' : 'bg-ink/[0.04] hover:bg-accent-wash')}
               >
                 <span>
                   <span className="block font-extrabold">{p.name}</span>
@@ -472,7 +472,7 @@ function LocationPicker() {
         {STUDY_ENVIRONMENTS.map((e) => {
           const on = location === e.id;
           return (
-            <button key={e.id} onClick={() => setMeta({ location: e.id })} aria-pressed={on} className={cn('rounded-[1.1rem] p-3 text-left transition-colors', on ? 'bg-[#fff1c7] dark:bg-butter' : 'bg-ink/[0.04] hover:bg-[#fff6dc]')}>
+            <button key={e.id} onClick={() => setMeta({ location: e.id })} aria-pressed={on} className={cn('rounded-control p-3 text-left transition-colors', on ? 'bg-[#fff1c7] dark:bg-butter' : 'bg-ink/[0.04] hover:bg-[#fff6dc]')}>
               <span className="block font-display font-semibold">{e.name}</span>
               <span className="text-xs text-muted">{e.blurb}</span>
             </button>
@@ -494,7 +494,7 @@ function StudyTogether() {
   );
 }
 
-const roomCard = 'block w-full rounded-[1.25rem] bg-lav/50 p-3.5 text-left transition-all duration-200 hover:-translate-y-1 hover:bg-lav/80 hover:shadow-soft';
+const roomCard = 'block w-full rounded-tile bg-lav/50 p-3.5 text-left transition-all duration-200 hover:-translate-y-1 hover:bg-lav/80 hover:shadow-soft';
 
 function RoomsList() {
   const [mine, setMine] = useState<StudyRoom[] | null>(null);
@@ -521,7 +521,7 @@ function RoomsList() {
         {mine === null ? (
           <p className="text-sm text-muted">Fluffing the cushions…</p>
         ) : mine.length === 0 ? (
-          <p className="rounded-[1.1rem] bg-bg2 px-4 py-3 text-sm text-muted">No rooms yet. Make one and invite friends with a private link — studying side by side feels lovely.</p>
+          <p className="rounded-control bg-bg2 px-4 py-3 text-sm text-muted">No rooms yet. Make one and invite friends with a private link — studying side by side feels lovely.</p>
         ) : (
           <ul className="grid gap-2.5 sm:grid-cols-2">
             {mine.map((r) => (

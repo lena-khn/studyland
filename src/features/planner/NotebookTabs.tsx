@@ -30,7 +30,7 @@ export function NotebookTabs<T extends string>({
             aria-selected={on}
             onClick={() => onChange(t.id)}
             className={cn(
-              'relative flex shrink-0 items-center gap-2 rounded-t-[1.1rem] px-4 font-display text-[0.95rem] font-semibold transition-[transform,background-color,color] duration-200 ease-out',
+              'relative flex shrink-0 items-center gap-2 rounded-t-control px-4 font-display text-small font-semibold transition-[transform,background-color,color] duration-200 ease-out',
               on ? 'z-10 bg-card pb-3 pt-2.5 text-ink shadow-[0_-6px_14px_-10px_rgba(57,71,62,.45)]' : 'mt-1.5 bg-bg2 pb-2 pt-2 text-ink/65 hover:-translate-y-0.5 hover:text-ink',
             )}
           >
@@ -48,7 +48,7 @@ export function NotebookTabs<T extends string>({
 export function NotebookPage({ children, className, ruled }: { children: ReactNode; className?: string; ruled?: boolean }) {
   return (
     <div
-      className={cn('relative rounded-[1.75rem] bg-card p-5 pl-9 shadow-soft ring-1 ring-line/60 md:p-6 md:pl-11', className)}
+      className={cn('relative rounded-sheet bg-card p-5 pl-9 shadow-soft ring-1 ring-line/60 md:p-6 md:pl-11', className)}
       style={
         ruled
           ? { backgroundImage: 'repeating-linear-gradient(180deg, transparent 0 31px, color-mix(in srgb, var(--sl-sky) 55%, transparent) 31px 32px)' }

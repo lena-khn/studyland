@@ -51,7 +51,7 @@ export function ShareDialog({ open, onClose }: { open: boolean; onClose: () => v
           {before ? <HouseScene ref={beforeRef} house={before} view="exterior" interactive={false} className="relative h-44 w-full" /> : <div className="relative grid h-44 place-items-center px-4 text-center text-sm font-bold text-muted">No “before” snapshot yet</div>}
         </Frame>
       </div>
-      <div className="mt-4 rounded-[1.4rem] bg-card px-4 py-1 shadow-soft ring-1 ring-line/70">
+      <div className="mt-4 rounded-card bg-card px-4 py-1 shadow-soft ring-1 ring-line/70">
       <Toggle checked={includeName} onChange={setIncludeName} label="Include my display name" description="Off by default. Images and links never include your email, tasks, schedule or statistics." />
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
@@ -92,7 +92,7 @@ export function ShareDialog({ open, onClose }: { open: boolean; onClose: () => v
         </Button>
       </div>
       {link && (
-        <div className="anim-pop mt-3 flex items-center gap-2 rounded-[1.25rem] bg-mint/60 p-2 pl-3">
+        <div className="anim-pop mt-3 flex items-center gap-2 rounded-tile bg-mint/60 p-2 pl-3">
           <input readOnly value={link} className="min-w-0 flex-1 bg-transparent px-1 text-sm font-bold outline-none" aria-label="Share link" onFocus={(e) => e.currentTarget.select()} />
           <Button size="sm" variant="secondary" onClick={() => navigator.clipboard?.writeText(link)}>
             <Copy size={16} /> Copy
@@ -108,7 +108,7 @@ export function ShareDialog({ open, onClose }: { open: boolean; onClose: () => v
 function Frame({ label, tone, children }: { label: string; tone: string; children: ReactNode }) {
   return (
     <figure className="group flex flex-col gap-1.5">
-      <div className={`relative overflow-hidden rounded-[1.35rem] ${tone} transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:rotate-[-0.6deg]`}>
+      <div className={`relative overflow-hidden rounded-tile ${tone} transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:rotate-[-0.6deg]`}>
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-mint/70" aria-hidden />
         {children}
       </div>

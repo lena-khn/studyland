@@ -23,27 +23,35 @@ opacity: `bg-[color-mix(in_srgb,var(--sl-yellow)_35%,var(--sl-card))]`.
 
 ## Tokens (`src/styles/index.css`)
 
-- **Colour:** `--sl-*` variables, exposed to Tailwind as `bg-card`, `text-ink`,
-  `text-muted`, `bg-mint`, `bg-butter`, etc. The selected/active state is green
-  `#38a853` with an inset `#22733a` edge. Soft selected rows use `#e6f5df` with
-  `#1f5e33` text.
-- **Radii:** chip `999px` · control `--sl-r-control` (1rem) · card `--sl-r-card`
-  (1.5rem) · sheet/dialog/large panel `--sl-r-sheet` (2rem).
-- **Spacing:** 4px grid. Page gutters are 12px on mobile and 24px on desktop.
-  Gaps between panels are 20px.
-- **Type:** Fredoka (display) for headings, timers and labels on art. Nunito
-  for body text. Page titles use `.sl-world-title` (coral with a white outline)
-  and stay left-aligned inside headers.
-- **Motion:** quick 150ms (hover/press) · base 240ms (tabs, toggles) · gentle
-  420ms (dialogs, panels) · scene 1.2s (camera, day/night). The easings are
-  `--sl-ease-out` and `--sl-ease-spring`. Ambient loops are slow (4–40s).
-  Nothing bounces forever.
+Use the named tokens, not raw hex or arbitrary sizes. `cn()` knows all of them
+(see `src/lib/tokens.test.ts`), so `text-ink text-lead` keeps both classes.
+
+- **Accent (selected / primary):** `accent` `#278741` (white text 4.54:1, AA),
+  `accent-edge` `#1b6331` (3D button edge), `accent-bright` `#38a853`
+  (focus ring, decorative only, never under white text), `accent-soft`
+  `#e6f5df` (selected rows), `accent-ink` `#1f5e33` (green text on light),
+  `accent-wash` `#eef8ea`. Dark mode re-points the same names.
+- **Muted text:** `text-muted` `#647068` (4.9:1 on cream).
+- **Radii:** `rounded-full` chips · `rounded-control` 1rem (buttons, inputs) ·
+  `rounded-tile` 1.25rem (icon tiles, large buttons) · `rounded-card` 1.5rem ·
+  `rounded-sheet` 2rem (dialogs, page-level panels) · `rounded-blob`.
+- **Type scale:** `text-label` 13px · `text-small` 15px · `text-lead` 17px ·
+  `text-title` 22px · `text-display` 32px · `text-hero` 40px · `text-timer`
+  80px. Fredoka (display) for headings, numbers and labels on art; Nunito for
+  body. Page titles use `.sl-world-title`.
+- **Spacing:** 4px grid. Page gutters 12px mobile / 24px desktop; 20px between
+  panels.
+- **Motion:** quick 150ms (hover/press) · base 240ms · gentle 420ms (dialogs) ·
+  scene 1.2s. Easings `--ease-out-soft`, `--ease-spring`. Ambient loops are
+  slow (4–40s). Nothing bounces forever.
 
 ## Components (`src/components/ui`)
 
-- **Button:** chunky 3D edge that presses down. `primary` is green, `secondary`
-  is white, `soft` is a quiet tint, `sun` is butter, `danger` is rose. Labels
-  never wrap.
+- **Button:** chunky 3D edge (`accent-edge`) that lifts 1px on hover and
+  presses 3px down on click. `primary` green, `secondary` white, `soft` quiet
+  tint, `sun` butter, `danger` rose. Sizes `sm` 36px · `md` 44px · `lg` 56px ·
+  `icon` 44px (all touch-safe). `loading` keeps the width, shows a spinner and
+  sets `aria-busy`. Disabled = 45% opacity + desaturated. Labels never wrap.
 - **Inputs:** 2px line border. On focus they get a green border plus a 4px soft
   green halo, not an outline box. `Select` draws its own chevron.
 - **Tabs:** solid HUD pill. The active tab is solid green.
@@ -51,11 +59,20 @@ opacity: `bg-[color-mix(in_srgb,var(--sl-yellow)_35%,var(--sl-card))]`.
   the world, with an icon tile and **one** short subtitle on a small solid
   caption. An optional mascot cameo peeks over the top edge of the *first panel
   below* (its body is clipped so it reads as standing behind it). Don't put
-  paragraphs in it.
+  paragraphs in it. On phones the actions drop to their own row; the title
+  block never shrinks below 18rem on larger screens.
 - **Modal:** solid cream sheet with a fade-in backdrop and a rise-in sheet. The
   entrance is skipped under Reduce motion.
 - **EmptyState:** a solid panel with an illustration, a title, one sentence and
   at most one action.
+
+- **Task dialog:** progressive disclosure (Hick's law). Title, deadline and a
+  three-way priority switch up front; notes, subject, estimate, repeat and
+  steps live behind "More details" (opens automatically when editing a task
+  that already uses them).
+- **Shelf pattern** (`.sl-shop-wall` + `.sl-shelves`): Shop, Badges and Storage
+  show items standing on planks instead of a card per item. Swatches appear on
+  hover/focus (always visible on touch).
 
 ## Layout
 
@@ -96,6 +113,13 @@ opacity: `bg-[color-mix(in_srgb,var(--sl-yellow)_35%,var(--sl-card))]`.
   Purely affectionate — no reward attached.
 - All `motion` animations go through one `MotionConfig` that honours both the OS
   setting and the in-app Reduce motion toggle.
+- **Points arrive, not appear:** the HUD balance counts up (800ms ease-out)
+  with a floating "+N" chip; the reward toast stars your companion.
+  Both are instant under Reduce motion.
+- **Build mode is full-screen:** the sidebar hides on `/app/build` so the land
+  is the only focal point.
+- **Progress** has one hero (today's plant + minutes), three supporting
+  numbers and a one-line footnote, replacing eight equal tiles.
 - **Stand-alone screens** (auth, 404, maintenance) sit inside the world using
   `<WorldBackdrop>`.
 

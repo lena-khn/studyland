@@ -67,7 +67,7 @@ export default function MessagesTab() {
               <li key={c.id}>
                 <Link
                   to={`/app/community/messages/${c.id}`}
-                  className={cn('flex items-center gap-2.5 rounded-[1.1rem] p-2 transition', c.id === id ? 'bg-mint' : 'hover:bg-ink/[0.04]', c.muted && 'opacity-60')}
+                  className={cn('flex items-center gap-2.5 rounded-control p-2 transition', c.id === id ? 'bg-mint' : 'hover:bg-ink/[0.04]', c.muted && 'opacity-60')}
                 >
                   <AvatarWithStatus cfg={c.other_avatar} size={40} />
                   <span className="min-w-0 flex-1">
@@ -179,7 +179,7 @@ function NewMessage({ open, onClose }: { open: boolean; onClose: () => void }) {
           {ok.map((f) => (
             <li key={f.id}>
               <button
-                className="flex w-full items-center gap-2.5 rounded-[1.1rem] p-2 text-left hover:bg-mint/60"
+                className="flex w-full items-center gap-2.5 rounded-control p-2 text-left hover:bg-mint/60"
                 onClick={async () => {
                   try {
                     const c = await messages.openDirect(f.id);

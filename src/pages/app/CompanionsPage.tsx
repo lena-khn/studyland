@@ -156,7 +156,7 @@ export default function CompanionsPage() {
             return (
               <li key={c.kind}>
                 <Card className={cn('flex h-full flex-col items-center gap-2 p-4 text-center transition-transform hover:-translate-y-0.5', active && 'ring-2 ring-[var(--sl-green-deep)]')}>
-                  <div className="relative grid w-full place-items-center rounded-[1.25rem] pt-2" style={{ background: `color-mix(in srgb, ${c.color} 30%, var(--sl-card-2))` }}>
+                  <div className="relative grid w-full place-items-center rounded-tile pt-2" style={{ background: `color-mix(in srgb, ${c.color} 30%, var(--sl-card-2))` }}>
                     <svg viewBox="-22 -38 44 42" width={120} height={115} overflow="visible" aria-hidden>
                       <ellipse cx={0} cy={1.5} rx={18} ry={4.5} fill="#9ddc7f" opacity={0.55} />
                       <Companion kind={c.kind as CompanionKind} mood={active ? 'happy' : has ? 'idle' : 'sleep'} accessory={active ? companion.accessory : undefined} />

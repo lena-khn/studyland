@@ -43,7 +43,7 @@ export function FloatingTimer({ className }: { className?: string }) {
     <div className={cn('sl-hud flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-2', className)} role="group" aria-label="Focus timer">
       <svg viewBox="0 0 36 36" width={36} height={36} aria-hidden className="shrink-0">
         <circle cx={18} cy={18} r={r} fill={brk ? '#e6f4fb' : '#eef8ea'} />
-        <circle cx={18} cy={18} r={r} fill="none" stroke={brk ? 'var(--sl-sky-strong)' : '#38a853'} strokeWidth={4} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(1, progress))} transform="rotate(-90 18 18)" style={{ transition: 'stroke-dashoffset 1s linear' }} />
+        <circle cx={18} cy={18} r={r} fill="none" stroke={brk ? 'var(--sl-sky-strong)' : 'var(--sl-accent-bright)'} strokeWidth={4} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(1, progress))} transform="rotate(-90 18 18)" style={{ transition: 'stroke-dashoffset 1s linear' }} />
       </svg>
       <span className="leading-none">
         <span className="block text-[11px] font-black uppercase tracking-wide text-muted">{label}</span>
@@ -52,7 +52,7 @@ export function FloatingTimer({ className }: { className?: string }) {
         </span>
       </span>
       {!active ? (
-        <button onClick={start} className="ml-1 grid h-9 w-9 place-items-center rounded-full bg-[#38a853] text-white shadow-[0_3px_0_#22733a] transition-transform hover:-translate-y-0.5 active:translate-y-0.5" aria-label={`Start a ${focusMin} minute focus session`}>
+        <button onClick={start} className="ml-1 grid h-9 w-9 place-items-center rounded-full bg-accent text-white shadow-[0_3px_0_var(--sl-accent-edge)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5" aria-label={`Start a ${focusMin} minute focus session`}>
           <Play size={16} fill="currentColor" />
         </button>
       ) : active.running ? (
@@ -60,7 +60,7 @@ export function FloatingTimer({ className }: { className?: string }) {
           <Pause size={16} />
         </button>
       ) : (
-        <button onClick={resume} className="ml-1 grid h-9 w-9 place-items-center rounded-full bg-[#38a853] text-white shadow-[0_3px_0_#22733a] transition-transform hover:-translate-y-0.5" aria-label="Resume">
+        <button onClick={resume} className="ml-1 grid h-9 w-9 place-items-center rounded-full bg-accent text-white shadow-[0_3px_0_var(--sl-accent-edge)] transition-transform hover:-translate-y-0.5" aria-label="Resume">
           <Play size={16} fill="currentColor" />
         </button>
       )}

@@ -427,7 +427,7 @@ function Room() {
             {reactionCount > 0 && <p className="text-sm font-bold text-muted">{reactionCount} kind reactions shared</p>}
             <ul className="flex w-full flex-col gap-1.5">
               {summary.rows.map((r) => (
-                <li key={r.user_id} className={cn('flex items-center gap-2 rounded-[1rem] px-3 py-1.5', r.is_me ? 'bg-mint' : 'bg-bg2')}>
+                <li key={r.user_id} className={cn('flex items-center gap-2 rounded-control px-3 py-1.5', r.is_me ? 'bg-mint' : 'bg-bg2')}>
                   <AvatarWithStatus cfg={r.avatar} size={30} />
                   <span className="flex-1 text-left font-bold">{r.is_me ? 'You' : r.display_name}</span>
                   <span className="text-sm font-extrabold tabular-nums">{r.minutes} min</span>
@@ -554,7 +554,7 @@ function InviteDialog({ open, onClose, roomId, isHost, memberIds }: { open: bool
           ) : (
             <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto">
               {candidates.map((f) => (
-                <li key={f.id} className="flex items-center gap-2 rounded-[1rem] p-1.5">
+                <li key={f.id} className="flex items-center gap-2 rounded-control p-1.5">
                   <AvatarWithStatus cfg={f.avatar} status={f.status} size={32} />
                   <span className="flex-1 font-bold">{f.display_name}</span>
                   <Button

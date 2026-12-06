@@ -35,7 +35,7 @@ function Group({ title, icon, tint, hint, id, children }: { title: string; icon:
     <Card id={id} className="scroll-mt-32 p-5 md:p-6">
       <SectionTitle
         icon={
-          <span className={cn('grid h-10 w-10 place-items-center rounded-[0.9rem]', tint)}>
+          <span className={cn('grid h-10 w-10 place-items-center rounded-control', tint)}>
             <NavIcon name={icon} size={28} />
           </span>
         }
@@ -143,13 +143,13 @@ export default function SettingsPage() {
       <PageHeader mascot={{ who: 'llama', prop: 'gear' }} title="Settings" subtitle="Make StudyLand feel just right for you." art={<NavIcon name="settings" size={40} />} />
       <nav aria-label="Settings sections" className="sl-hud sl-noscrollbar sticky top-[3.6rem] z-20 -mt-1 flex gap-1 overflow-x-auto rounded-full p-1 md:top-[4.1rem]">
         {SECTIONS.map(([id, label]) => (
-          <a key={id} href={`#${id}`} className="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-extrabold text-muted transition-colors hover:bg-[#eef8ea] hover:text-ink">
+          <a key={id} href={`#${id}`} className="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-extrabold text-muted transition-colors hover:bg-accent-wash hover:text-ink">
             {label}
           </a>
         ))}
       </nav>
       {msg && (
-        <p className="anim-rise rounded-[1.25rem] bg-butter px-4 py-3 font-bold shadow-soft" role="status">
+        <p className="anim-rise rounded-tile bg-butter px-4 py-3 font-bold shadow-soft" role="status">
           {msg}
         </p>
       )}
@@ -169,11 +169,11 @@ export default function SettingsPage() {
                 aria-checked={on}
                 onClick={() => s.set({ theme: t.id })}
                 className={cn(
-                  'group flex flex-col gap-2 rounded-[1.3rem] p-3 text-left transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5',
-                  on ? 'bg-[#e6f5df] shadow-[inset_0_0_0_2px_#38a853] dark:bg-mint' : 'bg-bg2 shadow-[inset_0_0_0_1px_var(--sl-border)] hover:shadow-[inset_0_0_0_1px_#9fd3a6]',
+                  'group flex flex-col gap-2 rounded-tile p-3 text-left transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5',
+                  on ? 'bg-accent-soft shadow-[inset_0_0_0_2px_var(--sl-accent)] dark:bg-mint' : 'bg-bg2 shadow-[inset_0_0_0_1px_var(--sl-border)] hover:shadow-[inset_0_0_0_1px_#9fd3a6]',
                 )}
               >
-                <span className={cn('h-10 w-full rounded-[0.9rem] ring-1 ring-ink/10 transition-transform group-hover:-rotate-1 sm:h-14', t.swatch)} aria-hidden />
+                <span className={cn('h-10 w-full rounded-control ring-1 ring-ink/10 transition-transform group-hover:-rotate-1 sm:h-14', t.swatch)} aria-hidden />
                 <span className="flex items-center gap-1.5 text-sm font-extrabold sm:text-base">
                   <span className="max-sm:hidden">{t.icon}</span> {t.id === 'system' ? <><span className="sm:hidden">Auto</span><span className="max-sm:hidden">{t.label}</span></> : t.label}
                 </span>
@@ -195,10 +195,10 @@ export default function SettingsPage() {
                   role="radio"
                   aria-checked={on}
                   onClick={() => updateProfile({ landTheme: t.id })}
-                  className={cn('group overflow-hidden rounded-[1.1rem] bg-bg2 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5', on ? 'shadow-[inset_0_0_0_2px_#38a853,0_0_0_2px_#38a853]' : 'shadow-[inset_0_0_0_1px_var(--sl-border)]')}
+                  className={cn('group overflow-hidden rounded-control bg-bg2 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5', on ? 'shadow-[inset_0_0_0_2px_var(--sl-accent),0_0_0_2px_var(--sl-accent)]' : 'shadow-[inset_0_0_0_1px_var(--sl-border)]')}
                 >
                   <ThemeThumb theme={t.id} className="block h-16 w-full transition-transform duration-300 group-hover:scale-105" />
-                  <span className={cn('block px-2.5 py-1.5 text-xs font-extrabold', on ? 'text-[#1f5e33] dark:text-ink' : 'text-muted')}>{t.name}</span>
+                  <span className={cn('block px-2.5 py-1.5 text-xs font-extrabold', on ? 'text-accent-ink dark:text-ink' : 'text-muted')}>{t.name}</span>
                 </button>
               );
             })}
@@ -214,7 +214,7 @@ export default function SettingsPage() {
                 role="radio"
                 aria-checked={(s.environment ?? 'auto') === id}
                 onClick={() => s.set({ environment: id })}
-                className={cn('rounded-full px-3.5 py-1.5 text-sm font-extrabold transition-colors', (s.environment ?? 'auto') === id ? 'bg-[#38a853] text-white shadow-[inset_0_-2px_0_#22733a]' : 'bg-ink/[0.05] text-muted hover:text-ink')}
+                className={cn('rounded-full px-3.5 py-1.5 text-sm font-extrabold transition-colors', (s.environment ?? 'auto') === id ? 'bg-accent text-white shadow-[inset_0_-2px_0_var(--sl-accent-edge)]' : 'bg-ink/[0.05] text-muted hover:text-ink')}
               >
                 {id === 'auto' ? 'Automatic' : id[0].toUpperCase() + id.slice(1)}
               </button>
@@ -233,7 +233,7 @@ export default function SettingsPage() {
       </Group>
 
       <Group id="focus" title="Focus" icon="focus" tint="bg-butter" hint="Your usual rhythm. A little progress is still progress.">
-        <div className="mb-2 grid grid-cols-2 gap-3 rounded-[1.3rem] bg-[color-mix(in_srgb,var(--sl-yellow)_28%,var(--sl-card))] p-3 sm:grid-cols-4">
+        <div className="mb-2 grid grid-cols-2 gap-3 rounded-tile bg-[color-mix(in_srgb,var(--sl-yellow)_28%,var(--sl-card))] p-3 sm:grid-cols-4">
           {(
             [
               ['focusMin', 'Focus (min)'],
@@ -280,7 +280,7 @@ export default function SettingsPage() {
           label="Browser notifications"
           description="Only when StudyLand is in the background. Requires permission."
         />
-        <div className="my-2 grid gap-x-6 rounded-[1.3rem] bg-bg2 px-4 py-2 sm:grid-cols-2">
+        <div className="my-2 grid gap-x-6 rounded-tile bg-bg2 px-4 py-2 sm:grid-cols-2">
           {CATS.map(([k, l]) => (
             <Toggle key={k} checked={s.notifCategories[k]} onChange={(v) => s.set({ notifCategories: { ...s.notifCategories, [k]: v } })} label={l} />
           ))}
@@ -326,7 +326,7 @@ export default function SettingsPage() {
         <Toggle checked={s.privacy.rankingOptIn} onChange={(v) => setPrivacy({ rankingOptIn: v })} label="Join the capped weekly balance board" description="Only capped, balanced points are ranked — never raw study hours." />
         <Toggle checked={s.privacy.activitySharing} onChange={(v) => setPrivacy({ activitySharing: v })} label="Share achievements with friends" />
         {user && (
-          <div className="mt-3 rounded-[1.3rem] bg-bg2 p-4">
+          <div className="mt-3 rounded-tile bg-bg2 p-4">
             <h3 className="mb-1.5 text-base">Blocked users</h3>
             {blocked.length === 0 ? (
               <p className="text-muted">You haven’t blocked anyone.</p>
@@ -402,7 +402,7 @@ export default function SettingsPage() {
             </Button>
           </div>
         )}
-        <div className="mt-4 flex flex-wrap gap-2 rounded-[1.3rem] bg-bg2 p-3">
+        <div className="mt-4 flex flex-wrap gap-2 rounded-tile bg-bg2 p-3">
           <Button variant="secondary" onClick={exportData}>
             <Download size={16} /> Export my data
           </Button>

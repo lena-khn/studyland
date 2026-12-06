@@ -27,7 +27,7 @@ export function GoalsCard() {
   const need = ECONOMY.weeklyBalance.daysRequired;
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-3 rounded-[1.4rem] bg-bg2 p-3">
+      <div className="flex items-center gap-3 rounded-card bg-bg2 p-3">
         <GrowingPlant value={todayPct} size={52} />
         <div className="min-w-0 flex-1">
           <div className="mb-1.5 flex items-baseline justify-between gap-2">

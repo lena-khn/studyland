@@ -28,7 +28,7 @@ function Inner() {
   if (!list) return <p className="text-sm text-muted">Gathering your friends…</p>;
   if (!list.length)
     return (
-      <p className="rounded-[1.1rem] bg-bg2 px-4 py-3 text-sm text-muted">
+      <p className="rounded-control bg-bg2 px-4 py-3 text-sm text-muted">
         Studying is cozier together.{' '}
         <Link to="/app/community/friends" className="font-extrabold text-leaf underline decoration-2 underline-offset-2">
           Find friends
@@ -43,7 +43,7 @@ function Inner() {
         const st = f.status ?? peers[f.id]?.status ?? null;
         const p = st ? { status: st } : null;
         return (
-          <li key={f.id} className="flex items-center gap-2.5 rounded-[1.1rem] px-1.5 py-1 transition hover:bg-bg2">
+          <li key={f.id} className="flex items-center gap-2.5 rounded-control px-1.5 py-1 transition hover:bg-bg2">
             <span className="relative">
               <MiniAvatar cfg={f.avatar} size={38} />
               <span className={cn('absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full ring-2 ring-white', p ? DOT[p.status] : 'bg-ink/20')} aria-hidden />

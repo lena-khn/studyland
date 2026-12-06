@@ -13,7 +13,7 @@ type P = Settings['privacy'];
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-[1.1rem] bg-bg2 px-3.5 py-2.5">
+    <div className="flex flex-wrap items-center gap-3 rounded-control bg-bg2 px-3.5 py-2.5">
       <div className="min-w-[12rem] flex-1">
         <p className="font-extrabold">{label}</p>
         {hint && <p className="text-xs text-muted">{hint}</p>}
@@ -81,11 +81,11 @@ export function PrivacyPanel({ open, onClose }: { open: boolean; onClose: () => 
         {people === null ? (
           <p className="text-sm text-muted">Loading…</p>
         ) : people.length === 0 ? (
-          <p className="rounded-[1.1rem] bg-bg2 px-3.5 py-2.5 text-sm text-muted">Nobody here.</p>
+          <p className="rounded-control bg-bg2 px-3.5 py-2.5 text-sm text-muted">Nobody here.</p>
         ) : (
           <ul className="flex flex-col gap-1.5">
             {people.map((x) => (
-              <li key={x.id} className="flex items-center gap-2 rounded-[1.1rem] bg-bg2 px-3.5 py-2">
+              <li key={x.id} className="flex items-center gap-2 rounded-control bg-bg2 px-3.5 py-2">
                 {x.blocked ? <Ban size={16} className="text-danger" /> : <EyeOff size={16} className="text-muted" />}
                 <span className="flex-1 font-bold">{x.display_name}</span>
                 <Button

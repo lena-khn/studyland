@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { MotionConfig, motion } from 'motion/react';
 import { BookOpen, ChevronsLeft, ChevronsRight, Moon, Sun, WifiOff } from 'lucide-react';
@@ -121,6 +121,8 @@ export function AppLayout() {
   const tablet = useMedia('(max-width: 1100px)');
   // Focus is the calm exception: no sidebar, no HUD, no bottom bar — just the room.
   const focusRoute = loc.pathname.startsWith('/app/focus');
+  // Build is an immersive mode with its own back button: the sidebar steps aside so the land gets the room.
+  const buildRoute = loc.pathname.startsWith('/app/build');
   const narrow = collapsed || tablet;
   const online = useOnline();
   const theme = useGame((s) => (s.profile.landTheme ?? 'meadow') as LandTheme);
@@ -137,8 +139,8 @@ export function AppLayout() {
         Skip to content
       </a>
 
-      <aside className={cn('sticky top-0 z-20 hidden h-dvh shrink-0 p-3', !focusRoute && 'md:block', narrow ? 'w-[88px]' : 'w-[13.5rem]')} aria-label="Main navigation">
-        <div className="sl-surface flex h-full flex-col rounded-[var(--sl-r-sheet)] p-2">
+      <aside className={cn('sticky top-0 z-20 hidden h-dvh shrink-0 p-3', !focusRoute && !buildRoute && 'md:block', narrow ? 'w-[88px]' : 'w-[13.5rem]')} aria-label="Main navigation">
+        <div className="sl-surface flex h-full flex-col rounded-sheet p-2">
           <Link to="/app" className={cn('mb-1 flex items-center rounded-2xl py-1.5', narrow ? 'justify-center' : 'px-2')} aria-label="StudyLand home">
             <Logo compact={narrow} />
           </Link>
@@ -155,14 +157,14 @@ export function AppLayout() {
                     aria-label={narrow ? n.label : undefined}
                     aria-current={on ? 'page' : undefined}
                     className={cn(
-                      'group relative flex items-center gap-3 rounded-[1.1rem] px-1.5 py-1.5 font-display text-[1.02rem] font-semibold transition-colors duration-150',
-                      on ? 'text-[#1f5e33] dark:text-ink' : 'text-ink/75 hover:bg-ink/[0.04] hover:text-ink',
+                      'group relative flex items-center gap-3 rounded-control px-1.5 py-1.5 font-display text-lead font-semibold transition-colors duration-150',
+                      on ? 'text-accent-ink dark:text-ink' : 'text-ink/75 hover:bg-ink/[0.04] hover:text-ink',
                       narrow && 'justify-center px-0',
                     )}
                   >
-                    {on && <motion.span layoutId="sl-nav-pill" aria-hidden className="absolute inset-0 rounded-[1.1rem] bg-[#e6f5df] dark:bg-mint" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
+                    {on && <motion.span layoutId="sl-nav-pill" aria-hidden className="absolute inset-0 rounded-control bg-accent-soft dark:bg-mint" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
                     <span
-                      className={cn('relative grid h-10 w-10 shrink-0 place-items-center rounded-[0.9rem] transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-110 group-active:scale-95', on && 'bg-white shadow-[0_2px_6px_-3px_rgba(40,70,50,.45)] dark:bg-card')}
+                      className={cn('relative grid h-10 w-10 shrink-0 place-items-center rounded-control transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-110 group-active:scale-95', on && 'bg-white shadow-[0_2px_6px_-3px_rgba(40,70,50,.45)] dark:bg-card')}
                       style={on ? undefined : { background: `color-mix(in srgb, ${n.tint} 45%, transparent)` }}
                     >
                       <NavIcon name={n.icon} size={28} />
@@ -183,7 +185,7 @@ export function AppLayout() {
                     title={narrow ? n.label : undefined}
                     aria-label={narrow ? n.label : undefined}
                     aria-current={on ? 'page' : undefined}
-                    className={cn('group flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[0.86rem] font-bold transition-colors duration-150', on ? 'bg-[#e6f5df] text-[#1f5e33] dark:bg-mint dark:text-ink' : 'text-muted hover:bg-ink/[0.04] hover:text-ink', narrow && 'justify-center px-1.5')}
+                    className={cn('group flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-label font-bold transition-colors duration-150', on ? 'bg-accent-soft text-accent-ink dark:bg-mint dark:text-ink' : 'text-muted hover:bg-ink/[0.04] hover:text-ink', narrow && 'justify-center px-1.5')}
                   >
                     <span className={cn('transition-[filter,opacity,transform] duration-200 group-hover:scale-110', !on && 'opacity-80 grayscale-[.35] group-hover:opacity-100 group-hover:grayscale-0')}>
                       <NavIcon name={n.icon} size={20} />
@@ -195,7 +197,7 @@ export function AppLayout() {
             </div>
             <div className={cn('mt-auto pt-3', narrow && 'flex justify-center')}>
               {NAV.filter((n) => n.group === 'settings').map((n) => (
-                <NavLink key={n.to} to={n.to} title={narrow ? n.label : undefined} aria-label={narrow ? n.label : undefined} className={({ isActive }) => cn('flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[0.86rem] font-bold transition-colors', isActive ? 'bg-[#e6f5df] text-[#1f5e33] dark:bg-mint dark:text-ink' : 'text-muted hover:bg-ink/[0.04] hover:text-ink', narrow && 'justify-center px-1.5')}>
+                <NavLink key={n.to} to={n.to} title={narrow ? n.label : undefined} aria-label={narrow ? n.label : undefined} className={({ isActive }) => cn('flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-label font-bold transition-colors', isActive ? 'bg-accent-soft text-accent-ink dark:bg-mint dark:text-ink' : 'text-muted hover:bg-ink/[0.04] hover:text-ink', narrow && 'justify-center px-1.5')}>
                   <NavIcon name={n.icon} size={20} />
                   {!narrow && n.label}
                 </NavLink>
@@ -225,11 +227,11 @@ export function AppLayout() {
       <CommunityPresenceBeacon />
 
       {/* Mobile bottom nav */}
-      <nav hidden={focusRoute} className="sl-surface fixed inset-x-2 bottom-2 z-40 flex justify-around rounded-[1.6rem] px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1 md:hidden" aria-label="Quick navigation">
+      <nav hidden={focusRoute} className="sl-surface fixed inset-x-2 bottom-2 z-40 flex justify-around rounded-card px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1 md:hidden" aria-label="Quick navigation">
         {NAV.filter((n) => MOBILE.includes(n.to)).map((n) => {
           const on = isNavActive(n, loc.pathname);
           return (
-            <Link key={n.to} to={n.to} aria-current={on ? 'page' : undefined} className={cn('flex min-w-16 flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-extrabold transition-colors active:scale-95', on ? 'text-[#1f5e33] dark:text-ink' : 'text-muted')}>
+            <Link key={n.to} to={n.to} aria-current={on ? 'page' : undefined} className={cn('flex min-w-16 flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-extrabold transition-colors active:scale-95', on ? 'text-accent-ink dark:text-ink' : 'text-muted')}>
               <span className={cn('grid h-8 w-12 place-items-center rounded-full transition-[transform,background-color] duration-200', on && 'bg-mint -translate-y-0.5')}>
                 <NavIcon name={n.icon} size={26} />
               </span>
@@ -247,7 +249,7 @@ export function AppLayout() {
       <Modal open={more} onClose={() => setMore(false)} title="More places">
         <div className="grid grid-cols-3 gap-2">
           {NAV.filter((n) => !MOBILE.includes(n.to)).map((n) => (
-            <Link key={n.to} to={n.to} onClick={() => setMore(false)} className="flex flex-col items-center gap-1.5 rounded-[1.2rem] p-3 text-center text-xs font-extrabold transition-transform active:scale-95" style={{ background: `${n.tint}66` }}>
+            <Link key={n.to} to={n.to} onClick={() => setMore(false)} className="flex flex-col items-center gap-1.5 rounded-tile p-3 text-center text-xs font-extrabold transition-transform active:scale-95" style={{ background: `${n.tint}66` }}>
               <NavIcon name={n.icon} size={34} />
               {n.label}
             </Link>
@@ -267,6 +269,8 @@ function TopBar() {
   const theme = useSettings((s) => s.theme);
   const setS = useSettings((s) => s.set);
   const lp = levelProgress(wallet.xp);
+  const reducedHud = usePrefersReducedMotion(useSettings((s) => s.reducedMotion));
+  const { value: points, gain } = useCountUp(wallet.points, reducedHud);
   const isDark = theme === 'dark' || (theme === 'system' && typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   return (
@@ -290,8 +294,16 @@ function TopBar() {
         </Link>
         <span className="h-5 w-px bg-line" aria-hidden />
         <Link to="/app/stats?tab=points" className="flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-extrabold transition-colors hover:bg-[#fff4cf] dark:hover:bg-ink/10" title="Study Points — spend them on building">
-          <PointCoin size={20} />
-          <span className="tabular-nums">{wallet.points.toLocaleString()}</span>
+          <PointCoin size={20} className={cn(gain && 'anim-coin')} key={gain?.id} />
+          <span className="relative tabular-nums">
+            {points.toLocaleString()}
+            {/* "+N" floats up from the counter when points arrive (count-up keeps the eye on the change) */}
+            {gain && (
+              <span key={gain.id} className="sl-gain pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-butter px-1.5 text-[11px] font-black text-ink shadow-sm" aria-hidden>
+                +{gain.n}
+              </span>
+            )}
+          </span>
           <span className="sr-only">Study Points</span>
         </Link>
       </div>
@@ -323,7 +335,7 @@ function LevelRing({ level, pct }: { level: number; pct: number }) {
         <circle cx={16} cy={16} r={r} fill="var(--sl-lavender)" stroke="color-mix(in srgb, var(--sl-lav-strong) 25%, transparent)" strokeWidth={3} />
         <circle cx={16} cy={16} r={r} fill="none" stroke="var(--sl-lav-strong)" strokeWidth={3} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0.04, Math.min(1, pct)))} style={{ transition: 'stroke-dashoffset .7s var(--sl-ease-out)' }} />
       </svg>
-      <span className="relative font-display text-[0.8rem] font-bold leading-none">{level}</span>
+      <span className="relative font-display text-label font-bold leading-none">{level}</span>
     </span>
   );
 }
@@ -356,4 +368,33 @@ function FloatingTimerDock({ path }: { path: string }) {
       <FloatingTimer />
     </div>
   );
+}
+
+/** Counts smoothly from the previous value to the new one (ease-out, ~0.8s) and reports the gain. */
+function useCountUp(target: number, reduced: boolean) {
+  const [value, setValue] = useState(target);
+  const [gain, setGain] = useState<{ n: number; id: number } | null>(null);
+  const prev = useRef(target);
+  useEffect(() => {
+    const from = prev.current;
+    prev.current = target;
+    if (target === from) return;
+    if (target > from) setGain({ n: target - from, id: Date.now() });
+    if (reduced || typeof requestAnimationFrame === 'undefined') return setValue(target);
+    const start = performance.now();
+    let raf = 0;
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / 800);
+      setValue(Math.round(from + (target - from) * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, reduced]);
+  useEffect(() => {
+    if (!gain) return;
+    const t = window.setTimeout(() => setGain(null), 1600);
+    return () => window.clearTimeout(t);
+  }, [gain]);
+  return { value, gain };
 }

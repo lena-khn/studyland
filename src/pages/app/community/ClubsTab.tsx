@@ -91,11 +91,11 @@ export default function ClubsTab() {
 function ClubCard({ c, onOpen }: { c: Club; onOpen: () => void }) {
   return (
     <li>
-      <button onClick={onOpen} className="flex w-full flex-col gap-2 rounded-[1.4rem] p-3 text-left transition-transform duration-200 hover:-translate-y-1 hover:shadow-lift" style={{ background: `${CLUB_TINT[c.color]}66` }}>
+      <button onClick={onOpen} className="flex w-full flex-col gap-2 rounded-card p-3 text-left transition-transform duration-200 hover:-translate-y-1 hover:shadow-lift" style={{ background: `${CLUB_TINT[c.color]}66` }}>
         <span className="flex items-center gap-2.5">
           <ClubEmblemArt emblem={c.emblem} color={c.color} size={46} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-display text-[1.05rem] font-semibold">{c.name}</span>
+            <span className="block truncate font-display text-lead font-semibold">{c.name}</span>
             <span className="flex items-center gap-1 text-xs font-bold text-muted">
               <Users size={12} /> {c.members} · {c.week_minutes} min this week
             </span>
@@ -140,14 +140,14 @@ function CreateClub({ open, onClose, onCreated }: { open: boolean; onClose: () =
         <Textarea value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={280} placeholder="What do you study together?" aria-label="Description" />
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Emblem">
           {EMBLEMS.map((em) => (
-            <button type="button" key={em} onClick={() => setEmblem(em)} aria-pressed={emblem === em} aria-label={em} className={cn('rounded-[14px] transition', emblem === em ? 'ring-[3px] ring-[#38a853]' : 'opacity-70 hover:opacity-100')}>
+            <button type="button" key={em} onClick={() => setEmblem(em)} aria-pressed={emblem === em} aria-label={em} className={cn('rounded-[14px] transition', emblem === em ? 'ring-[3px] ring-accent' : 'opacity-70 hover:opacity-100')}>
               <ClubEmblemArt emblem={em} color={color} size={44} />
             </button>
           ))}
         </div>
         <div className="flex gap-1.5" role="radiogroup" aria-label="Colour">
           {COLORS.map((c) => (
-            <button type="button" key={c} onClick={() => setColor(c)} aria-pressed={color === c} aria-label={c} className={cn('h-8 w-8 rounded-full ring-1 ring-line transition', color === c && 'ring-[3px] ring-[#38a853]')} style={{ background: CLUB_TINT[c] }} />
+            <button type="button" key={c} onClick={() => setColor(c)} aria-pressed={color === c} aria-label={c} className={cn('h-8 w-8 rounded-full ring-1 ring-line transition', color === c && 'ring-[3px] ring-accent')} style={{ background: CLUB_TINT[c] }} />
           ))}
         </div>
         <Select value={visibility} onChange={(e) => setVisibility(e.target.value as 'open' | 'invite')} aria-label="Who can join">
@@ -250,7 +250,7 @@ export function ClubPage() {
             <Panel title="Built together">
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {finished.map((p) => (
-                  <li key={p.id} className="flex flex-col items-center rounded-[1.2rem] bg-bg2 p-2 text-center">
+                  <li key={p.id} className="flex flex-col items-center rounded-tile bg-bg2 p-2 text-center">
                     <ProjectArt kind={p.kind} stage={4} size={140} />
                     <span className="text-sm font-extrabold">{p.title}</span>
                     <span className="text-xs text-muted">{p.contributors} helpers</span>
@@ -271,7 +271,7 @@ export function ClubPage() {
             <Panel title="Members">
               <ul className="flex flex-col gap-1.5">
                 {roster.map((m) => (
-                  <li key={m.user_id} className="flex items-center gap-2 rounded-[1rem] px-1 py-1">
+                  <li key={m.user_id} className="flex items-center gap-2 rounded-control px-1 py-1">
                     <AvatarWithStatus cfg={m.avatar} size={34} />
                     <span className="min-w-0 flex-1">
                       <UserLink id={m.user_id} name={m.user_id === me ? 'You' : m.display_name} className="block truncate text-sm" />
@@ -411,7 +411,7 @@ function InviteToClub({ open, onClose, clubId, memberIds }: { open: boolean; onC
       ) : (
         <ul className="flex max-h-[50vh] flex-col gap-1 overflow-y-auto">
           {candidates.map((f) => (
-            <li key={f.id} className="flex items-center gap-2.5 rounded-[1.1rem] p-2">
+            <li key={f.id} className="flex items-center gap-2.5 rounded-control p-2">
               <AvatarWithStatus cfg={f.avatar} status={f.status} size={36} />
               <span className="flex-1 font-extrabold">{f.display_name}</span>
               <Button

@@ -75,7 +75,7 @@ export function CompletionDialog() {
         </div>
 
         <h3 className="sl-world-title text-[2.1rem]">You did it!</h3>
-        <p className="mt-1 text-[1.05rem] font-bold text-ink/80">
+        <p className="mt-1 text-lead font-bold text-ink/80">
           {formatMinutes(min)} of focus{summary.label ? ` on “${summary.label}”` : ''}. {name} is proud of you.
         </p>
 
@@ -91,9 +91,9 @@ export function CompletionDialog() {
         {summary.points === 0 && !shortSession && <p className="mt-3 text-sm text-muted">You’ve reached today’s point limit — what a day! Your time still counts toward XP and stats. Rest is welcome.</p>}
 
         {/* Reflective: what this session means for your little world */}
-        <div className="mt-5 w-full rounded-[1.3rem] bg-card p-3.5 text-left shadow-[var(--sl-surface-ring)]">
+        <div className="mt-5 w-full rounded-tile bg-card p-3.5 text-left shadow-[var(--sl-surface-ring)]">
           <p className="text-xs font-black uppercase tracking-wide text-muted">Growing toward</p>
-          <p className="font-display text-[1.05rem] font-semibold leading-tight">{goal.label}</p>
+          <p className="font-display text-lead font-semibold leading-tight">{goal.label}</p>
           <div className="mt-2 flex items-center gap-2">
             <ProgressBar value={goal.progress} tone="butter" label="Points toward your next goal" />
             <span className="flex shrink-0 items-center gap-1 text-sm font-extrabold tabular-nums">

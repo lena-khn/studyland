@@ -632,7 +632,7 @@ export default function TownPage() {
   const lighting = <TownLighting phase={phase} homes={litHomes} />;
 
   return (
-    <div className="relative h-[calc(100dvh-62px)] overflow-hidden rounded-[1.5rem] md:h-[calc(100dvh-100px)]">
+    <div className="relative h-[calc(100dvh-62px)] overflow-hidden rounded-card md:h-[calc(100dvh-100px)]">
       <GardenBackdrop variant="sky" tod={phase === 'night' ? 'night' : phase === 'sunset' ? 'sunset' : 'day'} className="h-full w-full">
         <svg
           ref={svgRef}
@@ -685,7 +685,7 @@ export default function TownPage() {
                   <MapIcon size={16} />
                 </span>
                 <span className="text-left leading-tight">
-                  <span className="block font-display text-[1.05rem] font-semibold">{hoodName}</span>
+                  <span className="block font-display text-lead font-semibold">{hoodName}</span>
                   <span className="block text-[11px] font-extrabold uppercase tracking-wide text-muted">{!online ? 'Exploring offline' : atHome ? 'Your neighbourhood' : 'Visiting'}</span>
                 </span>
                 {online && <ChevronDown size={16} className="text-muted" />}
@@ -705,7 +705,7 @@ export default function TownPage() {
             </div>
             <div className="pointer-events-auto flex items-center gap-2">
               <button onClick={() => setPanel(panel === 'online' ? null : 'online')} className={cn(chip, 'px-3')} aria-expanded={panel === 'online'} aria-label={`${onlineCount} people online here`}>
-                <span className={cn('h-2.5 w-2.5 rounded-full', live.state === 'live' ? 'bg-[#38a853] shadow-[0_0_0_3px_rgba(56,168,83,.2)]' : 'bg-ink/25')} />
+                <span className={cn('h-2.5 w-2.5 rounded-full', live.state === 'live' ? 'bg-accent shadow-[0_0_0_3px_rgba(56,168,83,.2)]' : 'bg-ink/25')} />
                 <span className="font-extrabold tabular-nums">{onlineCount}</span>
                 <span className="hidden text-sm font-bold text-muted sm:inline">online</span>
               </button>
@@ -875,7 +875,7 @@ export default function TownPage() {
 
           {/* selection card */}
           {sel && (selPlace || selHome || selPlayer) && (
-            <div className="anim-rise absolute inset-x-3 bottom-40 z-10 mx-auto max-w-sm rounded-[1.6rem] bg-card/95 p-4 shadow-lift backdrop-blur md:bottom-20">
+            <div className="anim-rise absolute inset-x-3 bottom-40 z-10 mx-auto max-w-sm rounded-card bg-card/95 p-4 shadow-lift backdrop-blur md:bottom-20">
               <button className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-ink/[0.06]" onClick={() => setSel(null)} aria-label="Close">
                 <X size={16} />
               </button>
@@ -1029,7 +1029,7 @@ export default function TownPage() {
                 </button>
               ))}
             </div>
-            <div className="overflow-hidden rounded-[1.5rem] bg-sky/50 p-2">
+            <div className="overflow-hidden rounded-card bg-sky/50 p-2">
               <HouseScene house={visit.layout} view={visit.view} interactive={false} className="h-80 w-full" />
             </div>
           </>
@@ -1049,7 +1049,7 @@ const fab = 'grid h-11 w-11 place-items-center rounded-full bg-card/90 text-ink 
 
 function Pop({ title, className, onClose, children }: { title: string; className?: string; onClose: () => void; children: ReactNode }) {
   return (
-    <div className={cn('anim-rise absolute z-20 w-[min(22rem,calc(100vw-1.5rem))] rounded-[1.6rem] bg-card/95 p-4 shadow-lift backdrop-blur', className)} role="dialog" aria-label={title}>
+    <div className={cn('anim-rise absolute z-20 w-[min(22rem,calc(100vw-1.5rem))] rounded-card bg-card/95 p-4 shadow-lift backdrop-blur', className)} role="dialog" aria-label={title}>
       <div className="mb-2 flex items-center justify-between">
         <h2 className="text-lg">{title}</h2>
         <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-ink/[0.06]" aria-label="Close">

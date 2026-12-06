@@ -69,7 +69,7 @@ function CornerButton({ on, label, icon, onClick }: { on: boolean; label: string
       onClick={onClick}
       aria-current={on}
       className={cn(
-        'group flex shrink-0 items-center gap-2.5 rounded-[1.1rem] py-1.5 pl-1.5 pr-3 text-left text-sm font-extrabold transition-all duration-150',
+        'group flex shrink-0 items-center gap-2.5 rounded-control py-1.5 pl-1.5 pr-3 text-left text-sm font-extrabold transition-all duration-150',
         on ? 'bg-pink text-ink shadow-[inset_0_-3px_0_rgba(229,138,171,.35)]' : 'text-muted hover:bg-ink/[0.04] hover:text-ink',
       )}
     >
@@ -134,7 +134,7 @@ function FeedColumn({ channel, channels }: { channel: Channel | null; channels: 
     <div className="flex min-w-0 flex-col gap-3">
       {channel && (
         <div className="sl-surface flex items-center gap-3 p-4">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[1.1rem] bg-pink/40">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-control bg-pink/40">
             <NavIcon name={channelIcon(channel.slug)} size={34} />
           </span>
           <div className="min-w-0">
@@ -171,7 +171,7 @@ function FeedColumn({ channel, channels }: { channel: Channel | null; channels: 
             window.scrollTo({ top: 0, behavior: 'smooth' });
             void load();
           }}
-          className="anim-pop sticky top-20 z-10 mx-auto flex items-center gap-1.5 rounded-full bg-[#38a853] px-4 py-1.5 text-sm font-extrabold text-white shadow-lift"
+          className="anim-pop sticky top-20 z-10 mx-auto flex items-center gap-1.5 rounded-full bg-accent px-4 py-1.5 text-sm font-extrabold text-white shadow-lift"
         >
           <ArrowUp size={14} /> New posts
         </button>
@@ -312,11 +312,11 @@ function PostCard({
   };
   return (
     <li className="anim-rise">
-      <article className={cn('flex flex-col gap-3 p-4', nested ? 'rounded-[1.25rem] bg-bg2' : 'sl-surface', local.pinned && !nested && 'ring-2 ring-[#f2bd4b]/70')}>
+      <article className={cn('flex flex-col gap-3 p-4', nested ? 'rounded-tile bg-bg2' : 'sl-surface', local.pinned && !nested && 'ring-2 ring-[#f2bd4b]/70')}>
         <header className="flex items-center gap-2.5">
           <MiniAvatar cfg={local.author_avatar} size={nested ? 32 : 40} />
           <div className="min-w-0 flex-1">
-            <UserLink id={local.author} name={local.author_name} className="font-display text-[1.02rem] font-semibold" />
+            <UserLink id={local.author} name={local.author_name} className="font-display text-lead font-semibold" />
             <p className="text-xs text-muted">
               {formatDistanceToNow(new Date(local.created_at), { addSuffix: true })}
               {showChannel && !nested && ` · ${local.channel_name}`}
@@ -330,13 +330,13 @@ function PostCard({
         </header>
         <p className="whitespace-pre-wrap break-words leading-relaxed">{local.body}</p>
         {local.attachment?.house && (
-          <div className="relative overflow-hidden rounded-[1.35rem] bg-sky/60">
+          <div className="relative overflow-hidden rounded-tile bg-sky/60">
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-mint/70" aria-hidden />
             <HouseScene house={local.attachment.house} view="exterior" interactive={false} fit="content" className="relative h-56 w-full" />
           </div>
         )}
         {local.attachment?.achievement && (
-          <div className="flex items-center gap-3 rounded-[1.25rem] bg-butter/50 p-2.5">
+          <div className="flex items-center gap-3 rounded-tile bg-butter/50 p-2.5">
             <AchievementBadge id={local.attachment.achievement} unlocked size={48} />
             <p className="font-display text-lg font-semibold leading-tight">{ach?.title}</p>
           </div>

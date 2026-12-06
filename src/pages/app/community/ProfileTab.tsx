@@ -153,7 +153,7 @@ export default function ProfileTab() {
                 <Home size={16} /> Visit their house
               </Button>
             ) : house ? (
-              <div className="overflow-hidden rounded-[1.5rem] bg-gradient-to-b from-sky/70 to-mint/70 p-2">
+              <div className="overflow-hidden rounded-card bg-gradient-to-b from-sky/70 to-mint/70 p-2">
                 <HouseScene house={house} interactive={false} className="h-72 w-full" />
               </div>
             ) : (
@@ -171,7 +171,7 @@ export default function ProfileTab() {
 
 function Stat({ label, value, tint }: { label: string; value: string | number; tint: string }) {
   return (
-    <div className={`flex flex-col items-center gap-0.5 rounded-[1.3rem] p-3 text-center ${tint}`}>
+    <div className={`flex flex-col items-center gap-0.5 rounded-tile p-3 text-center ${tint}`}>
       <span className="font-display text-xl font-semibold">{value}</span>
       <span className="text-xs font-bold text-muted">{label}</span>
     </div>

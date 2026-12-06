@@ -53,7 +53,7 @@ export default function NotificationsPage() {
               <li key={n.id} className="anim-rise">
                 <div
                   className={cn(
-                    'group flex items-start gap-4 rounded-[1.6rem] bg-card p-4 shadow-soft transition-transform duration-200 hover:-translate-y-0.5',
+                    'group flex items-start gap-4 rounded-card bg-card p-4 shadow-soft transition-transform duration-200 hover:-translate-y-0.5',
                     !n.read && 'ring-2 ring-brand/50',
                   )}
                 >
@@ -62,7 +62,7 @@ export default function NotificationsPage() {
                     {!n.read && <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full bg-brand ring-2 ring-white" aria-hidden />}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-display text-[1.05rem] font-semibold leading-snug">
+                    <p className="font-display text-lead font-semibold leading-snug">
                       {!n.read && <span className="sr-only">Unread: </span>}
                       {n.title}
                     </p>

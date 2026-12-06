@@ -515,7 +515,7 @@ export default function BuildPage() {
   return (
     <div className="relative h-[calc(100dvh-10rem)] min-h-[460px] md:h-[calc(100dvh-4.75rem)]">
       <h1 className="sr-only">Build mode</h1>
-      <div className="relative h-full overflow-clip rounded-[var(--sl-r-sheet)]" onDragOver={onDragOverStage} onDrop={onDropStage}>
+      <div className="relative h-full overflow-clip rounded-sheet" onDragOver={onDragOverStage} onDrop={onDropStage}>
         <Sky tod={tod === 'night' ? 'night' : tod} weather="clear" className="h-full w-full">
           <HouseScene
             ref={scene}
@@ -550,18 +550,18 @@ export default function BuildPage() {
             </Link>
             <div role="toolbar" aria-label="Tools" className="sl-hud flex gap-0.5 rounded-full p-1">
               {TOOLS.map((t) => (
-                <button key={t.id} onClick={() => pickTool(t.id)} className={cn('grid h-9 w-9 place-items-center rounded-full transition-colors duration-150', tool === t.id ? 'bg-[#38a853] text-white shadow-[inset_0_-2px_0_#22733a]' : 'text-muted hover:bg-[#eef8ea] hover:text-ink')} aria-pressed={tool === t.id} title={`${t.label} (${t.key})`} aria-label={t.label}>
+                <button key={t.id} onClick={() => pickTool(t.id)} className={cn('grid h-9 w-9 place-items-center rounded-full transition-colors duration-150', tool === t.id ? 'bg-accent text-white shadow-[inset_0_-2px_0_var(--sl-accent-edge)]' : 'text-muted hover:bg-accent-wash hover:text-ink')} aria-pressed={tool === t.id} title={`${t.label} (${t.key})`} aria-label={t.label}>
                   {t.icon}
                 </button>
               ))}
               <span className="mx-0.5 w-px self-stretch bg-line" />
-              <button onClick={undo} disabled={!past} className="grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-[#eef8ea] hover:text-ink disabled:opacity-30" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)">
+              <button onClick={undo} disabled={!past} className="grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-accent-wash hover:text-ink disabled:opacity-30" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)">
                 <Undo2 size={18} />
               </button>
-              <button onClick={redo} disabled={!future} className="grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-[#eef8ea] hover:text-ink disabled:opacity-30" aria-label="Redo (Ctrl+Shift+Z)" title="Redo (Ctrl+Shift+Z)">
+              <button onClick={redo} disabled={!future} className="grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-accent-wash hover:text-ink disabled:opacity-30" aria-label="Redo (Ctrl+Shift+Z)" title="Redo (Ctrl+Shift+Z)">
                 <Redo2 size={18} />
               </button>
-              <button onClick={rotate} className="grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-[#eef8ea] hover:text-ink" aria-label="Rotate (R)" title="Rotate (R)">
+              <button onClick={rotate} className="grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-accent-wash hover:text-ink" aria-label="Rotate (R)" title="Rotate (R)">
                 <RotateCw size={18} />
               </button>
             </div>
@@ -632,15 +632,15 @@ export default function BuildPage() {
         {/* zoom */}
         <div className="absolute right-3 top-1/2 hidden -translate-y-1/2 flex-col items-center gap-2 sm:flex">
           <div className="sl-hud flex flex-col overflow-hidden rounded-full" role="group" aria-label="Camera">
-            <button className="grid h-10 w-10 place-items-center transition-colors hover:bg-[#eef8ea] dark:hover:bg-ink/10" onClick={() => scene.current?.zoomBy(1.2)} aria-label="Zoom in" title="Zoom in">
+            <button className="grid h-10 w-10 place-items-center transition-colors hover:bg-accent-wash dark:hover:bg-ink/10" onClick={() => scene.current?.zoomBy(1.2)} aria-label="Zoom in" title="Zoom in">
               <Plus size={18} />
             </button>
             <span className="mx-auto h-px w-5 bg-line" aria-hidden />
-            <button className="grid h-10 w-10 place-items-center transition-colors hover:bg-[#eef8ea] dark:hover:bg-ink/10" onClick={() => scene.current?.zoomBy(1 / 1.2)} aria-label="Zoom out" title="Zoom out">
+            <button className="grid h-10 w-10 place-items-center transition-colors hover:bg-accent-wash dark:hover:bg-ink/10" onClick={() => scene.current?.zoomBy(1 / 1.2)} aria-label="Zoom out" title="Zoom out">
               <Minus size={18} />
             </button>
             <span className="mx-auto h-px w-5 bg-line" aria-hidden />
-            <button className="grid h-10 w-10 place-items-center transition-colors hover:bg-[#eef8ea] dark:hover:bg-ink/10" onClick={() => scene.current?.resetCamera()} aria-label="Re-centre the camera" title="Re-centre">
+            <button className="grid h-10 w-10 place-items-center transition-colors hover:bg-accent-wash dark:hover:bg-ink/10" onClick={() => scene.current?.resetCamera()} aria-label="Re-centre the camera" title="Re-centre">
               <LocateFixed size={17} />
             </button>
           </div>
@@ -712,7 +712,7 @@ export default function BuildPage() {
             ) : null}
           </div>
 
-          <section className="sl-surface mx-auto max-w-[1100px] rounded-[var(--sl-r-sheet)]" aria-label="Construction dock">
+          <section className="sl-surface mx-auto max-w-[1100px] rounded-sheet" aria-label="Construction dock">
             {/* category tabs */}
             <div className="flex items-center gap-1 px-2 pt-2">
               <div role="tablist" aria-label="Build categories" className="sl-noscrollbar flex flex-1 gap-1 overflow-x-auto">
@@ -722,7 +722,7 @@ export default function BuildPage() {
                     role="tab"
                     aria-selected={cat === c.id}
                     onClick={() => pickCat(c.id)}
-                    className={cn('group flex min-w-[3.6rem] shrink-0 flex-col items-center gap-0.5 rounded-[1.1rem] px-1.5 pb-1 pt-1 text-[11px] font-extrabold transition-colors duration-150', cat === c.id ? 'bg-[#e6f5df] text-[#1f5e33] dark:bg-mint dark:text-ink' : 'text-muted hover:bg-ink/[0.04] hover:text-ink')}
+                    className={cn('group flex min-w-[3.6rem] shrink-0 flex-col items-center gap-0.5 rounded-control px-1.5 pb-1 pt-1 text-[11px] font-extrabold transition-colors duration-150', cat === c.id ? 'bg-accent-soft text-accent-ink dark:bg-mint dark:text-ink' : 'text-muted hover:bg-ink/[0.04] hover:text-ink')}
                   >
                     <span className={cn('grid h-8 w-10 place-items-center transition-transform duration-200 ease-out', cat === c.id ? '-translate-y-0.5 scale-105' : 'group-hover:-translate-y-0.5')}>
                       {c.id === 'land' ? (
@@ -748,6 +748,11 @@ export default function BuildPage() {
               <div className="border-t border-line/70 px-3 pb-2.5 pt-2">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   <p className="text-xs font-bold text-muted">{catDef.hint}</p>
+                  {cat !== 'land' && (
+                    <label className="flex items-center gap-1.5 text-[11px] font-bold text-muted" title="Ask before points are spent on new pieces">
+                      <input type="checkbox" defaultChecked onChange={(e) => (askBeforeSpend.current = e.target.checked)} className="accent-[var(--sl-accent)]" /> Ask before spending
+                    </label>
+                  )}
                   {catDef.subs && (
                     <div className="ml-auto flex flex-wrap gap-1">
                       {catDef.subs.map((s) => (
@@ -779,7 +784,7 @@ export default function BuildPage() {
                     house={house}
                   />
                 ) : cat === 'floors' && maxLevels < 2 ? (
-                  <div className="flex items-center gap-3 rounded-[1.3rem] bg-lav/60 p-3">
+                  <div className="flex items-center gap-3 rounded-tile bg-lav/60 p-3">
                     <Lock size={18} />
                     <p className="flex-1 text-sm font-bold">Building upstairs needs a Second Floor Permit.</p>
                     <Link to="/app/upgrades">
@@ -797,7 +802,7 @@ export default function BuildPage() {
                             key={c.kind}
                             onClick={() => setCompanion({ kind: c.kind, name: c.name.split(' ')[0] })}
                             aria-pressed={companion.kind === c.kind}
-                            className={cn('flex w-20 flex-col items-center rounded-[1.2rem] p-1.5 text-[11px] font-extrabold', companion.kind === c.kind ? 'bg-mint ring-2 ring-brand' : 'bg-bg2 hover:-translate-y-0.5')}
+                            className={cn('flex w-20 flex-col items-center rounded-tile p-1.5 text-[11px] font-extrabold', companion.kind === c.kind ? 'bg-mint ring-2 ring-brand' : 'bg-bg2 hover:-translate-y-0.5')}
                             title={`Have ${c.name.split(' ')[0]} keep you company`}
                           >
                             <svg viewBox="-22 -34 44 38" width={56} height={48} aria-hidden>
@@ -806,12 +811,12 @@ export default function BuildPage() {
                             {c.name.split(' ')[0]}
                           </button>
                         ))}
-                        <Link to="/app/companions" className="flex w-20 flex-col items-center justify-center gap-1 rounded-[1.2rem] bg-bg2 p-1.5 text-center text-[11px] font-extrabold text-muted hover:text-ink">
+                        <Link to="/app/companions" className="flex w-20 flex-col items-center justify-center gap-1 rounded-tile bg-bg2 p-1.5 text-center text-[11px] font-extrabold text-muted hover:text-ink">
                           <Sparkles size={18} /> Adopt more
                         </Link>
                       </div>
                     )}
-                    <ul className="sl-scroll flex flex-1 gap-2 overflow-x-auto pb-1">
+                    <ul className="sl-scroll flex flex-1 gap-1 overflow-x-auto pb-1">
                       {palette.map((i) => (
                         <ItemCard
                           key={i.id}
@@ -829,11 +834,6 @@ export default function BuildPage() {
                       ))}
                     </ul>
                   </div>
-                )}
-                {cat !== 'land' && (
-                  <label className="mt-1 flex w-fit items-center gap-2 text-[11px] font-bold text-muted">
-                    <input type="checkbox" defaultChecked onChange={(e) => (askBeforeSpend.current = e.target.checked)} className="accent-[var(--sl-green)]" /> Confirm before spending points
-                  </label>
                 )}
               </div>
             )}
@@ -862,15 +862,11 @@ function ItemCard({
   onColor: (i: number) => void;
 }) {
   const draggable = !lockReason && !['floor-tile', 'wall-piece', 'roof'].includes(item.placement);
+  // Item-first: no card behind each item. The art floats over a soft pedestal; picking it lifts it
+  // onto a green ring (selected), and its colour swatches appear only then (progressive disclosure).
   return (
     <li className="shrink-0">
-      <div
-        className={cn(
-          'relative flex w-[6.75rem] flex-col items-center gap-0.5 rounded-[1.2rem] p-1.5 pb-1.5 text-center transition-[transform,background-color,box-shadow] duration-200 ease-out',
-          active ? 'bg-[#e6f5df] shadow-[inset_0_0_0_2px_#38a853] dark:bg-mint' : 'bg-bg2 hover:-translate-y-1 hover:bg-card hover:shadow-[0_0_0_1px_var(--sl-border),0_8px_16px_-10px_rgba(40,70,50,.4)]',
-          lockReason && 'opacity-60',
-        )}
-      >
+      <div className={cn('group relative flex w-[6.5rem] flex-col items-center text-center', lockReason && 'opacity-55')}>
         <button
           onClick={onPick}
           disabled={!!lockReason}
@@ -881,31 +877,45 @@ function ItemCard({
             e.dataTransfer.setData('application/x-studyland-item', item.id);
             e.dataTransfer.effectAllowed = 'copy';
           }}
-          className="flex w-full flex-col items-center gap-0.5 disabled:cursor-not-allowed"
+          className="flex w-full flex-col items-center rounded-tile pb-1 pt-1 outline-offset-2 disabled:cursor-not-allowed"
           title={lockReason ?? item.blurb ?? item.name}
         >
-          <span className="grid h-14 w-full place-items-center">
-            <ItemThumb itemId={item.id} color={color} size={56} />
-          </span>
-          <span className="line-clamp-2 min-h-[2.1em] text-[11px] font-extrabold leading-tight">{item.name}</span>
-          <span className="flex items-center gap-1 text-[11px] font-extrabold">
-            {lockReason ? (
-              <span className="flex items-center gap-1 text-muted">
-                <Lock size={11} /> {lockReason.replace('Unlocks at level', 'Level')}
-              </span>
-            ) : available > 0 ? (
-              <Pill tone="sage">{available} owned</Pill>
-            ) : (
-              <span className="flex items-center gap-1 rounded-full bg-butter/80 px-2 py-0.5">
-                <PointCoin size={13} /> {item.price}
+          <span className="relative grid h-[4.75rem] w-full place-items-center">
+            <span
+              aria-hidden
+              className={cn(
+                'absolute bottom-1 h-4 rounded-[50%] transition-all duration-300 ease-out',
+                active ? 'w-20 bg-accent-soft shadow-[inset_0_0_0_2px_var(--sl-accent)]' : 'w-16 bg-ink/[0.07] group-hover:w-[4.5rem]',
+              )}
+            />
+            <span className={cn('relative transition-transform duration-300 ease-[var(--ease-spring)]', active ? '-translate-y-1.5 scale-105' : 'group-hover:-translate-y-1 group-active:scale-95')}>
+              <ItemThumb itemId={item.id} color={color} size={68} />
+            </span>
+            {!lockReason && available > 0 && (
+              <span className="absolute right-1.5 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-black text-white" title={`${available} in storage — free to place`}>
+                {available}
               </span>
             )}
           </span>
+          <span className={cn('line-clamp-1 w-full px-1 text-label font-bold leading-tight', active ? 'text-accent-ink' : 'text-ink/85')}>{item.name}</span>
+          <span className="mt-0.5 flex h-4 items-center gap-1 text-[11px] font-extrabold text-muted">
+            {lockReason ? (
+              <>
+                <Lock size={11} /> {lockReason.replace('Unlocks at level', 'Level').replace(/\.$/, '')}
+              </>
+            ) : available > 0 ? (
+              'Free to place'
+            ) : (
+              <>
+                <PointCoin size={13} /> <span className="text-ink">{item.price}</span>
+              </>
+            )}
+          </span>
         </button>
-        {item.colors && item.colors.length > 1 && !lockReason && (
-          <div className="mt-0.5 flex gap-1" role="group" aria-label={`${item.name} colors`}>
+        {item.colors && item.colors.length > 1 && !lockReason && active && (
+          <div className="anim-rise mt-1 flex gap-1" role="group" aria-label={`${item.name} colors`}>
             {item.colors.slice(0, 5).map((c, i) => (
-              <button key={c} onClick={() => onColor(i)} className={cn('h-3.5 w-3.5 rounded-full ring-1 ring-black/10 transition-transform hover:scale-125', active && color === i && 'ring-2 ring-ink')} style={{ background: variantColor(item.id, i) }} aria-label={`Color ${i + 1}`} />
+              <button key={c} onClick={() => onColor(i)} className={cn('h-4 w-4 rounded-full ring-1 ring-black/10 transition-transform hover:scale-125', color === i && 'ring-2 ring-ink ring-offset-1 ring-offset-card')} style={{ background: variantColor(item.id, i) }} aria-label={`Color ${i + 1}`} aria-pressed={color === i} />
             ))}
           </div>
         )}
@@ -951,7 +961,7 @@ function LandPanel({
   const afford = q.total <= points;
   return (
     <div className="grid gap-3 md:grid-cols-[1.2fr_1fr]">
-      <div className="rounded-[1.3rem] bg-bg2 p-3">
+      <div className="rounded-tile bg-bg2 p-3">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="rounded-full bg-white px-2.5 py-1 font-extrabold shadow-sm">
             {tier.name} · {w}×{h}

@@ -96,8 +96,8 @@ function TabBar() {
             end={t.end}
             className={({ isActive }) =>
               cn(
-                'group flex shrink-0 items-center gap-2 rounded-[1.1rem] py-1.5 pl-1.5 pr-3.5 text-sm font-extrabold transition-all duration-150',
-                isActive ? 'bg-[#eef8ea] text-ink shadow-[inset_0_-3px_0_rgba(56,168,83,.25)] dark:bg-bg2' : 'text-muted hover:bg-ink/[0.04] hover:text-ink',
+                'group flex shrink-0 items-center gap-2 rounded-control py-1.5 pl-1.5 pr-3.5 text-sm font-extrabold transition-all duration-150',
+                isActive ? 'bg-accent-wash text-ink shadow-[inset_0_-3px_0_rgba(56,168,83,.25)] dark:bg-bg2' : 'text-muted hover:bg-ink/[0.04] hover:text-ink',
               )
             }
           >

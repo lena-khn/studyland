@@ -128,7 +128,7 @@ export function OptionTile({ selected, onClick, label, children, badge }: { sele
       onClick={onClick}
       aria-pressed={selected}
       className={cn(
-        'relative flex flex-col items-center gap-1 rounded-[1.25rem] p-2 pb-2.5 transition-all duration-150',
+        'relative flex flex-col items-center gap-1 rounded-tile p-2 pb-2.5 transition-all duration-150',
         selected ? '-translate-y-0.5 bg-mint shadow-soft ring-2 ring-[var(--sl-green-deep)]' : 'bg-card2 ring-1 ring-line hover:-translate-y-0.5 hover:bg-mint/40',
       )}
     >

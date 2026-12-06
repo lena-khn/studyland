@@ -204,7 +204,7 @@ export function TimerPanel({ compact = false, minimal = false }: { compact?: boo
             </svg>
           )}
           <div
-            className={cn('font-display font-semibold leading-none tabular-nums tracking-tight', compact ? 'text-[2.6rem]' : minimal ? (fit < 300 ? 'text-[4.2rem]' : 'text-[5.2rem]') : 'text-[4.25rem]')}
+            className={cn('font-display font-semibold leading-none tabular-nums tracking-tight', compact ? 'text-hero' : minimal ? (fit < 300 ? 'text-[4.2rem]' : 'text-[5.2rem]') : 'text-[4.25rem]')}
             aria-live="off"
             role="timer"
             aria-label={`${display} ${shownMode === 'stopwatch' ? 'elapsed' : 'remaining'}`}

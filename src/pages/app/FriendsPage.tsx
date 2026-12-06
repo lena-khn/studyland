@@ -89,10 +89,10 @@ function FriendsInner() {
           <Panel title="Friend requests">
             <ul className="flex flex-col gap-2">
               {incoming.map((r) => (
-                <li key={r.id} className="anim-rise flex flex-wrap items-center gap-3 rounded-[1.3rem] bg-peach/45 p-3">
+                <li key={r.id} className="anim-rise flex flex-wrap items-center gap-3 rounded-tile bg-peach/45 p-3">
                   <AvatarWithStatus cfg={r.from?.avatar} size={42} />
                   <span className="min-w-[8rem] flex-1">
-                    {r.from && <UserLink id={r.from.id} name={r.from.display_name} className="font-display text-[1.05rem] font-semibold" />}
+                    {r.from && <UserLink id={r.from.id} name={r.from.display_name} className="font-display text-lead font-semibold" />}
                     <span className="block text-xs text-muted">@{r.from?.username}</span>
                   </span>
                   <Button size="sm" onClick={() => run(() => friends.respond(r.id, true), 'You’re now friends!')}>
@@ -163,9 +163,9 @@ function FriendsInner() {
           </form>
           {results && (
             <ul className="flex flex-col gap-1.5">
-              {results.length === 0 && <li className="rounded-[1.1rem] bg-bg2 px-3 py-2 text-sm text-muted">Nobody found.</li>}
+              {results.length === 0 && <li className="rounded-control bg-bg2 px-3 py-2 text-sm text-muted">Nobody found.</li>}
               {results.map((p) => (
-                <li key={p.id} className="anim-rise flex items-center gap-2 rounded-[1.1rem] bg-bg2 p-2">
+                <li key={p.id} className="anim-rise flex items-center gap-2 rounded-control bg-bg2 p-2">
                   <AvatarWithStatus cfg={p.avatar} size={36} />
                   <span className="min-w-0 flex-1">
                     <UserLink id={p.id} name={p.display_name} className="block truncate" />
@@ -193,7 +193,7 @@ function FriendsInner() {
           <Panel title="Waiting for a reply">
             <ul className="flex flex-col gap-1.5">
               {outgoing.map((r) => (
-                <li key={r.id} className="flex items-center gap-2 rounded-[1.1rem] bg-bg2 p-2">
+                <li key={r.id} className="flex items-center gap-2 rounded-control bg-bg2 p-2">
                   <AvatarWithStatus cfg={r.to?.avatar} size={32} />
                   <span className="flex-1 truncate text-sm font-bold">{r.to?.display_name}</span>
                   <Button size="sm" variant="ghost" onClick={() => run(() => friends.cancel(r.id), 'Request cancelled.')}>
@@ -219,7 +219,7 @@ function FriendsInner() {
       <Modal open={!!visit} onClose={() => setVisit(null)} title={visit ? `${visit.name}’s house` : ''} wide>
         {visit?.layout ? (
           <>
-            <div className="overflow-hidden rounded-[1.5rem] bg-gradient-to-b from-sky/70 to-mint/70 p-2">
+            <div className="overflow-hidden rounded-card bg-gradient-to-b from-sky/70 to-mint/70 p-2">
               <HouseScene house={visit.layout} interactive={false} className="h-80 w-full" />
             </div>
             <HouseReactions ownerId={visit.id} />
@@ -253,7 +253,7 @@ function FriendCard({
 }) {
   const [menu, setMenu] = useState(false);
   return (
-    <li className="group relative flex flex-col gap-2.5 rounded-[1.5rem] bg-bg2 p-3 transition-transform duration-200 hover:-translate-y-0.5">
+    <li className="group relative flex flex-col gap-2.5 rounded-card bg-bg2 p-3 transition-transform duration-200 hover:-translate-y-0.5">
       <div className="flex items-center gap-3">
         <AvatarWithStatus cfg={f.avatar} status={f.status} size={52} />
         <div className="min-w-0 flex-1">
@@ -280,7 +280,7 @@ function FriendCard({
         </Button>
       </div>
       {menu && (
-        <div className="anim-pop absolute bottom-12 right-3 z-10 flex flex-col overflow-hidden rounded-[1rem] bg-card p-1 shadow-lift ring-1 ring-line" onMouseLeave={() => setMenu(false)}>
+        <div className="anim-pop absolute bottom-12 right-3 z-10 flex flex-col overflow-hidden rounded-control bg-card p-1 shadow-lift ring-1 ring-line" onMouseLeave={() => setMenu(false)}>
           {[
             { label: f.muted ? 'Unmute' : 'Mute', icon: f.muted ? <Volume2 size={14} /> : <VolumeX size={14} />, fn: onMute },
             { label: 'Remove friend', icon: <UserMinus size={14} />, fn: onRemove },
@@ -307,7 +307,7 @@ function FriendCard({
 function HouseReactions({ ownerId }: { ownerId: string }) {
   const [sent, setSent] = useState<string | null>(null);
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2 rounded-[1.3rem] bg-pink/35 p-3">
+    <div className="mt-4 flex flex-wrap items-center gap-2 rounded-tile bg-pink/35 p-3">
       {['cozy', 'creative', 'lovely-garden', 'dreamy'].map((r) => (
         <Button key={r} size="sm" variant={sent === r ? 'leaf' : 'secondary'} className="capitalize" onClick={() => friends.reactHouse(ownerId, r).then(() => setSent(r)).catch(() => setSent('error'))}>
           {r.replace('-', ' ')}
@@ -352,7 +352,7 @@ function GiftsInner() {
         ) : (
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {wish.map((id) => (
-              <li key={id} className="relative flex flex-col items-center gap-1 rounded-[1.1rem] bg-bg2 p-2 text-center text-xs font-bold">
+              <li key={id} className="relative flex flex-col items-center gap-1 rounded-control bg-bg2 p-2 text-center text-xs font-bold">
                 <ItemThumb itemId={id} size={52} />
                 <span className="line-clamp-2">{CATALOG.find((c) => c.id === id)?.name ?? id}</span>
                 <button className="absolute right-1 top-1 text-muted hover:text-danger" aria-label="Remove from wishlist" onClick={() => toggle(id, false)}>
@@ -371,7 +371,7 @@ function GiftsInner() {
         ) : (
           <ul className="flex flex-col gap-1.5">
             {history.map((g) => (
-              <li key={g.id} className="flex items-center gap-2.5 rounded-[1.1rem] bg-bg2 px-3 py-2 text-sm">
+              <li key={g.id} className="flex items-center gap-2.5 rounded-control bg-bg2 px-3 py-2 text-sm">
                 {g.kind === 'item' && g.item_id ? <ItemThumb itemId={g.item_id} size={34} /> : <Gift size={20} className="text-[#e5577f]" />}
                 <span className="min-w-0 flex-1">
                   <span className="font-bold">
@@ -392,7 +392,7 @@ function GiftsInner() {
         <ul className="grid max-h-[55vh] grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-5">
           {options.map((i) => (
             <li key={i.id}>
-              <button className="flex w-full flex-col items-center gap-1 rounded-[1.1rem] bg-bg2 p-2 text-center text-xs font-bold transition hover:bg-mint" onClick={() => toggle(i.id, true)}>
+              <button className="flex w-full flex-col items-center gap-1 rounded-control bg-bg2 p-2 text-center text-xs font-bold transition hover:bg-mint" onClick={() => toggle(i.id, true)}>
                 <ItemThumb itemId={i.id} size={56} />
                 <span className="line-clamp-2">{i.name}</span>
               </button>

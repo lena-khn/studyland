@@ -9,11 +9,11 @@ import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
 
 export function WorldTitle({ children, className, as: As = 'h1' }: { children: ReactNode; className?: string; as?: 'h1' | 'h2' }) {
-  return <As className={cn('sl-world-title text-balance text-center text-[2.1rem] sm:text-[2.6rem] lg:text-[3.1rem]', className)}>{children}</As>;
+  return <As className={cn('sl-world-title text-balance text-center text-[2.1rem] sm:text-hero lg:text-[3.1rem]', className)}>{children}</As>;
 }
 
 export function WorldBody({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn('mx-auto max-w-md text-balance text-center text-[1.05rem] font-semibold leading-snug text-[#3f4a44] sm:text-lg', className)}>{children}</p>;
+  return <p className={cn('mx-auto max-w-md text-balance text-center text-lead font-semibold leading-snug text-[#3f4a44] sm:text-lg', className)}>{children}</p>;
 }
 
 /** Four-point twinkle used around important elements. */
@@ -54,12 +54,12 @@ export const WorldButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HT
       ref={ref}
       type={type}
       className={cn(
-        'group relative inline-flex select-none items-center justify-center rounded-full border-[3px] border-[#2b8a43] bg-[#38a853] font-display font-bold text-white',
-        'shadow-[0_5px_0_#22733a,0_14px_24px_-10px_rgba(34,115,58,.55)] transition-[transform,box-shadow,filter] duration-150 ease-out',
-        'hover:-translate-y-0.5 hover:brightness-105 hover:shadow-[0_7px_0_#22733a,0_18px_26px_-10px_rgba(34,115,58,.55)]',
-        'active:translate-y-[4px] active:shadow-[0_1px_0_#22733a,0_6px_12px_-8px_rgba(34,115,58,.5)]',
+        'group relative inline-flex select-none items-center justify-center rounded-full border-[3px] border-accent-edge bg-accent font-display font-bold text-white',
+        'shadow-[0_5px_0_var(--sl-accent-edge),0_14px_24px_-10px_rgba(34,115,58,.55)] transition-[transform,box-shadow,filter] duration-150 ease-out',
+        'hover:-translate-y-0.5 hover:brightness-105 hover:shadow-[0_7px_0_var(--sl-accent-edge),0_18px_26px_-10px_rgba(34,115,58,.55)]',
+        'active:translate-y-[4px] active:shadow-[0_1px_0_var(--sl-accent-edge),0_6px_12px_-8px_rgba(34,115,58,.5)]',
         'disabled:pointer-events-none disabled:opacity-55',
-        size === 'lg' ? 'h-[3.6rem] min-w-[17rem] px-10 text-[1.15rem]' : 'h-12 min-w-[12rem] px-9 text-[1.05rem]',
+        size === 'lg' ? 'h-[3.6rem] min-w-[17rem] px-10 text-[1.15rem]' : 'h-12 min-w-[12rem] px-9 text-lead',
         className,
       )}
       {...p}
@@ -78,7 +78,7 @@ export const WorldButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HT
 export const PillInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { onNext: () => void; nextLabel?: string; invalid?: boolean }>(function PillInput({ onNext, nextLabel = 'Next', invalid, className, ...p }, ref) {
   return (
     <form
-      className={cn('relative flex h-[3.9rem] w-full max-w-[29rem] items-center rounded-full border-[3px] border-[#38a853] bg-white pl-6 pr-2 shadow-[5px_6px_0_#38a853] transition-transform focus-within:-translate-y-0.5', invalid && 'animate-[sl-wiggle_.45s_ease-in-out]', className)}
+      className={cn('relative flex h-[3.9rem] w-full max-w-[29rem] items-center rounded-full border-[3px] border-accent bg-white pl-6 pr-2 shadow-[5px_6px_0_var(--sl-accent)] transition-transform focus-within:-translate-y-0.5', invalid && 'animate-[sl-wiggle_.45s_ease-in-out]', className)}
       onSubmit={(e) => {
         e.preventDefault();
         onNext();
@@ -140,8 +140,8 @@ export function OptionTile({ on, onClick, children, className, role = 'radio' }:
       aria-checked={on}
       onClick={onClick}
       className={cn(
-        'relative flex flex-col items-center rounded-[1.6rem] border-[3px] bg-white/95 text-[#2f3a33] transition-[transform,box-shadow,border-color] duration-200 ease-out',
-        on ? 'border-[#38a853] shadow-[4px_5px_0_#38a853]' : 'border-white shadow-[0_6px_16px_-8px_rgba(40,70,50,.35)] hover:-translate-y-1 hover:shadow-[0_12px_22px_-10px_rgba(40,70,50,.4)]',
+        'relative flex flex-col items-center rounded-card border-[3px] bg-white/95 text-[#2f3a33] transition-[transform,box-shadow,border-color] duration-200 ease-out',
+        on ? 'border-accent shadow-[4px_5px_0_var(--sl-accent)]' : 'border-white shadow-[0_6px_16px_-8px_rgba(40,70,50,.35)] hover:-translate-y-1 hover:shadow-[0_12px_22px_-10px_rgba(40,70,50,.4)]',
         className,
       )}
     >

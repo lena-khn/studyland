@@ -7,7 +7,7 @@ import { WorldBackdrop } from '@/world/WorldBackdrop';
 function Shell({ title, body, mood, action }: { title: string; body: string; mood: 'sleep' | 'idle' | 'happy'; action?: React.ReactNode }) {
   return (
     <WorldBackdrop zone="riverside">
-      <main className="sl-surface anim-rise flex w-full max-w-md flex-col items-center gap-3 rounded-[var(--sl-r-sheet)] p-8 text-center">
+      <main className="sl-surface anim-rise flex w-full max-w-md flex-col items-center gap-3 rounded-sheet p-8 text-center">
         <Logo />
         <svg viewBox="-24 -36 48 40" width={128} height={106} aria-hidden>
           <ellipse cx={0} cy={1} rx={14} ry={3} fill="#2f4a3a" opacity={0.12} />

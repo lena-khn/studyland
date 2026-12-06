@@ -137,8 +137,8 @@ function Inner() {
             {shown.map(({ e, f }, i) => (
               <li key={e.user_id} className="anim-rise" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
                 <Card className="group flex h-full flex-col gap-3 p-3 transition-transform duration-200 hover:-translate-y-1 hover:rotate-[-0.4deg] hover:shadow-lift">
-                  <div className="relative overflow-hidden rounded-[1.35rem] bg-sky/60">
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 rounded-b-[1.35rem] bg-mint/70" aria-hidden />
+                  <div className="relative overflow-hidden rounded-tile bg-sky/60">
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 rounded-b-tile bg-mint/70" aria-hidden />
                     <HouseScene house={e.layout} view="exterior" interactive={false} fit="content" ariaLabel={`${e.display_name}'s home`} className="relative h-56 w-full" />
                   </div>
                   <div className="flex flex-wrap gap-1.5 px-1">
@@ -151,7 +151,7 @@ function Inner() {
                   <div className="mt-auto flex items-center gap-2.5 px-1 pb-1">
                     <MiniAvatar cfg={e.avatar} size={40} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-display text-[1.05rem] font-semibold">{e.display_name}</p>
+                      <p className="truncate font-display text-lead font-semibold">{e.display_name}</p>
                       <p className="text-xs text-muted">Updated {formatDistanceToNow(new Date(e.updated_at), { addSuffix: true })}</p>
                     </div>
                     <Button

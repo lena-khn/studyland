@@ -58,15 +58,15 @@ export function EventRow({ e, onChange }: { e: CommunityEvent; onChange: () => v
     }
   };
   return (
-    <li className={cn('flex flex-col gap-2 rounded-[1.25rem] p-3', e.live ? 'bg-[color-mix(in_srgb,var(--sl-mint)_45%,var(--sl-card))] ring-2 ring-[#79c99e]/60' : 'bg-bg2')}>
+    <li className={cn('flex flex-col gap-2 rounded-tile p-3', e.live ? 'bg-[color-mix(in_srgb,var(--sl-mint)_45%,var(--sl-card))] ring-2 ring-[#79c99e]/60' : 'bg-bg2')}>
       <div className="flex items-start gap-2.5">
         <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-xl text-lg', k.tint)} aria-hidden>
           {k.glyph}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-display text-[1.02rem] font-semibold leading-tight">{e.title}</p>
+          <p className="font-display text-lead font-semibold leading-tight">{e.title}</p>
           <p className="text-xs font-bold text-muted">
-            {e.live && <span className="mr-1 rounded-full bg-[#38a853] px-1.5 py-px text-[10px] text-white">LIVE</span>}
+            {e.live && <span className="mr-1 rounded-full bg-accent px-1.5 py-px text-[10px] text-white">LIVE</span>}
             {k.label}
             {e.club_name ? ` · ${e.club_name}` : ''} · {when}
           </p>

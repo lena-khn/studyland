@@ -50,7 +50,7 @@ export function Panel({ title, action, children, className, icon }: { title?: Re
 
 export function Notice({ children, tone = 'butter' }: { children: ReactNode; tone?: 'butter' | 'mint' | 'danger' }) {
   return (
-    <p className={cn('anim-rise rounded-[1.1rem] px-4 py-2.5 text-sm font-bold', tone === 'butter' ? 'bg-butter' : tone === 'mint' ? 'bg-mint' : 'bg-danger/10 text-danger')} role={tone === 'danger' ? 'alert' : 'status'}>
+    <p className={cn('anim-rise rounded-control px-4 py-2.5 text-sm font-bold', tone === 'butter' ? 'bg-butter' : tone === 'mint' ? 'bg-mint' : 'bg-danger/10 text-danger')} role={tone === 'danger' ? 'alert' : 'status'}>
       {children}
     </p>
   );

@@ -73,8 +73,8 @@ export default function ShopPage() {
       <section className="relative" aria-label="Browse the shop">
         <div className="flex flex-wrap items-end gap-x-4 gap-y-2 px-1">
           <div className="min-w-0 flex-1 pb-2">
-            <h1 className="sl-world-title text-left text-[2rem] leading-none md:text-[2.6rem]">The Little Shop</h1>
-            <p className="mt-2 w-fit rounded-full bg-card/95 px-3 py-1 text-[0.9rem] font-bold text-muted shadow-[var(--sl-surface-ring)]">Welcome in! Browse at your own pace.</p>
+            <h1 className="sl-world-title text-left text-display leading-none md:text-hero">The Little Shop</h1>
+            <p className="mt-2 w-fit rounded-full bg-card/95 px-3 py-1 text-small font-bold text-muted shadow-[var(--sl-surface-ring)]">Welcome in! Browse at your own pace.</p>
           </div>
           {/* shopkeeper: peeks over the awning below, holding a shopping bag */}
           <div className="pointer-events-none relative hidden h-[96px] w-[140px] sm:block" aria-hidden>
@@ -92,7 +92,7 @@ export default function ShopPage() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-[var(--sl-r-sheet)] shadow-[var(--sl-surface-ring),var(--sl-float)]">
+        <div className="overflow-hidden rounded-sheet shadow-[var(--sl-surface-ring),var(--sl-float)]">
           <StallAwning />
           {/* counter: search, "mine only" and the aisles */}
           <div className="flex flex-col gap-3 bg-card px-3 pb-3 pt-2 md:px-5">
@@ -120,7 +120,7 @@ export default function ShopPage() {
                     aria-pressed={on}
                     className={cn(
                       'flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-sm font-extrabold transition-colors duration-150',
-                      on ? 'bg-[#38a853] text-white shadow-[inset_0_-2px_0_#22733a]' : 'text-muted hover:bg-ink/[0.05] hover:text-ink',
+                      on ? 'bg-accent text-white shadow-[inset_0_-2px_0_var(--sl-accent-edge)]' : 'text-muted hover:bg-ink/[0.05] hover:text-ink',
                     )}
                   >
                     <span className={cn('grid h-7 w-7 place-items-center rounded-full', on ? 'bg-white' : 'bg-bg2')}>
@@ -149,14 +149,14 @@ export default function ShopPage() {
                   const soldOut = (i.category === 'paint' || i.category === 'upgrade') && have > 0;
                   return (
                     <li key={i.id} className="group relative flex flex-col items-center">
-                      <button type="button" onClick={() => open(i.id)} className="flex w-full flex-col items-center rounded-[1.2rem] outline-offset-4" aria-label={`${i.name}, ${i.price} Study Points${!req.ok ? `, ${req.reason}` : ''}. Open details`}>
+                      <button type="button" onClick={() => open(i.id)} className="flex w-full flex-col items-center rounded-tile outline-offset-4" aria-label={`${i.name}, ${i.price} Study Points${!req.ok ? `, ${req.reason}` : ''}. Open details`}>
                         {/* item standing on the shelf */}
                         <span className="relative grid h-[7rem] w-full place-items-end justify-center">
                           <span className={cn('relative -mb-1 transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.06]', !req.ok && 'opacity-50 grayscale-[.5]')}>
                             <ItemThumb itemId={i.id} color={t} size={104} />
                           </span>
                           {have > 0 && (
-                            <span className="absolute right-3 top-1 grid h-6 w-6 place-items-center rounded-full bg-[#38a853] text-white shadow-[0_2px_0_#22733a]" title={i.placement === 'none' ? 'Owned' : have - used > 0 ? `${have - used} spare` : 'All placed'}>
+                            <span className="absolute right-3 top-1 grid h-6 w-6 place-items-center rounded-full bg-accent text-white shadow-[0_2px_0_var(--sl-accent-edge)]" title={i.placement === 'none' ? 'Owned' : have - used > 0 ? `${have - used} spare` : 'All placed'}>
                               <Check size={14} strokeWidth={3.5} />
                               <span className="sr-only">Owned</span>
                             </span>
@@ -165,7 +165,7 @@ export default function ShopPage() {
                         {/* paper price tag hanging from the shelf edge on a string */}
                         <span className={cn('relative mt-[0.95rem] flex flex-col items-center transition-transform duration-300 ease-out group-hover:rotate-0', idx % 2 ? 'rotate-[2.5deg]' : '-rotate-[2deg]')}>
                           <span aria-hidden className="h-2.5 w-px bg-[#b08a5a]" />
-                          <span className={cn('flex items-center gap-1 rounded-[0.6rem] px-2.5 py-1 text-sm font-extrabold shadow-[0_2px_0_rgba(120,90,50,.18)]', soldOut ? 'bg-[#e6f5df] text-[#1f5e33]' : !req.ok ? 'bg-[#efeaf8] text-[#5b4f7a]' : 'bg-[#fffdf7] text-[#39473e]')}>
+                          <span className={cn('flex items-center gap-1 rounded-[0.6rem] px-2.5 py-1 text-sm font-extrabold shadow-[0_2px_0_rgba(120,90,50,.18)]', soldOut ? 'bg-accent-soft text-accent-ink' : !req.ok ? 'bg-[#efeaf8] text-[#5b4f7a]' : 'bg-[#fffdf7] text-[#39473e]')}>
                             {soldOut ? (
                               <>
                                 <Check size={13} strokeWidth={3} /> Yours
@@ -178,7 +178,7 @@ export default function ShopPage() {
                               <PriceChip price={i.price} size="sm" className="!bg-transparent !p-0 !text-[#39473e] !shadow-none" suffix={i.placement !== 'none' && ['floor', 'wall', 'roof'].includes(i.category) ? '/pc' : undefined} />
                             )}
                           </span>
-                          <span className="mt-1 line-clamp-1 max-w-[9.5rem] text-center text-[0.8rem] font-bold leading-tight text-ink/80">{i.name}</span>
+                          <span className="mt-1 line-clamp-1 max-w-[9.5rem] text-center text-label font-bold leading-tight text-ink/80">{i.name}</span>
                         </span>
                       </button>
                       {i.colors && i.colors.length > 1 && (
@@ -200,11 +200,11 @@ export default function ShopPage() {
         {d && (
           <div className="grid gap-5 md:grid-cols-2">
             <div className="flex flex-col gap-3">
-              <div className="overflow-hidden rounded-[1.6rem] bg-sky/50 p-2 ring-1 ring-line/60">
+              <div className="overflow-hidden rounded-card bg-sky/50 p-2 ring-1 ring-line/60">
                 <HouseScene house={demoLayoutFor(d.id, tint[d.id] ?? 0)} view={d.category === 'roof' || d.category === 'paint' ? 'exterior' : 'interior'} wallMode="up" interactive={false} className="h-64 w-full" />
               </div>
               {d.colors && d.colors.length > 1 && (
-                <div className="flex flex-col items-center gap-1.5 rounded-[1.4rem] bg-card p-3 shadow-soft ring-1 ring-line/60">
+                <div className="flex flex-col items-center gap-1.5 rounded-card bg-card p-3 shadow-soft ring-1 ring-line/60">
                   <span className="text-xs font-extrabold text-muted">Try a color</span>
                   <Swatches label={`${d.name} color preview`} colors={d.colors} value={tint[d.id] ?? 0} onPick={(n) => setTint((m) => ({ ...m, [d.id]: n }))} size={24} />
                 </div>
@@ -238,7 +238,7 @@ export default function ShopPage() {
                   <Input type="number" min={1} max={50} value={qty} onChange={(e) => setQty(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} className="w-24" />
                 </label>
               )}
-              <div className="flex flex-wrap items-center gap-2 rounded-[1.4rem] bg-card p-3 shadow-soft ring-1 ring-line/60">
+              <div className="flex flex-wrap items-center gap-2 rounded-card bg-card p-3 shadow-soft ring-1 ring-line/60">
                 <span className="font-display text-lg font-semibold">Total</span>
                 <PriceChip price={d.price * (oneTime ? 1 : qty)} size="lg" />
                 <span className="text-sm font-bold text-muted">(you have {wallet.points})</span>

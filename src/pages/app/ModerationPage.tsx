@@ -60,7 +60,7 @@ function Inner() {
         ) : (
           <ul className="flex flex-col gap-3">
             {queue.map((r) => (
-              <li key={r.report_id} className="rounded-[1.4rem] bg-card2 p-4 ring-1 ring-line/70">
+              <li key={r.report_id} className="rounded-card bg-card2 p-4 ring-1 ring-line/70">
                 <div className="flex flex-wrap items-center gap-2">
                   <Pill tone={r.reasons.join(", ") === 'underage_safety' ? 'danger' : 'pink'}>{r.reasons.join(", ").replace('_', ' ')}</Pill>
                   <Pill>{r.target_type}</Pill>

@@ -19,14 +19,14 @@ export function PublicNav() {
   ];
   return (
     <header className="sticky top-0 z-40 px-3 pt-3">
-      <div className="mx-auto max-w-5xl rounded-[1.4rem] border-2 border-[#e4ebe2] bg-white/95 shadow-[0_10px_24px_-20px_rgba(40,70,60,0.6)] backdrop-blur">
+      <div className="mx-auto max-w-5xl rounded-card border-2 border-[#e4ebe2] bg-white/95 shadow-[0_10px_24px_-20px_rgba(40,70,60,0.6)] backdrop-blur">
       <div className="flex items-center gap-4 px-3 py-2 md:px-4">
         <Link to="/" aria-label="StudyLand home">
           <Logo />
         </Link>
         <nav className="mx-auto hidden gap-7 font-bold text-[#3b4a40] md:flex" aria-label="Site">
           {links.map(([l, h]) => (
-            <a key={h} href={h} className="transition-colors hover:text-[#38a853]">
+            <a key={h} href={h} className="transition-colors hover:text-accent">
               {l}
             </a>
           ))}

@@ -6,9 +6,10 @@ import { extendTailwindMerge } from 'tailwind-merge';
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      color: ['bg', 'bg2', 'card', 'card2', 'ink', 'muted', 'line', 'brand', 'mint', 'peach', 'pink', 'rose', 'sage', 'leaf', 'lav', 'butter', 'sky', 'danger'],
+      color: ['bg', 'bg2', 'card', 'card2', 'ink', 'muted', 'line', 'brand', 'mint', 'peach', 'pink', 'rose', 'sage', 'leaf', 'lav', 'butter', 'sky', 'danger', 'accent', 'accent-edge', 'accent-bright', 'accent-soft', 'accent-ink', 'accent-wash'],
       font: ['sans', 'display'],
-      radius: ['blob'],
+      text: ['label', 'small', 'lead', 'title', 'display', 'hero', 'timer'],
+      radius: ['blob', 'control', 'tile', 'card', 'sheet'],
       shadow: ['soft', 'lift'],
     },
   },

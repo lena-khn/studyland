@@ -25,7 +25,7 @@ export function Logo({ className, compact }: { className?: string; compact?: boo
     <span className={cn('inline-flex items-center gap-2', className)}>
       <LogoMark />
       {!compact && (
-        <span className="font-display text-[1.4rem] font-semibold tracking-tight">
+        <span className="font-display text-title font-semibold tracking-tight">
           Study<span className="text-leaf">Land</span>
         </span>
       )}

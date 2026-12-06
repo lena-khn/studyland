@@ -40,7 +40,7 @@ function Pet({ kind, mood }: { kind: CompanionKind; mood: Mood }) {
 function MiniHouse() {
   const house = useMemo(() => demoStages().at(-1)!, []);
   return (
-    <div className="overflow-hidden rounded-[1.75rem] border-2 border-[#e4ebe2] bg-[#dff2fb] shadow-[0_20px_30px_-22px_rgba(40,70,60,0.6)]">
+    <div className="overflow-hidden rounded-sheet border-2 border-[#e4ebe2] bg-[#dff2fb] shadow-[0_20px_30px_-22px_rgba(40,70,60,0.6)]">
       <HouseScene house={house} view="exterior" fit="land" interactive={false} scenery={false} className="aspect-[4/3] h-auto w-full" ariaLabel="A finished StudyLand house" />
     </div>
   );

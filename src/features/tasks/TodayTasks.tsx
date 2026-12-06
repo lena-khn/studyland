@@ -67,7 +67,7 @@ export function TodayTasks({ limit = 6 }: { limit?: number }) {
         </button>
       </form>
       {list.length === 0 ? (
-        <div className="flex items-center gap-3 rounded-[1.4rem] bg-bg2 p-4">
+        <div className="flex items-center gap-3 rounded-card bg-bg2 p-4">
           <SproutPot size={56} />
           <p className="text-sm text-muted">
             <span className="block font-display text-base font-semibold text-ink">A clear little garden bed.</span>

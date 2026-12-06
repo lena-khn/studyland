@@ -58,7 +58,7 @@ function SignpostArt({ size = 132 }: { size?: number }) {
 }
 
 function Badge({ children }: { children: ReactNode }) {
-  return <span className="grid h-24 w-24 place-items-center rounded-[1.75rem] bg-white shadow-soft">{children}</span>;
+  return <span className="grid h-24 w-24 place-items-center rounded-sheet bg-white shadow-soft">{children}</span>;
 }
 
 /** Renders children only when the cloud backend, a session and a connection are available. */
