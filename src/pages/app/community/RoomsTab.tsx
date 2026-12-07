@@ -2,16 +2,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, Link2, Plus, Users, X } from 'lucide-react';
-import { rooms, type LobbyRoom } from '@/services/social';
-import { EnvironmentScene, STUDY_ENVIRONMENTS } from '@/features/focus/environments';
+import { rooms, type LobbyRoom, type RoomAccess } from '@/services/social';
+import { EnvironmentScene } from '@/features/focus/environments';
+import { ACCESS_LABEL, RoomForm } from '@/features/studyroom/RoomForm';
 import { roomPhase } from '@/features/community/rules';
 import { EmptyArt } from '@/features/community/art';
 import { Notice, Panel } from '@/features/community/bits';
-import { Button, EmptyState, Input, Modal, Select, Spinner } from '@/components/ui';
+import { Button, EmptyState, Input, Modal, Spinner } from '@/components/ui';
 import { useNow } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
-
-const ROOM_ENVS = STUDY_ENVIRONMENTS.filter((e) => e.id !== 'home');
 
 export default function RoomsTab() {
   const nav = useNavigate();
@@ -37,6 +36,7 @@ export default function RoomsTab() {
   const enter = async (r: LobbyRoom) => {
     try {
       if (r.is_public && !r.mine) await rooms.joinPublic(r.id);
+      else if (r.open_to_me) await rooms.joinOpen(r.id);
       nav(`/app/study/${r.id}`);
     } catch (e) {
       setErr((e as Error).message);
@@ -45,6 +45,7 @@ export default function RoomsTab() {
   const invites = list?.filter((r) => r.invited_by) ?? [];
   const mine = list?.filter((r) => r.mine && !r.is_public) ?? [];
   const spaces = list?.filter((r) => r.is_public) ?? [];
+  const open = list?.filter((r) => r.open_to_me) ?? [];
 
   return (
     <div className="flex flex-col gap-4">
@@ -119,6 +120,16 @@ export default function RoomsTab() {
           </Button>
         </form>
       </Panel>
+      {open.length > 0 && (
+        <Panel title="Open to you">
+          <p className="-mt-1 text-xs text-muted">Friends’ rooms and open rooms you can walk into.</p>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {open.map((r) => (
+              <RoomCard key={r.id} r={r} onEnter={() => enter(r)} />
+            ))}
+          </ul>
+        </Panel>
+      )}
       <Panel title="Public spaces">
         <p className="-mt-1 text-xs text-muted">Moderated. Avatars, timer and reactions only, no chat.</p>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -136,24 +147,29 @@ function RoomCard({ r, onEnter }: { r: LobbyRoom; onEnter: () => void }) {
   const now = useNow(1000);
   const phase =
     r.session_id && r.session_started_at
-      ? roomPhase({ started_at: r.session_started_at, duration_min: r.session_duration ?? 25, focus_min: r.session_focus, break_min: r.session_break ?? 0, cycles: r.session_cycles ?? 1 }, now)
+      ? roomPhase(
+          { started_at: r.session_started_at, duration_min: r.session_duration ?? 25, focus_min: r.session_focus, break_min: r.session_break ?? 0, cycles: r.session_cycles ?? 1, paused_at: r.session_paused_at, paused_sec: r.session_paused_sec ?? 0 },
+          now,
+        )
       : null;
   const live = phase && phase.phase !== 'done';
   return (
     <li>
       <button onClick={onEnter} className="group flex w-full flex-col overflow-hidden rounded-card bg-bg2 text-left transition-transform duration-200 hover:-translate-y-1 hover:shadow-lift">
         <div className="relative h-28 bg-gradient-to-b from-sky/60 to-mint/50">
-          <EnvironmentScene id={r.environment} avatars={[]} />
+          <EnvironmentScene id={r.environment === 'rainy-cafe' ? 'cafe' : r.environment} avatars={[]} />
           {live && (
-            <span className={cn('absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-extrabold', phase.phase === 'focus' ? 'bg-mint' : 'bg-sky')}>
-              {phase.phase === 'focus' ? 'Focusing' : 'Break'} · {Math.ceil(phase.phaseLeftMs / 60000)} min
+            <span className={cn('absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-extrabold', phase.paused ? 'bg-butter' : phase.phase === 'focus' ? 'bg-mint' : 'bg-sky')}>
+              {phase.paused ? 'Paused' : phase.phase === 'focus' ? 'Focusing' : 'Break'} · {Math.ceil(phase.phaseLeftMs / 60000)} min
             </span>
           )}
+          {r.open_to_me && <span className="absolute right-2 top-2 rounded-full bg-card px-2 py-0.5 text-[11px] font-extrabold">{ACCESS_LABEL[r.access ?? 'friends']}</span>}
         </div>
         <div className="flex items-center gap-2 p-3">
           <span className="min-w-0 flex-1">
             <span className="block truncate font-display text-lead font-semibold">{r.name}</span>
             <span className="block truncate text-xs text-muted">
+              {r.subject ? `${r.subject} · ` : ''}
               {r.focus_min}/{r.break_min} min{r.owner_name && !r.is_public ? ` · ${r.owner_name}` : ''}
             </span>
           </span>
@@ -169,7 +185,11 @@ function RoomCard({ r, onEnter }: { r: LobbyRoom; onEnter: () => void }) {
 
 function CreateRoom({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (id: string) => void }) {
   const [name, setName] = useState('');
-  const [env, setEnv] = useState('library');
+  const [subject, setSubject] = useState('');
+  const [env, setEnv] = useState('cafe');
+  const [access, setAccess] = useState<RoomAccess>('invite');
+  const [capacity, setCapacity] = useState(8);
+  const [ambience, setAmbience] = useState('cafe');
   const [focus, setFocus] = useState(25);
   const [brk, setBrk] = useState(5);
   const [err, setErr] = useState<string | null>(null);
@@ -182,7 +202,7 @@ function CreateRoom({ open, onClose, onCreated }: { open: boolean; onClose: () =
           e.preventDefault();
           setBusy(true);
           try {
-            onCreated(await rooms.create(name.trim() || 'Study room', env, focus, brk));
+            onCreated(await rooms.create({ name: name.trim() || 'Study room', environment: env, focus, break: brk, subject: subject.trim(), access, capacity, ambience }));
           } catch (er) {
             setErr((er as Error).message);
           } finally {
@@ -190,41 +210,7 @@ function CreateRoom({ open, onClose, onCreated }: { open: boolean; onClose: () =
           }
         }}
       >
-        <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="Room name" aria-label="Room name" />
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {ROOM_ENVS.map((e) => (
-            <li key={e.id}>
-              <button type="button" onClick={() => setEnv(e.id)} aria-pressed={env === e.id} className={cn('flex w-full flex-col overflow-hidden rounded-control text-left text-xs font-bold transition', env === e.id ? 'ring-[3px] ring-accent' : 'ring-1 ring-line hover:-translate-y-0.5')}>
-                <span className="h-16 bg-gradient-to-b from-sky/60 to-mint/50">
-                  <EnvironmentScene id={e.id} avatars={[]} />
-                </span>
-                <span className="truncate bg-card px-2 py-1">{e.name}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="flex flex-col gap-1 text-sm font-bold">
-            Focus
-            <Select value={focus} onChange={(e) => setFocus(Number(e.target.value))}>
-              {[15, 25, 30, 45, 50, 60, 90].map((m) => (
-                <option key={m} value={m}>
-                  {m} min
-                </option>
-              ))}
-            </Select>
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-bold">
-            Break
-            <Select value={brk} onChange={(e) => setBrk(Number(e.target.value))}>
-              {[3, 5, 10, 15].map((m) => (
-                <option key={m} value={m}>
-                  {m} min
-                </option>
-              ))}
-            </Select>
-          </label>
-        </div>
+        <RoomForm {...{ name, setName, subject, setSubject, env, setEnv, access, setAccess, capacity, setCapacity, ambience, setAmbience, focus, setFocus, brk, setBrk }} />
         {err && <Notice tone="danger">{err}</Notice>}
         <Button type="submit" disabled={busy}>
           Create room

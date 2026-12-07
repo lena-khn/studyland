@@ -48,6 +48,9 @@ const Notifications = lazy(() => import('@/pages/app/NotificationsPage'));
 const Profile = lazy(() => import('@/pages/app/ProfilePage'));
 const SettingsPage = lazy(() => import('@/pages/app/SettingsPage'));
 const Moderation = lazy(() => import('@/pages/app/ModerationPage'));
+// development-only art check for the study café; tree-shaken from production builds
+const SceneGallery = import.meta.env.DEV ? lazy(() => import('@/pages/dev/SceneGallery')) : null;
+const DollLab = import.meta.env.DEV ? lazy(() => import('@/pages/dev/DollLab')) : null;
 
 const STORES = [useGame, useTimer, usePlan, useSettings, useSound];
 
@@ -121,6 +124,8 @@ export function App() {
             <Route path="/auth/callback" element={<Auth mode="callback" />} />
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/join/:token" element={<JoinInvite />} />
+            {SceneGallery && <Route path="/dev/study-scene" element={<SceneGallery />} />}
+            {DollLab && <Route path="/dev/dolls" element={<DollLab />} />}
             <Route
               path="/app"
               element={

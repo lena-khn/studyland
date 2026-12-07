@@ -16,6 +16,7 @@ export const STUDY_ENVIRONMENTS = [
   { id: 'home', name: 'My house', blurb: 'Study at your own desk' },
   { id: 'library', name: 'Cozy library', blurb: 'Quiet shelves, golden lamps' },
   { id: 'cafe', name: 'Garden café', blurb: 'Warm drinks and soft chatter' },
+  { id: 'rainy-cafe', name: 'Rainy window café', blurb: 'Rain on the glass, warm lamps inside' },
   { id: 'classroom', name: 'Classroom', blurb: 'Neat desks and a ticking clock' },
   { id: 'campus', name: 'University campus', blurb: 'Old bricks and a sunny lawn' },
   { id: 'rooftop', name: 'Rooftop garden', blurb: 'Fairy lights above the town' },

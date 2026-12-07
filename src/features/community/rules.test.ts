@@ -19,6 +19,18 @@ describe('roomPhase (mirrors public.room_phase)', () => {
     expect(roomPhase({ ...session, ended_at: new Date(T0 + 60_000).toISOString() }, T0 + 120_000).phase).toBe('done');
     expect(roomPhase(session, T0 - 1000).phase).toBe('done');
   });
+  it('freezes while paused and leaves paused time out after resuming', () => {
+    const paused = { ...session, paused_at: new Date(T0 + 10 * 60_000).toISOString() };
+    const p = roomPhase(paused, T0 + 40 * 60_000);
+    expect(p.paused).toBe(true);
+    expect(p.phase).toBe('focus');
+    expect(p.phaseLeftMs).toBe(15 * 60_000);
+    // resumed after 30 min paused: 12 min of focus done at T0+42
+    const resumed = { ...session, paused_sec: 30 * 60 };
+    const r = roomPhase(resumed, T0 + 42 * 60_000);
+    expect(r.paused).toBe(false);
+    expect(r.phaseLeftMs).toBe(13 * 60_000);
+  });
 });
 
 describe('giftAmountIssue', () => {

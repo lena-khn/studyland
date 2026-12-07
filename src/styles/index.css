@@ -579,3 +579,81 @@
 .sl-gain { animation: sl-gain 1.5s var(--sl-ease-out) both; }
 .reduce-motion .sl-gain { animation: none; translate: 0 -14px; }
 @media (prefers-reduced-motion: reduce) { .sl-gain { animation: none; translate: 0 -14px; } }
+
+/* ── Study-room desk poses (Avatar 'type' | 'write' | 'read') ── */
+@keyframes c-type { 0%, 100% { transform: translateY(0); } 25% { transform: translateY(-1.2px); } 50% { transform: translateY(0.4px); } }
+@keyframes c-write { 0%, 100% { transform: translate(0, 0) rotate(0); } 20% { transform: translate(-1.4px, 0.3px) rotate(-4deg); } 45% { transform: translate(0.6px, -0.2px) rotate(3deg); } 70% { transform: translate(-0.8px, 0.4px) rotate(-2deg); } }
+/* a page lifts and settles every ~11 s */
+@keyframes c-page { 0%, 84%, 100% { transform: scaleX(1); opacity: 0; } 87% { opacity: 1; } 91% { transform: scaleX(-1); opacity: 1; } 95% { transform: scaleX(-1); opacity: 0; } }
+.c-type { animation: c-type .42s steps(3, end) infinite; transform-box: fill-box; }
+.c-type-b { animation-delay: -.21s; }
+.c-write { animation: c-write 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 0 100%; }
+.c-page { animation: c-page 11s ease-in-out infinite; transform-box: fill-box; transform-origin: 0% 50%; }
+@media (prefers-reduced-motion: reduce) { .c-type, .c-write, .c-page { animation: none !important; } .c-page { opacity: 0; } }
+.reduce-motion .c-type, .reduce-motion .c-write, .reduce-motion .c-page { animation: none !important; }
+.reduce-motion .c-page { opacity: 0; }
+
+/* ───────── Study room HUD ─────────
+   One surface, one button, one type ramp for everything that floats over the café.
+   Dark ink on the warm room (contrast without glass), 14px corners, hairline edge,
+   no blur, no gradients. Icons are lucide at 18px / 1.75 stroke everywhere. */
+.sl-hud {
+  --hud-bg: rgb(36 29 25 / .9);
+  --hud-raise: rgb(255 246 230 / .07);
+  --hud-line: rgb(255 246 230 / .09);
+  --hud-ink: #fbf3e4;
+  --hud-muted: rgb(251 243 228 / .62);
+  --hud-faint: rgb(251 243 228 / .38);
+  --hud-hover: rgb(255 246 230 / .09);
+  --hud-press: rgb(255 246 230 / .15);
+  --hud-focus: #8fd3a6;
+  --hud-break: #f2c46b;
+  --hud-danger: #f3a093;
+  --hud-r: 14px;
+  --hud-r-sm: 10px;
+  --hud-shadow: 0 1px 1px rgb(0 0 0 / .14), 0 12px 30px -16px rgb(20 10 4 / .7);
+}
+.hud-surface {
+  background: var(--hud-bg);
+  color: var(--hud-ink);
+  border-radius: var(--hud-r);
+  box-shadow: var(--hud-shadow), inset 0 0 0 1px var(--hud-line);
+}
+.hud-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--hud-r-sm);
+  color: var(--hud-ink);
+  transition: background-color .15s, color .15s, transform .12s;
+}
+.hud-btn:hover { background: var(--hud-hover); }
+.hud-btn:active { background: var(--hud-press); transform: scale(.96); }
+.hud-btn[aria-pressed='true'], .hud-btn[aria-expanded='true'] { background: var(--hud-press); }
+.hud-btn:focus-visible, .hud-row:focus-visible { outline: 2px solid var(--hud-focus); outline-offset: 1px; }
+.hud-btn svg { width: 18px; height: 18px; stroke-width: 1.75; }
+.hud-btn-sm { width: 30px; height: 30px; border-radius: 8px; }
+.hud-btn-sm svg { width: 15px; height: 15px; }
+.hud-row {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 8px 10px; border-radius: var(--hud-r-sm); text-align: left;
+  font-size: 14px; font-weight: 600; color: var(--hud-ink);
+  transition: background-color .15s;
+}
+.hud-row:hover { background: var(--hud-hover); }
+.hud-row[aria-pressed='true'], .hud-row[aria-checked='true'] { background: var(--hud-press); }
+.hud-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--hud-faint); }
+.hud-sep { width: 1px; height: 22px; background: var(--hud-line); }
+.hud-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 16px; border-radius: var(--hud-r-sm);
+  background: var(--hud-focus); color: #17301f; font-weight: 800; font-size: 14px;
+  transition: filter .15s, transform .12s;
+}
+.hud-primary:hover { filter: brightness(1.06); }
+.hud-primary:active { transform: scale(.98); }
+.hud-pop { animation: hud-pop .18s var(--ease-out-soft) both; transform-origin: var(--hud-origin, 50% 100%); }
+@keyframes hud-pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hud-pop { animation: none; } }
+.reduce-motion .hud-pop { animation: none; }

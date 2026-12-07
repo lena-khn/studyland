@@ -94,6 +94,22 @@ const MATERIALS = {
   colorWhite: 'white',
   colorTan: 'sand',
   corn: 'gold',
+  // Furniture Kit (prefixed by the loader so they never touch the other kits)
+  'furniture.wood': 'wood',
+  'furniture.woodDark': 'woodDark',
+  'furniture.metal': 'metal',
+  'furniture.metalDark': 'metal',
+  'furniture.metalMedium': 'stoneDark',
+  'furniture.metalLight': 'stone',
+  'furniture.carpet': 'accent',
+  'furniture.carpetWhite': 'cream',
+  'furniture.carpetBlue': 'blue',
+  'furniture.carpetDarker': 'woodDark',
+  'furniture.glass': 'glass',
+  'furniture.lamp': 'cream',
+  'furniture.plant': 'leaf',
+  'furniture._defaultMat': 'white',
+  'furniture.fur': 'sand',
 };
 
 const cache = new Map();

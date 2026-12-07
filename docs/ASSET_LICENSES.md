@@ -9,6 +9,7 @@
 | 19 achievement badges (`src/game/achievements.tsx`) | Original SVG | Project-owned |
 | Town civic buildings, cottages, trees, street lights, benches, fountain, bridges, train, beach props (`src/features/town/art.tsx`) and the architectural drawing kit: windows, doors, shingled roofs, dormers, domes, signage pictograms, garlands (`src/features/town/artKit.tsx`) | Original, procedural SVG drawn for StudyLand (no third-party packs used) | Project-owned |
 | Town ground: cobbled roads, creek banks, shoreline (`src/features/town/TownWorld.tsx`) | Original SVG | Project-owned |
+| Study café: room shell, windows and outdoor views, tables, chairs, counter, pendant and table lamps, table props, light and weather effects (`src/features/studyroom/cafe/CafeArt.tsx`), reaction glyphs (`src/features/studyroom/reactions.tsx`), seated/back-view avatar poses (`src/assets/characters.tsx`) | Original procedural SVG drawn for StudyLand in 2026-12. The supplied café reference image was used only for atmosphere and composition; nothing was traced or copied | Project-owned |
 | Llama and panda mascots, reading/cocoa vignettes (`src/world/mascots.tsx`) | Original SVG, drawn to match the owner's onboarding designs | Project-owned |
 | Parallax world panorama: meadow, flower garden, forest path, riverside, village, orchard, building plot, skies (`src/world/WorldScene.tsx`) | Original procedural SVG | Project-owned |
 | Logo, Study Point coin, XP leaf, app icon (`src/components/brand.tsx`, `public/icon.svg`) | Original SVG | Project-owned |
@@ -16,11 +17,24 @@
 | Nunito Variable font (`@fontsource-variable/nunito`) | Google Fonts via Fontsource | SIL Open Font License 1.1 |
 | Lucide icons (`lucide-react`) | lucide.dev | ISC |
 
-| **Rendered world sprites** (`public/sprites/**`, 60 PNGs, ~1.3 MB): 10 civic buildings, 6 home designs, 3 construction stages, 9 tree species, bushes, rocks, lanterns, benches, market stalls, carts, windmill + sails, watermill, and the 16-item "Village Garden" catalog collection | Rendered in-house by `tools/sprites/render.mjs` from **Kenney "Fantasy Town Kit" 2.0** (https://kenney.nl/assets/fantasy-town-kit) and **Kenney "Nature Kit"** (https://kenney.nl/assets/nature-kit), both by Kenney (www.kenney.nl). Buildings are original StudyLand compositions of the kit's modular pieces; all colours are remapped to the StudyLand palette | **CC0 1.0** (public domain dedication). Commercial use, modification and redistribution allowed; attribution not required. We credit Kenney anyway. |
+| **Rendered world sprites** (`public/sprites/**`, 78 PNGs): 10 civic buildings, 6 home designs, 3 construction stages, 9 tree species, bushes, rocks, lanterns, benches, market stalls, carts, windmill + sails, watermill, the 16-item "Village Garden" catalog collection, and the study café's barista counter, sofa, armchairs, coffee and side tables, bench, bookcases, potted plants, floor lamp, radio, coffee machine and coat rack (`public/sprites/cafe/`) | Rendered in-house by `tools/sprites/render.mjs` from **Kenney "Fantasy Town Kit" 2.0** (https://kenney.nl/assets/fantasy-town-kit), **Kenney "Nature Kit"** (https://kenney.nl/assets/nature-kit) and **Kenney "Furniture Kit"** (https://kenney.nl/assets/furniture-kit), all by Kenney (www.kenney.nl). Buildings are original StudyLand compositions of the kit's modular pieces; all colours are remapped to the StudyLand palette | **CC0 1.0** (public domain dedication). Commercial use, modification and redistribution allowed; attribution not required. We credit Kenney anyway. |
 
 No scraped images or paid assets are included. Third-party art is limited to the CC0 Kenney kits above; the raw kits are **not** committed (they're re-downloadable from the URLs above), only our rendered, recoloured sprites. The reference images supplied during design were used **only as art direction** (palette, isometric cutaway composition, mood). No part of them was traced or copied.
 
 **Replacing art later:** register hand-made PNG/WebP/SVG files in `IMAGE_OVERRIDES` in `src/assets/registry.tsx`, and add a row here for each new asset with its source and license.
+
+## 3D doll family (2026-12)
+
+| Asset | Source | License |
+| --- | --- | --- |
+| 3D avatar dolls: head sculpt, 8 hair sculpts, 4 eye styles, 6 mouths, ears, blush, dress/top/hoodie/sweater/cardigan/overalls/pajama bodies, trousers/shorts/skirts, 4 shoe styles, 5 hats, 3 glasses, headphones, bow, flower, sprout, scarf, 3 bags (`src/features/doll/geom.ts`, `parts.ts`, `Doll.tsx`) | Original. Every part is generated in code (sculpted surface functions, lathes, tapered tubes, face-projected patches); no model files | Project-owned |
+| Shared rig, 16 poses and 8 expressions (`src/features/doll/rig.ts`) | Original procedural animation, written for chibi proportions | Project-owned |
+| 3D companions: panda, llama, bunny, cat, bear, capybara, duck, frog, fox, hamster (+ dog, penguin) (`src/features/doll/Critter.tsx`) | Original, generated in code in the same style as the dolls | Project-owned |
+| Held and table props: pencil, mug, book, watering can, pan, hammer, laptop, notebook (`src/features/doll/props3d.tsx`) | Original, generated in code | Project-owned |
+| Studio lighting environment | three.js `RoomEnvironment`, generated at runtime (no HDR download) | MIT (three.js) |
+| `three`, `@react-three/fiber`, `@react-three/drei` | npm | MIT |
+
+The owner's 3D vinyl-doll reference image set the proportions, materials and face layout. It was used as art direction only; no part of it is in the repo. Blender isn't installed on the build machine. Sketchfab, Fab, Mixamo and the Unity Asset Store need an account login to download, so the owner chose original characters built in code: one consistent style, no license risk, and one shared skeleton for every outfit. No third-party model or animation files were downloaded.
 
 ## Character research (2026-12)
 
@@ -48,7 +62,7 @@ Goal: Township-level environment polish without copying any game's art. Requirem
 
 | Source | Checked | Verdict |
 | --- | --- | --- |
-| **Kenney.nl** — Fantasy Town Kit (160 models), Nature Kit (330), Furniture Kit, City Kit Suburban | Pages, previews and `License.txt` inspected; two kits downloaded | **Used.** CC0, one consistent stylised low-poly style, modular walls/roofs/doors/windows (ideal for original buildings and construction stages), OBJ files with flat palette colours that we can recolour. The Furniture Kit was reviewed but not used: it's plainer than the existing pastel furniture, and mixing it into rooms would break interior consistency. |
+| **Kenney.nl** — Fantasy Town Kit (160 models), Nature Kit (330), Furniture Kit, City Kit Suburban | Pages, previews and `License.txt` inspected; two kits downloaded | **Used.** CC0, one consistent stylised low-poly style, modular walls/roofs/doors/windows (ideal for original buildings and construction stages), OBJ files with flat palette colours that we can recolour. The Furniture Kit is used for the study café's free-standing decor and upholstered seating (barista counter, sofa, armchairs, bookcases, plants, lamps), recoloured to the café palette; tables, wooden chairs and stools stay SVG because they need per-seat layering around the person sitting on them. |
 | Quaternius.com (Medieval Village MegaKit, Stylized Nature MegaKit, Ultimate House Interior) | Pack list inspected | Not used *yet*: CC0 and good quality, but a different (textured, more detailed) style — mixing it with Kenney would violate "one art direction". A good candidate if the world is ever re-rendered in that style wholesale. |
 | Poly Haven | Known catalogue | CC0, but photoreal textures/HDRIs/models — excluded by the "no realistic" rule. |
 | poly.pizza | Known catalogue | Mixed CC0 / CC-BY per model by many authors → inconsistent styles and per-model attribution. |

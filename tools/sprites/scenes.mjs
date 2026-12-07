@@ -5,6 +5,7 @@
 export const KITS = {
   town: 'fantasy-town-kit/x/Models/OBJ format',
   nature: 'nature-kit/x/Models/OBJ format',
+  furniture: 'furniture-kit/x/Models/OBJ format',
 };
 
 const T = (m) => `town:${m}`;
@@ -310,4 +311,78 @@ const ITEMS = [
 ];
 const ITEM_SCENES = ITEMS.map(([id, parts, tint = {}]) => ({ name: `item/${id}`, vscale: 1.2, shadow: 0.2, tint, parts }));
 
-export const SCENES = [...CIVIC, ...HOMES, ...STAGES, ...NATURE, ...ITEM_SCENES];
+/* ───────────── Study café furniture (Furniture Kit, café engine scale) ─────────────
+ * The café draws 1 tile = 64×32 px like the town; FS scales the kit so a chair seat
+ * sits at the café's seat height (≈21 px). Origin = back corner of the footprint. */
+const F = (m) => `furniture:${m}`;
+const FS = 2.6;
+const CAFE_TINT = { wood: '#d9a874', woodDark: '#9a6744', metal: '#5d5a63', cream: '#fff1d6', leaf: '#6fae7c', accent: '#e7a28e', blue: '#8fb3e0' };
+const BOOK = ['#c97f6a', '#e6c27a', '#7fa88f', '#9fb6d9', '#d9a1b8', '#8a6f5c', '#f2d3a6', '#6f9e8a'];
+const shelfBooks = (x0, width, y, seed) => {
+  const out = [];
+  let x = x0 + 0.04;
+  let k = seed;
+  while (x < x0 + width - 0.3) {
+    const tint = { woodDark: BOOK[k % 8], leaf: BOOK[(k + 3) % 8], metal: BOOK[(k + 5) % 8] };
+    out.push({ m: F('books'), at: [x + 0.39, y, 0.07 + (k % 2) * 0.05], s: [FS, FS * (1 + (k % 3) * 0.12), FS], tint });
+    x += 0.3 + (k % 2) * 0.04;
+    k += 1;
+  }
+  return out;
+};
+const SOFA = FS * 0.85; // lounge pieces a touch smaller than the kit so chibi sitters fit the cushions
+const BW = 0.92; // one bookcase column (kit 0.40 wide, squeezed so three fill the café wall)
+const CAFE = [
+  {
+    name: 'cafe/bookcase',
+    shadow: 0.12,
+    tint: CAFE_TINT,
+    parts: [0, 1, 2].flatMap((i) => [
+      { m: F('bookcaseOpen'), at: [(i + 1) * BW, 0, 0], s: [BW / 0.4, FS * 1.18, FS] },
+      ...[0.13, 0.37, 0.61].flatMap((y, j) => (i === 1 && j === 1 ? [{ m: F('plantSmall2'), at: [i * BW + 0.45, y * FS * 1.18, 0.32], s: FS * 1.2 }] : shelfBooks(i * BW, BW, y * FS * 1.18, i * 3 + j))),
+    ]),
+  },
+  { name: 'cafe/floor-lamp', shadow: 0.12, tint: CAFE_TINT, parts: [{ m: F('lampRoundFloor'), at: [0.06, 0, 0.06], s: FS * 1.15 }] },
+  { name: 'cafe/plant-tall', shadow: 0.14, tint: CAFE_TINT, parts: [{ m: F('pottedPlant'), at: [0, 0, 0], s: FS * 1.2 }] },
+  { name: 'cafe/plant-mid', shadow: 0.14, tint: CAFE_TINT, parts: [{ m: F('pottedPlant'), at: [0, 0, 0], s: FS * 0.85 }] },
+  { name: 'cafe/plant-small', shadow: 0.1, tint: CAFE_TINT, parts: [{ m: F('plantSmall1'), at: [0, 0, 0], s: FS * 1.6 }] },
+  { name: 'cafe/coffee-machine', shadow: 0.1, tint: CAFE_TINT, parts: [{ m: F('kitchenCoffeeMachine'), at: [0.25, 0, 0], s: FS * 0.9 }] },
+  { name: 'cafe/coat-rack', shadow: 0.12, tint: CAFE_TINT, parts: [{ m: F('coatRackStanding'), at: [0, 0, 0], s: FS }] },
+  // ── lounge & café furniture for the full-room café (2026-12) ──
+  // Kit models face +z (engine +y); rot 1 turns them to face +x. Origins = back corner of the footprint.
+  { name: 'cafe/sofa', shadow: 0.16, tint: { ...CAFE_TINT, cream: '#e9a58f', blue: '#e9a58f' }, parts: [{ m: F('loungeSofa'), at: [0.98 * SOFA, 0, 0], s: SOFA }, { m: F('pillow'), at: [0.3 * SOFA, 0.2 * SOFA, 0.1 * SOFA], s: SOFA * 0.9, tint: { cream: '#f6d58e', blue: '#f6d58e' } }] },
+  { name: 'cafe/armchair', shadow: 0.16, tint: { ...CAFE_TINT, cream: '#7fa88f', blue: '#7fa88f' }, parts: [{ m: F('loungeChair'), at: [0, 0, 0], s: SOFA, rot: 1 }] },
+  { name: 'cafe/armchair-y', shadow: 0.16, tint: { ...CAFE_TINT, cream: '#e6c27a', blue: '#e6c27a' }, parts: [{ m: F('loungeChair'), at: [0.49 * SOFA, 0, 0], s: SOFA }] },
+  { name: 'cafe/armchair-mustard', shadow: 0.16, tint: { ...CAFE_TINT, cream: '#e6c27a', blue: '#e6c27a' }, parts: [{ m: F('loungeChair'), at: [0, 0, 0], s: SOFA, rot: 1 }] },
+  { name: 'cafe/coffee-table', shadow: 0.14, tint: CAFE_TINT, parts: [{ m: F('tableCoffee'), at: [0.2 * FS, 0, 0.1 * FS], s: FS }, { m: F('books'), at: [0.34 * FS, 0.23 * FS, 0.12 * FS], s: FS * 1.1, tint: { woodDark: '#c97f6a', leaf: '#e6c27a', metal: '#7fa88f' } }] },
+  { name: 'cafe/side-table', shadow: 0.14, tint: CAFE_TINT, parts: [{ m: F('sideTable'), at: [0.26 * FS, 0, 0.01 * FS], s: [FS * 0.5, FS, FS] }, { m: F('lampRoundTable'), at: [0.18 * FS, 0.38 * FS, 0.08 * FS], s: FS, glow: true }] },
+  {
+    name: 'cafe/barista',
+    shadow: 0.12,
+    tint: { ...CAFE_TINT, cream: '#f3e3c8', blue: '#7fa88f', metal: '#efe6d8' },
+    parts: [
+      ...[0, 1, 2, 3].map((i) => ({ m: F(i === 1 ? 'kitchenCabinetDrawer' : 'kitchenCabinet'), at: [(i + 1) * 0.43 * FS, 0, 0], s: FS })),
+      { m: F('kitchenCoffeeMachine'), at: [0.43 * FS * 0.75, 0.45 * FS, 0.06 * FS], s: FS * 1.25, tint: { metal: '#5d5a63' } },
+      { m: F('kitchenBlender'), at: [0.43 * FS * 2.45, 0.45 * FS, 0.12 * FS], s: FS, tint: { metal: '#5d5a63' } },
+      { m: F('toaster'), at: [0.43 * FS * 1.7, 0.45 * FS, 0.12 * FS], s: FS, tint: { metal: '#e7a28e' } },
+      { m: F('plantSmall3'), at: [0.43 * FS * 3.6, 0.45 * FS, 0.22 * FS], s: FS * 1.6 },
+      { m: F('plantSmall2'), at: [0.43 * FS * 3.2, 0.45 * FS, 0.1 * FS], s: FS * 1.3 },
+    ],
+  },
+  { name: 'cafe/bookcase-low', shadow: 0.12, tint: CAFE_TINT, parts: [{ m: F('bookcaseOpenLow'), at: [0.4 * FS, 0, 0], s: FS }, ...shelfBooks(0, 0.4 * FS, 0.03 * FS, 4).slice(0, 3), ...shelfBooks(0, 0.4 * FS, 0.24 * FS, 1).slice(0, 2)] },
+  {
+    name: 'cafe/plant-big',
+    shadow: 0.14,
+    tint: { ...CAFE_TINT, leaf: '#5f9e6e', leafDark: '#3f7a55', stone: '#e8a27f', stoneDark: '#c98462' },
+    parts: [
+      { m: N('pot_large'), at: [0, 0, 0], s: [1.15, 2.4, 1.15] },
+      { m: N('plant_bushDetailed'), at: [0, 0.46, 0], s: [1.25, 1.7, 1.25] },
+      { m: N('plant_bushLarge'), at: [0.04, 1.0, -0.02], s: [1.45, 1.9, 1.45] },
+      { m: N('plant_bush'), at: [-0.06, 1.38, 0.04], s: [1.0, 1.3, 1.0] },
+    ],
+  },
+  { name: 'cafe/bench', shadow: 0.14, tint: { ...CAFE_TINT, cream: '#e9a58f', blue: '#e9a58f' }, parts: [{ m: F('benchCushion'), at: [0, 0, 0], s: FS * 0.95, rot: 1 }, { m: F('pillow'), at: [0.12 * FS, 0.2 * FS, 0.45 * FS], s: FS * 0.8, rot: 1, tint: { cream: '#f6d58e', blue: '#f6d58e' } }] },
+  { name: 'cafe/radio', shadow: 0.08, tint: { ...CAFE_TINT, metal: '#e7a28e' }, parts: [{ m: F('radio'), at: [0.32 * FS * 0.8, 0, 0], s: FS * 0.8 }] },
+];
+
+export const SCENES = [...CIVIC, ...HOMES, ...STAGES, ...NATURE, ...ITEM_SCENES, ...CAFE];
