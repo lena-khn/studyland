@@ -686,9 +686,20 @@ export const ACTS: Record<SceneActivity, ActDef> = {
   fishing: { Piece: Fishing, mood: 'idle', dx: -150, lift: 40 },
 };
 
-export function moodFor(act: SceneActivity, mode: WorldMode): Mood {
+/** What the companion does on a short break: a cup of tea, a big stretch, or a little play. */
+export type Rest = 'tea' | 'stretch' | 'play';
+const RESTS: Rest[] = ['tea', 'stretch', 'play'];
+/** Stable per session, so a break doesn't change its mind mid-way. */
+export function restFor(id: string | null | undefined): Rest {
+  if (!id) return 'tea';
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+  return RESTS[Math.abs(h) % RESTS.length];
+}
+
+export function moodFor(act: SceneActivity, mode: WorldMode, rest: Rest = 'tea'): Mood {
   if (mode === 'done') return 'cheer';
-  if (mode === 'short') return 'break';
+  if (mode === 'short') return rest === 'play' ? 'play' : rest === 'stretch' ? 'happy' : 'break';
   if (mode === 'long') return 'sleep';
   if (mode === 'idle') return 'wave';
   if (mode === 'paused') return 'idle';

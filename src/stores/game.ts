@@ -65,7 +65,8 @@ interface GameState {
   updateProfile: (p: Partial<Profile>) => void;
   setAvatar: (a: AvatarConfig) => void;
   setCompanion: (c: Partial<GameState['companion']>) => void;
-  reward: (req: { key: string; kind: RewardKind; points: number; xp: number; label: string; meta?: { minutes?: number } }) => RewardResult;
+  /** `quiet` skips the reward toast (the caller announces it its own way). */
+  reward: (req: { key: string; kind: RewardKind; points: number; xp: number; label: string; meta?: { minutes?: number }; quiet?: boolean }) => RewardResult;
   buy: (itemId: string, qty?: number) => { ok: boolean; reason?: string };
   /** Buy one or more connected land blocks (Build Mode → Land). Validated locally and on the server. */
   buyLand: (blocks: BlockKey[]) => { ok: boolean; reason?: string; spent?: number };
@@ -153,9 +154,9 @@ export const useGame = create<GameState>()(
         const res = grant(get().wallet, { key: req.key, kind: req.kind, points: req.points, xp: req.xp, label: req.label, id: uid('txn') });
         if (res.granted) {
           set({ wallet: res.wallet });
-          if (res.points > 0 || res.xp > 0) get().toast(req.label, res.points, res.xp);
+          if ((res.points > 0 || res.xp > 0) && !req.quiet) get().toast(req.label, res.points, res.xp);
           if (res.levelUp) get().notify({ type: 'unlock', title: `You reached level ${res.levelUp}!`, body: 'New items may be unlocked in the shop.', link: '/app/shop' });
-          cloud.reward(req).then((server) => server && set({ wallet: { ...get().wallet, points: server.points, xp: server.xp } }));
+          cloud.reward({ key: req.key, kind: req.kind, meta: req.meta }).then((server) => server && set({ wallet: { ...get().wallet, points: server.points, xp: server.xp } }));
         }
         return res;
       },

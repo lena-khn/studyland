@@ -1,0 +1,80 @@
+/*
+ * Notification cards: the landing's paper and ink. Warm paper, a 2px ink
+ * contour, a short ink drop plus a soft lift shadow, one tinted chip per tone.
+ */
+.sl-notes { width: min(22rem, calc(100vw - 1.5rem)); bottom: calc(10.5rem + env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; }
+@media (min-width: 768px) {
+  .sl-notes { bottom: 6rem; translate: none; }
+  .sl-notes-left { left: 1rem; right: auto; }
+  .sl-notes-right { left: auto; right: 1rem; }
+}
+
+.sl-note {
+  --tone: #ece6da;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.65rem 0.55rem 0.75rem 0.65rem;
+  border-radius: 14px;
+  background: #fff8ec;
+  color: #22312a;
+  border: 2px solid #1d2a24;
+  box-shadow: 2px 3px 0 #1d2a24, 0 14px 28px -16px rgba(29, 42, 36, 0.45);
+  overflow: hidden;
+  transform-origin: 20% 100%;
+}
+.sl-note[data-tone='focus'] { --tone: #dcebd8; }
+.sl-note[data-tone='break'] { --tone: #d8ebf2; }
+.sl-note[data-tone='reward'] { --tone: #fbefb8; }
+.sl-note[data-tone='social'] { --tone: #f6dccf; }
+.sl-note[data-tone='quiet'] { --tone: #e6d9be; }
+
+.sl-note-buddy {
+  flex: none;
+  display: grid;
+  place-items: end center;
+  width: 3.1rem;
+  height: 3.1rem;
+  margin-top: 0.05rem;
+  border-radius: 999px;
+  background: var(--tone);
+  box-shadow: inset 0 0 0 2px #1d2a24;
+  overflow: visible;
+}
+.sl-note-buddy svg { margin-bottom: 0.15rem; }
+
+.sl-note-title { display: flex; align-items: center; gap: 0.4rem; font-family: var(--font-display); font-weight: 700; font-size: 1rem; line-height: 1.2; letter-spacing: -0.01em; }
+.sl-note-icon { flex: none; display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 999px; background: var(--tone); box-shadow: inset 0 0 0 1.5px #1d2a24; }
+.sl-note-body { display: block; margin-top: 0.15rem; font-size: 0.875rem; line-height: 1.35; color: #4a5a52; }
+
+.sl-note-x { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin: -0.15rem 0 0 0; border-radius: 999px; color: #5a6a62; transition: background-color 0.15s, color 0.15s, transform 0.15s; }
+.sl-note-x:hover { background: rgba(29, 42, 36, 0.07); color: #1d2a24; }
+.sl-note-x:active { transform: scale(0.88); }
+.sl-note-x:focus-visible, .sl-note-btn:focus-visible { outline: 2px solid #1d2a24; outline-offset: 2px; }
+
+.sl-note-btn { height: 1.9rem; padding: 0 0.8rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 700; color: #22312a; background: rgba(29, 42, 36, 0.06); transition: transform 0.15s cubic-bezier(0.34, 1.6, 0.5, 1), background-color 0.15s; }
+.sl-note-btn:hover { background: rgba(29, 42, 36, 0.1); transform: translateY(-1px); }
+.sl-note-btn.is-primary { background: #ffd23f; box-shadow: inset 0 0 0 1.5px #1d2a24, 1px 2px 0 #1d2a24; }
+.sl-note-btn:disabled { opacity: 0.6; }
+
+.sl-note-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--tone); transform-origin: left; box-shadow: inset 0 1px 0 rgba(29, 42, 36, 0.18); transition: transform 0.1s linear; }
+
+/* the companion's little moves */
+@keyframes sl-buddy-hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 14% { transform: translateY(0) scale(1.12, 0.88); } 40% { transform: translateY(-7px) scale(0.94, 1.08); } 62% { transform: translateY(0) scale(1.06, 0.94); } 78% { transform: scale(1); } }
+.sl-buddy-hop, .sl-buddy-bloom { animation: sl-buddy-hop 0.9s cubic-bezier(0.3, 0.7, 0.4, 1) 0.18s 2 both; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes sl-buddy-wave { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-9deg); } 40% { transform: rotate(7deg); } 60% { transform: rotate(-5deg); } 80% { transform: rotate(3deg); } }
+.sl-buddy-wave { animation: sl-buddy-wave 1.1s ease-in-out 0.2s 2 both; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes sl-buddy-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, 0.95); } }
+.sl-buddy-breathe { animation: sl-buddy-breathe 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes sl-buddy-stretch { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(0.92, 1.14); } 55% { transform: scale(0.94, 1.12) rotate(-3deg); } 75% { transform: scale(1.05, 0.96); } }
+.sl-buddy-stretch { animation: sl-buddy-stretch 1.6s ease-in-out 0.2s 2 both; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes sl-bloom { 0% { transform: scale(0) rotate(-40deg); opacity: 0; } 60% { transform: scale(1.25) rotate(8deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+.sl-bloom { animation: sl-bloom 0.7s cubic-bezier(0.34, 1.7, 0.5, 1) both; transform-box: fill-box; transform-origin: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-buddy-hop, .sl-buddy-bloom, .sl-buddy-wave, .sl-buddy-breathe, .sl-buddy-stretch, .sl-bloom { animation: none !important; }
+}
+.reduce-motion .sl-buddy-hop, .reduce-motion .sl-buddy-bloom, .reduce-motion .sl-buddy-wave, .reduce-motion .sl-buddy-breathe, .reduce-motion .sl-buddy-stretch, .reduce-motion .sl-bloom { animation: none !important; }
+
+.dark .sl-note { background: #f6efe2; }

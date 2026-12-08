@@ -20,11 +20,16 @@ import { dayKey, weekKey } from '@/lib/utils';
 import { cloud } from '@/services/cloud';
 
 /* ───────────── notifications ───────────── */
-export function alertUser(cat: NotifCategory, title: string, body?: string, link?: string) {
+/**
+ * Records a notification in the inbox and, optionally, raises a browser
+ * notification. Timer and room moments pass `push: false`: their pop-ups,
+ * cards and sounds come from features/notify (one tab, once).
+ */
+export function alertUser(cat: NotifCategory, title: string, body?: string, link?: string, opts: { push?: boolean } = {}) {
   const s = useSettings.getState();
   if (!s.notifEnabled || !s.notifCategories[cat]) return;
   useGame.getState().notify({ type: cat, title, body, link });
-  if (inQuietHours(s)) return;
+  if (opts.push === false || inQuietHours(s)) return;
   if (s.browserNotifs && typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
     try {
       new Notification(title, { body, icon: '/icon-192.png', tag: cat });
@@ -94,12 +99,13 @@ export function completeActive(manual = false) {
     if (!brk) {
       const r = focusReward(minutes);
       if (r.points > 0 || r.xp > 0) {
-        const res = game.reward({ key: `focus:${a.id}`, kind: 'focus', points: r.points, xp: r.xp, label: 'Focus session complete', meta: { minutes } });
+        // quiet: the points card comes from the notification system, a beat after the completion
+        const res = game.reward({ key: `focus:${a.id}`, kind: 'focus', points: r.points, xp: r.xp, label: 'Focus session complete', meta: { minutes }, quiet: true });
         points = res.points;
         xp = res.xp;
       }
     } else if (minutes >= 3) {
-      const res = game.reward({ key: `break:${a.id}`, kind: 'break', points: ECONOMY.breakTaken.points, xp: ECONOMY.breakTaken.xp, label: 'Break taken — well rested!' });
+      const res = game.reward({ key: `break:${a.id}`, kind: 'break', points: ECONOMY.breakTaken.points, xp: ECONOMY.breakTaken.xp, label: 'Break taken — well rested!', quiet: true });
       points = res.points;
       xp = res.xp;
     }
@@ -120,19 +126,14 @@ export function completeActive(manual = false) {
     const nextCycle = brk ? (a.mode === 'long' ? 0 : ts.cycle) : ts.cycle + 1;
     ts.record(rec, nextCycle);
 
-    if (settings.completionSound) {
-      try {
-        mixer.chime();
-      } catch {
-        /* audio blocked */
-      }
-    }
+    // the completion sound, card and browser notification come from features/notify,
+    // which reacts to this record landing in history (so it fires once, in one tab)
     if (!brk) {
-      alertUser('session', 'Focus session complete!', points ? `+${points} Study Points. Time for a little break.` : 'Nice work. Time for a little break.', '/app/focus');
+      alertUser('session', 'Focus session complete', points ? `+${points} Study Points. Time for a little break.` : 'Nice work. Time for a little break.', '/app/focus', { push: false });
       checkGoals();
       if (settings.autoStartBreaks) startTimer(nextCycle >= settings.longEvery ? 'long' : 'short');
     } else {
-      alertUser('break', 'Break finished', 'Ready when you are — no rush.', '/app/focus');
+      alertUser('break', 'Break finished', 'Ready when you are. No rush.', '/app/focus', { push: false });
       if (settings.autoStartFocus) startTimer('focus');
     }
   } finally {
@@ -288,9 +289,16 @@ export function useAppEngines() {
     const applySound = () => {
       const s = useSound.getState();
       if (!s.playing) return;
-      mixer.apply(s.volumes, s.master, s.muted);
+      mixer.apply(s.volumes, s.master, s.muted || useSettings.getState().fx.muteAll);
     };
     const u4 = useSound.subscribe(applySound);
+    // Mute all also covers the ambient mix
+    let muteAll = useSettings.getState().fx.muteAll;
+    const u6 = useSettings.subscribe((st) => {
+      if (st.fx.muteAll === muteAll) return;
+      muteAll = st.fx.muteAll;
+      applySound();
+    });
 
     return () => {
       window.clearInterval(iv);
@@ -303,6 +311,7 @@ export function useAppEngines() {
       u3();
       u4();
       u5();
+      u6();
     };
   }, []);
 }

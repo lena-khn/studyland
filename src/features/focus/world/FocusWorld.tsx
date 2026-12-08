@@ -40,7 +40,7 @@ import { Puff, SkyBank, Sunburst } from "@/pages/public/landing/heroArt";
 import type { CompanionKind } from "@/assets/characters";
 import type { DayPhase } from "@/world/daynight";
 import type { SceneActivity } from "@/features/focus/scene/activities";
-import { ACTS, moodFor, type WorldMode } from "./acts";
+import { ACTS, moodFor, type Rest, type WorldMode } from "./acts";
 
 const FAR: Wave[] = [
   [22, 240, 0.3],
@@ -103,9 +103,12 @@ export function FocusWorld({
   kind,
   phase,
   onPoke,
+  rest = "tea",
 }: {
   activity: SceneActivity;
   mode: WorldMode;
+  /** short breaks: tea, a stretch or a little play */
+  rest?: Rest;
   p: number;
   kind: CompanionKind;
   phase: DayPhase;
@@ -123,7 +126,7 @@ export function FocusWorld({
   const wash = WASH[phase];
   // phones: lift the land so the controls sit on grass in front of it
   const lift = narrow ? "translate(0 -120)" : undefined;
-  const mood = moodFor(activity, mode);
+  const mood = moodFor(activity, mode, rest);
   const Piece = act.Piece;
   // the sun sits behind the clock; lower on phones where the type is taller
   const sunY = narrow ? 260 : 300;
@@ -301,7 +304,7 @@ export function FocusWorld({
             <g transform={`translate(${CX} ${GROUND - (act.lift ?? 0) * K})`}>
               <g
                 data-poke="friend"
-                className={done ? "fw-cheer" : undefined}
+                className={done ? "fw-cheer" : mode === "short" && rest === "stretch" ? "fw-stretch" : mode === "short" && rest === "play" ? "lw-hop" : undefined}
                 onClick={(e) => onPoke(e.clientX, e.clientY)}
                 style={{ cursor: "pointer" }}
               >
@@ -314,6 +317,18 @@ export function FocusWorld({
                 />
               </g>
             </g>
+            {/* a gentle celebration: petals drift up around the companion */}
+            {done && (
+              <g transform={`translate(${CX} ${GROUND - 160})`} aria-hidden>
+                {[-120, -70, 60, 110, -20, 30].map((x, i) => (
+                  <g key={i} transform={`translate(${x} ${(i % 3) * -30})`}>
+                    <g className="fw-petal" style={{ animationDelay: `${i * 0.35}s` }}>
+                      <path d="M0 0 C8 -10 18 -6 14 4 C10 12 2 8 0 0 Z" fill={[PAL.pink, PAL.gold, "#b9a4ff"][i % 3]} stroke="#1d2a24" strokeWidth={2} />
+                    </g>
+                  </g>
+                ))}
+              </g>
+            )}
             {mode === "long" && (
               <g transform={`translate(${CX + 40} ${GROUND - 230})`}>
                 {["z", "z", "Z"].map((z, i) => (

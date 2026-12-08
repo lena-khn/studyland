@@ -174,9 +174,7 @@ export function TimerPanel({ compact = false, minimal = false }: { compact?: boo
   const brk = isBreak(shownMode);
   const ringColor = brk ? 'var(--sl-sky-strong)' : 'var(--sl-green)';
 
-  useEffect(() => {
-    document.title = active ? `${display} · ${brk ? 'Break' : 'Focus'} — StudyLand` : 'StudyLand';
-  }, [display, active, brk]);
+  // the tab title is kept by features/notify/useFx, app-wide
 
   const begin = () => {
     try {

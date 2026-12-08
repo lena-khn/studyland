@@ -1,9 +1,39 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { idbStorage } from '@/lib/idbStorage';
+import type { Melody, SoundTheme } from '@/lib/sfx';
 
 export type Theme = 'light' | 'dark' | 'system';
 export type NotifCategory = 'session' | 'break' | 'deadline' | 'exam' | 'achievement' | 'friend' | 'unlock' | 'weekly';
+
+/** Timer sounds and in-app notification preferences. */
+export interface FxSettings {
+  /** start / pause / resume / completion cues */
+  timerSounds: boolean;
+  timerVolume: number;
+  /** points, invitations, people joining */
+  notifVolume: number;
+  focusDoneSound: Melody;
+  breakDoneSound: Melody;
+  theme: SoundTheme;
+  /** in-app cards for timer moments */
+  inAppCards: boolean;
+  inviteNotifs: boolean;
+  /** silences every timer cue, notification sound and the ambient mix */
+  muteAll: boolean;
+}
+
+export const DEFAULT_FX: FxSettings = {
+  timerSounds: true,
+  timerVolume: 0.7,
+  notifVolume: 0.6,
+  focusDoneSound: 'bloom',
+  breakDoneSound: 'tower',
+  theme: 'chimes',
+  inAppCards: true,
+  inviteNotifs: true,
+  muteAll: false,
+};
 
 export interface Settings {
   theme: Theme;
@@ -29,6 +59,7 @@ export interface Settings {
   notifCategories: Record<NotifCategory, boolean>;
   quietHours: { enabled: boolean; start: string; end: string };
   muteAmbientOnAlerts: boolean;
+  fx: FxSettings;
   privacy: {
     profileVisibility: 'private' | 'friends';
     houseVisibility: 'private' | 'friends' | 'public';
@@ -50,6 +81,7 @@ export interface Settings {
 interface S extends Settings {
   set: (p: Partial<Settings>) => void;
   setPrivacy: (p: Partial<Settings['privacy']>) => void;
+  setFx: (p: Partial<FxSettings>) => void;
   reset: () => void;
 }
 
@@ -74,6 +106,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notifCategories: { session: true, break: true, deadline: true, exam: true, achievement: true, friend: true, unlock: true, weekly: true },
   quietHours: { enabled: false, start: '22:00', end: '07:00' },
   muteAmbientOnAlerts: false,
+  fx: DEFAULT_FX,
   privacy: {
     profileVisibility: 'private',
     houseVisibility: 'private',
@@ -102,17 +135,20 @@ export const useSettings = create<S>()(
         else if (p.onlineStatus === true && next.onlineVisibility === 'nobody') next.onlineVisibility = 'friends';
         set({ privacy: next });
       },
+      setFx: (p) => set({ fx: { ...get().fx, ...p } }),
       reset: () => set(DEFAULT_SETTINGS),
     }),
     {
       name: 'sl-settings',
       storage: createJSONStorage(() => idbStorage),
-      version: 3,
+      version: 4,
       // v2: light mode became the default. 'system' was the old implicit default, so move it to light once.
       // v3: new privacy fields for the community (online visibility, messages, gifts).
       migrate: (persisted, version) => {
         const p = (persisted ?? {}) as Partial<Settings>;
         if (version < 2 && p.theme === 'system') p.theme = 'light';
+        // v4: timer sounds moved into `fx`; the old completion-chime switch carries over
+        if (version < 4) p.fx = { ...DEFAULT_FX, timerSounds: p.completionSound ?? true };
         if (version < 3) {
           const old = (p.privacy ?? {}) as Partial<Settings['privacy']>;
           p.privacy = { ...DEFAULT_SETTINGS.privacy, ...old, onlineVisibility: old.onlineStatus ? 'friends' : 'nobody' };
@@ -122,7 +158,7 @@ export const useSettings = create<S>()(
       // nested objects added in later versions keep their defaults
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<S>;
-        return { ...current, ...p, privacy: { ...current.privacy, ...(p.privacy ?? {}) } };
+        return { ...current, ...p, privacy: { ...current.privacy, ...(p.privacy ?? {}) }, fx: { ...current.fx, ...(p.fx ?? {}) } };
       },
     },
   ),

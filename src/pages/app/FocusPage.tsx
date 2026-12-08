@@ -45,7 +45,7 @@ import { SCENE_ACTIVITIES, sceneActivity } from '@/features/focus/scene/activiti
 import { Seeds, Vine } from '@/features/focus/scene/Vine';
 import { FinaleActions, RewardTally } from '@/features/focus/scene/Finale';
 import { FocusWorld, SKY } from '@/features/focus/world/FocusWorld';
-import type { WorldMode } from '@/features/focus/world/acts';
+import { restFor, type WorldMode } from '@/features/focus/world/acts';
 import { CompanionPortrait } from '@/assets/characters';
 import { WorldNav } from '@/components/layout/AppLayout';
 import { createField } from '@/pages/public/landing/field';
@@ -121,6 +121,7 @@ export default function FocusPage() {
   const longEvery = Math.max(2, settings.longEvery || 4);
   const roundsDone = Math.min(cycle, longEvery);
   const name = companion.name || 'Your companion';
+  const rest = restFor(active?.id);
 
   // the landing's pointer field and pokes, scoped to this page
   useEffect(() => {
@@ -134,12 +135,15 @@ export default function FocusPage() {
     };
   }, [reduced]);
 
+  // the countdown in the tab title is kept app-wide by features/notify/useFx
   useEffect(() => {
-    document.title = active ? `${display} · ${brk ? 'Break' : 'Focus'} — StudyLand` : 'Focus — StudyLand';
+    if (useTimer.getState().active) return;
+    const was = document.title;
+    document.title = 'Focus — StudyLand';
     return () => {
-      document.title = 'StudyLand';
+      if (document.title === 'Focus — StudyLand') document.title = was;
     };
-  }, [display, active, brk]);
+  }, []);
 
   useEffect(() => {
     const on = () => setFull(!!document.fullscreenElement);
@@ -199,7 +203,11 @@ export default function FocusPage() {
     : brk
       ? shownMode === 'long' || mode === 'long'
         ? `${name} is having a nap`
-        : `${name} is having a cup of tea`
+        : rest === 'stretch'
+          ? `${name} is having a big stretch`
+          : rest === 'play'
+            ? `${name} is playing for a bit`
+            : `${name} is having a cup of tea`
       : running
         ? `${name} is ${activity.busy}`
         : active
@@ -211,7 +219,7 @@ export default function FocusPage() {
   return (
     <div ref={root} className={cn('sl-landing fixed inset-0 z-30 overflow-hidden', reduced && 'fw-still')} style={{ background: SKY[phase] }}>
       {/* ── the place ── */}
-      <FocusWorld activity={activity.id} mode={worldMode} p={pieceP} kind={companion.kind} phase={phase} onPoke={onPoke} />
+      <FocusWorld activity={activity.id} mode={worldMode} p={pieceP} kind={companion.kind} phase={phase} onPoke={onPoke} rest={rest} />
       <div className="lw-grain" aria-hidden />
 
       <ModeVeil mode={brk ? 'break' : 'focus'} phase={phase} reduced={reduced} label={brk ? (shownMode === 'long' ? 'Long break' : 'Short break') : 'Focus'} />
@@ -569,6 +577,7 @@ function Stepper({ label, value, onChange, min = 1, max = 180 }: { label: string
 function SessionSettings({ locked }: { locked: boolean }) {
   const settings = useSettings();
   const setS = useSettings((s) => s.set);
+  const setFx = useSettings((s) => s.setFx);
   const customMin = useTimer((s) => s.customMin);
   const setMeta = useTimer((s) => s.setMeta);
   return (
@@ -614,7 +623,7 @@ function SessionSettings({ locked }: { locked: boolean }) {
       <div className="divide-y divide-[#1d2a24]/10">
         <Toggle checked={settings.autoStartBreaks} onChange={(v) => setS({ autoStartBreaks: v })} label="Start breaks automatically" />
         <Toggle checked={settings.autoStartFocus} onChange={(v) => setS({ autoStartFocus: v })} label="Start the next focus automatically" />
-        <Toggle checked={settings.completionSound} onChange={(v) => setS({ completionSound: v })} label="Completion chime" />
+        <Toggle checked={settings.fx.timerSounds && !settings.fx.muteAll} onChange={(v) => setFx({ timerSounds: v, ...(v ? { muteAll: false } : {}) })} label="Timer sounds" />
         <Toggle
           checked={settings.browserNotifs}
           onChange={async (v) => {
@@ -626,7 +635,13 @@ function SessionSettings({ locked }: { locked: boolean }) {
           label="Browser notifications"
         />
       </div>
-      <p className="text-[12px] leading-relaxed opacity-60">Space start / pause · F end · R reset · H hide interface</p>
+      <p className="text-[12px] leading-relaxed opacity-60">
+        More sound choices in{' '}
+        <Link to="/app/settings#sounds" className="font-semibold underline">
+          Settings
+        </Link>
+        . Space start / pause · F end · R reset · H hide interface
+      </p>
     </div>
   );
 }

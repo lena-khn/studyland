@@ -10,6 +10,7 @@ import { useAuth } from '@/stores/auth';
 import { Button, Card, Confirm, Input, PageHeader, SectionTitle, Select, Toggle } from '@/components/ui';
 import { NavIcon, type NavIconName } from '@/components/illustrations';
 import { SoundMixer } from '@/features/sound/SoundMixer';
+import { SoundSettings } from '@/features/notify/SoundSettings';
 import { ThemeThumb } from '@/components/ThemeThumb';
 import type { LandTheme } from '@/components/GardenBackdrop';
 import { cn, downloadBlob } from '@/lib/utils';
@@ -67,7 +68,8 @@ const SURROUNDINGS: Array<{ id: LandTheme; name: string }> = [
 const SECTIONS: Array<[id: string, label: string]> = [
   ['appearance', 'Appearance'],
   ['focus', 'Focus'],
-  ['audio', 'Audio'],
+  ['sounds', 'Sounds & alerts'],
+  ['audio', 'Ambient'],
   ['notifications', 'Notifications'],
   ['privacy', 'Privacy'],
   ['account', 'Account & data'],
@@ -257,30 +259,28 @@ export default function SettingsPage() {
               }} />
           </label>
         </div>
-        <Toggle checked={s.completionSound} onChange={(v) => s.set({ completionSound: v })} label="Completion chime" />
         <Toggle checked={s.autoStartBreaks} onChange={(v) => s.set({ autoStartBreaks: v })} label="Start breaks automatically" />
         <Toggle checked={s.autoStartFocus} onChange={(v) => s.set({ autoStartFocus: v })} label="Start next focus automatically" />
       </Group>
 
-      <Group id="audio" title="Audio" icon="companion" tint="bg-sky">
+      <Group id="sounds" title="Sounds & alerts" icon="bell" tint="bg-butter" hint="Soft cues for each part of a session. Never an alarm.">
+        <SoundSettings onMessage={setMsg} />
+      </Group>
+
+      <Group id="audio" title="Ambient sounds" icon="companion" tint="bg-sky">
         <SoundMixer />
         <Toggle checked={s.muteAmbientOnAlerts} onChange={(v) => s.set({ muteAmbientOnAlerts: v })} label="Quiet ambient audio during alerts" />
       </Group>
 
       <Group id="notifications" title="Notifications" icon="bell" tint="bg-peach" hint="Gentle nudges only — keep the ones that help.">
         <Toggle checked={s.notifEnabled} onChange={(v) => s.set({ notifEnabled: v })} label="All notifications" />
-        <Toggle
-          checked={s.browserNotifs}
-          onChange={async (v) => {
-            if (!v) return s.set({ browserNotifs: false });
-            if (typeof Notification === 'undefined') return setMsg('This browser doesn’t support notifications.');
-            const p = await Notification.requestPermission();
-            s.set({ browserNotifs: p === 'granted' });
-            if (p !== 'granted') setMsg('Notification permission was not granted. You can change this in your browser settings.');
-          }}
-          label="Browser notifications"
-          description="Only when StudyLand is in the background. Requires permission."
-        />
+        <p className="py-2 text-sm text-muted">
+          Browser notifications live in{' '}
+          <a href="#sounds" className="font-bold underline">
+            Sounds &amp; alerts
+          </a>
+          .
+        </p>
         <div className="my-2 grid gap-x-6 rounded-tile bg-bg2 px-4 py-2 sm:grid-cols-2">
           {CATS.map(([k, l]) => (
             <Toggle key={k} checked={s.notifCategories[k]} onChange={(v) => s.set({ notifCategories: { ...s.notifCategories, [k]: v } })} label={l} />

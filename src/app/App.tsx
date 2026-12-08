@@ -11,6 +11,8 @@ import { Button } from '@/components/ui';
 import { BootSettled, bootFail, firstLine, SceneLoader, startBoot, WorldLoader } from '@/features/loading';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { RewardToast } from '@/components/Toast';
+import { NotifyStack } from '@/features/notify/NotifyStack';
+import { useFx } from '@/features/notify/useFx';
 import { CompletionDialog } from '@/features/focus/CompletionDialog';
 import { CloudSync } from '@/features/social/CloudSync';
 import { CommunityLive } from '@/features/community/CommunityLive';
@@ -102,6 +104,7 @@ function RequireOnboarded({ children }: { children: ReactNode }) {
 
 function Engines() {
   useAppEngines();
+  useFx();
   return null;
 }
 
@@ -197,6 +200,7 @@ function Routed() {
           </Routes>
         </Suspense>
         <RewardToast />
+        <NotifyStack />
         <CompletionDialog />
       </BrowserRouter>
     </ErrorBoundary>

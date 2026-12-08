@@ -35,6 +35,7 @@ import { DEFAULT_AVATAR, type AvatarConfig, type CompanionKind } from '@/assets/
 import { StudyScene, type ScenePerson, type ScenePhase } from '@/features/studyroom/StudyScene';
 import type { CafeMood } from '@/features/studyroom/cafe/CafeArt';
 import { useStudyRoom } from '@/features/studyroom/useStudyRoom';
+import { useRoomFx } from '@/features/notify/useRoomFx';
 import { AMBIENCES, CAFE_ENVS, RoomForm } from '@/features/studyroom/RoomForm';
 import { ActivityPicker, ChatButton, HudButton, HudNotice, HudPanel, PeopleCluster, QuickPhrases, ReactionPicker, SayLog, RoomInfo, ShowUiButton, TimerHud, Toolbar, ViewSettings, WaitingHud, ZoomControls, type ToolPanel } from '@/features/studyroom/RoomHud';
 import { CAFE_SEATS } from '@/features/studyroom/cafe/layout';
@@ -69,6 +70,7 @@ function Room() {
   const { id = '' } = useParams();
   const nav = useNavigate();
   const r = useStudyRoom(id);
+  useRoomFx(r);
   const myAvatar = useGame((s) => s.avatar);
   const myPet = useGame((s) => s.companion);
   const [panel, setPanel] = useState<ToolPanel>(null);

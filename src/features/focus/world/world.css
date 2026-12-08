@@ -28,6 +28,12 @@
 @keyframes fw-cheer { 0%, 100% { transform: translateY(0) scale(1, 1); } 12% { transform: translateY(0) scale(1.1, 0.9); } 40% { transform: translateY(-30px) scale(0.94, 1.08); } 62% { transform: translateY(0) scale(1.08, 0.92); } 76% { transform: scale(1); } }
 .fw-cheer { animation: fw-cheer 1.3s ease-in-out 3; transform-box: fill-box; transform-origin: 50% 100%; }
 .fw-lamp-on { opacity: 1; }
+/* short break: a big slow stretch */
+@keyframes fw-stretch { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(0.93, 1.12); } 50% { transform: scale(0.94, 1.11) rotate(-2deg); } 70% { transform: scale(1.04, 0.97); } 85% { transform: scale(1, 1); } }
+.fw-stretch { animation: fw-stretch 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+/* focus complete: petals drift up and fade */
+@keyframes fw-petal { 0% { transform: translateY(30px) scale(0) rotate(0); opacity: 0; } 20% { transform: translateY(0) scale(1.1) rotate(20deg); opacity: 1; } 100% { transform: translate(18px, -120px) scale(0.8) rotate(200deg); opacity: 0; } }
+.fw-petal { animation: fw-petal 3.2s cubic-bezier(0.3, 0.7, 0.4, 1) infinite both; transform-box: fill-box; transform-origin: center; }
 
 /* the countdown: landing title type, each digit springs when it changes */
 .fw-clock { font-family: var(--font-display); font-weight: 650; line-height: 0.9; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -49,7 +55,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .fw-pop, .fw-grow, .fw-fade { transition: none !important; }
-  .fw-enter, .fw-flicker, .fw-bubble, .fw-whisk, .fw-zzz, .fw-cheer, .fw-clock .fw-d, .fw-clock.is-paused { animation: none !important; }
+  .fw-enter, .fw-flicker, .fw-bubble, .fw-whisk, .fw-zzz, .fw-cheer, .fw-stretch, .fw-petal, .fw-clock .fw-d, .fw-clock.is-paused { animation: none !important; }
 }
-.fw-still .fw-enter, .fw-still .fw-clock .fw-d, .fw-still [class*='lw-'], .fw-still .fw-flicker, .fw-still .fw-bubble, .fw-still .fw-whisk, .fw-still .fw-zzz, .fw-still .fw-cheer { animation: none !important; }
+.fw-still .fw-enter, .fw-still .fw-clock .fw-d, .fw-still [class*='lw-'], .fw-still .fw-flicker, .fw-still .fw-bubble, .fw-still .fw-whisk, .fw-still .fw-zzz, .fw-still .fw-cheer, .fw-still .fw-stretch, .fw-still .fw-petal { animation: none !important; }
 .fw-still .fw-pop, .fw-still .fw-grow, .fw-still .fw-fade { transition: none !important; }
