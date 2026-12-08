@@ -1,0 +1,191 @@
+/* StudyLand landing — ambient loops and field hooks.
+ * Durations follow the motion system (motion.ts): ambient loops are long and
+ * de-synchronised (negative delays) so nothing pulses in unison. */
+
+.sl-landing {
+  --lw-ink: #22312a;
+  color: var(--lw-ink);
+  overflow-x: clip;
+}
+
+/* field.ts writes individual transform properties; give each kind a pivot */
+.sl-landing [data-fx] { transform-box: fill-box; }
+.sl-landing [data-fx='bend'],
+.sl-landing [data-fx='look'],
+.sl-landing [data-fx='nudge'] { transform-origin: 50% 100%; }
+.sl-landing [data-fx='swing'] { transform-origin: 50% 0%; }
+
+@keyframes lw-sway { 0%, 100% { transform: rotate(-1.4deg); } 50% { transform: rotate(1.6deg); } }
+@keyframes lw-drift { 0%, 100% { transform: translateX(calc(var(--d, 60px) * -0.5)); } 50% { transform: translateX(calc(var(--d, 60px) * 0.5)); } }
+@keyframes lw-fly-a { 0% { transform: translate(0, 0); } 25% { transform: translate(80px, -40px) rotate(8deg); } 50% { transform: translate(170px, 4px); } 75% { transform: translate(70px, 38px) rotate(-6deg); } 100% { transform: translate(0, 0); } }
+@keyframes lw-fly-b { 0% { transform: translate(0, 0); } 30% { transform: translate(-90px, 26px) rotate(-8deg); } 60% { transform: translate(-30px, -50px); } 100% { transform: translate(0, 0); } }
+@keyframes lw-flutter { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.28); } }
+@keyframes lw-bird { from { transform: translateX(-500px); } to { transform: translateX(2300px); } }
+@keyframes lw-flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-0.7); } }
+@keyframes lw-flag { 0%, 100% { transform: skewY(0deg) scaleX(1); } 50% { transform: skewY(-5deg) scaleX(0.94); } }
+@keyframes lw-flow { to { stroke-dashoffset: -120; } }
+@keyframes lw-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes lw-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.03); } }
+@keyframes lw-steam { 0% { opacity: 0; transform: translate(0, 0) scale(0.6); } 30% { opacity: 0.75; } 100% { opacity: 0; transform: translate(6px, -46px) scale(1.5); } }
+@keyframes lw-smoke { 0% { opacity: 0; transform: translate(0, 0) scale(0.5); } 25% { opacity: 0.85; } 100% { opacity: 0; transform: translate(26px, -90px) scale(1.7); } }
+@keyframes lw-firefly { 0%, 100% { transform: translate(0, 0); opacity: 0.15; } 30% { opacity: 1; } 50% { transform: translate(18px, -22px); opacity: 0.9; } 80% { transform: translate(-10px, -8px); opacity: 0.25; } }
+@keyframes lw-twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes lw-spin { to { transform: rotate(360deg); } }
+@keyframes lw-write { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(3px, 1px) rotate(4deg); } 50% { transform: translate(6px, 0) rotate(-2deg); } 75% { transform: translate(2px, 1px) rotate(3deg); } }
+@keyframes lw-page { 0%, 70% { transform: scaleX(1); } 85% { transform: scaleX(-1); } 100% { transform: scaleX(-1); opacity: 0; } }
+@keyframes lw-ripple { 0% { transform: scale(0.3); opacity: 0.7; } 100% { transform: scale(1.8); opacity: 0; } }
+@keyframes lw-hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(0) scale(1.08, 0.92); } 45% { transform: translateY(-14px) scale(0.95, 1.06); } 70% { transform: translateY(0) scale(1.05, 0.95); } }
+@keyframes lw-walk { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-3px) rotate(2deg); } }
+@keyframes lw-fountain { 0% { transform: translateY(0) scaleY(0.4); opacity: 0.9; } 100% { transform: translateY(-34px) scaleY(1); opacity: 0; } }
+@keyframes lw-heart { 0% { transform: translateY(0) scale(0.6); opacity: 0; } 20% { opacity: 1; transform: translateY(-8px) scale(1.1); } 100% { transform: translateY(-50px) scale(0.9); opacity: 0; } }
+@keyframes lw-shine { 0%, 100% { opacity: 0.18; } 50% { opacity: 0.32; } }
+@keyframes lw-cta-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 201, 60, 0.0), 0 7px 0 0 #2f7d24; } 50% { box-shadow: 0 0 0 10px rgba(255, 201, 60, 0.18), 0 7px 0 0 #2f7d24; } }
+
+.lw-sway { animation: lw-sway 6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.lw-drift { animation: lw-drift 38s ease-in-out infinite; }
+.lw-fly-a { animation: lw-fly-a 15s ease-in-out infinite; }
+.lw-fly-b { animation: lw-fly-b 12s ease-in-out infinite; }
+.lw-flutter { animation: lw-flutter 0.26s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.lw-bird { animation: lw-bird 26s linear infinite; }
+.lw-flap { animation: lw-flap 0.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.lw-flag { animation: lw-flag 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 0% 50%; }
+.lw-flow { stroke-dasharray: 30 90; animation: lw-flow 3.2s linear infinite; }
+.lw-bob { animation: lw-bob 3.4s ease-in-out infinite; }
+.lw-breathe { animation: lw-breathe 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.lw-steam { animation: lw-steam 3.2s ease-out infinite; transform-box: fill-box; transform-origin: center bottom; }
+.lw-smoke { animation: lw-smoke 4.5s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.lw-firefly { animation: lw-firefly 6s ease-in-out infinite; }
+.lw-twinkle { animation: lw-twinkle 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.lw-spin { animation: lw-spin 14s linear infinite; transform-box: fill-box; transform-origin: center; }
+.lw-write { animation: lw-write 0.9s ease-in-out infinite; transform-box: fill-box; transform-origin: 0% 100%; }
+.lw-page { animation: lw-page 3.8s ease-in-out infinite; transform-box: fill-box; transform-origin: 0% 50%; }
+.lw-ripple { animation: lw-ripple 3s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.lw-hop { animation: lw-hop 1s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.lw-walk { animation: lw-walk 0.5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.lw-fountain { animation: lw-fountain 1.4s ease-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.lw-heart { animation: lw-heart 2.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.lw-shine { animation: lw-shine 7s ease-in-out infinite; }
+
+/* split-text pieces */
+.sl-landing .sl-w { display: inline-block; }
+.sl-landing .sl-c { display: inline-block; will-change: transform; }
+
+/* tactile spring buttons */
+.lw-btn {
+  --b: #2f7d24;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  height: 3.75rem;
+  padding: 0 2rem;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.2rem;
+  letter-spacing: 0.005em;
+  transition: transform 0.45s cubic-bezier(0.34, 1.8, 0.5, 1), box-shadow 0.15s ease, filter 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.lw-btn:hover { transform: translateY(-3px) scale(1.04) rotate(-1deg); }
+.lw-btn:active { transform: translateY(5px) scale(0.97, 0.94); transition-duration: 0.08s; }
+.lw-btn:focus-visible { outline: 4px solid #22312a; outline-offset: 3px; }
+.lw-btn-primary { background: #46a83a; color: #fff; box-shadow: 0 7px 0 0 var(--b); }
+.lw-btn-primary:active { box-shadow: 0 2px 0 0 var(--b); }
+.lw-btn-ghost { background: rgba(255, 252, 244, 0.92); color: #22312a; box-shadow: 0 7px 0 0 rgba(34, 49, 42, 0.18); backdrop-filter: blur(6px); }
+.lw-btn-ghost:active { box-shadow: 0 2px 0 0 rgba(34, 49, 42, 0.18); }
+.lw-btn-glow { animation: lw-cta-glow 2.8s ease-in-out infinite; }
+
+/* display titles: cream letters with a sculpted green extrusion, like a toy-box logo */
+.lw-title { color: #fffaf0; text-shadow: 0 0.045em 0 #2f7d24, 0 0.075em 0 #22612a, 0 0.11em 0.18em rgba(15, 45, 25, 0.35); }
+.lw-title .lw-title-gold, .lw-title-gold { color: #ffd23f; }
+.lw-title-ink { color: #1f3a2a; text-shadow: 0 0.04em 0 rgba(255, 255, 255, 0.9), 0 0.08em 0.3em rgba(255, 255, 255, 0.6); }
+
+/* readable type over art: a soft halo instead of a box */
+.lw-halo { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 22px rgba(255, 255, 255, 0.85), 0 0 46px rgba(255, 255, 255, 0.55); }
+.lw-halo-night { text-shadow: 0 0 24px rgba(8, 14, 40, 0.75), 0 0 48px rgba(8, 14, 40, 0.5); }
+
+.lw-chip {
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #fffaf0;
+  box-shadow: inset 0 -4px 0 rgba(34, 49, 42, 0.08), 0 4px 0 rgba(34, 49, 42, 0.14);
+  transition: transform 0.4s cubic-bezier(0.34, 1.9, 0.5, 1), box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.lw-chip:hover { transform: translateY(-3px) scale(1.06); }
+.lw-chip:active { transform: translateY(2px) scale(0.94); }
+.lw-chip[aria-pressed='true'] { background: #fff1c2; box-shadow: inset 0 -4px 0 rgba(240, 169, 42, 0.25), 0 0 0 3px #f0a92a, 0 4px 0 3px rgba(34, 49, 42, 0.14); }
+.lw-chip:focus-visible { outline: 3px solid #22312a; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-landing [class*='lw-'] { animation: none !important; }
+  .lw-bird, .lw-fly-a, .lw-fly-b { display: none; }
+}
+.reduce-motion .sl-landing [class*='lw-'] { animation: none !important; }
+
+/* construction step rail (chapter three) */
+.lw-steps li { color: rgba(29, 42, 36, 0.4); transition: color 0.3s ease, transform 0.45s cubic-bezier(0.34, 1.8, 0.5, 1); }
+.lw-steps .lw-step-dot { background: rgba(29, 42, 36, 0.1); color: #1d2a24; transition: background-color 0.3s ease, transform 0.45s cubic-bezier(0.34, 1.8, 0.5, 1); }
+.lw-steps li[data-state='done'] { color: #1d2a24; }
+.lw-steps li[data-state='done'] .lw-step-dot { color: #fff; }
+.lw-steps li[data-state='done'] .lw-step-dot { background: #46a83a; }
+.lw-steps li[data-state='now'] { color: #1d2a24; transform: translateX(6px); }
+.lw-steps li[data-state='now'] .lw-step-dot { background: #ffd23f; color: #5a3a06; transform: scale(1.25); }
+
+/* ───────── Comic ink pass (closer to the Ponpon Mania reference) ─────────
+ * One consistent ink line on every illustrated shape, like inked comic art.
+ * Shapes that already define their own stroke, highlights (opacity attr),
+ * open lines (fill=none) and gradient light layers are left alone.
+ * non-scaling-stroke keeps the line weight identical at every scale. */
+.sl-landing svg.lw-ink :is(path, circle, ellipse, rect, polygon):not([stroke]):not([opacity]):not([fill='none']):not([fill^='url']),
+.sl-landing svg.lw-ink g[opacity] > :is(path, circle, ellipse, rect):not([stroke]):not([opacity]):not([fill='none']) {
+  stroke: var(--lw-ink-line, #1d2a24);
+  stroke-width: var(--lw-ink-w, 2.6px);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  paint-order: stroke fill;
+  vector-effect: non-scaling-stroke;
+}
+.sl-landing svg.lw-ink .lw-noink :is(path, circle, ellipse, rect) { stroke: none !important; }
+.sl-landing svg.lw-ink image { filter: url(#lw-outline); }
+@media (max-width: 640px) { .sl-landing { --lw-ink-w: 1.8px; } }
+
+/* printed-paper grain over the whole world */
+.lw-grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 35;
+  pointer-events: none;
+  opacity: 0.16;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.2 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* comic titles: cream letters, ink contour, hard ink drop */
+.lw-title {
+  color: #fff8ec !important;
+  -webkit-text-stroke: 0.035em #1d2a24;
+  paint-order: stroke fill;
+  text-shadow: 0.05em 0.06em 0 #1d2a24 !important;
+}
+.lw-title-ink {
+  color: #1d2a24 !important;
+  -webkit-text-stroke: 0;
+  text-shadow: 0.04em 0.05em 0 #ffd23f !important;
+}
+.lw-title-ink .text-\[\#2f8f2a\] { color: #2f8f2a; }
+
+/* comic buttons: ink border + hard offset shadow */
+.lw-btn { border: 3px solid #1d2a24; }
+.lw-btn-primary { box-shadow: 4px 6px 0 0 #1d2a24; }
+.lw-btn-primary:active, .lw-btn-ghost:active { box-shadow: 1px 2px 0 0 #1d2a24; }
+.lw-btn-ghost { background: #fff8ec; box-shadow: 4px 6px 0 0 #1d2a24; backdrop-filter: none; }
+@keyframes lw-cta-glow2 { 0%, 100% { box-shadow: 4px 6px 0 0 #1d2a24, 0 0 0 0 rgba(255, 210, 63, 0); } 50% { box-shadow: 4px 6px 0 0 #1d2a24, 0 0 0 10px rgba(255, 210, 63, 0.35); } }
+.lw-btn-glow { animation-name: lw-cta-glow2; }
+.lw-chip { border: 2.5px solid #1d2a24; box-shadow: 3px 4px 0 #1d2a24; }
+.lw-chip[aria-pressed='true'] { box-shadow: 3px 4px 0 #1d2a24, 0 0 0 4px #ffd23f; }
+
+/* paper tags used for labels and the nav */
+.lw-paper { background: #fff8ec; border: 2.5px solid #1d2a24; box-shadow: 3px 4px 0 #1d2a24; }
