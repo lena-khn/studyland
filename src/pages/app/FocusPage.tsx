@@ -1,23 +1,27 @@
 /**
  * Focus — a full-screen, illustrated place to concentrate.
  *
- * Composition (back to front): painted parallax backdrop for the chosen
- * activity → your 3D companion doing that activity → foreground framing →
- * the countdown, set large in the sky → a minimal control dock.
+ * Built from the landing page's own kit, so it reads as the same world: the
+ * sunburst sky and cumulus banks, ink-contoured hills and homes, the comic
+ * title type for the countdown, the springy ink buttons and round chips,
+ * paper tags, the paper grain, the pointer physics (planes parallax, clouds
+ * get pushed, flowers bend, eyes follow) and pokes.
  *
- * The scene *is* the progress indicator: seeds become flowers, batter becomes
- * cake, a blank canvas becomes a landscape as the session runs. A thin line
- * under the clock is the only explicit progress bar. While a session runs the
- * interface steps back (fades after a few still seconds) and ambient motion
- * gets quieter; everything stays reachable from the keyboard.
+ * Composition (back to front): the valley (FocusWorld) with your companion
+ * working on the session's piece on the near hill → the countdown lettered
+ * into the sky → a vine that grows with the session → one primary action.
+ * The piece *is* the progress: seeds become flowers, vegetables become soup,
+ * a blank canvas becomes a landscape. While a session runs the interface
+ * steps back after a few still seconds; everything stays reachable from the
+ * keyboard.
  *
  * Uses the shared timer store/engine, so leaving the page keeps the session
  * running in the floating timer.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, Check, ChevronDown, Eye, EyeOff, Maximize2, Minimize2, Minus, Pause, Play, Plus, RotateCcw, SkipForward, SlidersHorizontal, Square, Users, Volume2 } from 'lucide-react';
+import { Check, ChevronDown, Eye, X, EyeOff, Maximize2, Minimize2, Minus, Pause, Play, Plus, RotateCcw, SkipForward, SlidersHorizontal, Square, Users, Volume2 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTimerShortcuts } from '@/features/focus/TimerPanel';
 import { SoundMixer } from '@/features/sound/SoundMixer';
@@ -38,13 +42,16 @@ import { STUDY_ENVIRONMENTS } from '@/features/focus/environments';
 import { CloudGate } from '@/features/social/CloudGate';
 import { rooms, type StudyRoom } from '@/services/social';
 import { SCENE_ACTIVITIES, sceneActivity } from '@/features/focus/scene/activities';
-import { SceneBack, SceneFront, SceneThumb } from '@/features/focus/scene/Backdrop';
-import { Clock, TitleCard } from '@/features/focus/scene/Clock';
-import { Diorama, type SceneMode } from '@/features/focus/scene/Diorama';
-import { PALETTES } from '@/features/focus/scene/palette';
-import { depth, isLowPower, usePointerSpring } from '@/features/focus/scene/pointer';
-import { Vine } from '@/features/focus/scene/Vine';
+import { Seeds, Vine } from '@/features/focus/scene/Vine';
 import { FinaleActions, RewardTally } from '@/features/focus/scene/Finale';
+import { FocusWorld, SKY } from '@/features/focus/world/FocusWorld';
+import type { WorldMode } from '@/features/focus/world/acts';
+import { CompanionPortrait } from '@/assets/characters';
+import { WorldNav } from '@/components/layout/AppLayout';
+import { createField } from '@/pages/public/landing/field';
+import { createAlive } from '@/pages/public/landing/alive';
+import '@/pages/public/landing/landing.css';
+import '@/features/focus/world/world.css';
 
 /** One-tap rhythm presets: they only fill in the same three duration settings. */
 const PRESETS = [
@@ -85,8 +92,7 @@ export default function FocusPage() {
   const companion = useGame((s) => s.companion);
   const reduced = usePrefersReducedMotion(settings.reducedMotion);
   const phase = useDayPhase('local');
-  const pal = PALETTES[phase];
-  const low = useMemo(isLowPower, []);
+  const night = phase === 'night';
   const [mode, setMode] = useState<TimerMode>('focus');
   const [params] = useSearchParams();
   // the town's Study Gazebo links here with ?together=1
@@ -94,9 +100,8 @@ export default function FocusPage() {
   const [full, setFull] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [still, setStill] = useState(false);
-  const [poke, setPoke] = useState(0);
-  const [hearts, setHearts] = useState<Array<{ id: number; x: number; y: number }>>([]);
   const root = useRef<HTMLDivElement>(null);
+  const wide = useWide();
   const now = useNow(active?.running ? 250 : 30_000);
 
   const shownMode = active?.mode ?? mode;
@@ -110,13 +115,24 @@ export default function FocusPage() {
   const finished = !active && !!summary && summary.kind === 'focus' && now - summary.endedAt < 90_000;
   const activity = sceneActivity(settings.focusActivity);
   const reward = finished ? summary!.points : expectedReward(shownMode, targetMin);
-  const sceneMode: SceneMode = finished ? 'done' : brk && active ? (shownMode === 'long' ? 'long' : 'short') : brk ? (mode === 'long' ? 'long' : 'short') : running ? 'focus' : active ? 'paused' : 'idle';
+  const worldMode: WorldMode = finished ? 'done' : brk && active ? (shownMode === 'long' ? 'long' : 'short') : running ? 'focus' : active ? 'paused' : 'idle';
+  // during a break the piece rests where the last focus session left it
+  const pieceP = finished ? 1 : brk ? 0.55 : progress;
   const longEvery = Math.max(2, settings.longEvery || 4);
   const roundsDone = Math.min(cycle, longEvery);
   const name = companion.name || 'Your companion';
 
-  // Ambient parallax quietens while you focus.
-  const gaze = usePointerSpring(root, { amount: running && !brk ? 0.45 : 1, reduced });
+  // the landing's pointer field and pokes, scoped to this page
+  useEffect(() => {
+    if (reduced || !root.current) return;
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    const field = createField(root.current);
+    const alive = createAlive(root.current, { field, lenis: null, touch });
+    return () => {
+      alive.destroy();
+      field.destroy();
+    };
+  }, [reduced]);
 
   useEffect(() => {
     document.title = active ? `${display} · ${brk ? 'Break' : 'Focus'} — StudyLand` : 'Focus — StudyLand';
@@ -175,14 +191,8 @@ export default function FocusPage() {
     startTimer(mode);
   };
 
-  const onPoke = useCallback((x?: number, y?: number) => {
-    setPoke((n) => n + 1);
-    const id = Date.now() + Math.random();
-    const px = x ?? window.innerWidth / 2;
-    const py = y ?? window.innerHeight * 0.62;
-    setHearts((h) => [...h.slice(-2), { id, x: px, y: py }]);
-    window.setTimeout(() => setHearts((h) => h.filter((k) => k.id !== id)), 1400);
-  }, []);
+  const [hello, setHello] = useState(0);
+  const onPoke = useCallback(() => setHello((n) => n + 1), []);
 
   const caption = finished
     ? activity.done
@@ -193,214 +203,173 @@ export default function FocusPage() {
       : running
         ? `${name} is ${activity.busy}`
         : active
-          ? 'Paused — we’ll wait right here'
+          ? 'Paused. We’ll wait right here'
           : `${name} will be ${activity.busy}`;
 
   const chromeOut = hidden || still;
-  const barStyle = { '--fx-bar': pal.night ? '#272c3d' : '#fbf8f1', '--fx-bar-ink': pal.night ? '#efe8d8' : '#2b3a32', '--fx-line': pal.night ? 'rgba(255,255,255,.09)' : 'rgba(43,58,50,.09)' } as React.CSSProperties;
 
   return (
-    <div
-      ref={root}
-      className={cn('fixed inset-0 z-30 overflow-hidden', pal.night && 'sl-night', reduced && 'fx-still', active && !running && 'sl-paused-scene')}
-      style={{ color: pal.ink, background: pal.sky[2], ...barStyle }}
-    >
+    <div ref={root} className={cn('sl-landing fixed inset-0 z-30 overflow-hidden', reduced && 'fw-still')} style={{ background: SKY[phase] }}>
       {/* ── the place ── */}
-      <AnimatePresence initial={false}>
-        <motion.div key={`${activity.place}-${phase}`} className="absolute inset-0" initial={{ opacity: 0, scale: 1.03 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : 0.9, ease: [0.22, 1, 0.36, 1] }}>
-          <SceneBack place={activity.place} phase={phase} />
-        </motion.div>
-      </AnimatePresence>
+      <FocusWorld activity={activity.id} mode={worldMode} p={pieceP} kind={companion.kind} phase={phase} onPoke={onPoke} />
+      <div className="lw-grain" aria-hidden />
 
-      {/* ── your companion, in 3D ── */}
-      <div className="absolute inset-x-0 bottom-0 h-[68%]" style={depth(30)}>
-        <div className="absolute -inset-x-[70px] inset-y-0" role="img" aria-label={caption}>
-          <Diorama kind={companion.kind} activity={activity.id} mode={sceneMode} p={finished ? 1 : progress} pal={pal} gaze={gaze} reduced={reduced} low={low} pokeSignal={poke} onPoke={onPoke} />
-        </div>
-      </div>
+      <ModeVeil mode={brk ? 'break' : 'focus'} phase={phase} reduced={reduced} label={brk ? (shownMode === 'long' ? 'Long break' : 'Short break') : 'Focus'} />
 
-      <AnimatePresence initial={false}>
-        <motion.div key={`f-${activity.place}-${phase}`} className="pointer-events-none absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : 0.9 }}>
-          <SceneFront place={activity.place} phase={phase} />
-        </motion.div>
-      </AnimatePresence>
-
-      {sceneMode === 'long' && !reduced && <Snooze color={pal.inkSoft} />}
-      {finished && !reduced && <PetalFall colors={pal.bloom} />}
-
-      {/* hearts when you pet your companion */}
-      <div className="pointer-events-none absolute inset-0 z-10" aria-hidden>
-        <AnimatePresence>
-          {hearts.map((h) => (
-            <motion.svg key={h.id} viewBox="0 0 24 22" width={26} height={24} className="absolute" style={{ left: h.x - 13, top: h.y - 30 }} initial={{ y: 0, scale: 0.4, opacity: 0 }} animate={{ y: -70, scale: 1, opacity: [0, 1, 1, 0], rotate: (h.id % 1) * 30 - 15 }} transition={{ duration: 1.3, ease: 'easeOut' }}>
-              <path d="M12 21 C5 16 1 12 1 7 C1 3.5 3.7 1 7 1 C9.2 1 11 2.3 12 4 C13 2.3 14.8 1 17 1 C20.3 1 23 3.5 23 7 C23 12 19 16 12 21Z" fill={pal.bloom[0]} />
-            </motion.svg>
-          ))}
-        </AnimatePresence>
-      </div>
-
-      <ModeVeil mode={brk ? 'break' : 'focus'} pal={pal} reduced={reduced} label={brk ? (shownMode === 'long' ? 'Long break' : 'Short break') : 'Focus'} />
-
-      {/* ── the clock: the focal point ── */}
-      <section className="pointer-events-none absolute inset-x-0 top-[9vh] z-20 flex flex-col items-center px-4 text-center sm:top-[10vh]" aria-label="Focus timer">
-        {/* modes: quiet words, not a segmented pill */}
-        <div className={cn('pointer-events-auto mb-3 transition-opacity duration-500', chromeOut && 'opacity-0 focus-within:opacity-100')}>
-          {active ? (
-            <span className="text-[12px] font-semibold uppercase tracking-[0.22em]" style={{ color: pal.inkSoft }}>
-              {brk ? (shownMode === 'long' ? 'Long break' : 'Short break') : shownMode === 'stopwatch' ? 'Stopwatch' : shownMode === 'custom' ? 'Custom' : 'Focus'} · Round {Math.min(roundsDone + (brk ? 0 : 1), longEvery)} of {longEvery}
+      {/* ── the clock, lettered into the sky ── */}
+      <section className="pointer-events-none absolute inset-x-0 top-[8.5svh] z-20 flex flex-col items-center px-4 text-center sm:top-[9svh] [@media(max-aspect-ratio:3/4)]:top-[21svh]" aria-label="Focus timer">
+        {active && (
+          <div className={cn('fw-chrome pointer-events-auto mb-3', chromeOut && 'is-out')}>
+            <span className="sl-sticker h-9 gap-2 px-3.5 text-sm">
+              <span className={cn('h-2 w-2 rounded-full', running ? 'bg-accent' : 'bg-ink/30')} aria-hidden />
+              {brk ? (shownMode === 'long' ? 'Long break' : 'Short break') : shownMode === 'stopwatch' ? 'Stopwatch' : shownMode === 'custom' ? 'Custom' : 'Focus'}
+              <span className="text-muted">· Round {Math.min(roundsDone + (brk ? 0 : 1), longEvery)} of {longEvery}</span>
             </span>
-          ) : (
-            <ModeTabs mode={mode} setMode={setMode} ink={pal.ink} soft={pal.inkSoft} />
-          )}
-        </div>
+          </div>
+        )}
 
-        <div role="timer" aria-live="off" aria-label={`${display} ${shownMode === 'stopwatch' ? 'elapsed' : 'remaining'}`} className="relative">
+        <div role="timer" aria-live="off" aria-label={finished ? 'Session complete' : `${display} ${shownMode === 'stopwatch' ? 'elapsed' : 'remaining'}`}>
           <AnimatePresence mode="wait" initial={false}>
             {finished ? (
-              <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="sl-clock text-[clamp(4.2rem,11vw,9.5rem)]">
-                <TitleCard text="Well done" reduced={reduced} />
-              </motion.div>
+              <motion.h1 key="done" className="lw-title fw-clock text-[clamp(4rem,11vw,9rem)]" initial={reduced ? false : { scale: 0.6, opacity: 0, rotate: -4 }} animate={{ scale: 1, opacity: 1, rotate: -2 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 13 }}>
+                Well <span className="lw-title-gold">done!</span>
+              </motion.h1>
             ) : (
-              <motion.div key="clock" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: reduced ? 0 : 0.5 }}>
-                <Clock text={display} reduced={reduced} className={cn('text-[clamp(6.2rem,15vw,12.5rem)] transition-opacity duration-700', active && !running && 'opacity-60')} />
+              <motion.div key="clock" initial={reduced ? false : { opacity: 0, y: -24, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }}>
+                <Countdown text={display} paused={!!active && !running} className="text-[clamp(5.6rem,17vw,13rem)]" />
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
-        {/* progress: a vine that grows with the session, plus a seed per round */}
-        <div className={cn('mt-3 flex items-center gap-3 transition-opacity duration-500', finished && 'opacity-0')} aria-hidden>
-          <Vine p={progress} ink={brk ? (pal.night ? '#a9b8d6' : '#6f99a8') : pal.ink} soft={pal.inkSoft} accent={pal.bloom[0]} bloom={false} reduced={reduced} className="w-[min(52vw,16.5rem)]" />
-          {shownMode !== 'stopwatch' && (
-            <div className="flex items-center gap-1.5">
-              {Array.from({ length: longEvery }, (_, i) => (
-                <span key={i} className="h-[6px] w-[6px] rounded-full transition-colors duration-500" style={{ background: i < roundsDone ? pal.ink : 'transparent', boxShadow: `inset 0 0 0 1.25px ${pal.inkSoft}` }} />
-              ))}
-            </div>
-          )}
-        </div>
-
-        {finished && (
-          <div className="pointer-events-auto -mt-8">
-            <RewardTally ink={pal.ink} soft={pal.inkSoft} done={activity.done} reduced={reduced} />
+        {finished ? (
+          <div className="pointer-events-auto mt-4">
+            <RewardTally done={activity.done} reduced={reduced} night={night} />
           </div>
+        ) : (
+          <>
+            {/* progress: a vine that grows with the session, then a seed per round */}
+            <div className="mt-4 flex items-center gap-3" aria-hidden>
+              <Vine p={progress} bloom={false} reduced={reduced} night={night} className="w-[min(56vw,17rem)]" />
+              {shownMode !== 'stopwatch' && <Seeds n={longEvery} done={roundsDone} night={night} />}
+            </div>
+            <p className={cn('fw-lede mt-3 max-w-[30rem] transition-opacity duration-700', night && 'is-night', running && 'opacity-0')}>{label && !brk ? <>“{label}”</> : caption}</p>
+          </>
         )}
-        <p className={cn('mt-3 max-w-[34rem] text-[15px] font-medium transition-opacity duration-700', running && !finished && 'opacity-0')} style={{ color: pal.inkSoft }}>
-          {finished ? null : label && !brk ? (
-            <>“{label}”</>
-          ) : (
-            caption
-          )}
-        </p>
       </section>
 
-      {/* ── top: way out, and the few things you might reach for ── */}
-      <header className={cn('absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-3 transition-[opacity,transform] duration-500 sm:p-5', chromeOut && '-translate-y-2 opacity-0 focus-within:translate-y-0 focus-within:opacity-100 [&:hover]:opacity-100')}>
-        <Link to="/app" className="fx-quiet flex h-10 items-center gap-1.5 rounded-[12px] px-3 text-[14px] font-semibold">
-          <ArrowLeft size={17} strokeWidth={2} /> My Land
-        </Link>
-        <div className="relative flex items-center gap-1.5">
+      {/* ── top: the same floating HUD as Town: places on the left, tools on the right ── */}
+      <header className={cn('fw-chrome pointer-events-none absolute inset-x-3 top-3 z-30 flex items-start justify-between gap-2', chromeOut && 'is-out')}>
+        <div className="pointer-events-auto relative flex flex-col items-start gap-2">
+          <WorldNav wallet={wide} />
           <button
             onClick={() => setSheet(sheet === 'activity' ? null : 'activity')}
             disabled={running && !brk}
             aria-expanded={sheet === 'activity'}
             aria-haspopup="dialog"
-            className="fx-bar flex h-10 items-center gap-2 rounded-[12px] pl-2.5 pr-2 text-[14px] font-semibold disabled:opacity-60"
-            title={running && !brk ? 'Pause to change the activity' : 'What should your companion do?'}
+            className={cn(chip, 'pl-2.5 pr-2.5 disabled:cursor-default')}
+            title={running && !brk ? 'Pause to change the activity' : `What should ${name} do?`}
           >
-            <activity.icon size={17} strokeWidth={1.9} />
-            <span className="hidden sm:inline">{activity.label}</span>
-            <ChevronDown size={15} className={cn('opacity-60 transition-transform', sheet === 'activity' && 'rotate-180')} />
+            <activity.icon size={18} strokeWidth={2} className="text-ink/75" />
+            <span className="text-left leading-tight">
+              <span className="block font-display text-[1.05rem] font-medium">{activity.label}</span>
+              <span className="block text-[11px] font-medium text-muted">{running && !brk ? `${name} is busy` : 'Focus room'}</span>
+            </span>
+            {!(running && !brk) && <ChevronDown size={15} className={cn('text-muted transition-transform', sheet === 'activity' && 'rotate-180')} />}
           </button>
-          <div className="fx-bar flex h-10 items-center rounded-[12px] px-0.5">
-            <BarIcon label="Ambient sounds" pressed={sheet === 'sounds'} onClick={() => setSheet(sheet === 'sounds' ? null : 'sounds')}>
-              <Volume2 size={17} />
-            </BarIcon>
-            <BarIcon label="Session settings" pressed={sheet === 'settings'} onClick={() => setSheet(sheet === 'settings' ? null : 'settings')}>
-              <SlidersHorizontal size={17} />
-            </BarIcon>
-            {!active && (
-              <BarIcon label="Study together" onClick={() => setSheet('together')}>
-                <Users size={17} />
-              </BarIcon>
-            )}
-            <span className="mx-0.5 h-5 w-px" style={{ background: 'var(--fx-line)' }} />
-            <BarIcon label={full ? 'Exit fullscreen' : 'Fullscreen'} onClick={() => (document.fullscreenElement ? document.exitFullscreen() : root.current?.requestFullscreen?.())}>
-              {full ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-            </BarIcon>
-            <BarIcon label="Hide interface (H)" onClick={() => setHidden(true)}>
-              <EyeOff size={17} />
-            </BarIcon>
-          </div>
-
-          <Popover open={sheet === 'activity'} onClose={() => setSheet(null)} label="What should your companion do?" width={392}>
+          <Popover open={sheet === 'activity'} onClose={() => setSheet(null)} label={`What should ${name} do?`} width={400} side="left">
             <ActivityPicker
               current={activity.id}
-              phase={phase}
+              kind={companion.kind}
               onPick={(id) => {
                 setS({ focusActivity: id });
                 setSheet(null);
               }}
             />
           </Popover>
+        </div>
+        <div className="pointer-events-auto relative flex items-center gap-2 max-sm:absolute max-sm:right-0 max-sm:top-14">
+          <Fab label="Ambient sounds" pressed={sheet === 'sounds'} onClick={() => setSheet(sheet === 'sounds' ? null : 'sounds')}>
+            <Volume2 size={18} />
+          </Fab>
+          <Fab label="Session settings" pressed={sheet === 'settings'} onClick={() => setSheet(sheet === 'settings' ? null : 'settings')}>
+            <SlidersHorizontal size={18} />
+          </Fab>
+          {!active && (
+            <Fab label="Study together" onClick={() => setSheet('together')} className="max-sm:hidden">
+              <Users size={18} />
+            </Fab>
+          )}
+          <Fab label={full ? 'Exit fullscreen' : 'Fullscreen'} onClick={() => (document.fullscreenElement ? document.exitFullscreen() : root.current?.requestFullscreen?.())} className="max-sm:hidden">
+            {full ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+          </Fab>
+          <Fab label="Hide the interface (H)" onClick={() => setHidden(true)}>
+            <EyeOff size={18} />
+          </Fab>
           <Popover open={sheet === 'sounds'} onClose={() => setSheet(null)} label="Ambient sounds" width={340}>
             <SoundMixer compact />
           </Popover>
-          <Popover open={sheet === 'settings'} onClose={() => setSheet(null)} label="Session" width={340}>
+          <Popover open={sheet === 'settings'} onClose={() => setSheet(null)} label="Session" width={350}>
             <SessionSettings locked={!!active} />
           </Popover>
         </div>
       </header>
 
-      {/* ── controls: one primary action, two quiet ones ── */}
-      <nav aria-label="Timer controls" className={cn('absolute inset-x-0 bottom-0 z-30 flex justify-center pb-[max(1.25rem,env(safe-area-inset-bottom))] transition-[opacity,transform] duration-500', chromeOut && 'translate-y-2 opacity-0 focus-within:translate-y-0 focus-within:opacity-100 [&:hover]:opacity-100')}>
-        <div className="flex items-center gap-3">
-          {finished ? (
-            <FinaleActions night={pal.night} reduced={reduced} />
-          ) : active ? (
-            <>
-              <DockButton label="Reset (discard this session)" onClick={reset}>
-                <RotateCcw size={18} />
-              </DockButton>
-              <PrimaryButton label={running ? 'Pause' : 'Resume'} onClick={running ? pause : resume} night={pal.night}>
-                {running ? <Pause size={26} fill="currentColor" strokeWidth={0} /> : <Play size={26} fill="currentColor" strokeWidth={0} className="translate-x-[2px]" />}
-              </PrimaryButton>
-              {isBreak(active.mode) ? (
-                <DockButton label="Skip break" onClick={skipBreak}>
-                  <SkipForward size={18} />
-                </DockButton>
-              ) : (
-                <DockButton label="End session and keep the time" onClick={finishNow}>
-                  {active.mode === 'stopwatch' ? <Square size={16} /> : <Check size={19} />}
-                </DockButton>
-              )}
-            </>
-          ) : (
-            <PrimaryButton label={`Start ${isBreak(mode) ? 'break' : mode === 'stopwatch' ? 'stopwatch' : 'focus'}`} onClick={begin} night={pal.night} wide>
-              <Play size={20} fill="currentColor" strokeWidth={0} />
-              <span className="text-[16px] font-semibold">{isBreak(mode) ? 'Take a break' : 'Begin'}</span>
+      {/* ── bottom dock, like Town's: modes and one primary action ── */}
+      <nav aria-label="Timer controls" className={cn('fw-chrome pointer-events-none absolute inset-x-3 bottom-0 z-30 flex flex-col items-center gap-2.5 pb-[max(1rem,env(safe-area-inset-bottom))]', chromeOut && 'is-out')}>
+        {finished ? (
+          <FinaleActions reduced={reduced} />
+        ) : active ? (
+          <div className="sl-hud pointer-events-auto flex items-center gap-1 rounded-full p-1.5" role="toolbar" aria-label="Session">
+            <DockBtn label="Reset (discard this session)" onClick={reset}>
+              <RotateCcw size={18} />
+            </DockBtn>
+            <button
+              className="grid h-14 w-14 place-items-center rounded-full bg-inkfill text-on-ink shadow-[var(--sl-drop-sm)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none"
+              onClick={running ? pause : resume}
+              aria-label={running ? 'Pause' : 'Resume'}
+              title={running ? 'Pause (Space)' : 'Resume (Space)'}
+            >
+              {running ? <Pause size={22} fill="currentColor" strokeWidth={0} /> : <Play size={22} fill="currentColor" strokeWidth={0} className="translate-x-[2px]" />}
+            </button>
+            {isBreak(active.mode) ? (
+              <DockBtn label="Skip break" onClick={skipBreak}>
+                <SkipForward size={18} />
+              </DockBtn>
+            ) : (
+              <DockBtn label="End session and keep the time (F)" onClick={finishNow}>
+                {active.mode === 'stopwatch' ? <Square size={16} /> : <Check size={20} />}
+              </DockBtn>
+            )}
+          </div>
+        ) : (
+          <>
+            <ModeTabs mode={mode} setMode={setMode} />
+            <Button size="lg" className="pointer-events-auto" onClick={begin} aria-label={`Start ${isBreak(mode) ? 'break' : mode === 'stopwatch' ? 'stopwatch' : 'focus'}`}>
+              <Play size={18} fill="currentColor" strokeWidth={0} />
+              {isBreak(mode) ? 'Take a break' : 'Begin'}
               {reward > 0 && (
-                <span className="ml-1 flex items-center gap-1 rounded-full bg-white/15 py-0.5 pl-1 pr-2 text-[12px] font-semibold tabular-nums">
-                  <PointCoin size={14} />+{reward}
+                <span className="-mr-2 ml-1 flex items-center gap-1 rounded-full bg-card py-0.5 pl-1 pr-2.5 text-sm font-semibold text-ink tabular-nums">
+                  <PointCoin size={16} />+{reward}
                 </span>
               )}
-            </PrimaryButton>
-          )}
-        </div>
+            </Button>
+          </>
+        )}
       </nav>
 
       {/* bring the interface back after hiding it */}
       {hidden && (
-        <button onClick={() => setHidden(false)} className="fx-bar absolute bottom-5 right-5 z-30 grid h-10 w-10 place-items-center rounded-[12px] opacity-40 transition-opacity hover:opacity-100 focus-visible:opacity-100" aria-label="Show interface (H)" title="Show interface (H)">
-          <Eye size={17} />
+        <button onClick={() => setHidden(false)} className="sl-glass-bar absolute right-3 top-3 z-30 grid h-11 w-11 place-items-center rounded-[0.85rem] text-ink/75 hover:text-ink" aria-label="Show interface (H)" title="Show interface (H)">
+          <Eye size={18} strokeWidth={2.4} />
         </button>
       )}
-      {/* keyboard way to pet the companion */}
-      <button className="sr-only focus:not-sr-only focus:absolute focus:bottom-24 focus:left-1/2 focus:z-40 focus:-translate-x-1/2 focus:rounded-[12px] focus:bg-[var(--fx-bar)] focus:px-3 focus:py-2 focus:text-sm" onClick={() => onPoke()}>
-        Pet {name}
+      {/* keyboard way to say hello to the companion */}
+      <button className="sr-only focus:not-sr-only focus:absolute focus:bottom-28 focus:left-1/2 focus:z-40 focus:-translate-x-1/2 focus:rounded-full focus:border-[2.5px] focus:border-[#1d2a24] focus:bg-[#fff8ec] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold" onClick={onPoke}>
+        Say hello to {name}
       </button>
       <p className="sr-only" aria-live="polite">
-        {finished ? `Session complete. ${activity.done}.` : brk && active ? 'Break time.' : running ? 'Focus session running.' : ''}
+        {finished ? `Session complete. ${activity.done}.` : brk && active ? 'Break time.' : running ? 'Focus session running.' : hello ? `${name} waves back.` : ''}
       </p>
 
       <Modal open={sheet === 'together'} onClose={() => setSheet(null)} title="Study together" wide>
@@ -420,68 +389,97 @@ export default function FocusPage() {
 
 /* ───────────────────────── small pieces ───────────────────────── */
 
-function ModeTabs({ mode, setMode, ink, soft }: { mode: TimerMode; setMode: (m: TimerMode) => void; ink: string; soft: string }) {
+/** Phones drop the wallet from the nav so the bar fits. */
+function useWide() {
+  const q = '(min-width: 640px)';
+  const [m, setM] = useState(() => typeof window === 'undefined' || window.matchMedia(q).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(q);
+    const on = () => setM(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return m;
+}
+
+/** The countdown in the landing's title type; each changed digit springs. */
+function Countdown({ text, paused, className }: { text: string; paused: boolean; className?: string }) {
+  return (
+    <div className={cn('lw-title fw-clock', paused && 'is-paused', className)} aria-hidden>
+      {text.split('').map((c, i) =>
+        c === ':' ? (
+          <span key={`c${i}`} className="fw-colon">
+            :
+          </span>
+        ) : (
+          // keyed by position + value, so only the digits that change re-mount and spring
+          <span key={`${i}-${c}`} className="fw-d">
+            {c}
+          </span>
+        ),
+      )}
+    </div>
+  );
+}
+
+const chip = 'sl-glass-bar flex h-11 items-center gap-2 rounded-[0.85rem] py-1.5 transition-colors hover:bg-card';
+
+/** Town's segmented control: honey for the selected mode, ink ring around it. */
+function ModeTabs({ mode, setMode }: { mode: TimerMode; setMode: (m: TimerMode) => void }) {
   const [more, setMore] = useState(false);
   const all = [...MODES, ...MORE_MODES];
   return (
-    <div role="tablist" aria-label="Timer mode" className="relative flex items-center gap-1 sm:gap-2">
+    <div role="tablist" aria-label="Timer mode" className="sl-noscrollbar sl-hud pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full p-1">
       {(more ? all : MODES).map((m) => {
         const on = mode === m.id;
         return (
-          <button key={m.id} role="tab" aria-selected={on} onClick={() => setMode(m.id)} className="group relative px-2 py-1.5 text-[13px] font-semibold uppercase tracking-[0.16em] transition-colors sm:px-2.5" style={{ color: on ? ink : soft }}>
+          <button
+            key={m.id}
+            role="tab"
+            aria-selected={on}
+            onClick={() => setMode(m.id)}
+            className={cn('h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition-colors', on ? 'bg-[var(--sl-honey)] text-[#1d2a24] shadow-[inset_0_0_0_1.5px_var(--sl-outline)]' : 'text-ink/65 hover:bg-ink/[0.06] hover:text-ink')}
+          >
             {m.label}
-            {on && <motion.span layoutId="mode-dot" className="absolute -bottom-0.5 left-1/2 h-[5px] w-[5px] -translate-x-1/2 rounded-full" style={{ background: ink }} transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
           </button>
         );
       })}
-      <button onClick={() => setMore((m) => !m)} aria-label={more ? 'Fewer timer modes' : 'More timer modes'} className="grid h-7 w-7 place-items-center rounded-full transition-colors hover:bg-[color:var(--fx-line)]" style={{ color: soft }}>
-        {more ? <Minus size={14} /> : <Plus size={14} />}
+      <button onClick={() => setMore((m) => !m)} aria-label={more ? 'Fewer timer modes' : 'More timer modes'} title={more ? 'Fewer modes' : 'More modes'} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-ink/[0.06] hover:text-ink">
+        {more ? <Minus size={16} /> : <Plus size={16} />}
       </button>
     </div>
   );
 }
 
-function BarIcon({ label, onClick, children, pressed }: { label: string; onClick: () => void; children: ReactNode; pressed?: boolean }) {
+function Fab({ label, onClick, children, pressed, className }: { label: string; onClick: () => void; children: ReactNode; pressed?: boolean; className?: string }) {
   return (
-    <button onClick={onClick} aria-label={label} aria-pressed={pressed} title={label} className="fx-icon grid h-9 w-9 place-items-center rounded-[10px]">
+    <button
+      onClick={onClick}
+      aria-label={label}
+      aria-pressed={pressed}
+      title={label}
+      className={cn('sl-glass-bar grid h-11 w-11 place-items-center rounded-[0.85rem] text-ink/75 transition-colors hover:bg-card hover:text-ink', pressed && '!bg-[var(--sl-honey)] !text-[#1d2a24]', className)}
+    >
       {children}
     </button>
   );
 }
 
-function DockButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+function DockBtn({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
-    <motion.button whileHover={{ y: -1 }} whileTap={{ scale: 0.9 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }} onClick={onClick} aria-label={label} title={label} className="fx-bar grid h-12 w-12 place-items-center rounded-full">
+    <button onClick={onClick} aria-label={label} title={label} className="grid h-11 w-11 place-items-center rounded-full text-ink/75 transition-[transform,background-color] hover:-translate-y-0.5 hover:bg-ink/[0.06] hover:text-ink active:scale-90">
       {children}
-    </motion.button>
+    </button>
   );
 }
 
-function PrimaryButton({ label, onClick, children, night, wide }: { label: string; onClick: () => void; children: ReactNode; night: boolean; wide?: boolean }) {
-  return (
-    <motion.button
-      layout
-      whileHover={{ y: -2, scale: 1.02 }}
-      whileTap={{ scale: 0.94, y: 0 }}
-      transition={{ type: 'spring', stiffness: 460, damping: 24 }}
-      onClick={onClick}
-      aria-label={label}
-      title={label}
-      className={cn('flex h-[68px] items-center justify-center gap-2.5 rounded-full shadow-[0_14px_30px_-14px_rgba(30,40,34,.55),inset_0_1px_0_rgba(255,255,255,.18)]', wide ? 'px-7' : 'w-[68px]')}
-      style={{ background: night ? '#e9dfc7' : '#33473b', color: night ? '#262233' : '#f8f3e8' }}
-    >
-      {children}
-    </motion.button>
-  );
-}
-
-/** A solid floating panel anchored under the top-right toolbar. */
-function Popover({ open, onClose, label, width, children }: { open: boolean; onClose: () => void; label: string; width: number; children: ReactNode }) {
+/** Town's popover: a paper card with an ink contour, a title and a close button. */
+function Popover({ open, onClose, label, width, side = 'right', children }: { open: boolean; onClose: () => void; label: string; width: number; side?: 'left' | 'right'; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
-    window.setTimeout(() => ref.current?.querySelector<HTMLElement>('button,input,select,[tabindex]')?.focus(), 30);
+    window.setTimeout(() => ref.current?.querySelector<HTMLElement>('[role="radio"],input,select,button')?.focus(), 30);
     const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     const down = (e: PointerEvent) => {
       const t = e.target as HTMLElement;
@@ -495,31 +493,31 @@ function Popover({ open, onClose, label, width, children }: { open: boolean; onC
       prev?.focus?.();
     };
   }, [open, onClose]);
+  if (!open) return null;
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          ref={ref}
-          role="dialog"
-          aria-label={label}
-          className="fx-panel absolute right-0 top-[calc(100%+10px)] z-40 max-h-[min(72vh,40rem)] overflow-y-auto p-4"
-          style={{ width: `min(${width}px, calc(100vw - 1.5rem))`, transformOrigin: 'top right' }}
-          initial={{ opacity: 0, y: -8, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -6, scale: 0.98, transition: { duration: 0.15 } }}
-          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-        >
-          <h2 className="mb-3 font-display text-[17px] font-semibold">{label}</h2>
-          {children}
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <div
+      ref={ref}
+      role="dialog"
+      aria-label={label}
+      className={cn('anim-rise sl-surface absolute top-[calc(100%+10px)] z-40 max-h-[min(70vh,40rem)] overflow-y-auto p-4 text-left', side === 'left' ? 'left-0' : 'right-0')}
+      style={{ width: `min(${width}px, calc(100vw - 1.5rem))` }}
+    >
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="text-lg">{label}</h2>
+        <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-ink/[0.06]" aria-label="Close">
+          <X size={16} />
+        </button>
+      </div>
+      {children}
+    </div>
   );
 }
 
-function ActivityPicker({ current, phase, onPick }: { current: string; phase: ReturnType<typeof useDayPhase>; onPick: (id: string) => void }) {
+/** What should your companion do: little portraits of it, mid-activity. */
+const PICK_MOOD = { studying: 'focus', reading: 'read', gardening: 'garden', cooking: 'cook', baking: 'cook', painting: 'paint', building: 'build', knitting: 'focus', fishing: 'idle' } as const;
+function ActivityPicker({ current, kind, onPick }: { current: string; kind: Parameters<typeof CompanionPortrait>[0]['kind']; onPick: (id: string) => void }) {
   return (
-    <div role="radiogroup" aria-label="Activities" className="grid grid-cols-3 gap-2">
+    <div role="radiogroup" aria-label="Activities" className="grid grid-cols-3 gap-2.5">
       {SCENE_ACTIVITIES.map((a, i) => {
         const on = current === a.id;
         return (
@@ -529,18 +527,16 @@ function ActivityPicker({ current, phase, onPick }: { current: string; phase: Re
             aria-checked={on}
             aria-label={a.label}
             onClick={() => onPick(a.id)}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.025, duration: 0.25 }}
+            initial={{ opacity: 0, y: 8, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ delay: i * 0.03, type: 'spring', stiffness: 420, damping: 22 }}
             whileHover={{ y: -2 }}
-            whileTap={{ scale: 0.96 }}
-            className={cn('group overflow-hidden rounded-[12px] text-left outline-offset-2 transition-shadow', on ? 'shadow-[0_0_0_2px_var(--fx-bar-ink)]' : 'shadow-[0_0_0_1px_var(--fx-line)]')}
+            whileTap={{ scale: 0.94 }}
+            className={cn('flex flex-col items-center gap-0.5 rounded-2xl pb-2 pt-1 outline-offset-2 transition-colors', on ? 'bg-[var(--sl-honey)] shadow-[inset_0_0_0_1.5px_var(--sl-outline)]' : 'bg-ink/[0.035] hover:bg-ink/[0.07]')}
           >
-            <span className="block h-[62px] overflow-hidden">
-              <SceneThumb place={a.place} phase={phase} />
-            </span>
-            <span className="flex items-center gap-1.5 px-2 py-1.5 text-[12.5px] font-semibold">
-              <a.icon size={14} strokeWidth={2} className="opacity-70" />
+            <CompanionPortrait kind={kind} mood={PICK_MOOD[a.id]} size={58} />
+            <span className="flex items-center gap-1 text-[13px] font-semibold text-ink">
+              <a.icon size={14} strokeWidth={2.6} />
               {a.label}
             </span>
           </motion.button>
@@ -553,17 +549,17 @@ function ActivityPicker({ current, phase, onPick }: { current: string; phase: Re
 function Stepper({ label, value, onChange, min = 1, max = 180 }: { label: string; value: number; onChange: (v: number) => void; min?: number; max?: number }) {
   return (
     <div className="flex items-center justify-between py-1.5">
-      <span className="text-[14px] font-medium">{label}</span>
-      <div className="flex items-center gap-1">
-        <button className="fx-icon grid h-8 w-8 place-items-center rounded-[9px]" aria-label={`Less ${label.toLowerCase()}`} onClick={() => onChange(Math.max(min, value - (value > 20 ? 5 : 1)))}>
-          <Minus size={14} />
+      <span className="text-[14.5px] font-semibold">{label}</span>
+      <div className="flex items-center gap-1.5">
+        <button className="grid h-8 w-8 place-items-center rounded-full bg-ink/[0.06] text-ink transition-colors hover:bg-ink/[0.1] active:scale-90" aria-label={`Less ${label.toLowerCase()}`} onClick={() => onChange(Math.max(min, value - (value > 20 ? 5 : 1)))}>
+          <Minus size={14} strokeWidth={2.8} />
         </button>
-        <span className="w-12 text-center font-display text-[17px] font-semibold tabular-nums" aria-live="polite">
+        <span className="w-12 text-center font-display text-[18px] font-semibold tabular-nums" aria-live="polite">
           {value}
           <span className="ml-0.5 text-[11px] font-medium opacity-60">m</span>
         </span>
-        <button className="fx-icon grid h-8 w-8 place-items-center rounded-[9px]" aria-label={`More ${label.toLowerCase()}`} onClick={() => onChange(Math.min(max, value + (value >= 20 ? 5 : 1)))}>
-          <Plus size={14} />
+        <button className="grid h-8 w-8 place-items-center rounded-full bg-ink/[0.06] text-ink transition-colors hover:bg-ink/[0.1] active:scale-90" aria-label={`More ${label.toLowerCase()}`} onClick={() => onChange(Math.min(max, value + (value >= 20 ? 5 : 1)))}>
+          <Plus size={14} strokeWidth={2.8} />
         </button>
       </div>
     </div>
@@ -578,12 +574,12 @@ function SessionSettings({ locked }: { locked: boolean }) {
   return (
     <div className="flex flex-col gap-4 text-[14px]">
       <div>
-        <div role="group" aria-label="Rhythm presets" className="grid grid-cols-3 gap-1 rounded-[11px] p-1" style={{ background: 'var(--fx-line)' }}>
+        <div role="group" aria-label="Rhythm presets" className="grid grid-cols-3 gap-2">
           {PRESETS.map((p) => {
             const on = settings.focusMin === p.focusMin && settings.shortMin === p.shortMin && settings.longMin === p.longMin;
             return (
-              <button key={p.id} aria-pressed={on} disabled={locked} onClick={() => setS({ focusMin: p.focusMin, shortMin: p.shortMin, longMin: p.longMin })} className={cn('rounded-[8px] px-2 py-1.5 text-center transition-colors disabled:opacity-50', on ? 'bg-[var(--fx-bar)] shadow-[0_1px_2px_rgba(0,0,0,.12)]' : 'hover:bg-[var(--fx-bar)]/60')}>
-                <span className="block text-[13px] font-semibold">{p.name}</span>
+              <button key={p.id} aria-pressed={on} disabled={locked} onClick={() => setS({ focusMin: p.focusMin, shortMin: p.shortMin, longMin: p.longMin })} className={cn('rounded-2xl px-2 py-1.5 text-center transition-colors disabled:opacity-50', on ? 'bg-[var(--sl-honey)] text-[#1d2a24] shadow-[inset_0_0_0_1.5px_var(--sl-outline)]' : 'bg-ink/[0.035] hover:bg-ink/[0.07]')}>
+                <span className="block text-[13px] font-extrabold">{p.name}</span>
                 <span className="block text-[11px] tabular-nums opacity-60">
                   {p.focusMin}·{p.shortMin}·{p.longMin}
                 </span>
@@ -591,14 +587,14 @@ function SessionSettings({ locked }: { locked: boolean }) {
             );
           })}
         </div>
-        <div className={cn('mt-2 divide-y divide-[color:var(--fx-line)]', locked && 'pointer-events-none opacity-50')}>
+        <div className={cn('mt-2 divide-y divide-[#1d2a24]/10', locked && 'pointer-events-none opacity-50')}>
           <Stepper label="Focus" value={settings.focusMin} onChange={(v) => setS({ focusMin: v })} />
           <Stepper label="Short break" value={settings.shortMin} onChange={(v) => setS({ shortMin: v })} />
           <Stepper label="Long break" value={settings.longMin} onChange={(v) => setS({ longMin: v })} />
           <Stepper label="Custom timer" value={customMin} onChange={(v) => setMeta({ customMin: v })} />
           <div className="flex items-center justify-between py-1.5">
             <span className="font-medium">Long break every</span>
-            <Select aria-label="Long break every" value={settings.longEvery} onChange={(e) => setS({ longEvery: Number(e.target.value) })} className="h-8 w-24 py-0 text-[13px]">
+            <Select aria-label="Long break every" value={settings.longEvery} onChange={(e) => setS({ longEvery: Number(e.target.value) })} className="h-8 w-[7.5rem] py-0 text-[13px]">
               {[2, 3, 4, 5, 6].map((n) => (
                 <option key={n} value={n}>
                   {n} rounds
@@ -615,7 +611,7 @@ function SessionSettings({ locked }: { locked: boolean }) {
         <SessionDetails />
       </div>
 
-      <div className="divide-y divide-[color:var(--fx-line)]">
+      <div className="divide-y divide-[#1d2a24]/10">
         <Toggle checked={settings.autoStartBreaks} onChange={(v) => setS({ autoStartBreaks: v })} label="Start breaks automatically" />
         <Toggle checked={settings.autoStartFocus} onChange={(v) => setS({ autoStartFocus: v })} label="Start the next focus automatically" />
         <Toggle checked={settings.completionSound} onChange={(v) => setS({ completionSound: v })} label="Completion chime" />
@@ -666,10 +662,10 @@ function SessionDetails() {
 }
 
 /**
- * Focus ↔ break: a wash of colour with the new mode's name, then an iris that
- * opens onto the changed scene.
+ * Focus ↔ break: the sky washes over the scene with the new mode lettered in
+ * the landing's title type, then an iris opens onto the changed scene.
  */
-function ModeVeil({ mode, pal, reduced, label }: { mode: 'focus' | 'break'; pal: (typeof PALETTES)['morning']; reduced: boolean; label: string }) {
+function ModeVeil({ mode, phase, reduced, label }: { mode: 'focus' | 'break'; phase: keyof typeof SKY; reduced: boolean; label: string }) {
   const prev = useRef(mode);
   const [show, setShow] = useState<null | { key: number; label: string }>(null);
   useEffect(() => {
@@ -688,50 +684,18 @@ function ModeVeil({ mode, pal, reduced, label }: { mode: 'focus' | 'break'; pal:
           key={show.key}
           aria-hidden
           className="pointer-events-none absolute inset-0 z-[25] grid place-items-center"
-          style={{ background: mode === 'break' ? (pal.night ? '#2b3149' : '#e7ddd0') : pal.night ? '#1f2436' : '#dfe4dc', color: pal.ink }}
           initial={{ opacity: 0, ['--r' as string]: '0%' }}
           animate={{ opacity: 1, ['--r' as string]: ['0%', '0%', '160%'] }}
           exit={{ opacity: 0 }}
-          transition={{ opacity: { duration: 0.35 }, ['--r' as string]: { duration: 1.6, times: [0, 0.45, 1], ease: [0.65, 0, 0.35, 1] as [number, number, number, number] } }}
+          transition={{ opacity: { duration: 0.3 }, ['--r' as string]: { duration: 1.6, times: [0, 0.45, 1], ease: [0.65, 0, 0.35, 1] as [number, number, number, number] } }}
         >
-          <div className="absolute inset-0" style={{ background: 'inherit', WebkitMaskImage: 'radial-gradient(circle at 50% 70%, transparent var(--r), #000 calc(var(--r) + 12%))', maskImage: 'radial-gradient(circle at 50% 70%, transparent var(--r), #000 calc(var(--r) + 12%))' }} />
-          <motion.span className="sl-clock relative text-[clamp(3rem,8vw,6.5rem)]" initial={{ opacity: 1 }} animate={{ opacity: [1, 1, 0] }} transition={{ duration: 1.1, times: [0, 0.6, 1] }}>
-            <TitleCard text={label} reduced={false} />
+          <div className="absolute inset-0" style={{ background: SKY[phase], WebkitMaskImage: 'radial-gradient(circle at 50% 70%, transparent var(--r), #000 calc(var(--r) + 12%))', maskImage: 'radial-gradient(circle at 50% 70%, transparent var(--r), #000 calc(var(--r) + 12%))' }} />
+          <motion.span className="lw-title fw-clock relative text-[clamp(3.4rem,9vw,7rem)]" initial={{ scale: 0.5, rotate: -6 }} animate={{ scale: [0.5, 1.08, 1, 1], rotate: -2, opacity: [1, 1, 1, 0] }} transition={{ duration: 1.15, times: [0, 0.3, 0.6, 1] }}>
+            {show.label}
           </motion.span>
         </motion.div>
       )}
     </AnimatePresence>
-  );
-}
-
-function Snooze({ color }: { color: string }) {
-  return (
-    <div className="pointer-events-none absolute left-1/2 top-[56%] z-10 font-display" style={{ color }} aria-hidden>
-      {['z', 'z', 'Z'].map((z, i) => (
-        <motion.span key={i} className="absolute" style={{ fontSize: 18 + i * 8, left: i * 16 }} initial={{ opacity: 0, y: 0 }} animate={{ opacity: [0, 1, 0], y: -60, x: 12 }} transition={{ duration: 3.6, repeat: Infinity, delay: i * 1.1, ease: 'easeOut' }}>
-          {z}
-        </motion.span>
-      ))}
-    </div>
-  );
-}
-
-/** A slow fall of paper petals when a session completes. Once, then gone. */
-function PetalFall({ colors }: { colors: [string, string, string] }) {
-  const bits = useMemo(() => Array.from({ length: 22 }, (_, i) => ({ x: (i * 37) % 100, d: 2.8 + ((i * 7) % 10) / 6, delay: ((i * 13) % 10) / 8, r: (i * 47) % 360, c: colors[i % 3], s: 8 + (i % 4) * 3 })), [colors]);
-  return (
-    <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-hidden>
-      {bits.map((b, i) => (
-        <motion.span
-          key={i}
-          className="absolute top-0 block rounded-[60%_10%_60%_10%]"
-          style={{ left: `${b.x}%`, width: b.s, height: b.s * 0.7, background: b.c }}
-          initial={{ y: -40, rotate: b.r, opacity: 0 }}
-          animate={{ y: '105vh', rotate: b.r + 300, x: [0, 30, -20, 10], opacity: [0, 1, 1, 0] }}
-          transition={{ duration: b.d * 1.6, delay: b.delay, ease: 'linear' }}
-        />
-      ))}
-    </div>
   );
 }
 

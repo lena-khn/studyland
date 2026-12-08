@@ -1,0 +1,55 @@
+/*
+ * Focus world: the few motions the landing kit doesn't already have.
+ * Everything else (ink contour, buttons, chips, titles, ambient loops) comes
+ * from landing.css, so the two pages share one visual language.
+ */
+
+/* parts that spring into the picture, with the landing button's overshoot */
+.fw-pop {
+  transform-box: fill-box;
+  transition: transform 0.75s cubic-bezier(0.34, 1.8, 0.5, 1), opacity 0.25s ease;
+}
+.fw-pop[data-on='false'] { transform: scale(0); opacity: 0; transition-duration: 0.35s, 0.2s; transition-timing-function: cubic-bezier(0.5, 0, 0.75, 0), ease; }
+.fw-grow { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 1.2s cubic-bezier(0.34, 1.5, 0.5, 1); }
+.fw-fade { transition: opacity 1.2s ease; }
+
+/* a new activity drops in with a squash */
+@keyframes fw-enter { 0% { transform: translateY(-60px) scale(0.9, 1.1); opacity: 0; } 55% { transform: translateY(0) scale(1.06, 0.94); opacity: 1; } 78% { transform: scale(0.98, 1.02); } 100% { transform: none; } }
+.fw-enter { animation: fw-enter 0.8s cubic-bezier(0.3, 0.7, 0.4, 1) both; transform-box: fill-box; transform-origin: 50% 100%; }
+
+@keyframes fw-flicker { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(0.85, 1.18); } }
+.fw-flicker { animation: fw-flicker 0.5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes fw-bubble { 0% { transform: translateY(4px) scale(0.3); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateY(-10px) scale(1.1); opacity: 0; } }
+.fw-bubble { animation: fw-bubble 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes fw-whisk { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
+.fw-whisk { animation: fw-whisk 0.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes fw-zzz { 0% { opacity: 0; transform: translate(0, 0) scale(0.6); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(26px, -60px) scale(1.1); } }
+.fw-zzz { animation: fw-zzz 3.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes fw-cheer { 0%, 100% { transform: translateY(0) scale(1, 1); } 12% { transform: translateY(0) scale(1.1, 0.9); } 40% { transform: translateY(-30px) scale(0.94, 1.08); } 62% { transform: translateY(0) scale(1.08, 0.92); } 76% { transform: scale(1); } }
+.fw-cheer { animation: fw-cheer 1.3s ease-in-out 3; transform-box: fill-box; transform-origin: 50% 100%; }
+.fw-lamp-on { opacity: 1; }
+
+/* the countdown: landing title type, each digit springs when it changes */
+.fw-clock { font-family: var(--font-display); font-weight: 650; line-height: 0.9; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fw-clock .fw-d { display: inline-block; min-width: 0.6em; text-align: center; }
+.fw-clock .fw-colon { display: inline-block; width: 0.32em; text-align: center; translate: 0 -0.06em; }
+@keyframes fw-tick { 0% { transform: translateY(-0.12em) scale(0.9, 1.08); } 60% { transform: translateY(0.02em) scale(1.04, 0.96); } 100% { transform: none; } }
+.fw-clock .fw-d { animation: fw-tick 0.45s cubic-bezier(0.34, 1.6, 0.5, 1) both; }
+.fw-clock.is-paused { animation: fw-blink 1.6s ease-in-out infinite; }
+@keyframes fw-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+/* readable copy over the art, as on the landing */
+.fw-lede { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.05rem, 1.3vw, 1.25rem); color: var(--sl-text); -webkit-text-stroke: 5px var(--sl-card); paint-order: stroke fill; }
+.fw-lede.is-night { color: var(--sl-card); -webkit-text-stroke-color: #141c3a; }
+
+/* interface steps back while you focus */
+.fw-chrome { transition: opacity 0.6s ease, translate 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.fw-chrome.is-out { opacity: 0; }
+.fw-chrome.is-out:hover, .fw-chrome.is-out:focus-within { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fw-pop, .fw-grow, .fw-fade { transition: none !important; }
+  .fw-enter, .fw-flicker, .fw-bubble, .fw-whisk, .fw-zzz, .fw-cheer, .fw-clock .fw-d, .fw-clock.is-paused { animation: none !important; }
+}
+.fw-still .fw-enter, .fw-still .fw-clock .fw-d, .fw-still [class*='lw-'], .fw-still .fw-flicker, .fw-still .fw-bubble, .fw-still .fw-whisk, .fw-still .fw-zzz, .fw-still .fw-cheer { animation: none !important; }
+.fw-still .fw-pop, .fw-still .fw-grow, .fw-still .fw-fade { transition: none !important; }
