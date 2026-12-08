@@ -6,8 +6,8 @@
 import type { ReactNode } from 'react';
 import type { ClubColor, ClubEmblem, ProjectKind } from '@/services/community';
 
-const INK = '#39473e';
-const s = { stroke: INK, strokeWidth: 1.6, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const, strokeOpacity: 0.85 };
+const INK = '#1d2a24'; // the landing's comic ink (see .sl-inked)
+const s = { stroke: INK, strokeWidth: 1.8, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
 
 export const CLUB_TINT: Record<ClubColor, string> = {
   mint: '#dfe7d9',

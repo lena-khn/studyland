@@ -38,8 +38,11 @@ function loadImage(url: string) {
   });
 }
 
-/** Start loading (idempotent). Resolves `assetsReady`. */
-export function preloadLanding() {
+/**
+ * Start loading (idempotent). Resolves `assetsReady`. `track` hands each job to
+ * the app's boot tracker on a first visit, so the loading island grows with it.
+ */
+export function preloadLanding(track?: (job: Promise<unknown>) => void) {
   if (started) return assetsReady;
   started = true;
   const urls = (Object.keys(manifest) as SpriteName[]).map(inkUrl);
@@ -49,6 +52,7 @@ export function preloadLanding() {
   ];
   let done = 0;
   jobs.forEach((j) => j.then(() => set(++done / jobs.length)));
+  if (track) jobs.forEach(track);
   const finish = () => {
     set(1);
     resolveReady();

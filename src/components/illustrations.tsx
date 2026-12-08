@@ -10,8 +10,8 @@ import type { CSSProperties, ReactNode } from 'react';
 import { CritterArt } from '@/assets/critters';
 import { cn } from '@/lib/utils';
 
-const INK = '#39473e';
-const s = { stroke: INK, strokeWidth: 1.6, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const, strokeOpacity: 0.85 };
+const INK = '#1d2a24'; // the landing's comic ink (see .sl-inked)
+const s = { stroke: INK, strokeWidth: 1.8, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
 
 function Icon({ children, size = 28, className, label }: { children: ReactNode; size?: number; className?: string; label?: string }) {
   return (

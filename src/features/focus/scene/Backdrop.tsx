@@ -17,6 +17,7 @@ import { Bush, Celestial, Cloud, Fireflies, Flowers, Grass, Ground, H, Mountains
 import type { Place } from './activities';
 import { PALETTES, type ScenePalette } from './palette';
 import { depth } from './pointer';
+import './scene.css';
 
 const GROUND = 742; // where the 3D companion stands, in viewBox units
 
@@ -269,8 +270,47 @@ function outdoorSky(pal: ScenePalette, id: string, sun: [number, number], seed: 
     <>
       <Sky pal={pal} id={id} />
       {pal.night && <Stars n={70} seed={seed} />}
+      {!pal.night && <SunRays x={sun[0]} y={sun[1]} color={pal.sunGlow} id={id} />}
       <Celestial x={sun[0]} y={sun[1]} night={pal.night} sun={pal.sun} glow={pal.sunGlow} sky={pal.sky[0]} />
     </>
+  );
+}
+
+/** Long soft rays turning very slowly around the sun, breathing in and out. */
+function SunRays({ x, y, color, id }: { x: number; y: number; color: string; id: string }) {
+  const r = rng(Math.round(x));
+  const rays = Array.from({ length: 11 }, (_, i) => ({ a: (i / 11) * 360 + r() * 14, w: 3 + r() * 5, l: 620 + r() * 420 }));
+  return (
+    <g className="fx-breathe" style={{ mixBlendMode: 'screen' }}>
+      <defs>
+        <radialGradient id={`${id}rays`} cx={x} cy={y} r={1000} gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor={color} stopOpacity={0.34} />
+          <stop offset="0.6" stopColor={color} stopOpacity={0.08} />
+          <stop offset="1" stopColor={color} stopOpacity={0} />
+        </radialGradient>
+      </defs>
+      <g className="fx-rays" style={{ transformOrigin: `${x}px ${y}px` }}>
+        {rays.map((k, i) => {
+          const a0 = ((k.a - k.w / 2) * Math.PI) / 180;
+          const a1 = ((k.a + k.w / 2) * Math.PI) / 180;
+          return <path key={i} d={`M${x} ${y} L${x + Math.cos(a0) * k.l} ${y + Math.sin(a0) * k.l} L${x + Math.cos(a1) * k.l} ${y + Math.sin(a1) * k.l} Z`} fill={`url(#${id}rays)`} />;
+        })}
+      </g>
+    </g>
+  );
+}
+
+/** Shadows of passing clouds sliding across the ground, slow enough to only half-notice. */
+function CloudShadows() {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] overflow-hidden" style={{ mixBlendMode: 'multiply' }} aria-hidden>
+      {[
+        { top: '18%', w: '46vw', h: '38%', delay: '-40s', dur: '150s' },
+        { top: '52%', w: '60vw', h: '50%', delay: '-115s', dur: '190s' },
+      ].map((c, i) => (
+        <div key={i} className="fx-cloudshadow absolute left-0" style={{ top: c.top, width: c.w, height: c.h, animationDelay: c.delay, animationDuration: c.dur, background: 'radial-gradient(closest-side, rgba(60,72,58,.16), rgba(60,72,58,.07) 55%, transparent)' }} />
+      ))}
+    </div>
   );
 }
 
@@ -882,6 +922,7 @@ export function SceneBack({ place, phase, className }: { place: Place; phase: Da
       <Layer d={indoor ? 12 : 8}>{L.far}</Layer>
       <Layer d={indoor ? 20 : 18}>{L.mid}</Layer>
       <Layer d={30}>{L.near}</Layer>
+      {!indoor && !pal.night && <CloudShadows />}
       <Atmosphere pal={pal} />
     </div>
   );

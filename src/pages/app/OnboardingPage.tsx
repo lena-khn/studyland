@@ -157,7 +157,7 @@ export default function OnboardingPage() {
         {step >= 2 && step <= 6 && (
           <button
             onClick={() => go(-1)}
-            className="fixed left-4 top-4 z-20 grid h-12 w-12 place-items-center rounded-full border-[3px] border-white bg-white/90 text-[#2c9a4b] shadow-[0_4px_12px_-4px_rgba(40,70,50,.4)] transition-transform hover:-translate-x-0.5 active:scale-95"
+            className="fixed left-4 top-4 z-20 grid h-12 w-12 place-items-center rounded-full border-[2.5px] border-[#1d2a24] bg-[#fff8ec] text-[#1d2a24] shadow-[3px_4px_0_#1d2a24] transition-transform hover:-translate-x-0.5 active:scale-95"
             aria-label="Back"
           >
             <ArrowLeft size={22} strokeWidth={3} />
@@ -196,7 +196,7 @@ export default function OnboardingPage() {
                     <Sparkle className="-bottom-5 right-10" size={12} delay={2.1} color="#fff" />
                     <WorldButton onClick={() => go(1)}>Let’s Get Started</WorldButton>
                   </div>
-                  <Link to="/login" className="mt-5 rounded-full bg-white/70 px-3 py-1 text-sm font-bold text-[#3f4a44] backdrop-blur-sm transition hover:bg-white">
+                  <Link to="/login" className="mt-5 rounded-full px-3 py-1 text-sm font-bold text-[#1d2a24] underline decoration-[#ffd23f] decoration-[3px] underline-offset-4 [-webkit-text-stroke:4px_#fff8ec] [paint-order:stroke_fill] transition hover:decoration-[#1d2a24]">
                     I already have an account
                   </Link>
                 </>
@@ -218,7 +218,7 @@ export default function OnboardingPage() {
                     autoFocus
                     autoComplete="nickname"
                   />
-                  <p className={cn('mt-5 rounded-full bg-white/80 px-3 py-1 text-sm font-bold backdrop-blur-sm', nameShake ? 'text-[#c2483a]' : 'text-[#3f4a44]')} aria-live="polite">
+                  <p className={cn('mt-5 rounded-full bg-[#fff8ec] px-3 py-1 text-sm font-bold shadow-[0_0_0_2px_#1d2a24]', nameShake ? 'text-[#b4392b]' : 'text-[#1d2a24]')} aria-live="polite">
                     {nameShake ? 'Pop in a name or nickname first.' : 'This is how friends will see you. You can change it later.'}
                   </p>
                 </>
@@ -245,7 +245,7 @@ export default function OnboardingPage() {
                         </g>
                       </motion.svg>
                     </AnimatePresence>
-                    <p className="relative mt-1 rounded-full bg-white/90 px-4 py-1 font-display text-xl font-semibold text-[#2f3d34]" aria-live="polite">
+                    <p className="relative mt-1 rounded-full bg-[#fff8ec] px-4 py-1 font-display text-xl font-bold text-[#1d2a24] shadow-[0_0_0_2.5px_#1d2a24,3px_4px_0_#1d2a24]" aria-live="polite">
                       {FREE_COMPANIONS.find((c) => c.kind === companion)?.name ?? ''}
                       <span className="ml-2 text-sm font-bold text-[#6b786f]">{FREE_COMPANIONS.find((c) => c.kind === companion)?.blurb}</span>
                     </p>
@@ -270,7 +270,7 @@ export default function OnboardingPage() {
 
               {cur.id === 'character' && (
                 <Step title="Make it you!" body="Dress up however feels most like you. Everything can change later.">
-                  <div className="w-full rounded-sheet border-[3px] border-white bg-white/92 p-4 shadow-[0_14px_30px_-14px_rgba(40,70,50,.45)] backdrop-blur-sm sm:p-5" onClickCapture={react}>
+                  <div className="w-full rounded-sheet border-[2.5px] border-[#1d2a24] bg-[#fff8ec] p-4 shadow-[4px_6px_0_#1d2a24] sm:p-5" onClickCapture={react}>
                     <AvatarEditor value={avatar} onChange={setAvatar} />
                   </div>
                   <Next onClick={() => go(1)} />
@@ -316,7 +316,7 @@ export default function OnboardingPage() {
 
               {cur.id === 'rhythm' && (
                 <Step title="Your study rhythm" body="Short and steady is wonderful. Tweak it any time in Settings.">
-                  <div className="w-full rounded-sheet border-[3px] border-white bg-white/92 p-5 shadow-[0_14px_30px_-14px_rgba(40,70,50,.45)] backdrop-blur-sm">
+                  <div className="w-full rounded-sheet border-[2.5px] border-[#1d2a24] bg-[#fff8ec] p-5 shadow-[4px_6px_0_#1d2a24]">
                     <Choice label="Focus sessions" options={[15, 20, 25, 30, 45, 50]} value={prefs.focusMin} onChange={(v) => (setPrefs({ ...prefs, focusMin: v }), react())} suffix="min" />
                     <Choice label="Cozy breaks" options={[3, 5, 10, 15]} value={prefs.shortMin} onChange={(v) => (setPrefs({ ...prefs, shortMin: v }), react())} suffix="min" />
                     <Choice label="Daily goal (optional)" options={[0, 30, 60, 90, 120]} value={prefs.dailyGoalMin} onChange={(v) => (setPrefs({ ...prefs, dailyGoalMin: v }), react())} suffix="min" zeroLabel="No goal" />
@@ -375,7 +375,7 @@ function Mascots({ step, dir, settled, hero, llamaMood, cheer, reduced, reveal }
         style={{ aspectRatio: '240 / 304' }}
       >
         <div key={cheer} className={cn('relative h-full w-full', cheer > 0 && 'm-hop')}>
-          <LlamaArt mood={cheer > 0 && settled ? 'happy' : llamaMood} className="h-full w-full" />
+          <LlamaArt mood={cheer > 0 && settled ? 'happy' : llamaMood} className="sl-inked h-full w-full" />
           {cheer > 0 && <SparkBurst className="left-[62%] top-[14%]" />}
         </div>
       </motion.div>
@@ -438,7 +438,7 @@ function Reveal({ name, avatar, companion, reduced, ready, night, onExplore }: {
         animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
         transition={{ duration: reduced ? 0 : 0.6, delay: reduced ? 0 : 1.6 }}
       >
-        <span className="relative flex items-center gap-2 rounded-full border-[3px] border-white bg-[#ffe08a] px-5 py-2 text-lg font-black text-[#3a2f12] shadow-[0_4px_0_#e0ac39]">
+        <span className="relative flex items-center gap-2 rounded-full border-[2.5px] border-[#1d2a24] bg-[#ffd23f] px-5 py-2 text-lg font-black text-[#1d2a24] shadow-[3px_4px_0_#1d2a24]">
           <Sparkle className="-left-4 -top-3" />
           <PointCoin size={28} /> {ECONOMY.starterPoints} Study Points welcome gift
         </span>

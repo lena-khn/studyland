@@ -33,9 +33,10 @@ const P = {
   glass: '#f6e2b0',
   wood: '#c99a6a',
   woodDk: '#a87a4f',
-  ink: '#3d4a42',
+  ink: '#1d2a24',
 };
-const line = { stroke: '#6b5246', strokeOpacity: 0.55, strokeWidth: 1.4, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
+// the landing's comic ink: one solid contour on every shape (see .sl-inked in index.css)
+const line = { stroke: '#1d2a24', strokeWidth: 2.2, vectorEffect: 'non-scaling-stroke' as const, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
 
 function Chair({ x, y, flip }: { x: number; y: number; flip?: boolean }) {
   return (
@@ -75,7 +76,7 @@ export function CommonsScene({ avatar, pet, className }: { avatar: AvatarConfig;
         animate={{ clipPath: 'ellipse(120% 140% at 66% 78%)' }}
         transition={{ duration: 1.3, ease: [0.65, 0, 0.35, 1], delay: 0.15 }}
       >
-        <svg viewBox="0 0 1200 400" preserveAspectRatio="xMaxYMax slice" className="h-full w-full">
+        <svg viewBox="0 0 1200 400" preserveAspectRatio="xMaxYMax slice" className="sl-inked h-full w-full">
           {/* far: soft organic shapes and a pale sun */}
           <g data-fx="layer" data-depth="0.25">
             <path d="M560 400 C520 250 640 120 820 110 C980 100 1120 150 1220 120 V400Z" fill={P.sageLt} />

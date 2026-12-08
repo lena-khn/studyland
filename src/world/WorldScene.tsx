@@ -515,7 +515,9 @@ const Segment = memo(function Segment({ layer, k, pass, s, night }: { layer: Lay
   if (!content) return null;
   return (
     <svg
-      className="absolute top-0 h-full overflow-visible"
+      // features get the landing's ink line (a touch finer so panels in front keep the heavier contour);
+      // tiled terrain stays un-inked, or every segment seam would draw a vertical line
+      className={pass === 'back' ? 'absolute top-0 h-full overflow-visible' : 'sl-inked sl-inked-fine absolute top-0 h-full overflow-visible'}
       style={{ left: x0 * s, width: sw * s + 1 }}
       viewBox={`${x0} 0 ${sw} ${H}`}
       preserveAspectRatio="none"

@@ -43,6 +43,8 @@ import { Clock, TitleCard } from '@/features/focus/scene/Clock';
 import { Diorama, type SceneMode } from '@/features/focus/scene/Diorama';
 import { PALETTES } from '@/features/focus/scene/palette';
 import { depth, isLowPower, usePointerSpring } from '@/features/focus/scene/pointer';
+import { Vine } from '@/features/focus/scene/Vine';
+import { FinaleActions, RewardTally } from '@/features/focus/scene/Finale';
 
 /** One-tap rhythm presets: they only fill in the same three duration settings. */
 const PRESETS = [
@@ -266,11 +268,9 @@ export default function FocusPage() {
           </AnimatePresence>
         </div>
 
-        {/* progress: a single hairline that fills, plus a dot per round */}
-        <div className={cn('mt-4 flex items-center gap-3 transition-opacity duration-500', finished && 'opacity-0')} aria-hidden>
-          <div className="relative h-[3px] w-[min(46vw,15rem)] overflow-hidden rounded-full" style={{ background: pal.night ? 'rgba(243,236,220,.16)' : 'rgba(43,58,50,.12)' }}>
-            <div className="absolute inset-y-0 left-0 origin-left rounded-full" style={{ width: '100%', transform: `scaleX(${progress})`, background: brk ? (pal.night ? '#a9b8d6' : '#6f99a8') : pal.ink, transition: reduced ? undefined : 'transform .6s linear' }} />
-          </div>
+        {/* progress: a vine that grows with the session, plus a seed per round */}
+        <div className={cn('mt-3 flex items-center gap-3 transition-opacity duration-500', finished && 'opacity-0')} aria-hidden>
+          <Vine p={progress} ink={brk ? (pal.night ? '#a9b8d6' : '#6f99a8') : pal.ink} soft={pal.inkSoft} accent={pal.bloom[0]} bloom={false} reduced={reduced} className="w-[min(52vw,16.5rem)]" />
           {shownMode !== 'stopwatch' && (
             <div className="flex items-center gap-1.5">
               {Array.from({ length: longEvery }, (_, i) => (
@@ -280,12 +280,13 @@ export default function FocusPage() {
           )}
         </div>
 
+        {finished && (
+          <div className="pointer-events-auto -mt-8">
+            <RewardTally ink={pal.ink} soft={pal.inkSoft} done={activity.done} reduced={reduced} />
+          </div>
+        )}
         <p className={cn('mt-3 max-w-[34rem] text-[15px] font-medium transition-opacity duration-700', running && !finished && 'opacity-0')} style={{ color: pal.inkSoft }}>
-          {finished ? (
-            <span className="inline-flex items-center gap-1.5">
-              <PointCoin size={16} /> +{reward} Study Points · {activity.done}
-            </span>
-          ) : label && !brk ? (
+          {finished ? null : label && !brk ? (
             <>“{label}”</>
           ) : (
             caption
@@ -354,7 +355,9 @@ export default function FocusPage() {
       {/* ── controls: one primary action, two quiet ones ── */}
       <nav aria-label="Timer controls" className={cn('absolute inset-x-0 bottom-0 z-30 flex justify-center pb-[max(1.25rem,env(safe-area-inset-bottom))] transition-[opacity,transform] duration-500', chromeOut && 'translate-y-2 opacity-0 focus-within:translate-y-0 focus-within:opacity-100 [&:hover]:opacity-100')}>
         <div className="flex items-center gap-3">
-          {active ? (
+          {finished ? (
+            <FinaleActions night={pal.night} reduced={reduced} />
+          ) : active ? (
             <>
               <DockButton label="Reset (discard this session)" onClick={reset}>
                 <RotateCcw size={18} />

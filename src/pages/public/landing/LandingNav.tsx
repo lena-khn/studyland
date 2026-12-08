@@ -10,7 +10,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { PandaFace, type Face } from './Loader';
+import { PandaFace, type Face } from './PandaFace';
 
 export const CHAPTERS = [
   ['top', 'Welcome'],

@@ -66,26 +66,142 @@ Use the named tokens, not raw hex or arbitrary sizes. `cn()` knows all of them
   scene 1.2s. Easings `--ease-out-soft`, `--ease-spring`. Ambient loops are
   slow (4–40s). Nothing bounces forever.
 
+## Reference grammar (Dec 2026, phase 2)
+
+The UI borrows its *control language* from ponpon-mania.com (studied in the
+browser; its artwork is not stored in this repo). We take the
+grammar, not the content: no characters, art, copy or colours are copied.
+
+- **Ink + cream.** Controls are drawn in ink (`--sl-ink` #1d2320) on warm
+  cream. The one primary action is a solid ink pill with cream text.
+- **The selection mark.** Selected tabs and nav items wear a 1.5px ink outline
+  pill tilted −2…−3° (`.sl-select-mark`), which slides between items with
+  `SPRING.settle`. It replaces green fills for "current" everywhere.
+- **Heavy lowercase labels.** Buttons, tabs, nav and tooltips use Bricolage
+  Grotesque at ~720 weight, lowercase (`.sl-label`; `Button keepCase` opts
+  out for names). Body copy stays in Figtree, sentence case.
+- **Pop accents.** `--sl-pop-orange/peri/pink/tomato/lime` are flat colour
+  fields for stickers, tags and highlights only — never body text, never
+  gradients. Sage stays the brand accent; the world art stays the most
+  colourful thing on screen.
+- **No glass.** `.sl-glass-bar` is solid paper now; nothing uses backdrop blur.
+- **Focus ring** is a 2.5px ink outline with 3px offset (sage was < 3:1 on
+  cream).
+
+## One brand: the landing's hand, everywhere (Dec 2026, phase 3)
+
+**Audit (landing vs app vs Together, side by side).** The landing drew its world
+with a comic *ink pass*: every illustrated shape had a solid `#1d2a24`
+contour, titles were ink with a honey (`#ffd23f`) drop, panels were cream paper
+with an ink edge and a hard offset shadow, and CTAs were ink-bordered with an
+ink drop. None of that reached the app: its art used a faded grey-green line at
+85% opacity (or none), panels used soft blurred shadows and hairlines,
+selection was a green fill, titles had a soft white glow, onboarding used a
+glossy green gradient button on borderless white glass, and Together's commons
+art used a faint brown line. Same characters, two different hands.
+
+**The fix is one shared grammar** (all in `src/styles/index.css`, so every page
+inherits it):
+
+| piece | what it is | where it's used |
+| --- | --- | --- |
+| `--sl-outline`, `--sl-line` (2px) | the ink contour | every surface, HUD chip, scene control, glass bar, room frame |
+| `--sl-drop` 3·4px / `--sl-drop-sm` 2·3px | hard offset ink shadow (no blur) | the same; buttons grow it on hover and land on it when pressed |
+| `--sl-honey` | the highlight colour | title drop, `.sl-mark`, selected tiles/tools/nav (with an ink ring), focus halo in onboarding |
+| `svg.sl-inked` (`.sl-inked-fine` = 1.5px) | the landing's ink pass, global | mascots, empty states, page-header cameos, commons, onboarding, world backdrop *features* (not tiled terrain: it would draw seams) |
+| `.sl-display` + `.sl-mark` | ink display type with honey drop; one honey-swept word | section headings and editorial titles |
+| `.sl-eyebrow` / `.sl-eyebrow-n` | tracked uppercase label with an ink disc | page openers (mirrors the landing's chapter markers) |
+| `.sl-sticker` | ink-outlined paper label with a small drop | status tags on room art, invitation stamp |
+| `.sl-press` | lift-and-tilt hover, press lands on its shadow | interactive paper cards |
+| `.sl-world-title` | ink + honey drop with a cream contour by day; cream + ink contour + ink drop at night (the landing's `.lw-title`) | every `PageHeader` |
+
+Tokens moved to the landing's values: paper `--sl-card #fff8ec`, text
+`--sl-text #22312a`, ink `--sl-ink #1d2a24`. Illustration line constants in
+`components/illustrations.tsx` and `features/community/art.tsx` are solid ink.
+
+**Rules.** One contour per object: an inked surface's children are *wells*
+(`.sl-well`, tinted, no line), never more boxes. Honey is a highlight, never a
+fill for body text. Green stays for meaning (owned, success, the onboarding
+CTA that continues the landing's green CTA), not for "selected". Dark mode
+re-points `--sl-outline` to near-black and mutes honey.
+
+**Intensity by place.** Landing and onboarding: full comic contrast. Together:
+editorial paper, muted commons palette, inked art. Content pages (Planner,
+Progress, Badges, Shop, Storage, Settings): inked panels over a finer-inked
+world. My Land / Town: only the floating controls change; the isometric scene
+keeps its own lighting. Focus is untouched by this phase (calm by design and
+being reworked separately).
+
+## Motion (`src/lib/motion.ts` ↔ `--sl-dur-*` / `--sl-ease-*`)
+
+| token | value | use |
+| --- | --- | --- |
+| `DUR.quick` | 150ms | hover, press, colour |
+| `DUR.base` | 240ms | veils, small fades |
+| `DUR.gentle` | 420ms | panels arriving |
+| `DUR.scene` | 1200ms | day/night, scene changes |
+| `SPRING.snappy` | 520/38 | switches, toggles, press feedback |
+| `SPRING.soft` | 340/30 | popovers, menus, sheets |
+| `SPRING.bouncy` | 420/16 | rewards, coins, companions only |
+| `SPRING.settle` | 400/34 | layoutId marks, reordering |
+
+Choreography: a press answers within 150ms; arrivals rise 6–12px with
+`SPRING.soft` and leave faster than they arrive; only rewards and characters
+overshoot; lists stagger 40ms, capped at 320ms total. Every variant in
+`motion.ts` (`float`, `sheet`, `veil`, `pop`, `rise`) has an opacity-only twin
+used when `useReducedMotion()` is true (settings toggle or OS preference).
+
 ## Components (`src/components/ui`)
 
-- **Button:** chunky 3D edge (`accent-edge`) that lifts 1px on hover and
-  presses 3px down on click. `primary` green, `secondary` white, `soft` quiet
-  tint, `sun` butter, `danger` rose. Sizes `sm` 36px · `md` 44px · `lg` 56px ·
-  `icon` 44px (all touch-safe). `loading` keeps the width, shows a spinner and
-  sets `aria-busy`. Disabled = 45% opacity + desaturated. Labels never wrap.
-- **Inputs:** 2px line border. On focus they get a green border plus a 4px soft
-  green halo, not an outline box. `Select` draws its own chevron.
-- **Tabs:** solid HUD pill. The active tab is solid green.
+Every component and state is on the dev gallery at **`/dev/ui`** (DEV builds
+only), including the evening-garden dark scope.
+
+- **Button:** `primary` ink pill · `secondary` ink-outlined pill · `ghost`
+  outline appears on hover / `aria-pressed` · `leaf` sage · `sun` honey with
+  ink outline · `soft` quiet tint (pressed = ink) · `danger` tomato. Hover lifts
+  1px with a −1° tilt, press squashes to 96%. Sizes `sm` 36 · `md` 44 · `lg`
+  52 · `icon` 44px. `loading` keeps width, shows bouncing `Dots`, sets
+  `aria-busy` and stays full-colour. Disabled = 40% + desaturated.
+- **Inputs** (`Input`, `Textarea`, `Select`, `SearchField`): cream wells with
+  a soft ink hairline; hover darkens it; focus draws the full ink outline plus a
+  faint halo; `aria-invalid` turns it tomato. `Field` wires `aria-describedby`
+  to its hint/error (second render-prop argument). `SearchField` has a clear
+  button and clears on Escape.
+- **Toggle:** ink track when on; the knob springs across (`SPRING.snappy`) and
+  stretches while pressed. Supports `disabled`.
+- **Checkbox:** wraps a real checkbox; ink fill, the tick draws itself.
+- **Slider** (`.sl-range`): ink fill to the thumb, cream thumb with ink ring
+  that grows on hover and squashes on drag.
+- **Tabs:** heavy lowercase words + the sliding tilted selection mark. Roving
+  tabindex; ←/→/↑/↓/Home/End move selection.
+- **Pill:** rounded-full tags; tones neutral · sage · butter · pink · lav ·
+  danger · `ink` (live) · `orange` · `peri`.
+- **Popover / Menu / ContextMenu / Tooltip** (`ui/overlay.tsx`): one surface
+  (cream paper, hairline, soft drop) that grows from its trigger. Escape closes
+  and returns focus; outside click closes. Menu items invert to ink on
+  hover/focus (tomato for `danger`), ↑/↓/Home/End move, dividers via
+  `divider`. ContextMenu opens at the pointer, or with Shift+F10 / the menu key,
+  and stays on screen. Tooltip is a small ink label: 350ms rest on hover,
+  instant on keyboard focus, never essential information.
+- **Toolbar:** the floating ink bar (`Toolbar`, `Toolbar.Button`,
+  `Toolbar.Divider`) with roving focus and pressed tools in cream.
+- **Currency:** coin + tabular amount; `delta` shows signed green/tomato change
+  with a full spoken label.
+- **Notice:** inline info/success/warn/danger block, optional action.
+- **Skeleton:** shimmering placeholder; still under Reduce motion. **Kbd** for
+  shortcut hints. **Dots** for inline loading.
 - **PageHeader:** no container. The white-outlined title is painted straight on
   the world, with an icon tile and **one** short subtitle on a small solid
   caption. An optional mascot cameo peeks over the top edge of the *first panel
-  below* (its body is clipped so it reads as standing behind it). Don't put
-  paragraphs in it. On phones the actions drop to their own row; the title
-  block never shrinks below 18rem on larger screens.
-- **Modal:** solid cream sheet with a fade-in backdrop and a rise-in sheet. The
-  entrance is skipped under Reduce motion.
+  below*. On phones the actions drop to their own row.
+- **Modal:** cream sheet; rises on phones, settles in place on larger screens,
+  leaves faster than it arrives (`sheet`/`veil` variants). Focus trap, Escape,
+  focus returns to the trigger, page scroll is locked while open.
 - **EmptyState:** a solid panel with an illustration, a title, one sentence and
   at most one action.
+- **Navigation:** sidebar and settings links use the same tilted selection
+  mark (shared `layoutId`, so it travels between groups); the phone tab bar
+  marks the current place with a tilted ink chip.
 
 - **Task dialog:** progressive disclosure (Hick's law). Title, deadline and a
   three-way priority switch up front; notes, subject, estimate, repeat and

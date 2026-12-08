@@ -8,7 +8,7 @@ import { showcase, type ShowcaseEntry } from '@/services/social';
 import { useGame } from '@/stores/game';
 import { useSettings } from '@/stores/settings';
 import { HouseScene } from '@/engine/HouseScene';
-import { Button, Card, EmptyState, Input, PageHeader, SectionTitle, Spinner } from '@/components/ui';
+import { Button, Card, Checkbox, EmptyState, Input, PageHeader, SectionTitle, Spinner } from '@/components/ui';
 import { NavIcon, Sprig } from '@/components/illustrations';
 import { friends } from '@/services/social';
 import { cleanText, checkCommunityText, issueMessage } from '@/lib/sanitize';
@@ -95,9 +95,7 @@ function Inner() {
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
       <div className="flex min-w-0 flex-col gap-4">
-        <label className="flex items-center gap-2 self-start rounded-full bg-card px-3 py-1.5 text-sm font-extrabold shadow-soft">
-          <input type="checkbox" checked={friendsOnly} onChange={(e) => setFriendsOnly(e.target.checked)} /> Friends’ houses only
-        </label>
+        <Checkbox checked={friendsOnly} onChange={setFriendsOnly} label="Friends’ houses only" className="self-start rounded-full bg-card px-3 py-1.5 font-bold shadow-soft" />
         <div role="tablist" aria-label="Showcase categories" className="flex flex-wrap gap-2">
           {CATEGORIES.map((c) => {
             const on = c.id === cat;

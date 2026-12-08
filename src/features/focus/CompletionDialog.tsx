@@ -48,7 +48,8 @@ export function CompletionDialog() {
     const t = window.setTimeout(() => setReady(true), 3400);
     return () => window.clearTimeout(t);
   }, [key, onFocus, reduced]);
-  if (!summary || summary.kind !== 'focus' || !ready) return null;
+  // the Focus page tells this ending inside its scene (see scene/Finale)
+  if (!summary || summary.kind !== 'focus' || !ready || onFocus) return null;
   const min = summary.durationMs / 60000;
   const longNext = cycle >= settings.longEvery;
   const shortSession = min < ECONOMY.focus.shortMinutes;

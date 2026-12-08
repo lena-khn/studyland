@@ -9,12 +9,15 @@
  * Units: the companion is about 0.5 tall; y = 0 is the ground.
  */
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { BookProp, MugProp, NotebookProp } from '@/features/doll/props3d';
 import { lumpGeometry, roundedBox, taperedTube } from '@/features/doll/geom';
 import { mat } from '@/features/doll/materials';
 import type { SceneActivity } from './activities';
+import { Gardening } from './garden';
+import { Cooking } from './cooking';
+import { Pop, Sparkle, V, clamp01, matDS, once, useLoop } from './kit';
 import type { ScenePalette } from './palette';
 
 export interface PropsState {
@@ -23,70 +26,6 @@ export interface PropsState {
   running: boolean;
   reduced: boolean;
   pal: ScenePalette;
-}
-
-const memo = new Map<string, unknown>();
-function once<T>(key: string, make: () => T): T {
-  if (!memo.has(key)) memo.set(key, make());
-  return memo.get(key) as T;
-}
-const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-/** Double-sided variant for open shapes (bowls, tins, buckets) so you can see inside them. */
-function matDS(kind: Parameters<typeof mat>[0], color: string) {
-  return once(`ds:${kind}:${color}`, () => {
-    const m = mat(kind, color).clone();
-    m.side = THREE.DoubleSide;
-    return m;
-  });
-}
-const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
-
-/* ───────────── motion helpers ───────────── */
-
-/**
- * Springs its children from nothing to full size when `show` turns on, with a
- * squash on landing. Stays put (no animation) under Reduce motion.
- */
-export function Pop({ show, children, delay = 0, reduced, position, rotation, scale = 1 }: { show: boolean; children: ReactNode; delay?: number; reduced: boolean; position?: [number, number, number]; rotation?: [number, number, number]; scale?: number }) {
-  const g = useRef<THREE.Group>(null);
-  const st = useRef({ s: show ? 1 : 0, v: 0, wait: 0 });
-  const was = useRef(show);
-  useEffect(() => {
-    if (show && !was.current) st.current.wait = delay;
-    was.current = show;
-  }, [show, delay]);
-  useFrame((_, dt) => {
-    const o = g.current;
-    if (!o) return;
-    const s = st.current;
-    const target = show ? 1 : 0;
-    if (reduced) s.s = target;
-    else if (s.wait > 0) s.wait -= dt;
-    else {
-      const f = 220 * (target - s.s) - 13 * s.v;
-      s.v += f * Math.min(dt, 0.033);
-      s.s += s.v * Math.min(dt, 0.033);
-    }
-    const k = Math.max(0, s.s);
-    // stretch on the way up, squash as it settles
-    const sq = reduced ? 0 : Math.max(-0.25, Math.min(0.25, s.v * 0.02));
-    o.scale.set(k * scale * (1 - sq * 0.5), k * scale * (1 + sq), k * scale * (1 - sq * 0.5));
-    o.visible = k > 0.002;
-  });
-  return (
-    <group position={position} rotation={rotation}>
-      <group ref={g}>{children}</group>
-    </group>
-  );
-}
-
-/** Runs `fn(t)` every frame while the session runs (and once otherwise). */
-function useLoop(running: boolean, reduced: boolean, fn: (t: number, dt: number) => void) {
-  const t = useRef(0);
-  useFrame((_, dt) => {
-    if (running && !reduced) t.current += Math.min(dt, 0.05);
-    fn(t.current, dt);
-  });
 }
 
 /* ───────────── shared furniture ───────────── */
@@ -170,40 +109,6 @@ function Steam({ on, reduced, scale = 1 }: { on: boolean; reduced: boolean; scal
   );
 }
 
-/** A soft four-point twinkle that marks a finished piece. */
-function Sparkle({ show, reduced, position }: { show: boolean; reduced: boolean; position: [number, number, number] }) {
-  const g = useRef<THREE.Group>(null);
-  const geo = once('spark', () => {
-    const s = new THREE.Shape();
-    s.moveTo(0, 1);
-    s.quadraticCurveTo(0.12, 0.12, 1, 0);
-    s.quadraticCurveTo(0.12, -0.12, 0, -1);
-    s.quadraticCurveTo(-0.12, -0.12, -1, 0);
-    s.quadraticCurveTo(-0.12, 0.12, 0, 1);
-    return new THREE.ShapeGeometry(s, 8);
-  });
-  useFrame((st) => {
-    if (!g.current) return;
-    const t = st.clock.elapsedTime;
-    g.current.children.forEach((c, i) => {
-      const k = reduced ? 0.8 : 0.5 + 0.5 * Math.sin(t * 2.4 + i * 2.1);
-      c.scale.setScalar(0.018 * k);
-      c.rotation.z = reduced ? 0 : t * 0.6 + i;
-    });
-  });
-  if (!show) return null;
-  return (
-    <group ref={g} position={position}>
-      {[
-        [0, 0, 0],
-        [0.07, -0.05, 0.02],
-        [-0.06, -0.03, 0.03],
-      ].map((p, i) => (
-        <mesh key={i} geometry={geo} material={mat('shine', i === 1 ? '#fff6d8' : '#ffe39a')} position={p as [number, number, number]} />
-      ))}
-    </group>
-  );
-}
 
 /* ───────────── the nine pieces of work ───────────── */
 
@@ -304,220 +209,6 @@ function Reading({ p, done, running, reduced, pal }: PropsState) {
         </group>
       )}
       <Sparkle show={done} reduced={reduced} position={[0.3, 0.2, 0.08]} />
-    </group>
-  );
-}
-
-function Plant({ q, bloom, color, reduced, seed }: { q: number; bloom: boolean; color: string; reduced: boolean; seed: number }) {
-  const g = useRef<THREE.Group>(null);
-  useFrame((st) => {
-    if (g.current && !reduced) g.current.rotation.z = Math.sin(st.clock.elapsedTime * 1.3 + seed) * 0.05;
-  });
-  const h = 0.02 + 0.12 * clamp01(q);
-  const leaf = once('leaf', () => {
-    const l = lumpGeometry(1, 0, 0);
-    l.scale(0.024, 0.006, 0.012);
-    l.translate(0.022, 0, 0);
-    return l;
-  });
-  const petal = once('petal', () => {
-    const l = lumpGeometry(1, 0, 0);
-    l.scale(0.016, 0.006, 0.011);
-    l.translate(0.016, 0, 0);
-    return l;
-  });
-  return (
-    <group>
-      <Pop show={q > 0} reduced={reduced}>
-        <mesh material={mat('rubber', '#7a5f4c')} scale={[0.03, 0.012, 0.03]}>
-          <sphereGeometry args={[1, 14, 10]} />
-        </mesh>
-      </Pop>
-      <group ref={g}>
-        <mesh material={mat('leaf', '#7f9e7c')} position={[0, h / 2, 0]} scale={[1, q > 0.05 ? 1 : 0.001, 1]}>
-          <cylinderGeometry args={[0.004, 0.005, h, 8]} />
-        </mesh>
-        <Pop show={q > 0.3} reduced={reduced} position={[0, h * 0.45, 0]} rotation={[0, 0.4, 0.3]}>
-          <mesh geometry={leaf} material={mat('leaf', '#8fae86')} />
-        </Pop>
-        <Pop show={q > 0.45} reduced={reduced} position={[0, h * 0.65, 0]} rotation={[0, Math.PI - 0.3, 0.35]}>
-          <mesh geometry={leaf} material={mat('leaf', '#7f9e7c')} />
-        </Pop>
-        <Pop show={q > 0.7} reduced={reduced} position={[0, h, 0]}>
-          <mesh material={mat('cloth', bloom ? '#f2d58b' : '#9db68f')} scale={bloom ? 0.011 : 0.014}>
-            <sphereGeometry args={[1, 14, 10]} />
-          </mesh>
-          <Pop show={bloom} reduced={reduced}>
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <mesh key={i} geometry={petal} material={mat('cloth', color)} rotation={[0, (i / 6) * Math.PI * 2, 0.25]} />
-            ))}
-          </Pop>
-        </Pop>
-      </group>
-    </group>
-  );
-}
-
-function Gardening({ p, done, running, reduced, pal }: PropsState) {
-  const can = useRef<THREE.Group>(null);
-  const drops = useRef<THREE.Group>(null);
-  const pouring = running && p > 0.12 && p < 0.9;
-  useLoop(running, reduced, (t) => {
-    if (can.current) can.current.rotation.z += ((pouring ? -0.55 - Math.sin(t * 2) * 0.08 : 0) - can.current.rotation.z) * 0.08;
-    if (drops.current) {
-      drops.current.visible = pouring && !reduced;
-      drops.current.children.forEach((d, i) => {
-        const k = (t * 1.6 + i / 4) % 1;
-        d.position.set(0.12 + k * 0.03, -k * 0.11, (i % 2) * 0.01);
-      });
-    }
-  });
-  const colors = [pal.bloom[0], pal.bloom[1], '#c9b8d8', pal.bloom[0], pal.bloom[1]];
-  const box = once('bed', () => roundedBox(0.52, 0.07, 0.2, 0.012, 3));
-  const soil = once('soil', () => roundedBox(0.48, 0.02, 0.16, 0.008, 2));
-  return (
-    <group>
-      <group position={[0.2, 0, 0]}>
-        <mesh geometry={box} material={mat('wood', pal.wood)} position={[0, 0.035, 0]} castShadow receiveShadow />
-        <mesh geometry={soil} material={mat('rubber', '#6f5747')} position={[0, 0.066, 0]} receiveShadow />
-        {colors.map((c, i) => {
-          const start = i * 0.11;
-          const q = done ? 1 : clamp01((p - start) / 0.45);
-          return (
-            <group key={i} position={[-0.19 + i * 0.095, 0.074, (i % 2 ? 0.03 : -0.025)]} scale={1.35}>
-              <Plant q={q} bloom={done || q >= 1} color={c} reduced={reduced} seed={i * 1.7} />
-            </group>
-          );
-        })}
-      </group>
-      {/* the watering can, held at the companion's side */}
-      <group ref={can} position={[-0.06, 0.13, 0.13]}>
-        <mesh material={mat('lacquer', '#8fb0b4')} castShadow>
-          <cylinderGeometry args={[0.03, 0.034, 0.05, 20]} />
-        </mesh>
-        <mesh geometry={once('spout', () => taperedTube([V(0.02, -0.01, 0), V(0.06, 0.01, 0), V(0.095, 0.03, 0)], (t) => 0.006 + t * 0.003, 12, 8))} material={mat('lacquer', '#8fb0b4')} />
-        <mesh rotation={[Math.PI / 2, 0, 0]} position={[-0.012, 0.03, 0]} material={mat('lacquer', '#77999e')}>
-          <torusGeometry args={[0.022, 0.004, 8, 20, Math.PI]} />
-        </mesh>
-        <group ref={drops}>
-          {[0, 1, 2, 3].map((i) => (
-            <mesh key={i} material={mat('glass', '#cfe6f0')} scale={0.006}>
-              <sphereGeometry args={[1, 8, 6]} />
-            </mesh>
-          ))}
-        </group>
-      </group>
-      <Sparkle show={done} reduced={reduced} position={[0.2, 0.32, 0.05]} />
-    </group>
-  );
-}
-
-function Veg({ kind }: { kind: number }) {
-  if (kind === 0)
-    return (
-      <group rotation={[0, 0, Math.PI / 2]}>
-        <mesh material={mat('lacquer', '#e0925c')}>
-          <coneGeometry args={[0.012, 0.06, 12]} />
-        </mesh>
-        <mesh position={[0, 0.034, 0]} material={mat('leaf', '#7f9e7c')} scale={[0.008, 0.012, 0.008]}>
-          <sphereGeometry args={[1, 8, 6]} />
-        </mesh>
-      </group>
-    );
-  if (kind === 1)
-    return (
-      <mesh material={mat('lacquer', '#d9766a')} scale={[0.022, 0.019, 0.022]}>
-        <sphereGeometry args={[1, 16, 12]} />
-      </mesh>
-    );
-  return (
-    <group>
-      <mesh material={mat('ceramic', '#efe3cf')} position={[0, -0.006, 0]}>
-        <cylinderGeometry args={[0.007, 0.008, 0.02, 10]} />
-      </mesh>
-      <mesh material={mat('cloth', '#c9a585')} position={[0, 0.006, 0]} scale={[0.02, 0.011, 0.02]}>
-        <sphereGeometry args={[1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
-      </mesh>
-    </group>
-  );
-}
-
-/** A vegetable that hops from the board into the pot when its moment comes. */
-function Hopper({ at, p, done, reduced, from, to, kind }: { at: number; p: number; done: boolean; reduced: boolean; from: THREE.Vector3; to: THREE.Vector3; kind: number }) {
-  const g = useRef<THREE.Group>(null);
-  const t = useRef(p >= at || done ? 1 : 0);
-  useFrame((_, dt) => {
-    const o = g.current;
-    if (!o) return;
-    const goal = p >= at || done ? 1 : 0;
-    if (reduced) t.current = goal;
-    else t.current = goal > t.current ? Math.min(1, t.current + dt / 0.75) : goal;
-    const k = t.current;
-    o.position.lerpVectors(from, to, k);
-    o.position.y += Math.sin(k * Math.PI) * 0.14;
-    o.rotation.z = k * Math.PI * 2;
-    o.visible = k < 0.98;
-  });
-  return (
-    <group ref={g}>
-      <Veg kind={kind} />
-    </group>
-  );
-}
-
-function Cooking({ p, done, running, reduced, pal }: PropsState) {
-  const ladle = useRef<THREE.Group>(null);
-  useLoop(running, reduced, (t) => {
-    if (ladle.current) ladle.current.rotation.y = t * 2.2;
-  });
-  const pot = once('pot', () =>
-    new THREE.LatheGeometry(
-      [V(0, 0, 0), V(0.07, 0, 0), V(0.08, 0.012, 0), V(0.082, 0.07, 0), V(0.088, 0.078, 0), V(0.08, 0.08, 0), V(0.074, 0.072, 0), V(0.0, 0.07, 0)].map((v) => new THREE.Vector2(v.x, v.y)),
-      32,
-    ),
-  );
-  const board = once('board', () => roundedBox(0.2, 0.014, 0.12, 0.006, 2));
-  const level = 0.02 + 0.04 * clamp01(p * 1.3);
-  return (
-    <group>
-      {/* little enamel stove */}
-      <mesh geometry={once('stove', () => roundedBox(0.3, 0.17, 0.24, 0.02, 3))} material={mat('ceramic', pal.night ? '#c9c5bd' : '#efe8da')} position={[0.18, 0.085, 0]} castShadow receiveShadow />
-      <mesh material={mat('lacquer', '#3f3b3c')} position={[0.18, 0.08, 0.121]}>
-        <boxGeometry args={[0.18, 0.08, 0.004]} />
-      </mesh>
-      <mesh material={mat('emissive', '#f1a35a')} position={[0.18, 0.074, 0.124]} scale={[1, running ? 1 : 0.001, 1]}>
-        <boxGeometry args={[0.12, 0.012, 0.002]} />
-      </mesh>
-      <group position={[0.18, 0.17, 0]}>
-        <mesh geometry={pot} material={matDS('lacquer', '#7f9a86')} castShadow />
-        <mesh material={mat('lacquer', '#e3a86c')} position={[0, level, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[0.074, 28]} />
-        </mesh>
-        <group ref={ladle}>
-          <group position={[0.03, 0.06, 0]} rotation={[0, 0, -0.35]}>
-            <mesh material={mat('wood', pal.wood)}>
-              <cylinderGeometry args={[0.005, 0.005, 0.16, 8]} />
-            </mesh>
-          </group>
-        </group>
-        <group position={[0, 0.08, 0]}>
-          <Steam on={p > 0.12 || done} reduced={reduced} />
-        </group>
-      </group>
-      {/* the chopping board and what goes in */}
-      <group position={[-0.02, 0, 0.2]}>
-        <mesh geometry={board} material={mat('wood', pal.wood)} position={[0, 0.007, 0]} receiveShadow castShadow />
-      </group>
-      {[0, 1, 2].map((k) => (
-        <Hopper key={k} kind={k} at={0.18 + k * 0.25} p={p} done={done} reduced={reduced} from={V(-0.08 + k * 0.06, 0.032, 0.2)} to={V(0.18, 0.24, 0)} />
-      ))}
-      <Pop show={done} reduced={reduced} position={[-0.02, 0.014, 0.2]}>
-        <mesh geometry={once('bowl', () => new THREE.SphereGeometry(0.045, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2))} material={matDS('ceramic', '#f2ebe0')} position={[0, 0.045, 0]} />
-        <mesh material={mat('lacquer', '#e3a86c')} position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[0.04, 24]} />
-        </mesh>
-      </Pop>
-      <Sparkle show={done} reduced={reduced} position={[0.02, 0.22, 0.22]} />
     </group>
   );
 }

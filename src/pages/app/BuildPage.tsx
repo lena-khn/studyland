@@ -552,7 +552,7 @@ export default function BuildPage() {
             </Link>
             <div role="toolbar" aria-label="Tools" className="sl-glass-bar flex gap-0.5 rounded-full p-1">
               {TOOLS.map((t) => (
-                <button key={t.id} onClick={() => pickTool(t.id)} className={cn('grid h-9 w-9 place-items-center rounded-full transition-colors duration-150', tool === t.id ? 'bg-accent text-white shadow-[inset_0_-2px_0_var(--sl-accent-edge)]' : 'text-muted hover:bg-accent-wash hover:text-ink')} aria-pressed={tool === t.id} title={`${t.label} (${t.key})`} aria-label={t.label}>
+                <button key={t.id} onClick={() => pickTool(t.id)} className={cn('grid h-9 w-9 place-items-center rounded-full transition-colors duration-150', tool === t.id ? 'bg-inkfill text-on-ink shadow-[var(--sl-drop-sm)]' : 'text-muted hover:bg-accent-wash hover:text-ink')} aria-pressed={tool === t.id} title={`${t.label} (${t.key})`} aria-label={t.label}>
                   {t.icon}
                 </button>
               ))}
@@ -734,7 +734,7 @@ export default function BuildPage() {
                     role="tab"
                     aria-selected={cat === c.id}
                     onClick={() => pickCat(c.id)}
-                    className={cn('group flex min-w-[3.6rem] shrink-0 flex-col items-center gap-0.5 rounded-control px-1.5 pb-1 pt-1 text-[11px] font-extrabold transition-colors duration-150', cat === c.id ? 'bg-accent-soft text-accent-ink dark:bg-mint dark:text-ink' : 'text-muted hover:bg-ink/[0.04] hover:text-ink')}
+                    className={cn('group flex min-w-[3.6rem] shrink-0 flex-col items-center gap-0.5 rounded-control px-1.5 pb-1 pt-1 text-[11px] font-extrabold transition-colors duration-150', cat === c.id ? 'bg-[var(--sl-honey)] text-[#1d2a24] shadow-[inset_0_0_0_1.5px_var(--sl-outline)]' : 'text-muted hover:bg-ink/[0.04] hover:text-ink')}
                   >
                     <span className={cn('grid h-8 w-10 place-items-center transition-transform duration-200 ease-out', cat === c.id ? '-translate-y-0.5 scale-105' : 'group-hover:-translate-y-0.5')}>
                       {c.id === 'land' ? (

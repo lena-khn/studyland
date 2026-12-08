@@ -89,7 +89,7 @@ export default function InventoryPage() {
                 type="button"
                 onClick={() => setCat(c)}
                 aria-pressed={on}
-                className={cn('flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-sm font-extrabold transition-colors duration-150', on ? 'bg-accent text-white shadow-[inset_0_-2px_0_var(--sl-accent-edge)]' : 'text-muted hover:bg-ink/[0.05] hover:text-ink')}
+                className={cn('flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-sm font-extrabold transition-colors duration-150', on ? 'bg-inkfill text-on-ink shadow-[var(--sl-drop-sm)]' : 'text-muted hover:bg-ink/[0.05] hover:text-ink')}
               >
                 <span className={cn('grid h-7 w-7 place-items-center rounded-full', on ? 'bg-white' : 'bg-bg2')}>{icon ? <ItemThumb itemId={icon} size={24} /> : <Sparkles size={14} className="text-[#e5a92f]" />}</span>
                 {c === 'all' ? 'All' : CATEGORY_LABEL[c]}

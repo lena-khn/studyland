@@ -1,0 +1,11 @@
+/* Focus scene light: slow sun rays and cloud shadows. Frozen by .fx-still (Reduce motion). */
+@keyframes fx-rays { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes fx-breathe { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+@keyframes fx-shadow-pass { from { transform: translateX(-70vw); } to { transform: translateX(170vw); } }
+.fx-rays { animation: fx-rays 300s linear infinite; }
+.fx-breathe { animation: fx-breathe 14s ease-in-out infinite; }
+.fx-cloudshadow { animation: fx-shadow-pass 150s linear infinite; will-change: transform; }
+.fx-still :is(.fx-rays, .fx-breathe, .fx-cloudshadow) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.fx-rays, .fx-breathe, .fx-cloudshadow) { animation: none !important; }
+}

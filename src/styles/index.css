@@ -13,9 +13,9 @@
   /* Neutral, warm surfaces carry the UI; colour is saved for the world, actions and rewards. */
   --sl-bg: #f5f0e6;          /* warm cream */
   --sl-bg-2: #ecebe0;        /* sage-tinted wash */
-  --sl-card: #fffcf6;        /* paper */
+  --sl-card: #fff8ec;        /* paper: the same sheet as the landing's .lw-paper */
   --sl-card-2: #f8f4ec;      /* inputs, inset wells */
-  --sl-text: #2b3a32;        /* dark green charcoal */
+  --sl-text: #22312a;        /* the landing's ink text (--lw-ink) */
   --sl-muted: #68716b;       /* 4.8:1 on cream (AA) */
   /* Accent: muted sage. White text on --sl-accent is 5.1:1 (AA). */
   --sl-accent: #4a7757;
@@ -42,6 +42,23 @@
   --sl-terra: #bf6e4b;        /* terracotta: rare warm emphasis (live, invitations) */
   --sl-terra-soft: #f3e1d6;
   --sl-danger: #b4524e;
+  /* Ink: the reference-style control colour. Near-black with a hint of green, cream text on top (15:1). */
+  --sl-ink: #1d2a24;         /* the landing's comic ink line */
+  --sl-ink-2: #31403a;
+  --sl-on-ink: #fff8ec;
+  /* Brand line + drop: one ink contour and a hard offset shadow, exactly as the landing draws them. */
+  --sl-outline: #1d2a24;
+  --sl-line: 2px;
+  --sl-drop: 3px 4px 0 var(--sl-outline);
+  --sl-drop-sm: 2px 3px 0 var(--sl-outline);
+  /* Honey highlight: title drop, the one highlighted word, a pressed sticker. Never body text. */
+  --sl-honey: #ffd23f;
+  /* Pop accents: saturated, used sparingly as flat colour fields (tags, stickers, highlights), never on body text. */
+  --sl-pop-orange: #f0893a;
+  --sl-pop-peri: #9f9af0;
+  --sl-pop-pink: #ec97bd;
+  --sl-pop-tomato: #e2553f;
+  --sl-pop-lime: #9fcf5a;
   --sl-shadow: 0 1px 0 rgba(43, 58, 50, 0.03), 0 8px 24px -16px rgba(43, 58, 50, 0.22);
   --sl-shadow-lift: 0 1px 0 rgba(43, 58, 50, 0.04), 0 16px 36px -18px rgba(43, 58, 50, 0.3);
   --sl-scale: 1;
@@ -78,6 +95,11 @@
   --sl-terra: #d98b67;
   --sl-terra-soft: #4a3830;
   --sl-danger: #e48e8a;
+  --sl-ink: #f6efe2;
+  --sl-ink-2: #dcd5c8;
+  --sl-on-ink: #1d2320;
+  --sl-outline: #0e1411;
+  --sl-honey: #c9a23a;
   --sl-shadow: 0 1px 0 rgba(0, 0, 0, 0.2), 0 12px 30px -14px rgba(0, 0, 0, 0.55);
   --sl-shadow-lift: 0 2px 0 rgba(0, 0, 0, 0.25), 0 18px 40px -16px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
@@ -117,6 +139,14 @@
   --color-accent-soft: var(--sl-accent-soft);
   --color-accent-ink: var(--sl-accent-ink);
   --color-accent-wash: var(--sl-accent-wash);
+  --color-inkfill: var(--sl-ink);
+  --color-inkfill-2: var(--sl-ink-2);
+  --color-on-ink: var(--sl-on-ink);
+  --color-pop-orange: var(--sl-pop-orange);
+  --color-pop-peri: var(--sl-pop-peri);
+  --color-pop-pink: var(--sl-pop-pink);
+  --color-pop-tomato: var(--sl-pop-tomato);
+  --color-pop-lime: var(--sl-pop-lime);
 
   /* Radii — four steps only. control: inputs/buttons/small tiles · tile: option tiles, list rows ·
      card: panels · sheet: dialogs and large scene panels. Chips use rounded-full. */
@@ -171,6 +201,14 @@
   --color-accent-soft: var(--sl-accent-soft);
   --color-accent-ink: var(--sl-accent-ink);
   --color-accent-wash: var(--sl-accent-wash);
+  --color-inkfill: var(--sl-ink);
+  --color-inkfill-2: var(--sl-ink-2);
+  --color-on-ink: var(--sl-on-ink);
+  --color-pop-orange: var(--sl-pop-orange);
+  --color-pop-peri: var(--sl-pop-peri);
+  --color-pop-pink: var(--sl-pop-pink);
+  --color-pop-tomato: var(--sl-pop-tomato);
+  --color-pop-lime: var(--sl-pop-lime);
   --shadow-soft: var(--sl-shadow);
   --shadow-lift: var(--sl-shadow-lift);
 }
@@ -186,18 +224,19 @@
   }
   h1, h2, h3, h4 {
     font-family: var(--font-display);
-    font-weight: 640;
+    /* Heavy like the reference's lettering, but below 800 so long titles stay calm. */
+    font-weight: 720;
     font-optical-sizing: auto;
-    letter-spacing: -0.025em;
-    letter-spacing: -0.012em;
+    letter-spacing: -0.022em;
   }
   .font-display { font-optical-sizing: auto; letter-spacing: -0.015em; }
   button, [role='button'], a, summary, label[for] { cursor: pointer; }
   button:disabled { cursor: default; }
   /* Focus ring lives in the base layer so utilities (outline-none, ring-*) can override it. */
+  /* Ink ring: high contrast on every surface (sage was < 3:1 on cream). */
   :focus-visible {
-    outline: 3px solid var(--sl-accent-bright);
-    outline-offset: 2px;
+    outline: 2.5px solid var(--sl-ink);
+    outline-offset: 3px;
   }
   ::selection { background: var(--sl-mint); }
   img, svg { -webkit-user-drag: none; }
@@ -206,7 +245,7 @@
 /* ───────── Design-system tokens (docs/DESIGN_SYSTEM.md) ─────────
  * Radii   : chip 999px · control 1rem · card 1.5rem · sheet 2rem
  * Spacing : 4px grid — 1 / 2 / 3 / 4 / 6 / 8 (Tailwind units)
- * Motion  : quick 150ms · base 240ms · gentle 420ms · scene 1200ms
+ * Motion  : quick 150ms · base 240ms · gentle 420ms · scene 1200ms (JS twin: src/lib/motion.ts)
  */
 :root {
   --sl-r-control: 0.75rem;
@@ -217,44 +256,86 @@
   --sl-dur-quick: 150ms;
   --sl-dur-base: 240ms;
   --sl-dur-gentle: 420ms;
+  --sl-dur-scene: 1200ms;
+  --sl-ease-in: cubic-bezier(.5, 0, .75, 0);
+  --sl-ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  /* Mirrors src/lib/motion.ts — keep the two in sync. */
   --sl-surface-ring: 0 0 0 1px rgba(43, 58, 50, .07);
   --sl-float: 0 1px 0 rgba(43, 58, 50, .03), 0 10px 28px -18px rgba(43, 58, 50, .32);
-  /* Glass for floating HUDs over full-screen scenes (town, café). Opaque enough to read at night. */
-  --sl-glass: color-mix(in srgb, var(--sl-card) 88%, transparent);
+  /* Floating bars over full-screen scenes (town, café): near-opaque paper, no blur. */
+  --sl-glass: color-mix(in srgb, var(--sl-card) 96%, transparent);
 }
 .dark { --sl-surface-ring: 0 0 0 1px rgba(255, 255, 255, .06); --sl-float: 0 10px 28px -14px rgba(0, 0, 0, .6); }
 
 @layer components {
-  /* Solid surface used by every panel that floats over the illustrated world. */
+  /* Solid surface used by every panel that floats over the illustrated world.
+   * Drawn like the landing's paper: one ink contour + a hard offset drop. Blocks
+   * nested inside a surface stay borderless (tinted wells, not more lines). */
   .sl-surface {
     background: var(--sl-card);
     border-radius: var(--sl-r-card);
-    box-shadow: var(--sl-surface-ring), var(--sl-float);
+    box-shadow: 0 0 0 var(--sl-line) var(--sl-outline), var(--sl-drop);
   }
   /* Small solid HUD chip (counters, toggles) on top of scenes. */
   .sl-hud {
     background: var(--sl-card);
-    box-shadow: var(--sl-surface-ring), 0 6px 18px -12px rgba(30, 42, 36, .4);
+    box-shadow: 0 0 0 var(--sl-line) var(--sl-outline), var(--sl-drop-sm);
   }
   /* Icon-only round control used on scenes (zoom, share, …). */
   .sl-ctl {
     display: grid; place-items: center;
     width: 2.5rem; height: 2.5rem; border-radius: 999px;
     background: var(--sl-card); color: var(--sl-text);
-    box-shadow: var(--sl-surface-ring), 0 6px 16px -10px rgba(30, 42, 36, .4);
-    transition: transform var(--sl-dur-quick) var(--sl-ease-out), background-color var(--sl-dur-quick);
+    box-shadow: 0 0 0 var(--sl-line) var(--sl-outline), var(--sl-drop-sm);
+    transition: transform var(--sl-dur-quick) var(--sl-ease-spring), box-shadow var(--sl-dur-quick), background-color var(--sl-dur-quick);
   }
-  .sl-ctl:hover { background: var(--sl-card-2); }
-  .sl-ctl:active { transform: scale(.94); }
-  .sl-ctl[aria-pressed='true'] { background: var(--sl-accent-soft); color: var(--sl-accent); }
-  /* Floating bars over full-screen worlds: near-opaque paper with a soft blur, hairline edge. */
+  .sl-ctl:hover { background: var(--sl-card-2); transform: translateY(-1px) rotate(-3deg); }
+  .sl-ctl:active { transform: translate(2px, 3px); box-shadow: 0 0 0 var(--sl-line) var(--sl-outline); }
+  .sl-ctl[aria-pressed='true'] { background: var(--sl-honey); color: #1d2a24; }
+  /* Floating bars over full-screen worlds: solid paper, ink edge, hard drop (no frosted glass). */
   .sl-glass-bar {
     background: var(--sl-glass);
-    backdrop-filter: blur(14px) saturate(1.1);
-    -webkit-backdrop-filter: blur(14px) saturate(1.1);
-    box-shadow: var(--sl-surface-ring), 0 10px 30px -18px rgba(30, 42, 36, .45);
+    box-shadow: 0 0 0 var(--sl-line) var(--sl-outline), var(--sl-drop-sm);
   }
+  /* Quiet well inside a surface: tinted, no line. */
+  .sl-well { background: color-mix(in srgb, var(--sl-text) 4.5%, var(--sl-card)); border-radius: var(--sl-r-control); }
 }
+
+/* ───────── Shared brand grammar (lifted from the landing, src/pages/public/landing/landing.css) ─────────
+ * The landing and the app draw with the same hand: an ink contour on every
+ * illustration, ink type with a honey drop, numbered ink eyebrows and paper stickers. */
+
+/* Ink pass for in-app SVG illustrations: add .sl-inked to the <svg>. Same rules as the landing's
+ * .lw-ink: shapes with their own stroke, highlights, open lines and gradient light are left alone. */
+svg.sl-inked :is(path, circle, ellipse, rect, polygon):not([stroke]):not([opacity]):not([fill='none']):not([fill^='url']),
+svg.sl-inked g[opacity] > :is(path, circle, ellipse, rect):not([stroke]):not([opacity]):not([fill='none']) {
+  stroke: var(--sl-ink-line, #1d2a24);
+  stroke-width: var(--sl-ink-w, 2.2px);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  paint-order: stroke fill;
+  vector-effect: non-scaling-stroke;
+}
+svg.sl-inked .sl-noink :is(path, circle, ellipse, rect, polygon) { stroke: none !important; }
+svg.sl-inked-fine { --sl-ink-w: 1.5px; }
+@media (max-width: 640px) { svg.sl-inked { --sl-ink-w: 1.7px; } }
+
+/* Chapter-style eyebrow: an ink number disc (or icon) and a tracked uppercase label. */
+.sl-eyebrow { display: flex; align-items: center; gap: .55rem; font-family: var(--font-sans); font-weight: 650; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--sl-text); }
+.sl-eyebrow-n { display: grid; place-items: center; height: 1.6rem; min-width: 1.6rem; padding: 0 .35rem; border-radius: 999px; background: var(--sl-ink); color: var(--sl-on-ink); letter-spacing: .02em; font-size: .7rem; }
+/* Editorial display heading: ink letters with a honey drop (the landing's .lw-title-ink). */
+.sl-display { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.035em; line-height: .98; text-wrap: balance; color: var(--sl-text); text-shadow: .04em .05em 0 var(--sl-honey); }
+.dark .sl-display { text-shadow: .04em .05em 0 color-mix(in srgb, var(--sl-honey) 60%, transparent); }
+/* The one highlighted word in a heading: a honey marker swept under it. */
+.sl-mark { background: linear-gradient(transparent 58%, color-mix(in srgb, var(--sl-honey) 75%, transparent) 58%, color-mix(in srgb, var(--sl-honey) 75%, transparent) 90%, transparent 90%); padding: 0 .06em; text-shadow: none; }
+/* Paper sticker: small ink-outlined label with a hard drop, for tags and stamps on art. */
+.sl-sticker { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; background: var(--sl-card); color: var(--sl-text); box-shadow: 0 0 0 var(--sl-line) var(--sl-outline), var(--sl-drop-sm); font-family: var(--font-display); font-weight: 700; }
+/* Interactive paper: hover lifts with a small tilt, press lands on its own shadow. */
+.sl-press { transition: transform var(--sl-dur-quick) var(--sl-ease-spring), box-shadow var(--sl-dur-quick) var(--sl-ease-out); }
+.sl-press:hover { transform: translate(-1px, -2px) rotate(-.4deg); box-shadow: 0 0 0 var(--sl-line) var(--sl-outline), 5px 6px 0 var(--sl-outline); }
+.sl-press:active { transform: translate(2px, 3px); box-shadow: 0 0 0 var(--sl-line) var(--sl-outline), 0 0 0 var(--sl-outline); }
+.reduce-motion .sl-press:hover, .reduce-motion .sl-press:active { transform: none; }
+@media (prefers-reduced-motion: reduce) { .sl-press:hover, .sl-press:active { transform: none; } }
 
 /* App background: warm cream with a faint dotted-paper texture and soft garden light. */
 .sl-paper {
@@ -445,23 +526,27 @@
 .m-sparkle { animation: m-sparkle 2.8s ease-in-out infinite; transform-origin: center; }
 .m-burst { animation: m-burst .9s cubic-bezier(.2,.7,.3,1) both; }
 
-/* Page titles: a calm serif in the text colour, set on a soft paper glow so they read over the world. */
+/* Page titles: the landing's ink display type with a honey drop, painted straight on the world. */
 .sl-world-title {
   font-family: var(--font-display);
-  font-weight: 660;
+  font-weight: 700;
   font-variation-settings: 'opsz' 72;
   color: var(--sl-text);
-  letter-spacing: -0.03em;
-  line-height: 1.05;
-  text-shadow: 0 0 18px color-mix(in srgb, var(--sl-bg) 90%, transparent), 0 0 3px color-mix(in srgb, var(--sl-bg) 85%, transparent);
+  letter-spacing: -0.035em;
+  line-height: 1;
+  -webkit-text-stroke: .09em var(--sl-bg);
+  paint-order: stroke fill;
+  text-shadow: .04em .05em 0 var(--sl-honey);
 }
-.dark .sl-world-title { color: var(--sl-text); text-shadow: none; }
+.dark .sl-world-title { color: var(--sl-text); -webkit-text-stroke: 0; text-shadow: .04em .05em 0 color-mix(in srgb, var(--sl-honey) 60%, transparent); }
 /* Large countdown numerals: Bricolage Grotesque at display optical size. */
 .sl-timer-digits { font-variation-settings: 'opsz' 96; }
 /* Night sky behind content pages: titles turn to moonlight. */
-.sl-world-sub { color: color-mix(in srgb, var(--sl-text) 72%, transparent); font-weight: 500; text-shadow: 0 0 12px color-mix(in srgb, var(--sl-bg) 95%, transparent), 0 0 3px var(--sl-bg); }
-[data-sky='night'] .sl-world-sub { color: rgba(243, 238, 226, .78); text-shadow: 0 1px 10px rgba(12, 16, 32, .6); }
-[data-sky='night'] .sl-world-title { color: #f3eee2; text-shadow: 0 1px 14px rgba(12, 16, 32, .55); }
+.sl-world-sub { color: var(--sl-text); font-weight: 560; -webkit-text-stroke: 4px var(--sl-bg); paint-order: stroke fill; }
+.dark .sl-world-sub { -webkit-text-stroke: 0; color: var(--sl-muted); }
+[data-sky='night'] .sl-world-sub { color: #fff8ec; -webkit-text-stroke: 4px #141c3a; }
+/* night: cream letters, ink contour, hard ink drop (the landing's .lw-title) */
+[data-sky='night'] .sl-world-title { color: #fff8ec; -webkit-text-stroke: .035em #1d2a24; text-shadow: .05em .06em 0 #1d2a24; }
 
 @media (prefers-reduced-motion: reduce) {
   .w-cloud, .w-sway, .w-smoke, .w-glow, .w-twinkle, .w-firefly, .w-shimmer, .w-fly-a, .w-fly-b, .w-flutter,
@@ -825,35 +910,6 @@
 .fx-panel { background: var(--fx-bar); color: var(--fx-bar-ink); border-radius: 18px; box-shadow: 0 0 0 1px var(--fx-line), 0 28px 60px -28px rgba(20, 24, 30, .6); }
 .sl-night .fx-panel :is(input, select) { background: rgba(255, 255, 255, .06); color: inherit; border-color: rgba(255, 255, 255, .12); }
 
-/* ───────── Page loader (src/components/PageLoader.tsx, mirrored in index.html) ───────── */
-.sl-loader { background: #fcf4ea; }
-.sl-loader-bubble {
-  position: relative; display: block; width: clamp(84px, 9vw, 120px); aspect-ratio: 1; border-radius: 50%;
-  border: 3px solid #1d2a24;
-  background: radial-gradient(circle at 50% 38%, #fcf3c6 0%, #e9e6b8 34%, #c4d9bb 70%, #9fc5b3 100%);
-  box-shadow: inset 0 -10px 18px rgba(29, 42, 36, .12), inset 0 0 22px rgba(255, 248, 214, .6), 0 14px 28px -16px rgba(29, 42, 36, .4);
-  animation: sl-breathe 2.4s cubic-bezier(.45, 0, .55, 1) infinite;
-}
-.sl-loader-bubble::before { /* glossy highlight */
-  content: ''; position: absolute; left: 22%; top: 16%; width: 30%; height: 18%; border-radius: 50%;
-  background: rgba(255, 255, 255, .7); filter: blur(1.5px); transform: rotate(-24deg);
-}
-.sl-loader-bubble::after { /* slow ripple */
-  content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid rgba(29, 42, 36, .3);
-  animation: sl-ripple 2.4s cubic-bezier(.2, .7, .3, 1) infinite;
-}
-.sl-loader-label {
-  margin-top: 1.4rem; font-size: .8rem; font-weight: 500; letter-spacing: .01em; color: rgba(29, 42, 36, .55);
-  opacity: 0; animation: sl-fade-in .5s ease .6s forwards;
-}
-@keyframes sl-breathe { 0%, 100% { transform: scale(1) translateY(0); } 50% { transform: scale(1.06) translateY(-3px); } }
-@keyframes sl-ripple { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.9); opacity: 0; } }
-@keyframes sl-fade-in { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  .sl-loader-bubble, .sl-loader-bubble::after { animation: none; }
-  .sl-loader-label { animation: none; opacity: 1; }
-}
-
 /* ───────── Construction & the town lot (engine/HouseScene, features/land/TownLot) ─────────
  * New pieces drop in on a soft spring and land with a puff; walls rise from the floor;
  * roofs settle from above; floors fade up. All one shot, never looping. */
@@ -895,5 +951,32 @@
 .reduce-motion :is(.cm-bulb, .cm-steam) { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .cm-bulb, .cm-steam { animation: none !important; } }
 /* room previews: warm paper light behind the little rooms, a soft floor shadow */
-.sl-room-frame { background: radial-gradient(120% 95% at 50% 28%, #f8f1e4 0%, #efe5d3 62%, #e6dac4 100%); box-shadow: inset 0 0 0 1px rgba(43,58,50,.05); }
+.sl-room-frame { background: radial-gradient(120% 95% at 50% 28%, #f8f1e4 0%, #efe5d3 62%, #e6dac4 100%); box-shadow: 0 0 0 var(--sl-line) var(--sl-outline), var(--sl-drop); transition: transform var(--sl-dur-base) var(--sl-ease-spring), box-shadow var(--sl-dur-base) var(--sl-ease-out); }
+button:hover > .sl-room-frame, .sl-room-frame:is(button):hover { box-shadow: 0 0 0 var(--sl-line) var(--sl-outline), 5px 7px 0 var(--sl-outline); }
 .dark .sl-room-frame { background: radial-gradient(120% 95% at 50% 28%, #33403a 0%, #2a332f 100%); }
+/* ───────── Design system: control details (src/components/ui) ───────── */
+@keyframes sl-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .55; } 30% { transform: translateY(-4px); opacity: 1; } }
+.sl-dot { animation: sl-dot .9s var(--sl-ease-out) infinite; }
+@keyframes sl-skeleton { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.sl-skeleton {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--sl-text) 6%, transparent) 30%, color-mix(in srgb, var(--sl-text) 11%, transparent) 50%, color-mix(in srgb, var(--sl-text) 6%, transparent) 70%);
+  background-size: 200% 100%;
+  animation: sl-skeleton 1.4s ease-in-out infinite;
+}
+/* Reference-style selection mark: an ink outline pill, slightly tilted, that slides between items. */
+.sl-select-mark { position: absolute; inset: 0; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--sl-ink); pointer-events: none; }
+/* Heavy lowercase label used by tabs, nav, chips. */
+.sl-label { font-family: var(--font-display); font-weight: 720; letter-spacing: -0.01em; text-transform: lowercase; }
+@media (prefers-reduced-motion: reduce) { .sl-dot, .sl-skeleton { animation: none; } }
+.reduce-motion :is(.sl-dot, .sl-skeleton) { animation: none; }
+/* Range slider: ink fill up to the thumb, cream thumb with an ink ring. */
+.sl-range { -webkit-appearance: none; appearance: none; height: 1.5rem; background: transparent; }
+.sl-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(to right, var(--sl-ink) var(--v, 50%), color-mix(in srgb, var(--sl-ink) 12%, transparent) var(--v, 50%)); }
+.sl-range::-moz-range-track { height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--sl-ink) 12%, transparent); }
+.sl-range::-moz-range-progress { height: 6px; border-radius: 99px; background: var(--sl-ink); }
+.sl-range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 99px; background: var(--sl-card); box-shadow: inset 0 0 0 2px var(--sl-ink), 0 2px 6px -2px rgba(20, 26, 22, .4); transition: transform .15s var(--sl-ease-spring); }
+.sl-range::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 99px; background: var(--sl-card); box-shadow: inset 0 0 0 2px var(--sl-ink); }
+.sl-range:hover::-webkit-slider-thumb { transform: scale(1.12); }
+.sl-range:active::-webkit-slider-thumb { transform: scale(.92, 1.08); }
+.sl-range:focus-visible { outline: none; }
+.sl-range:focus-visible::-webkit-slider-thumb { outline: 2.5px solid var(--sl-ink); outline-offset: 3px; }

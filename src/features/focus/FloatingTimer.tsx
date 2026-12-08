@@ -52,7 +52,7 @@ export function FloatingTimer({ className }: { className?: string }) {
         </span>
       </span>
       {!active ? (
-        <button onClick={start} className="ml-1 grid h-9 w-9 place-items-center rounded-full bg-accent text-white shadow-[0_3px_0_var(--sl-accent-edge)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5" aria-label={`Start a ${focusMin} minute focus session`}>
+        <button onClick={start} className="ml-1 grid h-9 w-9 place-items-center rounded-full bg-inkfill text-on-ink shadow-[var(--sl-drop-sm)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5" aria-label={`Start a ${focusMin} minute focus session`}>
           <Play size={16} fill="currentColor" />
         </button>
       ) : active.running ? (
@@ -60,7 +60,7 @@ export function FloatingTimer({ className }: { className?: string }) {
           <Pause size={16} />
         </button>
       ) : (
-        <button onClick={resume} className="ml-1 grid h-9 w-9 place-items-center rounded-full bg-accent text-white shadow-[0_3px_0_var(--sl-accent-edge)] transition-transform hover:-translate-y-0.5" aria-label="Resume">
+        <button onClick={resume} className="ml-1 grid h-9 w-9 place-items-center rounded-full bg-inkfill text-on-ink shadow-[var(--sl-drop-sm)] transition-transform hover:-translate-y-0.5" aria-label="Resume">
           <Play size={16} fill="currentColor" />
         </button>
       )}

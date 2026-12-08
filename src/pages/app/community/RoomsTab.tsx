@@ -157,8 +157,9 @@ export default function RoomsTab() {
           {groups.invites.map((r) => {
             const p = phaseOf(r, now);
             return (
-              <motion.div key={r.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease }} className="flex flex-wrap items-center gap-4 rounded-[1.4rem] bg-terra-soft/70 p-2.5 pr-4">
-                <div className="sl-room-frame relative h-16 w-24 shrink-0 overflow-hidden rounded-[1rem]">
+              <motion.div key={r.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease }} className="sl-surface relative flex flex-wrap items-center gap-4 p-2.5 pr-4">
+                <span aria-hidden className="sl-sticker absolute -top-3 left-5 rotate-[-3deg] bg-terra px-2.5 py-0.5 text-[11px] text-white">seat saved</span>
+                <div className="sl-room-frame relative h-16 w-24 shrink-0 overflow-hidden rounded-[0.9rem]">
                   <EnvironmentScene id={sceneId(r.environment)} avatars={[]} />
                 </div>
                 <div className="min-w-[12rem] flex-1">
@@ -206,13 +207,13 @@ export default function RoomsTab() {
       </section>
 
       {/* Start / invite */}
-      <section aria-labelledby="start-h" className="relative grid items-center gap-6 overflow-hidden rounded-[2rem] bg-accent-soft/60 px-6 py-7 md:grid-cols-[1fr_auto] md:px-10">
+      <section aria-labelledby="start-h" className="sl-surface relative grid items-center gap-6 overflow-hidden !rounded-sheet px-6 py-7 md:grid-cols-[1fr_auto] md:px-10">
         <TableArt className="pointer-events-none absolute -right-6 bottom-0 h-full w-auto opacity-90 max-md:hidden" />
         <div className="relative max-w-md">
-          <h2 id="start-h" className="font-display text-[1.9rem] leading-[1.05] tracking-[-0.02em]">
-            Pull up a chair.
+          <h2 id="start-h" className="sl-display text-[2.1rem] md:text-[2.5rem]">
+            Pull up a <span className="sl-mark">chair</span>.
           </h2>
-          <p className="mt-2 text-[0.95rem] text-ink/70">Open a room in the café, pick a timer, and save seats for the people you want there.</p>
+          <p className="mt-3 text-[0.98rem] text-ink/75">Open a room in the café, pick a timer, and save seats for the people you want there.</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <Button onClick={() => setCreating({})}>
               <Plus size={16} /> Start a session
@@ -352,7 +353,7 @@ const AROUND: Array<{ to: string; label: string; meta: string; art: EmptyKind }>
 function Heading({ id, title, meta, live }: { id: string; title: string; meta?: ReactNode; live?: boolean }) {
   return (
     <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h2 id={id} className="flex items-center gap-2.5 font-display text-[1.55rem] leading-tight tracking-[-0.015em]">
+      <h2 id={id} className="sl-display flex items-center gap-3 text-[1.85rem] md:text-[2.1rem]">
         {live && (
           <span className="relative grid h-2.5 w-2.5 place-items-center" aria-hidden>
             <span className="absolute h-2.5 w-2.5 animate-ping rounded-full bg-terra/50 [animation-duration:2.4s]" />
@@ -372,7 +373,7 @@ function Quiet({ children }: { children: ReactNode }) {
 
 function Skeleton({ short }: { short?: boolean }) {
   return (
-    <div aria-hidden className={cn('animate-pulse rounded-[2rem] bg-ink/[0.045]', short ? 'h-28' : 'h-[19rem]')}>
+    <div aria-hidden className={cn('sl-skeleton rounded-sheet', short ? 'h-28' : 'h-[19rem]')}>
       <span className="sr-only">
         <Spinner />
       </span>
@@ -394,7 +395,7 @@ function Faces({ people, here, size = 30 }: { people?: RoomPerson[]; here: numbe
   return (
     <span className="flex items-center">
       {shown.map((p, i) => (
-        <span key={p.user_id} className="rounded-full ring-[3px] ring-[var(--sl-bg)]" style={{ marginLeft: i ? -size * 0.32 : 0, zIndex: 10 - i }} title={p.display_name}>
+        <span key={p.user_id} className="rounded-full ring-[2.5px] ring-[var(--sl-outline)]" style={{ marginLeft: i ? -size * 0.32 : 0, zIndex: 10 - i }} title={p.display_name}>
           <AvatarWithStatus cfg={p.avatar} size={size} />
         </span>
       ))}
@@ -413,7 +414,7 @@ function FeaturedRoom({ r, phase, people, onEnter }: { r: LobbyRoom; phase: Phas
           <EnvironmentScene id={sceneId(r.environment)} avatars={seatedFrom(people, phase)} />
         </div>
         {st && (
-          <span className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-full bg-card/92 px-3 py-1.5 text-xs font-semibold shadow-sm backdrop-blur">
+          <span className="sl-sticker absolute left-4 top-4 rotate-[-2deg] px-3 py-1 text-xs">
             <span className={cn('h-2 w-2 rounded-full', st.tone)} />
             {st.label}
             {st.mins != null && <span className="font-normal tabular-nums text-muted">{st.mins} min left</span>}
@@ -426,7 +427,7 @@ function FeaturedRoom({ r, phase, people, onEnter }: { r: LobbyRoom; phase: Phas
           {envName(r.environment)}
           {r.owner_name && !r.is_public ? ` · hosted by ${r.owner_name}` : ''}
         </p>
-        <h3 className="font-display text-[2.1rem] leading-[1.02] tracking-[-0.025em]">{r.name}</h3>
+        <h3 className="sl-display text-[2.3rem] md:text-[2.6rem]">{r.name}</h3>
         <div className="flex items-center gap-3">
           <Faces people={people} here={r.here_now} size={34} />
           <span className="text-[13px] text-muted tabular-nums">
@@ -448,27 +449,27 @@ function RoomTile({ r, i, phase, people, onEnter, compact }: { r: LobbyRoom; i: 
   const st = statusOf(r, phase);
   return (
     <motion.li initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-30px' }} transition={{ delay: (i % 3) * 0.06, duration: 0.5, ease }}>
-      <button onClick={onEnter} disabled={full} className="group flex w-full flex-col gap-3 text-left disabled:opacity-60">
+      <button onClick={onEnter} disabled={full} className="group flex w-full flex-col gap-3 text-left disabled:opacity-60 [&:hover_.sl-room-frame]:-translate-y-0.5 [&:hover_.sl-room-frame]:rotate-[-.6deg]">
         <div className={cn('sl-room-frame relative w-full overflow-hidden rounded-[1.6rem_1.6rem_1.6rem_0.7rem]', compact ? 'aspect-[4/3]' : 'aspect-[16/10]')}>
           <div className="absolute inset-0 translate-y-[4%] scale-[1.16] transition-transform duration-700 ease-[cubic-bezier(.2,.8,.3,1)] group-hover:scale-[1.22]">
             <EnvironmentScene id={sceneId(r.environment)} avatars={seatedFrom(people, phase)} />
           </div>
           {st && (
-            <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-card/92 px-2.5 py-1 text-[11px] font-semibold shadow-sm">
+            <span className="sl-sticker absolute left-3 top-3 rotate-[-2deg] px-2.5 py-0.5 text-[11px]">
               <span className={cn('h-1.5 w-1.5 rounded-full', st.tone)} />
               {st.label}
               {st.mins != null && <span className="font-normal tabular-nums text-muted">{st.mins}m</span>}
             </span>
           )}
           {!r.is_public && r.access === 'invite' && (
-            <span className="absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-card/92 text-muted shadow-sm" title="Invite only">
+            <span className="sl-sticker absolute right-3 top-3 grid h-6 w-6 place-items-center !gap-0 text-ink" title="Invite only">
               <Lock size={11} />
             </span>
           )}
         </div>
         <div className="flex items-start gap-3 px-1">
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-display text-[1.08rem] leading-tight">{r.name}</span>
+            <span className="block truncate font-display text-[1.12rem] font-bold leading-tight tracking-[-0.015em]">{r.name}</span>
             <span className="mt-0.5 block truncate text-xs text-muted">
               {r.subject ? `${r.subject} · ` : ''}
               {envName(r.environment)}
@@ -488,12 +489,12 @@ function RoomTile({ r, i, phase, people, onEnter, compact }: { r: LobbyRoom; i: 
 /** Nobody is studying in a room right now: say so, warmly, and offer to open one. */
 function QuietCafe({ onStart }: { onStart: () => void }) {
   return (
-    <div className="flex flex-col items-start gap-5 rounded-[2rem] bg-card/60 p-6 ring-1 ring-ink/[0.05] md:flex-row md:items-center md:p-8">
+    <div className="sl-surface flex flex-col items-start gap-5 !rounded-sheet p-6 md:flex-row md:items-center md:p-8">
       <div className="sl-room-frame relative aspect-[16/9] w-full max-w-[22rem] shrink-0 overflow-hidden rounded-[1.6rem_1.6rem_1.6rem_0.7rem]">
         <EnvironmentScene id="cafe" avatars={[]} />
       </div>
       <div className="max-w-sm">
-        <p className="font-display text-[1.45rem] leading-tight">The café is quiet.</p>
+        <p className="sl-display text-[1.8rem]">The café is <span className="sl-mark">quiet</span>.</p>
         <p className="mt-1.5 text-[0.95rem] text-muted">No rooms are running right now. Open one and the timer starts when you’re ready — friends can join any time.</p>
         <Button className="mt-4" onClick={onStart}>
           <Plus size={16} /> Start a session
@@ -505,7 +506,7 @@ function QuietCafe({ onStart }: { onStart: () => void }) {
 
 /** A long table with empty chairs — the "pull up a chair" picture (no people: the seats are for yours). */
 function TableArt({ className }: { className?: string }) {
-  const l = { stroke: '#6b5246', strokeOpacity: 0.5, strokeWidth: 1.4, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
+  const l = { stroke: '#1d2a24', strokeWidth: 2, vectorEffect: 'non-scaling-stroke' as const, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
   const chair = (x: number, flip = false) => (
     <g transform={`translate(${x} 128)${flip ? ' scale(-1 1)' : ''}`}>
       <path d="M-12 0 v24 M10 0 v24" stroke="#a87a4f" strokeWidth={3} strokeLinecap="round" />
@@ -514,7 +515,7 @@ function TableArt({ className }: { className?: string }) {
     </g>
   );
   return (
-    <svg viewBox="0 0 300 170" className={className} aria-hidden>
+    <svg viewBox="0 0 300 170" className={cn('sl-inked', className)} aria-hidden>
       <ellipse cx={170} cy={164} rx={120} ry={6} fill="#2b3a32" opacity={0.08} />
       {chair(92)}
       {chair(152)}
@@ -624,7 +625,7 @@ function CreateRoom({ open, invite, friends: mates, onClose, onCreated }: { open
                   const on = guests.includes(f.id);
                   return (
                     <li key={f.id}>
-                      <button type="button" onClick={() => setGuests((g) => (on ? g.filter((x) => x !== f.id) : [...g, f.id].slice(0, Math.max(1, capacity - 1))))} aria-pressed={on} className={cn('flex w-20 flex-col items-center gap-1 rounded-[1rem] px-1 py-2 text-center text-xs transition-colors', on ? 'bg-accent-soft ring-2 ring-accent' : 'hover:bg-ink/[0.04]')}>
+                      <button type="button" onClick={() => setGuests((g) => (on ? g.filter((x) => x !== f.id) : [...g, f.id].slice(0, Math.max(1, capacity - 1))))} aria-pressed={on} className={cn('flex w-20 flex-col items-center gap-1 rounded-[1rem] px-1 py-2 text-center text-xs transition-colors', on ? 'bg-accent-soft ring-2 ring-[var(--sl-outline)] shadow-[0_0_0_6px_var(--sl-honey)]' : 'hover:bg-ink/[0.04]')}>
                         <AvatarWithStatus cfg={f.avatar} status={f.status} size={40} />
                         <span className="w-full truncate font-medium">{f.display_name}</span>
                       </button>

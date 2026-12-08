@@ -15,7 +15,8 @@ import { Copy, Flag, Gift, Link2, ShieldOff, UserMinus, X } from 'lucide-react';
 import { friends, rooms, type FriendEntry, type RoomAccess, type RoomLighting, type StudyRoom } from '@/services/social';
 import { CloudGate } from '@/features/social/CloudGate';
 import { EnvironmentScene } from '@/features/focus/environments';
-import { Button, Card, EmptyState, Modal, Select, Spinner } from '@/components/ui';
+import { Button, Card, Checkbox, EmptyState, Modal, Select, Spinner } from '@/components/ui';
+import { SceneLoader } from '@/features/loading';
 import { Confetti } from '@/components/illustrations';
 import { useAuth } from '@/stores/auth';
 import { useGame } from '@/stores/game';
@@ -170,7 +171,7 @@ function Room() {
     if (await r.actions.leave()) nav('/app/community');
   };
 
-  if (room === undefined) return <Spinner label="Opening the study room" />;
+  if (room === undefined) return <SceneLoader kind="room" label="Opening the study room" />;
   if (room === null)
     return (
       <EmptyState
@@ -539,9 +540,7 @@ export function RoomSettings({ open, onClose, room, onSaved }: { open: boolean; 
   return (
     <Modal open={open} onClose={onClose} title="Room settings" wide>
       <RoomForm {...{ name, setName, subject, setSubject, env, setEnv, access, setAccess, capacity, setCapacity, ambience, setAmbience, focus, setFocus, brk, setBrk }} />
-      <label className="mt-3 flex items-center gap-2 text-sm font-bold">
-        <input type="checkbox" checked={chat} onChange={(e) => setChat(e.target.checked)} /> Room chat on
-      </label>
+      <Checkbox checked={chat} onChange={setChat} label="Room chat on" className="mt-3 font-bold" />
       {err && <Notice tone="danger">{err}</Notice>}
       <Button
         className="mt-3 w-full"
@@ -715,7 +714,7 @@ export function JoinInvite() {
               </Link>
             </>
           ) : (
-            <Spinner label={ready ? 'Joining the study room' : 'Checking your account'} />
+            <SceneLoader kind="room" compact delay={0} label={ready ? 'Joining the study room' : 'Checking your account'} />
           )}
         </CloudGate>
       </Card>

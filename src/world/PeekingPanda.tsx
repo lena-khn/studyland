@@ -58,7 +58,7 @@ export function PeekingPanda({ settled = true, hero = false, cheer = 0, reveal =
   // world units: 0 = standing tall, 55 = just the eyes over the leaves, 200 = tucked away
   const y = pose === 'hidden' ? 200 : pose === 'peek' ? 55 : 0;
   return (
-    <svg viewBox="-150 -245 300 290" className="h-full w-full overflow-visible" aria-hidden>
+    <svg viewBox="-150 -245 300 290" className="sl-inked h-full w-full overflow-visible" aria-hidden>
       <defs>
         <clipPath id={clipId}>
           <rect x={-220} y={-420} width={440} height={460} />

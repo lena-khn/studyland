@@ -59,7 +59,7 @@ export function RoomForm(p: {
                   if (e.id === 'rainy-cafe') p.setAmbience('rain');
                 }}
                 aria-pressed={p.env === e.id}
-                className={cn('flex w-full flex-col overflow-hidden rounded-control text-left text-xs font-bold transition', p.env === e.id ? 'ring-[3px] ring-accent' : 'ring-1 ring-line hover:-translate-y-0.5')}
+                className={cn('flex w-full flex-col overflow-hidden rounded-control text-left text-xs font-bold transition', p.env === e.id ? 'ring-2 ring-[var(--sl-outline)] shadow-[0_0_0_6px_var(--sl-honey)]' : 'ring-1 ring-line hover:-translate-y-0.5')}
               >
                 <span className="h-16 bg-gradient-to-b from-sky/60 to-mint/50">
                   <EnvironmentScene id={e.id === 'rainy-cafe' ? 'cafe' : e.id} avatars={[]} />

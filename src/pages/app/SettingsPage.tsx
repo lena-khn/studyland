@@ -170,7 +170,7 @@ export default function SettingsPage() {
                 onClick={() => s.set({ theme: t.id })}
                 className={cn(
                   'group flex flex-col gap-2 rounded-tile p-3 text-left transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5',
-                  on ? 'bg-accent-soft shadow-[inset_0_0_0_2px_var(--sl-accent)] dark:bg-mint' : 'bg-bg2 shadow-[inset_0_0_0_1px_var(--sl-border)] hover:shadow-[inset_0_0_0_1px_#9fd3a6]',
+                  on ? 'bg-card shadow-[0_0_0_var(--sl-line)_var(--sl-outline),0_0_0_5px_var(--sl-honey)]' : 'bg-bg2 shadow-[inset_0_0_0_1px_var(--sl-border)] hover:shadow-[inset_0_0_0_1px_#9fd3a6]',
                 )}
               >
                 <span className={cn('h-10 w-full rounded-control ring-1 ring-ink/10 transition-transform group-hover:-rotate-1 sm:h-14', t.swatch)} aria-hidden />
@@ -195,7 +195,7 @@ export default function SettingsPage() {
                   role="radio"
                   aria-checked={on}
                   onClick={() => updateProfile({ landTheme: t.id })}
-                  className={cn('group overflow-hidden rounded-control bg-bg2 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5', on ? 'shadow-[inset_0_0_0_2px_var(--sl-accent),0_0_0_2px_var(--sl-accent)]' : 'shadow-[inset_0_0_0_1px_var(--sl-border)]')}
+                  className={cn('group overflow-hidden rounded-control bg-bg2 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5', on ? 'shadow-[0_0_0_var(--sl-line)_var(--sl-outline),0_0_0_5px_var(--sl-honey)]' : 'shadow-[inset_0_0_0_1px_var(--sl-border)]')}
                 >
                   <ThemeThumb theme={t.id} className="block h-16 w-full transition-transform duration-300 group-hover:scale-105" />
                   <span className={cn('block px-2.5 py-1.5 text-xs font-extrabold', on ? 'text-accent-ink dark:text-ink' : 'text-muted')}>{t.name}</span>
@@ -214,7 +214,7 @@ export default function SettingsPage() {
                 role="radio"
                 aria-checked={(s.environment ?? 'auto') === id}
                 onClick={() => s.set({ environment: id })}
-                className={cn('rounded-full px-3.5 py-1.5 text-sm font-extrabold transition-colors', (s.environment ?? 'auto') === id ? 'bg-accent text-white shadow-[inset_0_-2px_0_var(--sl-accent-edge)]' : 'bg-ink/[0.05] text-muted hover:text-ink')}
+                className={cn('rounded-full px-3.5 py-1.5 text-sm font-extrabold transition-colors', (s.environment ?? 'auto') === id ? 'bg-inkfill text-on-ink shadow-[var(--sl-drop-sm)]' : 'bg-ink/[0.05] text-muted hover:text-ink')}
               >
                 {id === 'auto' ? 'Automatic' : id[0].toUpperCase() + id.slice(1)}
               </button>

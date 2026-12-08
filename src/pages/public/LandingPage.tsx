@@ -11,7 +11,7 @@
  * Everything here is a demonstration; nothing reads or writes the visitor's
  * real progress, timers or balances.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGame } from '@/stores/game';
 import { useSettings } from '@/stores/settings';
 import { usePrefersReducedMotion } from '@/lib/hooks';
@@ -31,10 +31,13 @@ import { ChapterCustomize } from './landing/ChapterCustomize';
 import { ChapterCafe } from './landing/ChapterCafe';
 import { ChapterTown } from './landing/ChapterTown';
 import { Finale } from './landing/Finale';
-import { Loader } from './landing/Loader';
 import { LandingFooter } from './landing/LandingFooter';
 import { preloadLanding } from './landing/preload';
+import { isRevealed, onRevealed, SceneLoader, type Prepare } from '@/features/loading';
 import './landing/landing.css';
+
+/** On a first visit the boot tracker preloads the world's sprites (the loading island grows with them). */
+export const prepare: Prepare = (track) => preloadLanding(track);
 
 export default function LandingPage() {
   const onboarded = useGame((s) => s.profile.onboarded);
@@ -42,9 +45,20 @@ export default function LandingPage() {
   const reduced = usePrefersReducedMotion(useSettings((s) => s.reducedMotion));
   const ctx = useMemo(() => ({ reduced, touch: isTouch() }), [reduced]);
   const root = useRef<HTMLDivElement>(null);
-  useState(() => preloadLanding());
-  const [loading, setLoading] = useState(true);
-  const loaded = useCallback(() => setLoading(false), []);
+  // the hero's opening plays once the loading screen hands over and the sprites are in
+  const [ready, setReady] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const wasRevealed = isRevealed();
+    Promise.all([new Promise<void>((r) => onRevealed(r)), preloadLanding()]).then(() => live && setReady(true));
+    // arriving from inside the app: a small loader only if the sprites are genuinely slow
+    const t = wasRevealed ? window.setTimeout(() => live && setWaiting(true), 250) : 0;
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, []);
 
   useEffect(() => {
     sky.phase = 0;
@@ -84,12 +98,12 @@ export default function LandingPage() {
   return (
     <LandingCtx.Provider value={ctx}>
       <div ref={root} className="sl-landing relative isolate">
-        {loading && <Loader reduced={reduced} onDone={loaded} />}
+        {waiting && !ready && <SceneLoader overlay label="Opening the doors to StudyLand" />}
         <SkyCanvas reduced={reduced} />
         <div className="lw-grain" aria-hidden />
         <LandingNav start={start} />
         <main id="main">
-          <Hero start={start} ready={!loading} />
+          <Hero start={start} ready={ready} />
           <ChapterLand />
           <ChapterStudy />
           <ChapterBuild />

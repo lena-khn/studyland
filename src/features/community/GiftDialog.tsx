@@ -138,7 +138,7 @@ export function GiftDialog({ friend, onClose }: { friend: { id: string; name: st
                       setQty(1);
                     }}
                     aria-pressed={item === x.id}
-                    className={cn('relative flex w-full flex-col items-center gap-1 rounded-control p-2 text-center text-xs font-bold transition', item === x.id ? 'bg-mint ring-2 ring-accent' : 'bg-bg2 hover:bg-ink/[0.06]')}
+                    className={cn('relative flex w-full flex-col items-center gap-1 rounded-control p-2 text-center text-xs font-bold transition', item === x.id ? 'bg-mint ring-2 ring-[var(--sl-outline)] shadow-[0_0_0_6px_var(--sl-honey)]' : 'bg-bg2 hover:bg-ink/[0.06]')}
                   >
                     {wish.includes(x.id) && <Heart size={14} className="absolute right-1.5 top-1.5 fill-[#e5577f] text-[#e5577f]" aria-label="On their wishlist" />}
                     <ItemThumb itemId={x.id} size={52} />

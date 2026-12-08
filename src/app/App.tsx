@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useGame } from '@/stores/game';
 import { useTimer } from '@/stores/timer';
@@ -8,14 +8,15 @@ import { useSound } from '@/stores/sound';
 import { useHydrated } from '@/lib/hooks';
 import { useAppEngines } from '@/features/engine';
 import { Button } from '@/components/ui';
-import { PageLoader } from '@/components/PageLoader';
+import { BootSettled, bootFail, firstLine, SceneLoader, startBoot, WorldLoader } from '@/features/loading';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { RewardToast } from '@/components/Toast';
 import { CompletionDialog } from '@/features/focus/CompletionDialog';
 import { CloudSync } from '@/features/social/CloudSync';
 import { CommunityLive } from '@/features/community/CommunityLive';
 
-const Landing = lazy(() => import('@/pages/public/LandingPage'));
+const loadLanding = () => import('@/pages/public/LandingPage');
+const Landing = lazy(loadLanding);
 const Legal = lazy(() => import('@/pages/public/LegalPage'));
 const NotFound = lazy(() => import('@/pages/public/SystemPages').then((m) => ({ default: m.NotFound })));
 const Maintenance = lazy(() => import('@/pages/public/SystemPages').then((m) => ({ default: m.Maintenance })));
@@ -52,17 +53,30 @@ const Moderation = lazy(() => import('@/pages/app/ModerationPage'));
 // development-only art check for the study café; tree-shaken from production builds
 const SceneGallery = import.meta.env.DEV ? lazy(() => import('@/pages/dev/SceneGallery')) : null;
 const DollLab = import.meta.env.DEV ? lazy(() => import('@/pages/dev/DollLab')) : null;
+const UiGallery = import.meta.env.DEV ? lazy(() => import('@/pages/dev/UiGallery')) : null;
+const LoaderLab = import.meta.env.DEV ? lazy(() => import('@/pages/dev/LoaderLab')) : null;
 
 const STORES = [useGame, useTimer, usePlan, useSettings, useSound];
 
+/** Public pages that are still downloading (the app's own pages load inside AppLayout). */
 function Loading() {
-  return <PageLoader label="Tidying up your room" />;
+  return <SceneLoader overlay />;
+}
+
+/** Tells the boot the first public page has painted (app pages report from inside AppLayout). */
+function TopSettled() {
+  const { pathname } = useLocation();
+  return <BootSettled when={!pathname.startsWith('/app')} />;
 }
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
   static getDerivedStateFromError(error: Error) {
     return { error };
+  }
+  componentDidCatch(error: Error) {
+    // during the first load, the loader shows its own retry state on top
+    bootFail(error);
   }
   render() {
     if (!this.state.error) return this.props.children;
@@ -93,8 +107,23 @@ function Engines() {
 
 export function App() {
   const hydrated = useHydrated(STORES);
-  if (!hydrated)
-    return <PageLoader label="Opening the front door" />;
+  // the first screen: real progress from the stores, fonts, the first page (and its own assets)
+  const [boot] = useState(() => {
+    const path = window.location.pathname;
+    startBoot({ stores: STORES, prepare: path === '/' ? loadLanding : undefined });
+    return { exit: path === '/' ? ('iris' as const) : ('clouds' as const), first: firstLine(path) };
+  });
+  const [booting, setBooting] = useState(true);
+  const booted = useCallback(() => setBooting(false), []);
+  return (
+    <>
+      {hydrated && <Routed />}
+      {booting && <WorldLoader exit={boot.exit} first={boot.first} onDone={booted} />}
+    </>
+  );
+}
+
+function Routed() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
@@ -102,6 +131,7 @@ export function App() {
         <CloudSync />
         <CommunityLive />
         <Suspense fallback={<Loading />}>
+          <TopSettled />
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/privacy" element={<Legal doc="privacy" />} />
@@ -119,6 +149,8 @@ export function App() {
             <Route path="/join/:token" element={<JoinInvite />} />
             {SceneGallery && <Route path="/dev/study-scene" element={<SceneGallery />} />}
             {DollLab && <Route path="/dev/dolls" element={<DollLab />} />}
+            {UiGallery && <Route path="/dev/ui" element={<UiGallery />} />}
+            {LoaderLab && <Route path="/dev/loaders" element={<LoaderLab />} />}
             <Route
               path="/app"
               element={

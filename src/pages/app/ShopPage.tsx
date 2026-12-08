@@ -7,7 +7,7 @@ import { emptyHouse, type HouseLayout } from '@/engine/types';
 import { HouseScene } from '@/engine/HouseScene';
 import { ItemThumb } from '@/assets/registry';
 import { meetsRequirement, useGame } from '@/stores/game';
-import { Button, EmptyState, Input, Modal, Pill } from '@/components/ui';
+import { Button, Checkbox, EmptyState, Input, Modal, Pill } from '@/components/ui';
 import { OwnershipPill, PriceChip, StallAwning, Swatches } from '@/features/shop/ShopBits';
 import { CameoBack, CameoFront, EDGE } from '@/world/cameos';
 import { cn } from '@/lib/utils';
@@ -101,9 +101,7 @@ export default function ShopPage() {
                 <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
                 <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="What are you dreaming of?" aria-label="Search items" className="pl-10" />
               </label>
-              <label className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-ink/[0.05] px-4 text-sm font-bold transition-colors hover:bg-ink/[0.08]">
-                <input type="checkbox" checked={showOwned} onChange={(e) => setShowOwned(e.target.checked)} className="h-4 w-4 accent-[var(--sl-green)]" /> Mine only
-              </label>
+              <Checkbox checked={showOwned} onChange={setShowOwned} label="Mine only" className="h-11 items-center rounded-full bg-ink/[0.05] px-4 font-bold transition-colors hover:bg-ink/[0.08] [&>span:first-child]:mt-0" />
               <Link to="/app/upgrades" className="flex h-11 items-center rounded-full px-3 text-sm font-bold text-muted transition-colors hover:bg-ink/[0.05] hover:text-ink">
                 Land &amp; permits →
               </Link>
@@ -120,7 +118,7 @@ export default function ShopPage() {
                     aria-pressed={on}
                     className={cn(
                       'flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-sm font-extrabold transition-colors duration-150',
-                      on ? 'bg-accent text-white shadow-[inset_0_-2px_0_var(--sl-accent-edge)]' : 'text-muted hover:bg-ink/[0.05] hover:text-ink',
+                      on ? 'bg-inkfill text-on-ink shadow-[var(--sl-drop-sm)]' : 'text-muted hover:bg-ink/[0.05] hover:text-ink',
                     )}
                   >
                     <span className={cn('grid h-7 w-7 place-items-center rounded-full', on ? 'bg-white' : 'bg-bg2')}>

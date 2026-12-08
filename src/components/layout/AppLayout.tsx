@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { MotionConfig, motion } from 'motion/react';
 import { Award, Bell, BookOpen, ChartNoAxesColumn, ChevronsLeft, ChevronsRight, House, Map as MapIcon, Moon, NotebookPen, Package, Settings, Store, Sun, Timer, Users, WifiOff, type LucideIcon } from 'lucide-react';
@@ -22,6 +22,7 @@ import { InviteToast } from '@/features/studyroom/InviteToast';
 import { cloudEnabled } from '@/services/supabase';
 import { useAuth } from '@/stores/auth';
 import { SKY_FOR, useDayPhase } from '@/world/daynight';
+import { BootSettled, SceneLoader, sceneFor } from '@/features/loading';
 
 /**
  * Navigation follows Hick's Law: five places you visit (primary), a quiet shelf of
@@ -150,7 +151,7 @@ export function AppLayout() {
       </a>
 
       <aside className={cn('sticky top-0 z-20 hidden h-dvh shrink-0 p-3', !focusRoute && !buildRoute && !townRoute && 'md:block', narrow ? 'w-[88px]' : 'w-[13.5rem]')} aria-label="Main navigation">
-        <div className="flex h-full flex-col rounded-sheet bg-card/95 p-2.5 shadow-[var(--sl-surface-ring),var(--sl-float)]">
+        <div className="sl-surface flex h-full flex-col !rounded-sheet p-2.5">
           <Link to="/app" className={cn('mb-1 flex items-center rounded-2xl py-1.5', narrow ? 'justify-center' : 'px-2')} aria-label="StudyLand home">
             <Logo compact={narrow} />
           </Link>
@@ -167,13 +168,14 @@ export function AppLayout() {
                     aria-label={narrow ? n.label : undefined}
                     aria-current={on ? 'page' : undefined}
                     className={cn(
-                      'group relative flex items-center gap-3 rounded-control px-3 py-2 text-[0.95rem] font-semibold transition-colors duration-150',
-                      on ? 'text-ink' : 'text-ink/65 hover:bg-ink/[0.035] hover:text-ink',
+                      'sl-label group relative flex items-center gap-3 rounded-full px-3.5 py-2 text-[0.98rem] transition-colors duration-150',
+                      on ? 'text-ink' : 'text-ink/60 hover:text-ink',
                       narrow && 'justify-center px-0',
                     )}
                   >
-                    {on && <motion.span layoutId="sl-nav-pill" aria-hidden className="absolute inset-0 rounded-control bg-accent-soft/80 dark:bg-mint" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
-                    <n.glyph size={19} strokeWidth={on ? 2.1 : 1.75} className={cn('relative shrink-0 transition-colors', on ? 'text-accent' : 'text-ink/55 group-hover:text-ink/80')} aria-hidden />
+                    {/* the reference site's nav mark: a tilted ink outline that slides to the current place */}
+                    {on && <motion.span layoutId="sl-nav-pill" aria-hidden className="sl-select-mark" style={{ rotate: -2 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
+                    <n.glyph size={19} strokeWidth={on ? 2.3 : 1.9} className={cn('relative shrink-0 transition-transform duration-200 group-hover:-rotate-6', on ? 'text-ink' : 'text-ink/55 group-hover:text-ink')} aria-hidden />
                     {!narrow && <span className="relative truncate">{n.label}</span>}
                   </Link>
                 );
@@ -190,19 +192,25 @@ export function AppLayout() {
                     title={narrow ? n.label : undefined}
                     aria-label={narrow ? n.label : undefined}
                     aria-current={on ? 'page' : undefined}
-                    className={cn('group flex items-center gap-3 rounded-[0.6rem] px-3 py-1.5 text-sm font-medium transition-colors duration-150', on ? 'bg-accent-soft/80 text-ink dark:bg-mint' : 'text-muted hover:bg-ink/[0.035] hover:text-ink', narrow && 'justify-center px-1.5')}
+                    className={cn('group relative flex items-center gap-3 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors duration-150', on ? 'text-ink' : 'text-muted hover:text-ink', narrow && 'justify-center px-1.5')}
                   >
-                    <n.glyph size={16} strokeWidth={1.75} className={cn('shrink-0', on ? 'text-accent' : 'opacity-75')} aria-hidden />
-                    {!narrow && <span className="truncate">{n.label}</span>}
+                    {on && <motion.span layoutId="sl-nav-pill" aria-hidden className="sl-select-mark" style={{ rotate: -2 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
+                    <n.glyph size={16} strokeWidth={1.9} className={cn('relative shrink-0', on ? 'text-ink' : 'opacity-75')} aria-hidden />
+                    {!narrow && <span className="relative truncate">{n.label}</span>}
                   </Link>
                 );
               })}
             </div>
             <div className={cn('mt-auto pt-3', narrow && 'flex justify-center')}>
               {NAV.filter((n) => n.group === 'settings').map((n) => (
-                <NavLink key={n.to} to={n.to} title={narrow ? n.label : undefined} aria-label={narrow ? n.label : undefined} className={({ isActive }) => cn('flex items-center gap-3 rounded-[0.6rem] px-3 py-1.5 text-sm font-medium transition-colors', isActive ? 'bg-accent-soft/80 text-ink dark:bg-mint' : 'text-muted hover:bg-ink/[0.035] hover:text-ink', narrow && 'justify-center px-1.5')}>
-                  <n.glyph size={16} strokeWidth={1.75} aria-hidden />
-                  {!narrow && n.label}
+                <NavLink key={n.to} to={n.to} title={narrow ? n.label : undefined} aria-label={narrow ? n.label : undefined} className={({ isActive }) => cn('relative flex items-center gap-3 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors', isActive ? 'text-ink' : 'text-muted hover:text-ink', narrow && 'justify-center px-1.5')}>
+                  {({ isActive }) => (
+                    <>
+                      {isActive && <motion.span layoutId="sl-nav-pill" aria-hidden className="sl-select-mark" style={{ rotate: -2 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
+                      <n.glyph size={16} strokeWidth={1.9} className="relative" aria-hidden />
+                      {!narrow && <span className="relative">{n.label}</span>}
+                    </>
+                  )}
                 </NavLink>
               ))}
             </div>
@@ -222,7 +230,11 @@ export function AppLayout() {
           </div>
         )}
         <main id="main" className={cn('flex-1', townRoute ? '' : 'pb-24 md:pb-6', townRoute ? 'p-0' : fullBleed ? 'p-2 md:p-3 md:pl-0' : 'mx-auto w-full max-w-[1180px] p-3 pt-2 md:p-6 md:pl-3 md:pt-3')}>
-          <Outlet />
+          {/* pages still downloading get a small vignette here; the sidebar and bar stay put */}
+          <Suspense fallback={<SceneLoader kind={sceneFor(loc.pathname)} />}>
+            <BootSettled />
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 
@@ -236,8 +248,8 @@ export function AppLayout() {
           const on = isNavActive(n, loc.pathname);
           return (
             <Link key={n.to} to={n.to} aria-current={on ? 'page' : undefined} className={cn('flex min-w-16 flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold transition-colors active:scale-95', on ? 'text-ink' : 'text-muted')}>
-              <span className={cn('grid h-8 w-12 place-items-center rounded-full transition-colors duration-200', on && 'bg-accent-soft')}>
-                <n.glyph size={20} strokeWidth={on ? 2.1 : 1.75} className={on ? 'text-accent' : ''} aria-hidden />
+              <span className={cn('grid h-8 w-12 place-items-center rounded-full transition-[background-color,transform] duration-200', on && '-rotate-3 bg-inkfill text-on-ink')}>
+                <n.glyph size={20} strokeWidth={on ? 2.2 : 1.8} aria-hidden />
               </span>
               {n.label}
             </Link>
@@ -253,7 +265,7 @@ export function AppLayout() {
       <Modal open={more} onClose={() => setMore(false)} title="More places">
         <div className="grid grid-cols-3 gap-2">
           {NAV.filter((n) => !MOBILE.includes(n.to)).map((n) => (
-            <Link key={n.to} to={n.to} onClick={() => setMore(false)} className="flex flex-col items-center gap-2 rounded-tile bg-card p-3 text-center text-xs font-semibold ring-1 ring-line transition-colors hover:bg-card2 active:scale-95">
+            <Link key={n.to} to={n.to} onClick={() => setMore(false)} className="flex flex-col items-center gap-2 rounded-tile bg-card p-3 text-center text-xs font-semibold shadow-[0_0_0_var(--sl-line)_var(--sl-outline),var(--sl-drop-sm)] transition-[transform,background-color] hover:bg-card2 active:translate-x-[2px] active:translate-y-[3px]">
               <n.glyph size={22} strokeWidth={1.75} className="text-accent" aria-hidden />
               {n.label}
             </Link>
@@ -319,7 +331,7 @@ function TopBar() {
           <Bell size={18} strokeWidth={1.8} />
           {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-terra px-1 text-[10px] font-bold text-white ring-2 ring-card">{unread > 9 ? '9+' : unread}</span>}
         </Link>
-        <Link to="/app/profile" className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-sky ring-1 ring-line transition-opacity hover:opacity-90" aria-label={`Profile${name ? ` of ${name}` : ''}`}>
+        <Link to="/app/profile" className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-sky ring-[1.5px] ring-[var(--sl-outline)] transition-opacity hover:opacity-90" aria-label={`Profile${name ? ` of ${name}` : ''}`}>
           <svg viewBox="-16 -62 32 40" width={36} height={36} aria-hidden>
             <Avatar cfg={avatar} />
           </svg>
@@ -427,7 +439,7 @@ export function WorldNav({ className, wallet: showWallet = true }: { className?:
             to={n.to}
             aria-label={n.label}
             aria-current={on ? 'page' : undefined}
-            className={cn('group relative grid h-10 w-10 place-items-center rounded-[0.7rem] transition-colors', on ? 'bg-accent-soft text-accent' : 'text-ink/60 hover:bg-ink/[0.05] hover:text-ink')}
+            className={cn('group relative grid h-10 w-10 place-items-center rounded-[0.7rem] transition-colors', on ? 'bg-[var(--sl-honey)] text-[#1d2a24] shadow-[inset_0_0_0_1.5px_var(--sl-outline)]' : 'text-ink/60 hover:bg-ink/[0.05] hover:text-ink')}
           >
             <n.glyph size={18} strokeWidth={on ? 2.1 : 1.8} aria-hidden />
             <span className="pointer-events-none absolute left-1/2 top-[calc(100%+6px)] -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[11px] font-medium text-bg opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">

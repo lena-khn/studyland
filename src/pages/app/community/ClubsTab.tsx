@@ -140,14 +140,14 @@ function CreateClub({ open, onClose, onCreated }: { open: boolean; onClose: () =
         <Textarea value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={280} placeholder="What do you study together?" aria-label="Description" />
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Emblem">
           {EMBLEMS.map((em) => (
-            <button type="button" key={em} onClick={() => setEmblem(em)} aria-pressed={emblem === em} aria-label={em} className={cn('rounded-[14px] transition', emblem === em ? 'ring-[3px] ring-accent' : 'opacity-70 hover:opacity-100')}>
+            <button type="button" key={em} onClick={() => setEmblem(em)} aria-pressed={emblem === em} aria-label={em} className={cn('rounded-[14px] transition', emblem === em ? 'ring-2 ring-[var(--sl-outline)] shadow-[0_0_0_6px_var(--sl-honey)]' : 'opacity-70 hover:opacity-100')}>
               <ClubEmblemArt emblem={em} color={color} size={44} />
             </button>
           ))}
         </div>
         <div className="flex gap-1.5" role="radiogroup" aria-label="Colour">
           {COLORS.map((c) => (
-            <button type="button" key={c} onClick={() => setColor(c)} aria-pressed={color === c} aria-label={c} className={cn('h-8 w-8 rounded-full ring-1 ring-line transition', color === c && 'ring-[3px] ring-accent')} style={{ background: CLUB_TINT[c] }} />
+            <button type="button" key={c} onClick={() => setColor(c)} aria-pressed={color === c} aria-label={c} className={cn('h-8 w-8 rounded-full ring-1 ring-line transition', color === c && 'ring-2 ring-[var(--sl-outline)] shadow-[0_0_0_6px_var(--sl-honey)]')} style={{ background: CLUB_TINT[c] }} />
           ))}
         </div>
         <Select value={visibility} onChange={(e) => setVisibility(e.target.value as 'open' | 'invite')} aria-label="Who can join">

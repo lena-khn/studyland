@@ -4,7 +4,7 @@
  */
 import type { CSSProperties } from 'react';
 import { PAL } from './art';
-import { PandaFace } from './Loader';
+import { PandaFace } from './PandaFace';
 
 /* ───────── sunburst behind the panda ───────── */
 
