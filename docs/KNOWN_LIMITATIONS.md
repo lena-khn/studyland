@@ -8,6 +8,15 @@
 - **Live town and community presence not run against Supabase.** Presence, broadcasts, the `town:` / `community:` RLS policies and `list_town_homes` were reviewed and unit-tested (validation, path finding) but not exercised with real accounts. Test with two browsers signed into different accounts in the same age group.
 - **Town frame rate not measured.** The development browser pane throttles animation frames, so smoothness with many walkers still needs checking in a normal browser.
 
+- **Immersive study rooms not yet run against Supabase.** Seats, pause/resume and open rooms (`0018`) and the 18-seat café with shared lighting (`0019`) pass the PGlite tests in `supabase/tests/seats.test.ts`, and the café scene was checked in the browser with the dev art page. The two-browser test (same room, same chairs, same countdown) still needs a Supabase project.
+
+## Study room caveats
+
+- **Reactions and activities are client-claimed.** Like the town, Realtime broadcast/presence sender ids aren't authenticated. A client can only show a reaction or activity for someone currently present, and the effect is cosmetic. Seats and the timer are server-side and can't be spoofed.
+- **Only the café has the full immersive scene** (walking, seat choice, desk props). The other environments use the diorama scenes and seat people in chair order.
+- **Café tables and chairs are procedural SVG.** Free-standing decor is rendered from the Kenney Furniture Kit (CC0); tables, wooden chairs and stools stay SVG because sitters are layered between a chair's seat and its backrest. The sofa and armchairs are sprites, so people sitting on them are drawn on top of the cushion rather than sunk into it.
+- **Room lighting is per room, not per person.** Only the host of a private room can pin day, golden hour, night or rain; open rooms stay on `auto`, which follows each visitor's local clock.
+
 ## Live town caveats
 
 - **Broadcast sender ids aren't authenticated by Supabase.** A malicious client can send a fake walk or emote for another person in the same neighbourhood. The client only accepts events for people currently present, and the effect is cosmetic, but a server-relayed channel would be needed to prevent it entirely.

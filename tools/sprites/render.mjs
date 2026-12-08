@@ -87,7 +87,7 @@ function loadModel(ref) {
           v: tri.map(([vi]) => V[vi < 0 ? V.length + vi : vi - 1]),
           t: tri.map(([, ti]) => (ti ? T[ti < 0 ? T.length + ti : ti - 1] : null)),
           mat,
-          matName: Object.keys(mats).find((n) => mats[n] === mat) ?? '',
+          matName: (kit === 'furniture' ? 'furniture.' : '') + (Object.keys(mats).find((n) => mats[n] === mat) ?? ''),
         });
       }
     }

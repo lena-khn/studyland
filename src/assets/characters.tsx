@@ -94,7 +94,14 @@ export interface AvatarConfig {
   glasses?: Glasses;
   bag?: Bag;
   bagColor?: string;
+  /** 3D doll face: eye style and colour (older avatars fall back to the default lashes, near-black) */
+  eyes?: EyeStyle;
+  eyeColor?: string;
 }
+
+export type EyeStyle = 'lashes' | 'round' | 'sparkle' | 'gentle';
+export const EYE_STYLES: EyeStyle[] = ['lashes', 'round', 'sparkle', 'gentle'];
+export const EYE_COLORS = ['#231c22', '#4a3028', '#2f4a6b', '#355c45', '#5a3d6e', '#7a4a2a'];
 
 export const SKIN_TONES = ['#ffe3cf', '#f6cfae', '#e4b08a', '#c98e66', '#9c6a4b', '#6f4a35'];
 export const HAIR_COLORS = ['#5b4036', '#2f2626', '#c98b5a', '#f1d28b', '#e98aa9', '#9d86d6', '#7fb3a5', '#8a5a3c', '#e6e0d6'];
@@ -128,10 +135,10 @@ export const DEFAULT_AVATAR: AvatarConfig = {
   expression: 'smile',
 };
 
-export type Pose = 'stand' | 'sit' | 'study' | 'wave' | 'sleep' | 'walk' | 'read' | 'cheer' | 'eat' | 'wake' | 'cook' | 'garden' | 'build' | 'paint' | 'play';
+export type Pose = 'stand' | 'sit' | 'study' | 'wave' | 'sleep' | 'walk' | 'read' | 'cheer' | 'eat' | 'wake' | 'cook' | 'garden' | 'build' | 'paint' | 'play' | 'type' | 'write' | 'think';
 export const POSES: Pose[] = ['stand', 'walk', 'wave', 'cheer', 'play', 'read', 'study', 'eat', 'cook', 'garden', 'build', 'paint', 'sit', 'sleep', 'wake'];
 
-type ArmKind = 'down' | 'hold' | 'hug' | 'up' | 'eat' | 'reach' | 'raise' | 'brush';
+type ArmKind = 'down' | 'hold' | 'hug' | 'up' | 'eat' | 'reach' | 'raise' | 'brush' | 'type' | 'chin';
 const POSE_INFO: Record<Pose, { sitting: boolean; tilt: number; l: ArmKind; r: ArmKind }> = {
   stand: { sitting: false, tilt: 0, l: 'down', r: 'down' },
   walk: { sitting: false, tilt: 0, l: 'down', r: 'down' },
@@ -148,6 +155,10 @@ const POSE_INFO: Record<Pose, { sitting: boolean; tilt: number; l: ArmKind; r: A
   build: { sitting: false, tilt: 2, l: 'hold', r: 'raise' },
   paint: { sitting: false, tilt: -3, l: 'hold', r: 'brush' },
   play: { sitting: false, tilt: -2, l: 'up', r: 'up' },
+  // study-room desk poses (always seated)
+  type: { sitting: true, tilt: 3, l: 'type', r: 'type' },
+  write: { sitting: true, tilt: 6, l: 'hold', r: 'hold' },
+  think: { sitting: true, tilt: -7, l: 'hold', r: 'chin' },
 };
 
 /** Arm path in torso-local coordinates (shoulders at (±8, 2)). s = -1 left, 1 right. */
@@ -168,6 +179,10 @@ function armPath(kind: ArmKind, s: number, sitting: boolean): { d: string; hand:
       return { d: `M${m(8)} 2 Q${m(14)} 0 ${m(13)} -7.4`, hand: [m(13), -8] };
     case 'brush':
       return { d: `M${m(8)} 2 Q${m(14.6)} 4 ${m(15.6)} -1.6`, hand: [m(15.8), -2] };
+    case 'type':
+      return { d: `M${m(8)} 2 Q${m(11.4)} 9 ${m(5.2)} 12.4`, hand: [m(5.2), 12.6] };
+    case 'chin':
+      return { d: `M${m(8)} 2 Q${m(10.4)} 9 ${m(3.4)} -1.2`, hand: [m(3.4), -1.6] };
     default:
       return sitting ? { d: `M${m(8)} 2 Q${m(11)} 7 ${m(8.6)} 11`, hand: [m(8.6), 11.3] } : { d: `M${m(8)} 2 Q${m(11.8)} 8 ${m(10.8)} 13.4`, hand: [m(10.8), 13.8] };
   }
@@ -548,7 +563,8 @@ function AvatarFace({ cfg, pose }: { cfg: AvatarConfig; pose: Pose }) {
   else if (pose === 'paint' || pose === 'garden' || pose === 'cook') [eyes, mouth] = ['open', 'smile'];
   else if (pose === 'cheer') [eyes, mouth, brow, blush] = ['happy', 'grin', 'up', 0.7];
   else if (pose === 'eat') [eyes, mouth, blush] = ['happy', 'chew', 0.7];
-  else if (pose === 'read' || pose === 'study') [eyes, mouth, brow] = ['down', 'flat', 'focus'];
+  else if (pose === 'read' || pose === 'study' || pose === 'write' || pose === 'type') [eyes, mouth, brow] = ['down', 'flat', 'focus'];
+  else if (pose === 'think') [eyes, mouth, brow] = ['side', 'flat', 'soft'];
   else {
     switch (cfg.expression) {
       case 'grin':
@@ -840,9 +856,54 @@ function GroundProp({ pose }: { pose: Pose }) {
 }
 
 /** `snack` picks what an `eat` pose holds: a cookie (default) or a warm mug. `facing` mirrors the figure for walking left/right. */
-export function Avatar({ cfg, pose = 'stand', scale = 1, snack = 'cookie', facing }: { cfg: AvatarConfig; pose?: Pose; scale?: number; snack?: 'cookie' | 'mug'; facing?: 'left' | 'right' }) {
+/**
+ * Gradients for the plush (soft matte) avatar look: a broad highlight from the
+ * upper left and a gentle falloff toward the lower right, like felt or vinyl
+ * under soft light. Render once per SVG that draws `<Avatar plush />`.
+ */
+export function PlushDefs() {
+  return (
+    <defs>
+      <radialGradient id="sl-plush-head" cx="0.36" cy="0.3" r="0.78">
+        <stop offset="0" stopColor="#fff" stopOpacity={0.32} />
+        <stop offset="0.42" stopColor="#fff" stopOpacity={0} />
+        <stop offset="0.78" stopColor="#5a3424" stopOpacity={0.04} />
+        <stop offset="1" stopColor="#5a3424" stopOpacity={0.2} />
+      </radialGradient>
+      <radialGradient id="sl-plush-body" cx="0.32" cy="0.15" r="0.95">
+        <stop offset="0" stopColor="#fff" stopOpacity={0.26} />
+        <stop offset="0.45" stopColor="#fff" stopOpacity={0} />
+        <stop offset="1" stopColor="#3a2418" stopOpacity={0.24} />
+      </radialGradient>
+    </defs>
+  );
+}
+
+export function Avatar({
+  cfg,
+  pose = 'stand',
+  scale = 1,
+  snack = 'cookie',
+  facing,
+  seated,
+  view,
+  plush,
+}: {
+  cfg: AvatarConfig;
+  pose?: Pose;
+  scale?: number;
+  snack?: 'cookie' | 'mug';
+  facing?: 'left' | 'right';
+  /** soft matte shading (needs <PlushDefs/> in the same SVG); used by the study café */
+  plush?: boolean;
+  /** sit down whatever the pose (reading, sipping or stretching in a chair) */
+  seated?: boolean;
+  /** 'back' draws the figure from behind (sitting at a window counter, walking away) */
+  view?: 'front' | 'back';
+}) {
+  if (view === 'back') return <AvatarBack cfg={cfg} pose={pose} scale={scale} facing={facing} seated={seated} plush={plush} />;
   const P = POSE_INFO[pose] ?? POSE_INFO.stand;
-  const sitting = P.sitting;
+  const sitting = P.sitting || !!seated;
   const hy = sitting ? -36 : -44; // head centre
   const sy = hy + 13; // shoulders
   const L = sitting ? 14 : 20; // torso length
@@ -929,6 +990,7 @@ export function Avatar({ cfg, pose = 'stand', scale = 1, snack = 'cookie', facin
             {bottom === 'skirt' && !sitting && <path d={`M-10.4 ${L - 2} H10.4 L13.4 ${L + 5.4} Q13.6 ${L + 6.6} 12 ${L + 6.6} H-12 Q-13.6 ${L + 6.6} -13.4 ${L + 5.4}Z`} fill={bottomC} />}
             {bottom === 'skirt' && !sitting && <path d={`M4 ${L - 2} H10.4 L13.4 ${L + 5.4} Q13.6 ${L + 6.6} 12 ${L + 6.6} H7Z`} fill={shade(bottomC, -0.14)} opacity={0.6} />}
             <OutfitBody outfit={outfit} c={oc} L={L} />
+            {plush && <path d={torsoPath(L)} fill="url(#sl-plush-body)" pointerEvents="none" />}
             {/* form shading: away-from-light side of the torso + soft shadow under the chin */}
             {outfit !== 'dress' && (
               <path d={`M8 0.5 C9.6 0.5 10 2.5 10.1 4 L10.6 ${L - 1.6} Q10.6 ${L + 0.4} 8.6 ${L + 0.4} L4.6 ${L + 0.4} Q7.4 ${L * 0.55} 5 2.2 Z`} fill={shade(oc, -0.4)} opacity={0.16} />
@@ -967,7 +1029,7 @@ export function Avatar({ cfg, pose = 'stand', scale = 1, snack = 'cookie', facin
                   armNode(R_ARM, 1)
                 ) : null}
                 {/* props held in front of the body */}
-                {(pose === 'read' || pose === 'study') && <OpenBook y={pose === 'study' ? 8.8 : 6.6} />}
+                {(pose === 'read' || pose === 'study' || pose === 'write') && <OpenBook y={pose === 'study' || pose === 'write' ? 8.8 : 6.6} turning={pose === 'read'} />}
                 {pose === 'paint' && (
                   <g transform={`translate(${L_ARM.hand[0] - 1} ${L_ARM.hand[1] + 0.6})`}>
                     <ellipse rx={5.6} ry={3.6} fill="#f3d6a6" />
@@ -989,11 +1051,24 @@ export function Avatar({ cfg, pose = 'stand', scale = 1, snack = 'cookie', facin
                 )}
                 {pose === 'wake' || pose === 'play' ? <g className="c-arm-l">{hand(L_ARM.hand)}</g> : hand(L_ARM.hand)}
                 {(pose === 'wake' || pose === 'play') && <g className="c-arm-r">{hand(R_ARM.hand)}</g>}
-                {P.r !== 'eat' && !(P.r === 'up' && (pose === 'wave' || pose === 'wake' || pose === 'play')) && (
+                {P.r !== 'eat' && pose !== 'type' && pose !== 'write' && !(P.r === 'up' && (pose === 'wave' || pose === 'wake' || pose === 'play')) && (
                   <>
                     <PoseProp pose={pose} h={R_ARM.hand} />
                     {pose === 'build' ? <g className="anim-hammer">{hand(R_ARM.hand)}</g> : hand(R_ARM.hand)}
                   </>
+                )}
+                {pose === 'type' && (
+                  <>
+                    <g className="c-type">{hand(L_ARM.hand)}</g>
+                    <g className="c-type c-type-b">{hand(R_ARM.hand)}</g>
+                  </>
+                )}
+                {pose === 'write' && (
+                  <g className="c-write">
+                    <path d="M5.4 9.8 L9.2 3.6" stroke="#ffd86b" strokeWidth={1.4} strokeLinecap="round" />
+                    <path d="M8.8 4.2 L9.4 3.2" stroke="#f7a7bf" strokeWidth={1.4} strokeLinecap="round" />
+                    {hand([R_ARM.hand[0] - 0.4, R_ARM.hand[1]])}
+                  </g>
                 )}
                 {pose === 'study' && (
                   <g>
@@ -1017,6 +1092,7 @@ export function Avatar({ cfg, pose = 'stand', scale = 1, snack = 'cookie', facin
           ))}
           <ellipse cx={0.9} cy={0.9} rx={13.4} ry={12.6} fill={shade(skin, -0.08)} />
           <ellipse cx={0} cy={0} rx={13.1} ry={12.3} fill={skin} />
+          {plush && <ellipse cx={0} cy={0} rx={13.1} ry={12.3} fill="url(#sl-plush-head)" pointerEvents="none" />}
           <AvatarFace cfg={cfg} pose={pose} />
           <HairFront style={cfg.hair} c={hc} />
           <GlassesLayer g={glasses} />
@@ -1070,7 +1146,100 @@ export function Avatar({ cfg, pose = 'stand', scale = 1, snack = 'cookie', facin
   return facing === 'left' ? <g transform="scale(-1 1)">{body}</g> : body;
 }
 
-function OpenBook({ y }: { y: number }) {
+/**
+ * The same layered avatar seen from behind: hair covers the head, the backpack
+ * shows, arms reach forward out of sight. Used for chairs that face away from
+ * the camera, so seated people always face their table.
+ */
+function AvatarBack({ cfg, pose, scale = 1, facing, seated, plush }: { cfg: AvatarConfig; pose: Pose; scale?: number; facing?: 'left' | 'right'; seated?: boolean; plush?: boolean }) {
+  const P = POSE_INFO[pose] ?? POSE_INFO.stand;
+  const sitting = P.sitting || !!seated;
+  const hy = sitting ? -36 : -44;
+  const sy = hy + 13;
+  const L = sitting ? 14 : 20;
+  const oc = cfg.outfitColor;
+  const skin = cfg.skin;
+  const hc = cfg.hairColor;
+  const outfit: Outfit = OUTFITS.includes(cfg.outfit) ? cfg.outfit : 'hoodie';
+  const fixedBottom = outfit === 'dress' || outfit === 'overalls' || outfit === 'pajamas';
+  const bottom: Bottom = fixedBottom ? 'auto' : cfg.bottom && cfg.bottom !== 'auto' ? cfg.bottom : 'pants';
+  const bottomC = cfg.bottomColor ?? (PANTS[outfit] || '#8098c0');
+  const legC = outfit === 'dress' ? skin : outfit === 'pajamas' ? oc : outfit === 'overalls' ? PANTS.overalls : bottom === 'pants' ? bottomC : skin;
+  const shoeStyle: ShoeStyle = cfg.shoes && cfg.shoes !== 'auto' ? cfg.shoes : SHOE_FOR[outfit];
+  const shoeC = cfg.shoeColor ?? SHOES[outfit];
+  const sleeve = outfit === 'dress' || outfit === 'tee' ? skin : oc;
+  const hat = wornHat(cfg);
+  const bag: Bag = cfg.bag ?? 'none';
+  const bagC = cfg.bagColor ?? '#f4735d';
+  const walking = pose === 'walk';
+  // arms angle forward (towards the table) unless relaxing or stretching
+  const reach = pose !== 'sit' && pose !== 'stand' && pose !== 'walk' && pose !== 'wake';
+  const stretch = pose === 'wake' || pose === 'cheer';
+  const arm = (s: number) =>
+    stretch ? `M${s * 8} 2 Q${s * 13} -2 ${s * 14} -9` : reach ? `M${s * 8} 2 Q${s * 10.6} 6 ${s * 6.4} 8.6` : `M${s * 8} 2 Q${s * 11} 7 ${s * 9.6} 12`;
+  const body = (
+    <g transform={scale !== 1 ? `scale(${scale})` : undefined}>
+      <ellipse cx={0} cy={0} rx={10.5} ry={3.6} fill="#2f4a3a" opacity={0.13} />
+      <g className={stretch ? 'c-stretch' : undefined}>
+        {sitting ? (
+          // from behind only the heels peek out under the seat
+          <g>
+            {[-1, 1].map((s) => (
+              <g key={s} transform="translate(0 -1.2)">
+                <Shoe x={s * 4.3} style={shoeStyle} c={shade(shoeC, -0.1)} accent={oc} />
+              </g>
+            ))}
+          </g>
+        ) : (
+          <g>
+            {[-3.5, 3.5].map((x, i) => (
+              <g key={x} className={walking ? `anim-step${i ? ' anim-step-b' : ''}` : undefined}>
+                <Limb d={`M${x} -13 L${x * 1.03} -2.8`} c={shade(legC, -0.06)} w={4.8} />
+                <Shoe x={x * 1.08} style={shoeStyle} c={shoeC} accent={oc} />
+              </g>
+            ))}
+          </g>
+        )}
+        <g transform={`translate(0 ${sy})`}>
+          <g className="anim-breathe">
+            {/* arms first: they sit behind the back */}
+            {[-1, 1].map((s) => (
+              <g key={s} className={walking ? `anim-swing${s > 0 ? ' anim-swing-b' : ''}` : stretch ? (s < 0 ? 'c-arm-l' : 'c-arm-r') : undefined}>
+                <Limb d={arm(s)} c={shade(sleeve, -0.08)} w={4.4} />
+                {(stretch || !reach) && <circle cx={stretch ? s * 14.2 : s * 9.6} cy={stretch ? -9.6 : 12.3} r={2.3} fill={skin} />}
+              </g>
+            ))}
+            {bottom === 'skirt' && !sitting && <path d={`M-10.4 ${L - 2} H10.4 L13.4 ${L + 5.4} Q13.6 ${L + 6.6} 12 ${L + 6.6} H-12 Q-13.6 ${L + 6.6} -13.4 ${L + 5.4}Z`} fill={bottomC} />}
+            <path d={torsoPath(L)} fill={shade(oc, -0.06)} {...tol(oc)} />
+            {plush && <path d={torsoPath(L)} fill="url(#sl-plush-body)" pointerEvents="none" />}
+            <path d={`M-1 2 Q0 ${L * 0.6} -0.6 ${L}`} stroke={shade(oc, -0.3)} strokeOpacity={0.25} strokeWidth={0.9} fill="none" />
+            {outfit === 'hoodie' && <path d="M-7 0.6 C-7.6 6.4 7.6 6.4 7 0.6 Z" fill={shade(oc, -0.14)} />}
+            {outfit === 'overalls' && <path d={`M-7 ${L * 0.45} H7 V${L} H-7Z`} fill={PANTS.overalls} opacity={0.9} />}
+            {sitting && <path d={`M-9.6 ${L - 1.2} H9.6 Q9.8 ${L + 1.6} 8 ${L + 1.6} H-8 Q-9.8 ${L + 1.6} -9.6 ${L - 1.2}Z`} fill={outfit === 'dress' ? oc : bottom === 'skirt' ? bottomC : legC} />}
+            {bag === 'backpack' && <BagLayer bag={bag} c={bagC} L={L} />}
+            {bag === 'backpack' && <rect x={-6.4} y={2.2} width={12.8} height={L - 3} rx={4} fill={bagC} {...tol(bagC)} />}
+          </g>
+        </g>
+        <g transform={`translate(0 ${hy}) rotate(${-P.tilt * 0.6})`}>
+          {[-1, 1].map((s) => (
+            <circle key={s} cx={s * 12.9} cy={2.4} r={2.7} fill={shade(skin, -0.06)} />
+          ))}
+          <ellipse cx={0} cy={0} rx={13.1} ry={12.3} fill={skin} />
+          <HairBack style={cfg.hair} c={hc} />
+          {/* the back of the head is all hair: a cap that leaves only the nape */}
+          <path d="M-13.6 2 C-14.6 -10 -8 -15.4 0 -15.4 C8 -15.4 14.6 -10 13.6 2 C12.6 8.6 7 11.4 0 11.6 C-7 11.4 -12.6 8.6 -13.6 2Z" fill={hc} {...tol(hc)} />
+          {plush && <path d="M-13.6 2 C-14.6 -10 -8 -15.4 0 -15.4 C8 -15.4 14.6 -10 13.6 2 C12.6 8.6 7 11.4 0 11.6 C-7 11.4 -12.6 8.6 -13.6 2Z" fill="url(#sl-plush-head)" pointerEvents="none" />}
+          <path d="M-8 -9 q8 -5 16 0" stroke="#fff" strokeOpacity={0.35} strokeWidth={1.1} fill="none" strokeLinecap="round" />
+          <path d="M-4 -4 q4 3 8 0 M-6 2 q6 4 12 0" stroke={shade(hc, -0.25)} strokeOpacity={0.35} strokeWidth={0.8} fill="none" />
+          <HatLayer hat={hat} c={cfg.hatColor ?? (hat === 'sunhat' ? '#f3cf7d' : hat === 'cap' ? '#9ed8f7' : hat === 'beret' ? '#f4735d' : hat === 'bucket' ? '#b9d8b5' : '#c6b3f2')} />
+        </g>
+      </g>
+    </g>
+  );
+  return facing === 'left' ? <g transform="scale(-1 1)">{body}</g> : body;
+}
+
+function OpenBook({ y, turning }: { y: number; turning?: boolean }) {
   const cover = '#c6b3f2';
   return (
     <g transform={`translate(0 ${y})`}>
@@ -1079,6 +1248,8 @@ function OpenBook({ y }: { y: number }) {
       <path d="M0 -2.4 C2.8 -3.8 5.8 -3.6 8 -2.8 V4 C5.8 3.2 2.8 3.2 0 4.6Z" fill="#fffaf3" {...tol('#fffaf3', 0.5)} />
       <path d="M-6.6 -1 q2.4 -0.8 5 0 M-6.6 1 q2.4 -0.8 5 0 M1.6 -1 q2.4 -0.8 5 0 M1.6 1 q2.4 -0.8 3.4 -0.2" stroke="#9aa59d" strokeOpacity={0.6} strokeWidth={0.5} fill="none" />
       <path d="M2.4 4.2 v3 l0.8 -0.8 0.8 0.8 v-3.2" fill="#ef6f86" />
+      {/* a page lifting over now and then */}
+      {turning && <path d="M0 -2.4 C2.8 -3.8 5.8 -3.6 8 -2.8 V4 C5.8 3.2 2.8 3.2 0 4.6Z" fill="#fffdf8" {...tol('#fffaf3', 0.5)} className="c-page" />}
     </g>
   );
 }

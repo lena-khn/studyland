@@ -7,7 +7,7 @@ match StudyLand's engine grid and lighting. No dependencies beyond Node.
 node tools/sprites/render.mjs <raw-kits-dir> [name-filter]
 ```
 
-* `<raw-kits-dir>` contains `fantasy-town-kit/x/…` and `nature-kit/x/…`
+* `<raw-kits-dir>` contains `fantasy-town-kit/x/…`, `nature-kit/x/…` and `furniture-kit/x/…`
   (the unzipped Kenney downloads — see `docs/ASSET_LICENSES.md`). Keep it
   **outside** the repo; only rendered sprites are committed.
 * Output: `public/sprites/<name>.png` and `src/assets/sprites/manifest.json`

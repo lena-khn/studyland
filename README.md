@@ -29,7 +29,7 @@ You can start from the landing page, or go straight to `/onboarding`. Progress i
 ## Enabling StudyLand Cloud (optional, free tier)
 
 1. Create a project at [supabase.com](https://supabase.com) (free tier).
-2. Apply the migrations **in order**: `supabase/migrations/0001_schema.sql` → `0002_rls.sql` → `0003_functions.sql` → `0004_seed.sql` → `0005_land_expansion.sql` → `0007_live_town.sql` → `0008_living_town.sql`. You can use `supabase db push` with the Supabase CLI, or paste each file into the SQL editor.
+2. Apply every file in `supabase/migrations/` **in order**, from `0001_schema.sql` to `0018_room_seats_pause.sql`. You can use `supabase db push` with the Supabase CLI, or paste each file into the SQL editor.
 3. In **Authentication → URL configuration**, add `http://localhost:5173/auth/callback`, `http://localhost:5173/reset` and your production equivalents as redirect URLs.
 4. In **Realtime settings**, make sure private channels / Realtime Authorization is enabled. Study rooms use private `room:<id>` channels guarded by RLS on `realtime.messages`.
 5. Copy `.env.example` to `.env.local` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. **Never** put the `service_role` key in the frontend.
@@ -83,6 +83,17 @@ The daily cap on focus points is 200, so there's no incentive to over-study. XP 
 ### Timer
 
 Timers store timestamps, not ticks (`src/game/timer.ts`). They stay accurate in throttled background tabs, survive refreshes (persisted in IndexedDB) and complete exactly once.
+
+## Study rooms
+
+A study room is one shared, illustrated place (`/app/study/:id`). The café (`cafe`, and its rainy twin `rainy-cafe`) is the full immersive room; other environments use the simpler diorama scenes.
+
+- **Seats** (`0018`): `claim_seat()` reserves a chair in `room_seats`, whose primary key makes double-booking impossible. Chairs are freed when someone leaves, is removed, or stops sending heartbeats for 90 s. Public spaces seat teens and adults separately, matching their separate Realtime topics. The café's 12 chairs are described in `src/features/studyroom/cafe/layout.ts` (their order is the server's seat numbers).
+- **Shared timer**: the session stores start, focus/break lengths, rounds, `paused_at` and `paused_sec`. Every client derives the phase from those server timestamps (`roomPhase` in `src/features/community/rules.ts`, mirrored by `public.room_phase`), so late joiners and reconnecting users get the right time at once. Only the host starts, pauses, resumes or ends it.
+- **Realtime** (`src/features/studyroom/useStudyRoom.ts`): presence on the private `room:<id>` channel carries who is here, their chair and their study activity; broadcasts carry reactions and "reload" pings. Walks are animated locally by every client from the seat change (`motion.ts`, A* over `CAFE_GRID`), so no movement is streamed.
+- **Points**: unchanged. Heartbeats every 30 s; the server credits only continuous presence during unpaused focus and grants the together bonus once per session.
+- **Room settings**: name, subject, place, focus/break, capacity (up to the place's chairs), ambience suggestion and access (`invite`, `friends`, `public`). Open rooms stay inside the host's age group and keep chat filtering, reports and blocking.
+- **Art check**: in development, `/dev/study-scene` shows the café in every mood with sample avatars. It is not routed in production builds and never appears in a real room.
 
 ## Live town
 

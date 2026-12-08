@@ -567,7 +567,7 @@ function RoomsList() {
           onSubmit={async (e) => {
             e.preventDefault();
             try {
-              const id = await rooms.create(name.trim() || 'Study room', envId);
+              const id = await rooms.create({ name: name.trim() || 'Study room', environment: envId, focus: 25, break: 5 });
               nav(`/app/study/${id}`);
             } catch (er) {
               setErr((er as Error).message);

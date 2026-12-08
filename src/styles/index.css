@@ -579,3 +579,136 @@
 .sl-gain { animation: sl-gain 1.5s var(--sl-ease-out) both; }
 .reduce-motion .sl-gain { animation: none; translate: 0 -14px; }
 @media (prefers-reduced-motion: reduce) { .sl-gain { animation: none; translate: 0 -14px; } }
+
+/* ── Study-room desk poses (Avatar 'type' | 'write' | 'read') ── */
+@keyframes c-type { 0%, 100% { transform: translateY(0); } 25% { transform: translateY(-1.2px); } 50% { transform: translateY(0.4px); } }
+@keyframes c-write { 0%, 100% { transform: translate(0, 0) rotate(0); } 20% { transform: translate(-1.4px, 0.3px) rotate(-4deg); } 45% { transform: translate(0.6px, -0.2px) rotate(3deg); } 70% { transform: translate(-0.8px, 0.4px) rotate(-2deg); } }
+/* a page lifts and settles every ~11 s */
+@keyframes c-page { 0%, 84%, 100% { transform: scaleX(1); opacity: 0; } 87% { opacity: 1; } 91% { transform: scaleX(-1); opacity: 1; } 95% { transform: scaleX(-1); opacity: 0; } }
+.c-type { animation: c-type .42s steps(3, end) infinite; transform-box: fill-box; }
+.c-type-b { animation-delay: -.21s; }
+.c-write { animation: c-write 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 0 100%; }
+.c-page { animation: c-page 11s ease-in-out infinite; transform-box: fill-box; transform-origin: 0% 50%; }
+@media (prefers-reduced-motion: reduce) { .c-type, .c-write, .c-page { animation: none !important; } .c-page { opacity: 0; } }
+.reduce-motion .c-type, .reduce-motion .c-write, .reduce-motion .c-page { animation: none !important; }
+.reduce-motion .c-page { opacity: 0; }
+
+/* ───────── Study room HUD ─────────
+   One surface, one button, one type ramp for everything that floats over the café.
+   Dark ink on the warm room (contrast without glass), 14px corners, hairline edge,
+   no blur, no gradients. Icons are lucide at 18px / 1.75 stroke everywhere. */
+.sl-hud {
+  /* Points at the app's own tokens, so the HUD matches every other screen (and dark mode). */
+  --hud-bg: color-mix(in srgb, var(--sl-card) 92%, transparent);
+  --hud-bg-top: var(--sl-card);
+  --hud-solid: var(--sl-card);
+  --hud-raise: var(--sl-card-2);
+  --hud-line: var(--sl-border);
+  --hud-ink: var(--sl-text);
+  --hud-muted: var(--sl-muted);
+  --hud-faint: color-mix(in srgb, var(--sl-muted) 72%, transparent);
+  --hud-hover: var(--sl-accent-wash);
+  --hud-press: var(--sl-accent-soft);
+  --hud-sel: var(--sl-accent);
+  --hud-on-sel: #fff;
+  --hud-focus: var(--sl-accent-bright);
+  --hud-break: var(--sl-yellow-strong);
+  --hud-danger: var(--sl-danger);
+  --hud-r: var(--sl-r-card);
+  --hud-r-sm: var(--sl-r-control);
+  --hud-shadow: var(--sl-surface-ring), var(--sl-float);
+}
+.hud-surface {
+  background: linear-gradient(180deg, var(--hud-bg-top), var(--hud-bg));
+  color: var(--hud-ink);
+  border-radius: var(--hud-r);
+  box-shadow: var(--hud-shadow), inset 0 -2px 0 color-mix(in srgb, var(--sl-border) 70%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+}
+.hud-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--hud-r-sm);
+  color: var(--hud-ink);
+  transition: background-color var(--sl-dur-quick), color var(--sl-dur-quick), box-shadow var(--sl-dur-quick), transform var(--sl-dur-quick) var(--sl-ease-out);
+}
+.hud-btn:hover { color: var(--sl-accent-ink); background: var(--hud-hover); transform: translateY(-1px); }
+.hud-btn:active { transform: translateY(0) scale(.94); background: var(--hud-press); }
+.hud-btn[aria-pressed='true'], .hud-btn[aria-expanded='true'] {
+  color: var(--sl-accent-ink);
+  background: var(--hud-press);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--sl-accent-bright) 45%, transparent);
+}
+.hud-btn-danger { color: var(--hud-danger); }
+.hud-btn-danger:hover { color: var(--hud-danger); background: color-mix(in srgb, var(--sl-danger) 12%, transparent); }
+.hud-btn:focus-visible, .hud-row:focus-visible { outline: 3px solid var(--sl-accent-bright); outline-offset: 2px; }
+.hud-btn svg { width: 19px; height: 19px; stroke-width: 1.8; transition: transform .2s var(--ease-out-soft, ease-out); }
+.hud-btn:hover svg { transform: scale(1.06); }
+.hud-btn-sm { width: 32px; height: 32px; border-radius: 10px; }
+.hud-btn-sm svg { width: 15px; height: 15px; }
+.hud-round { border-radius: 999px; }
+.hud-row {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 9px 11px; border-radius: var(--hud-r-sm); text-align: left;
+  font-size: 14px; font-weight: 600; color: var(--hud-ink);
+  transition: background-color .15s;
+}
+.hud-row:hover { background: var(--hud-hover); }
+.hud-row[aria-pressed='true'], .hud-row[aria-checked='true'] { background: var(--hud-press); color: var(--sl-accent-ink); }
+.hud-label { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--hud-muted); }
+.hud-sep { width: 1px; height: 24px; background: linear-gradient(180deg, transparent, var(--hud-line) 25%, var(--hud-line) 75%, transparent); }
+.hud-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 42px; padding: 0 18px; border-radius: 999px;
+  background: var(--sl-accent); color: #fff; font-weight: 800; font-size: 14px;
+  box-shadow: 0 4px 0 0 var(--sl-accent-edge);
+  transform: translateY(-2px);
+  transition: filter var(--sl-dur-quick), transform var(--sl-dur-quick) var(--sl-ease-out), box-shadow var(--sl-dur-quick);
+}
+.hud-primary:hover { filter: brightness(1.08); }
+.hud-primary:active { transform: translateY(1px); box-shadow: 0 1px 0 0 var(--sl-accent-edge); }
+
+/* Quick-chat phrase chips */
+.hud-chip {
+  height: 32px; padding: 0 12px; border-radius: 999px;
+  font-size: 13px; font-weight: 700; color: var(--hud-ink);
+  background: var(--hud-raise); box-shadow: inset 0 0 0 1px var(--hud-line), inset 0 -2px 0 var(--hud-line);
+  transition: background-color var(--sl-dur-quick), color var(--sl-dur-quick), transform var(--sl-dur-quick) var(--sl-ease-out);
+}
+.hud-chip:hover { background: var(--hud-hover); color: var(--sl-accent-ink); transform: translateY(-1px); }
+.hud-chip:active { transform: scale(.96); background: var(--hud-press); }
+.hud-chip:focus-visible { outline: 3px solid var(--sl-accent-bright); outline-offset: 2px; }
+
+/* Timer clock */
+.hud-clock { padding: 8px 18px 8px 8px; border-radius: 999px; }
+.hud-dial { position: relative; display: grid; place-items: center; flex-shrink: 0; }
+.hud-dial-glow { filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--dial-c) 60%, transparent)); }
+.hud-time {
+  font-family: var(--font-display, inherit);
+  font-variant-numeric: tabular-nums;
+  font-size: 34px; font-weight: 600; line-height: 1; letter-spacing: -.01em;
+  color: var(--sl-text);
+}
+.hud-phase {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 20px; padding: 0 8px 0 7px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--dial-ink); background: color-mix(in srgb, var(--dial-c) 22%, var(--sl-card));
+}
+.hud-phase-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--dial-c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dial-c) 25%, transparent); }
+.hud-live .hud-phase-dot { animation: hud-breathe 2.4s ease-in-out infinite; }
+@keyframes hud-breathe { 0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--dial-c) 30%, transparent); } 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--dial-c) 0%, transparent); } }
+.hud-rounds { display: inline-flex; gap: 4px; }
+.hud-rounds i { width: 6px; height: 6px; border-radius: 999px; background: var(--sl-border); }
+.hud-rounds i[data-on] { background: var(--dial-c); box-shadow: none; }
+.hud-rounds i[data-now] { width: 14px; }
+@media (prefers-reduced-motion: reduce) { .hud-live .hud-phase-dot { animation: none; } }
+.reduce-motion .hud-live .hud-phase-dot { animation: none; }
+.hud-pop { animation: hud-pop .18s var(--ease-out-soft) both; transform-origin: var(--hud-origin, 50% 100%); }
+@keyframes hud-pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hud-pop { animation: none; } }
+.reduce-motion .hud-pop { animation: none; }

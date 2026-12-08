@@ -1,4 +1,112 @@
 {
+ "cafe/armchair": {
+  "w": 88.5,
+  "h": 64.5,
+  "ax": 34.5,
+  "ay": 30
+ },
+ "cafe/armchair-mustard": {
+  "w": 88.5,
+  "h": 64.5,
+  "ax": 34.5,
+  "ay": 30
+ },
+ "cafe/armchair-y": {
+  "w": 85.5,
+  "h": 64.5,
+  "ax": 30,
+  "ay": 30
+ },
+ "cafe/barista": {
+  "w": 213,
+  "h": 149,
+  "ax": 38,
+  "ay": 56.5
+ },
+ "cafe/bench": {
+  "w": 90.5,
+  "h": 69,
+  "ax": 41.5,
+  "ay": 38.5
+ },
+ "cafe/bookcase": {
+  "w": 187.5,
+  "h": 163,
+  "ax": 21.5,
+  "ay": 106
+ },
+ "cafe/bookcase-low": {
+  "w": 85,
+  "h": 70.5,
+  "ax": 21.5,
+  "ay": 41
+ },
+ "cafe/coat-rack": {
+  "w": 81,
+  "h": 91.5,
+  "ax": 14,
+  "ay": 83
+ },
+ "cafe/coffee-machine": {
+  "w": 33,
+  "h": 28,
+  "ax": 21,
+  "ay": 15
+ },
+ "cafe/coffee-table": {
+  "w": 107.5,
+  "h": 70,
+  "ax": 34.5,
+  "ay": 23.5
+ },
+ "cafe/floor-lamp": {
+  "w": 95.5,
+  "h": 112.5,
+  "ax": 24,
+  "ay": 103
+ },
+ "cafe/plant-big": {
+  "w": 69,
+  "h": 78.5,
+  "ax": 14.5,
+  "ay": 70.5
+ },
+ "cafe/plant-mid": {
+  "w": 55.5,
+  "h": 67,
+  "ax": 9.5,
+  "ay": 60.5
+ },
+ "cafe/plant-small": {
+  "w": 26.5,
+  "h": 28.5,
+  "ax": 8,
+  "ay": 23
+ },
+ "cafe/plant-tall": {
+  "w": 80,
+  "h": 93.5,
+  "ax": 13.5,
+  "ay": 85.5
+ },
+ "cafe/radio": {
+  "w": 38.5,
+  "h": 33,
+  "ax": 6,
+  "ay": 17.5
+ },
+ "cafe/side-table": {
+  "w": 77,
+  "h": 85.5,
+  "ax": 18.5,
+  "ay": 63.5
+ },
+ "cafe/sofa": {
+  "w": 120.5,
+  "h": 81.5,
+  "ax": 30,
+  "ay": 30
+ },
  "home/cabin-sage": {
   "w": 181.5,
   "h": 137,

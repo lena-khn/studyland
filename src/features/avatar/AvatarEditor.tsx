@@ -3,7 +3,6 @@ import { Check, Footprints, Scissors, Shirt, Shuffle, Smile, Sparkles } from 'lu
 import {
   ACCENT_COLORS,
   ACCESSORIES,
-  Avatar,
   BAGS,
   BOTTOM_COLORS,
   BOTTOMS,
@@ -13,17 +12,19 @@ import {
   wornGlasses,
   wornHat,
   EXPRESSIONS,
+  EYE_COLORS,
+  EYE_STYLES,
   HAIR_COLORS,
   HAIR_STYLES,
   OUTFIT_COLORS,
   OUTFITS,
-  POSES,
   SKIN_TONES,
   type AvatarConfig,
-  type Pose,
 } from '@/assets/characters';
 import { Button, Tabs } from '@/components/ui';
 import { cn } from '@/lib/utils';
+import { DollStage, DollThumb, DollThumbProvider, type ThumbFrame } from '@/features/doll/DollStage';
+import type { DollPose } from '@/features/doll/rig';
 
 /* ───────── Illustrated stage (shared with the companions page) ───────── */
 
@@ -144,31 +145,30 @@ export function OptionTile({ selected, onClick, label, children, badge }: { sele
   );
 }
 
-function Thumb({ cfg, viewBox, pose = 'stand' }: { cfg: AvatarConfig; viewBox: string; pose?: Pose }) {
+function Thumb({ cfg, frame }: { cfg: AvatarConfig; frame: ThumbFrame }) {
   return (
-    <svg viewBox={viewBox} className="h-16 w-16 rounded-2xl bg-card" aria-hidden>
-      <Avatar cfg={cfg} pose={pose} />
-    </svg>
+    <span className="block h-16 w-16 overflow-hidden rounded-2xl bg-card" aria-hidden>
+      <DollThumb cfg={cfg} frame={frame} />
+    </span>
   );
 }
 
-const POSE_LABEL: Record<Pose, string> = {
-  stand: 'Stand',
-  walk: 'Walk',
-  wave: 'Wave',
-  cheer: 'Cheer',
-  read: 'Read',
-  eat: 'Snack',
-  sit: 'Sit',
-  study: 'Study',
-  sleep: 'Doze',
-  wake: 'Wake up',
-  cook: 'Cook',
-  garden: 'Garden',
-  build: 'Build',
-  paint: 'Paint',
-  play: 'Play',
-};
+/** Preview poses for the 3D doll (seated ones get a little cushion). */
+const PREVIEW_POSES: Array<{ id: DollPose; label: string; seated?: boolean }> = [
+  { id: 'wave', label: 'Wave' },
+  { id: 'idle', label: 'Stand' },
+  { id: 'walk', label: 'Walk' },
+  { id: 'cheer', label: 'Cheer' },
+  { id: 'type', label: 'Study', seated: true },
+  { id: 'read', label: 'Read', seated: true },
+  { id: 'sip', label: 'Cocoa', seated: true },
+  { id: 'think', label: 'Think', seated: true },
+  { id: 'garden', label: 'Garden' },
+  { id: 'cook', label: 'Cook' },
+  { id: 'build', label: 'Build' },
+  { id: 'stretch', label: 'Stretch' },
+  { id: 'sleep', label: 'Doze', seated: true },
+];
 
 const NICE: Record<string, string> = { auto: 'Matching', maryjanes: 'Mary Janes', sunhat: 'Sun hat', none: 'None' };
 const nice = (v: string) => NICE[v] ?? v;
@@ -195,8 +195,7 @@ const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)]
 export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChange: (a: AvatarConfig) => void }) {
   const set = (p: Partial<AvatarConfig>) => onChange({ ...value, ...p });
   const [tab, setTab] = useState<Section>('hair');
-  const [pose, setPose] = useState<Pose>('wave');
-  const sitting = pose === 'sit' || pose === 'study';
+  const [pose, setPose] = useState(PREVIEW_POSES[0]);
 
   const shuffle = () =>
     onChange({
@@ -216,6 +215,8 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
       glasses: Math.random() < 0.6 ? 'none' : pick(GLASSES),
       bag: Math.random() < 0.5 ? 'none' : pick(BAGS),
       bagColor: pick(ACCENT_COLORS),
+      eyes: pick(EYE_STYLES),
+      eyeColor: pick(EYE_COLORS),
     });
   const hat = wornHat(value);
   const glasses = wornGlasses(value);
@@ -223,28 +224,21 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
   const legacyClear = (kind: 'beanie' | 'glasses') => (value.accessory === kind ? { accessory: 'none' as const } : {});
 
   return (
+    <DollThumbProvider>
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(240px,320px)_1fr]">
       {/* live preview */}
       <div className="flex flex-col gap-3 lg:sticky lg:top-4">
-        <CharacterStage night={pose === 'sleep'} className="aspect-[88/84] w-full shadow-soft" label="Avatar preview">
-          {sitting && (
-            <g>
-              <rect x={-11} y={-12.6} width={22} height={4} rx={2} fill="#e0ad7c" stroke="#b98458" strokeWidth={0.8} />
-              <path d="M-9 -9 V0 M9 -9 V0" stroke="#b98458" strokeWidth={2} strokeLinecap="round" />
-            </g>
-          )}
-          <Avatar cfg={value} pose={pose} />
-        </CharacterStage>
+        <DollStage cfg={value} pose={pose.id} seated={!!pose.seated} night={pose.id === 'sleep'} className="aspect-[4/5] w-full shadow-soft" />
         <div role="group" aria-label="Preview pose" className="flex flex-wrap justify-center gap-1.5">
-          {POSES.map((p) => (
+          {PREVIEW_POSES.map((p) => (
             <button
-              key={p}
+              key={p.id}
               type="button"
               onClick={() => setPose(p)}
-              aria-pressed={pose === p}
-              className={cn('rounded-full px-3 py-1 text-xs font-extrabold transition-colors', pose === p ? 'bg-brand text-[#1f3a2b] shadow-[0_2px_0_var(--sl-green-edge)]' : 'bg-ink/[0.05] text-muted hover:text-ink')}
+              aria-pressed={pose.id === p.id}
+              className={cn('rounded-full px-3 py-1 text-xs font-extrabold transition-colors', pose.id === p.id ? 'bg-brand text-[#1f3a2b] shadow-[0_2px_0_var(--sl-green-edge)]' : 'bg-ink/[0.05] text-muted hover:text-ink')}
             >
-              {POSE_LABEL[p]}
+              {p.label}
             </button>
           ))}
         </div>
@@ -275,7 +269,7 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
               <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2.5">
                 {HAIR_STYLES.map((h) => (
                   <OptionTile key={h} label={h} selected={value.hair === h} onClick={() => set({ hair: h })}>
-                    <Thumb cfg={{ ...value, hair: h, accessory: 'none' }} viewBox="-21 -64 42 42" />
+                    <Thumb cfg={{ ...value, hair: h, accessory: 'none', hat: 'none' }} frame="head" />
                   </OptionTile>
                 ))}
               </div>
@@ -291,11 +285,13 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
               <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2.5">
                 {EXPRESSIONS.map((e) => (
                   <OptionTile key={e} label={e} selected={value.expression === e} onClick={() => set({ expression: e })}>
-                    <Thumb cfg={{ ...value, expression: e }} viewBox="-15 -56 30 26" />
+                    <Thumb cfg={{ ...value, expression: e }} frame="face" />
                   </OptionTile>
                 ))}
               </div>
             </fieldset>
+            <Choices label="Eyes" values={EYE_STYLES} value={value.eyes ?? 'lashes'} onPick={(eyes) => set({ eyes })} thumb={(v) => <Thumb cfg={{ ...value, eyes: v }} frame="face" />} />
+            <Swatches label="Eye color" values={EYE_COLORS} value={value.eyeColor ?? EYE_COLORS[0]} onChange={(eyeColor) => set({ eyeColor })} />
             <Swatches label="Skin tone" values={SKIN_TONES} value={value.skin} onChange={(skin) => set({ skin })} />
           </>
         )}
@@ -307,7 +303,7 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
               <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2.5">
                 {OUTFITS.map((o) => (
                   <OptionTile key={o} label={o} selected={value.outfit === o} onClick={() => set({ outfit: o })}>
-                    <Thumb cfg={{ ...value, outfit: o, accessory: value.accessory === 'scarf' ? 'none' : value.accessory }} viewBox="-14 -35 28 34" />
+                    <Thumb cfg={{ ...value, outfit: o, accessory: value.accessory === 'scarf' ? 'none' : value.accessory }} frame="body" />
                   </OptionTile>
                 ))}
               </div>
@@ -317,7 +313,7 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
               <p className="text-sm font-semibold text-muted">This outfit comes with its own bottoms.</p>
             ) : (
               <>
-                <Choices label="Bottoms" values={BOTTOMS} value={value.bottom ?? 'auto'} onPick={(bottom) => set({ bottom })} thumb={(b) => <Thumb cfg={{ ...value, bottom: b, bag: 'none' }} viewBox="-14 -24 28 26" />} />
+                <Choices label="Bottoms" values={BOTTOMS} value={value.bottom ?? 'auto'} onPick={(bottom) => set({ bottom })} thumb={(b) => <Thumb cfg={{ ...value, bottom: b, bag: 'none' }} frame="body" />} />
                 <Swatches label="Bottoms color" values={BOTTOM_COLORS} value={value.bottomColor ?? ''} onChange={(bottomColor) => set({ bottomColor })} />
               </>
             )}
@@ -326,29 +322,30 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
 
         {tab === 'shoes' && (
           <>
-            <Choices label="Shoes" values={SHOE_STYLES} value={value.shoes ?? 'auto'} onPick={(shoes) => set({ shoes })} thumb={(v) => <Thumb cfg={{ ...value, shoes: v }} viewBox="-10 -9 20 10" />} />
+            <Choices label="Shoes" values={SHOE_STYLES} value={value.shoes ?? 'auto'} onPick={(shoes) => set({ shoes })} thumb={(v) => <Thumb cfg={{ ...value, shoes: v }} frame="feet" />} />
             <Swatches label="Shoe color" values={ACCENT_COLORS} value={value.shoeColor ?? ''} onChange={(shoeColor) => set({ shoeColor })} />
           </>
         )}
 
         {tab === 'extras' && (
           <>
-            <Choices label="Hat" values={HATS} value={hat} onPick={(v) => set({ hat: v, ...legacyClear('beanie') })} thumb={(v) => <Thumb cfg={{ ...value, hat: v, accessory: 'none' }} viewBox="-22 -68 44 42" />} />
+            <Choices label="Hat" values={HATS} value={hat} onPick={(v) => set({ hat: v, ...legacyClear('beanie') })} thumb={(v) => <Thumb cfg={{ ...value, hat: v, accessory: 'none' }} frame="head" />} />
             {hat !== 'none' && <Swatches label="Hat color" values={ACCENT_COLORS} value={value.hatColor ?? ''} onChange={(hatColor) => set({ hatColor })} />}
-            <Choices label="Glasses" values={GLASSES} value={glasses} onPick={(v) => set({ glasses: v, ...legacyClear('glasses') })} thumb={(v) => <Thumb cfg={{ ...value, glasses: v, hat: 'none', accessory: 'none' }} viewBox="-15 -56 30 26" />} />
-            <Choices label="Bag" values={BAGS} value={value.bag ?? 'none'} onPick={(bag) => set({ bag })} thumb={(v) => <Thumb cfg={{ ...value, bag: v }} viewBox="-20 -36 40 40" />} />
+            <Choices label="Glasses" values={GLASSES} value={glasses} onPick={(v) => set({ glasses: v, ...legacyClear('glasses') })} thumb={(v) => <Thumb cfg={{ ...value, glasses: v, hat: 'none', accessory: 'none' }} frame="face" />} />
+            <Choices label="Bag" values={BAGS} value={value.bag ?? 'none'} onPick={(bag) => set({ bag })} thumb={(v) => <Thumb cfg={{ ...value, bag: v }} frame="full" />} />
             {(value.bag ?? 'none') !== 'none' && <Swatches label="Bag color" values={ACCENT_COLORS} value={value.bagColor ?? ''} onChange={(bagColor) => set({ bagColor })} />}
             <Choices
               label="Little extras"
               values={ACCESSORIES.filter((a) => a !== 'glasses' && a !== 'beanie')}
               value={value.accessory === 'glasses' || value.accessory === 'beanie' ? 'none' : value.accessory}
               onPick={(accessory) => set({ accessory, ...(value.accessory === 'glasses' ? { glasses: 'round' as const } : value.accessory === 'beanie' ? { hat: 'beanie' as const } : {}) })}
-              thumb={(a) => <Thumb cfg={{ ...value, accessory: a, hat: a === 'headphones' || a === 'flower' || a === 'sprout' || a === 'bow' ? 'none' : value.hat }} viewBox={a === 'scarf' ? '-18 -60 36 40' : '-21 -66 42 42'} />}
+              thumb={(a) => <Thumb cfg={{ ...value, accessory: a, hat: a === 'headphones' || a === 'flower' || a === 'sprout' || a === 'bow' ? 'none' : value.hat }} frame={a === 'scarf' ? 'body' : 'head'} />}
             />
           </>
         )}
         <p className="text-xs text-muted">Every style is free — mix and match as often as you like.</p>
       </div>
     </div>
+    </DollThumbProvider>
   );
 }

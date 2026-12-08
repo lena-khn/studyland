@@ -12,6 +12,10 @@ export interface SessionTiming {
   break_min: number;
   cycles: number;
   ended_at?: string | null;
+  /** set while the host has the timer paused */
+  paused_at?: string | null;
+  /** seconds spent paused before the current pause */
+  paused_sec?: number;
 }
 export interface PhaseInfo {
   phase: 'focus' | 'break' | 'done';
@@ -24,6 +28,8 @@ export interface PhaseInfo {
   cycles: number;
   /** 0..1 progress through the current phase */
   progress: number;
+  /** the host paused the shared timer; the phase is frozen */
+  paused: boolean;
 }
 
 export function roomPhase(s: SessionTiming, nowMs: number): PhaseInfo {
@@ -32,8 +38,11 @@ export function roomPhase(s: SessionTiming, nowMs: number): PhaseInfo {
   const brk = s.break_min * 60_000;
   const total = s.duration_min * 60_000;
   const ended = s.ended_at ? new Date(s.ended_at).getTime() : Infinity;
-  const el = nowMs - start;
-  const done: PhaseInfo = { phase: 'done', phaseLeftMs: 0, totalLeftMs: 0, cycle: s.cycles, cycles: s.cycles, progress: 1 };
+  const pausedAt = s.paused_at ? new Date(s.paused_at).getTime() : null;
+  const paused = pausedAt !== null && nowMs >= pausedAt;
+  // paused time never counts: the clock stops at paused_at, earlier pauses are subtracted
+  const el = Math.min(nowMs, pausedAt ?? nowMs) - start - (s.paused_sec ?? 0) * 1000;
+  const done: PhaseInfo = { phase: 'done', phaseLeftMs: 0, totalLeftMs: 0, cycle: s.cycles, cycles: s.cycles, progress: 1, paused: false };
   if (nowMs >= ended || el < 0 || el >= total) return el < 0 ? { ...done, phase: 'done', cycle: 1, progress: 0, totalLeftMs: total } : done;
   const cyc = focus + brk;
   const cycleIdx = Math.floor(el / cyc);
@@ -48,6 +57,7 @@ export function roomPhase(s: SessionTiming, nowMs: number): PhaseInfo {
     cycle: Math.min(cycleIdx + 1, s.cycles),
     cycles: s.cycles,
     progress: phaseLen ? 1 - phaseLeft / phaseLen : 1,
+    paused,
   };
 }
 

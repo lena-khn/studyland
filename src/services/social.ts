@@ -167,7 +167,14 @@ export interface StudyRoom {
   break_min?: number;
   chat_enabled?: boolean;
   max_members?: number;
+  subject?: string;
+  access?: RoomAccess;
+  ambience?: string;
+  /** shared café light chosen by the host (migration 0019); 'auto' follows each person's clock */
+  lighting?: RoomLighting;
 }
+export type RoomLighting = 'auto' | 'day' | 'golden' | 'night' | 'rain';
+export type RoomAccess = 'invite' | 'friends' | 'public';
 export interface RoomSession {
   id: string;
   room_id: string;
@@ -178,6 +185,8 @@ export interface RoomSession {
   cycles: number;
   ended_at: string | null;
   started_by: string;
+  paused_at?: string | null;
+  paused_sec?: number;
 }
 export interface LobbyRoom {
   id: string;
@@ -199,6 +208,23 @@ export interface LobbyRoom {
   session_break: number | null;
   session_cycles: number | null;
   session_duration: number | null;
+  subject?: string;
+  access?: RoomAccess;
+  max_members?: number;
+  /** a friends-only or public room I can walk into without an invite */
+  open_to_me?: boolean;
+  session_paused_at?: string | null;
+  session_paused_sec?: number | null;
+}
+export interface RoomSettings {
+  name: string;
+  environment: string;
+  focus: number;
+  break: number;
+  subject?: string;
+  access?: RoomAccess;
+  capacity?: number;
+  ambience?: string;
 }
 export interface RoomPerson {
   user_id: string;
@@ -242,13 +268,66 @@ export const rooms = {
     const { client } = sb();
     return check(await client.rpc('room_people', { p_room: id })) as RoomPerson[];
   },
-  async create(name: string, environment: string, focus = 25, brk = 5) {
+  async create(r: RoomSettings) {
     const { client } = sb();
-    return check(await client.rpc('create_study_room', { p_name: name.slice(0, 40), p_environment: environment, p_focus: focus, p_break: brk })) as string;
+    return check(
+      await client.rpc('create_study_room', {
+        p_name: r.name.slice(0, 40),
+        p_environment: r.environment,
+        p_focus: r.focus,
+        p_break: r.break,
+        p_subject: (r.subject ?? '').slice(0, 40),
+        p_access: r.access ?? 'invite',
+        p_capacity: r.capacity ?? 8,
+        p_ambience: r.ambience ?? null,
+      }),
+    ) as string;
   },
-  async update(id: string, patch: { name?: string; environment?: string; focus?: number; break?: number; chat?: boolean }) {
+  async setLighting(id: string, lighting: RoomLighting) {
     const { client } = sb();
-    check(await client.rpc('update_room', { p_room: id, p_name: patch.name ?? null, p_environment: patch.environment ?? null, p_focus: patch.focus ?? null, p_break: patch.break ?? null, p_chat: patch.chat ?? null }));
+    check(await client.rpc('set_room_lighting', { p_room: id, p_lighting: lighting }));
+  },
+  async update(id: string, patch: Partial<RoomSettings> & { chat?: boolean }) {
+    const { client } = sb();
+    check(
+      await client.rpc('update_room', {
+        p_room: id,
+        p_name: patch.name ?? null,
+        p_environment: patch.environment ?? null,
+        p_focus: patch.focus ?? null,
+        p_break: patch.break ?? null,
+        p_chat: patch.chat ?? null,
+        p_subject: patch.subject ?? null,
+        p_access: patch.access ?? null,
+        p_capacity: patch.capacity ?? null,
+        p_ambience: patch.ambience ?? null,
+      }),
+    );
+  },
+  async joinOpen(roomId: string) {
+    const { client } = sb();
+    return check(await client.rpc('join_open_room', { p_room: roomId })) as string;
+  },
+  /** Reserve a chair (null = first free one). The server refuses a taken chair. */
+  async claimSeat(roomId: string, seat: number | null) {
+    const { client } = sb();
+    return check(await client.rpc('claim_seat', { p_room: roomId, p_seat: seat })) as number;
+  },
+  async releaseSeat(roomId: string) {
+    const { client } = sb();
+    check(await client.rpc('release_seat', { p_room: roomId }));
+  },
+  async seatMap(roomId: string) {
+    const { client } = sb();
+    return check(await client.rpc('room_seat_map', { p_room: roomId })) as Array<{ seat: number; user_id: string }>;
+  },
+  async pause(roomId: string) {
+    const { client } = sb();
+    return check(await client.rpc('pause_room_timer', { p_room: roomId }).single()) as RoomSession;
+  },
+  async resume(roomId: string) {
+    const { client } = sb();
+    return check(await client.rpc('resume_room_timer', { p_room: roomId }).single()) as RoomSession;
   },
   async invite(roomId: string, hours: number, maxUses: number) {
     const { client } = sb();

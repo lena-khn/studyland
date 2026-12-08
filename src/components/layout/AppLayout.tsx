@@ -120,7 +120,8 @@ export function AppLayout() {
   // The Focus room stays distraction-free: the sidebar shrinks to a slim rail there.
   const tablet = useMedia('(max-width: 1100px)');
   // Focus is the calm exception: no sidebar, no HUD, no bottom bar — just the room.
-  const focusRoute = loc.pathname.startsWith('/app/focus');
+  // focus and live study rooms are immersive: no sidebar or bottom navigation
+  const focusRoute = loc.pathname.startsWith('/app/focus') || loc.pathname.startsWith('/app/study/');
   // Build is an immersive mode with its own back button: the sidebar steps aside so the land gets the room.
   const buildRoute = loc.pathname.startsWith('/app/build');
   const narrow = collapsed || tablet;
@@ -361,7 +362,7 @@ function ActiveTimerChip() {
 /** Keeps a running session visible (and controllable) as a small floating widget while you wander around. */
 function FloatingTimerDock({ path }: { path: string }) {
   const active = useTimer((s) => s.active);
-  const hidden = !active || path === '/app' || path === '/app/' || path.startsWith('/app/focus') || path.startsWith('/app/build') || path.startsWith('/app/town');
+  const hidden = !active || path === '/app' || path === '/app/' || path.startsWith('/app/focus') || path.startsWith('/app/study/') || path.startsWith('/app/build') || path.startsWith('/app/town');
   if (hidden) return null;
   return (
     <div className="anim-rise fixed bottom-24 right-3 z-30 md:bottom-5 md:right-5">
