@@ -35,6 +35,7 @@ const CAM_DIR = new THREE.Vector3(Math.cos(Math.PI / 6) * Math.SQRT1_2, Math.sin
 const CRIT = { w: 120, h: 104 };
 
 export interface Sheet {
+  key?: string;
   url: string;
   n: number;
   w: number;
@@ -183,6 +184,7 @@ function Studio() {
       pre.src = url;
       await pre.decode().catch(() => undefined);
       const ready: Sheet = {
+        key: job.key,
         url,
         n: loop.N,
         w: doll ? FW : CRIT.w,
@@ -255,7 +257,7 @@ function SheetImage({ sheet, scale, phase }: { sheet: Sheet; scale: number; phas
   const s = scale * SCENE_PER_PX;
   const img = <image href={sheet.url} width={sheet.w * sheet.n} height={sheet.h} />;
   return (
-    <g transform={`translate(${(-sheet.ax * s).toFixed(2)} ${(-sheet.ay * s).toFixed(2)})`} pointerEvents="none">
+    <g transform={`translate(${(-sheet.ax * s).toFixed(2)} ${(-sheet.ay * s).toFixed(2)})`} pointerEvents="none" data-sprite={import.meta.env.DEV ? sheet.key : undefined}>
       <svg ref={a} width={sheet.w * s} height={sheet.h * s} viewBox={`0 0 ${sheet.w} ${sheet.h}`} overflow="hidden">
         {img}
       </svg>
