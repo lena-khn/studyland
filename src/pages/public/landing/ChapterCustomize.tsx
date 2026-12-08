@@ -10,7 +10,7 @@
  * face for a beat, and sparkles pop. Purely local state: nothing here touches
  * the visitor's real avatar or save.
  */
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { Avatar, Companion, DEFAULT_AVATAR, type AvatarConfig, type CompanionKind } from '@/assets/characters';
 import { Llama, Panda } from '@/world/mascots';
 import { cn } from '@/lib/utils';
@@ -133,6 +133,74 @@ export function ChapterCustomize() {
     if (sparks?.length) gsap.fromTo(sparks, { scale: 0, opacity: 1, rotate: 0 }, { scale: 1.4, opacity: 0, rotate: 90, transformOrigin: '50% 50%', duration: 0.8, ease: 'power2.out', stagger: 0.05, overwrite: true });
   };
 
+  /* ── the turntable: drag to spin the paper doll, it keeps spinning on
+     momentum and settles facing you with an elastic wobble ── */
+  const spin = useRef({ a: 0, v: 0, drag: false, lastX: 0, lastT: 0 });
+  const renderSpin = () => {
+    const el = ref.current?.querySelector('[data-spin]');
+    const dots = ref.current?.querySelectorAll<SVGCircleElement>('[data-dot]');
+    if (!el) return;
+    const a = spin.current.a;
+    // a flat doll turning on the spot: width follows cos(angle), back-facing mirrors it
+    const c = Math.cos((a * Math.PI) / 180);
+    gsap.set(el, { scaleX: Math.abs(c) < 0.04 ? 0.04 * Math.sign(c || 1) : c, transformOrigin: '50% 100%' });
+    // the plate's marks orbit along its ellipse, so the spin reads in 2.5D
+    dots?.forEach((d) => {
+      const t = ((Number(d.dataset.dot) + a) * Math.PI) / 180;
+      d.setAttribute('cx', (-40 + Math.cos(t) * 96).toFixed(1));
+      d.setAttribute('cy', (96 + Math.sin(t) * 24).toFixed(1));
+      d.style.opacity = Math.sin(t) > -0.2 ? '0.95' : '0.35';
+    });
+  };
+  const settle = (extraTurns = 0) => {
+    const st = spin.current;
+    const flung = st.a + st.v * 0.35;
+    const home = Math.round(flung / 360) * 360 + extraTurns * 360;
+    gsap.to(st, { a: home, duration: extraTurns ? 1.6 : 1.3, ease: extraTurns ? 'back.out(1.2)' : 'elastic.out(1, 0.45)', onUpdate: renderSpin, overwrite: true });
+  };
+  const onDown = (e: RPointerEvent) => {
+    if (reduced) return;
+    const st = spin.current;
+    gsap.killTweensOf(st);
+    st.drag = true;
+    st.lastX = e.clientX;
+    st.lastT = performance.now();
+    st.v = 0;
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: RPointerEvent) => {
+    const st = spin.current;
+    if (!st.drag) return;
+    const now = performance.now();
+    const d = (e.clientX - st.lastX) * 0.9;
+    st.v = st.v * 0.6 + (d / Math.max(8, now - st.lastT)) * 1000 * 0.4;
+    st.a += d;
+    st.lastX = e.clientX;
+    st.lastT = now;
+    renderSpin();
+  };
+  const onUp = () => {
+    const st = spin.current;
+    if (!st.drag) return;
+    st.drag = false;
+    settle();
+  };
+  const surprise = () => {
+    const r = (n: number) => Math.floor(Math.random() * n);
+    setHair(r(HAIR.length));
+    setOutfit(r(OUTFIT.length));
+    setExtra(r(EXTRA.length));
+    setPet(PETS[r(PETS.length)]);
+    setRoof(r(ROOFS.length));
+    setFurn(FURN[r(FURN.length)]);
+    react('toy');
+    react('house');
+    if (!reduced) {
+      spin.current.v = 0;
+      settle(2);
+    }
+  };
+
   useLayoutEffect(() => {
     if (reduced) return;
     const el = ref.current!;
@@ -167,7 +235,15 @@ export function ChapterCustomize() {
               ))}
             </h2>
             {/* the diorama */}
-            <div data-turntable className="relative mx-auto mt-6 aspect-square w-full max-w-[520px]">
+            <div
+              data-turntable
+              data-cursor={reduced ? undefined : 'drag to spin'}
+              onPointerDown={onDown}
+              onPointerMove={onMove}
+              onPointerUp={onUp}
+              onPointerCancel={onUp}
+              className="relative mx-auto mb-6 mt-6 aspect-square w-full max-w-[520px] touch-pan-y select-none lg:mb-0"
+            >
               <svg viewBox="-260 -300 520 520" className="lw-ink h-full w-full overflow-visible" role="img" aria-label="Your avatar on a turntable beside a little cottage and a companion. Use the buttons to try different looks.">
                 <circle cx={0} cy={-40} r={246} fill="#bfe8fb" />
                 <circle cx={-150} cy={-200} r={30} fill="#ffe680" />
@@ -176,13 +252,21 @@ export function ChapterCustomize() {
                 {/* turntable */}
                 <ellipse cx={-40} cy={104} rx={120} ry={30} fill="#f0dcc0" />
                 <ellipse cx={-40} cy={96} rx={120} ry={30} fill="#fff4e3" />
+                {/* marks on the plate turn with it, so the spin reads */}
+                <g data-plate>
+                  {[0, 60, 120, 180, 240, 300].map((d) => (
+                    <circle key={d} data-dot={d} cx={-40 + Math.cos((d * Math.PI) / 180) * 96} cy={96 + Math.sin((d * Math.PI) / 180) * 24} r={4} fill={d % 120 ? PAL.pink : PAL.gold} opacity={0.9} />
+                  ))}
+                </g>
                 <g transform="translate(120 104) scale(0.7)" data-react="house">
                   <Cottage roof={ROOFS[roof]} furn={furn} />
                 </g>
                 <g transform="translate(-40 100) scale(4.4)">
                   <g data-react="toy">
-                    <g data-fx="look" data-r={900}>
-                      <Avatar cfg={cfg} pose={happy ? 'cheer' : 'wave'} />
+                    <g data-spin>
+                      <g data-fx="look" data-r={900}>
+                        <Avatar cfg={cfg} pose={happy ? 'cheer' : 'wave'} />
+                      </g>
                     </g>
                   </g>
                 </g>
@@ -205,7 +289,13 @@ export function ChapterCustomize() {
           </div>
 
           <div className="grid gap-6">
-            <p className="max-w-md text-lg font-bold text-[#3a4a40]">Try a few looks. In StudyLand you unlock hundreds of pieces as you study.</p>
+            <div className="flex flex-wrap items-center gap-4">
+              <p className="max-w-sm text-lg font-bold text-[#3a4a40]">Try a few looks, or grab the turntable and give it a spin.</p>
+              <button type="button" onClick={surprise} className="lw-btn lw-btn-ghost h-12 px-5 text-base">
+                <svg viewBox="-12 -12 24 24" className="h-5 w-5" aria-hidden><rect x={-9} y={-9} width={18} height={18} rx={4} fill="#ffd23f" stroke="#1d2a24" strokeWidth={2} /><circle cx={-4} cy={-4} r={1.8} fill="#1d2a24" /><circle cx={4} cy={4} r={1.8} fill="#1d2a24" /><circle cx={0} cy={0} r={1.8} fill="#1d2a24" /></svg>
+                Surprise me
+              </button>
+            </div>
             <Group title="Hair">
               {HAIR.map(([h, c], i) => (
                 <Chip key={h} on={hair === i} label={`${h} hair`} onClick={() => { setHair(i); react('toy'); }}>
@@ -252,7 +342,7 @@ export function ChapterCustomize() {
                 ))}
               </Group>
             </div>
-            <p className="text-sm font-bold text-[#5d6b62]">Just a preview: your real avatar is made in the app.</p>
+            <p className="text-sm font-bold text-[#5d6b62]">Just a preview. In StudyLand you unlock hundreds of pieces as you study.</p>
           </div>
         </div>
       </div>

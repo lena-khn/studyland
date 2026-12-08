@@ -29,6 +29,15 @@ export function LandingNav({ start }: { start: string }) {
   const [active, setActive] = useState('top');
   const [face, setFace] = useState<Face>('look');
   const [hover, setHover] = useState(false);
+  // the active chapter's name is announced on arrival, then tucks away so it
+  // never sits on top of the illustration
+  const [announce, setAnnounce] = useState(false);
+  useEffect(() => {
+    if (active === 'top') return setAnnounce(false);
+    setAnnounce(true);
+    const t = window.setTimeout(() => setAnnounce(false), 1900);
+    return () => window.clearTimeout(t);
+  }, [active]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -96,7 +105,7 @@ export function LandingNav({ start }: { start: string }) {
             return (
               <li key={id}>
                 <a href={`#${id}`} aria-current={on ? 'step' : undefined} className="group flex items-center gap-2 rounded-full focus-visible:outline-3 focus-visible:outline-[#22312a]">
-                  <span className={cn('lw-paper whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-extrabold text-[#1f3a2a] transition-[opacity,transform] duration-300', on ? 'opacity-100' : 'pointer-events-none translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:opacity-100')}>
+                  <span className={cn('lw-paper whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-extrabold text-[#1f3a2a] transition-[opacity,transform] duration-300', on && announce ? 'opacity-100' : 'pointer-events-none translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:opacity-100')}>
                     {i > 0 && i < CHAPTERS.length - 1 ? `${i}. ` : ''}
                     {label}
                   </span>

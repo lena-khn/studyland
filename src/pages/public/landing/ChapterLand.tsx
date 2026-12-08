@@ -10,7 +10,7 @@
 import { useRef, useState } from 'react';
 import { EASE, scrubCopy, scrubTitle, seg } from './motion';
 import { sky } from './SkyGL';
-import { Chapter, Stage, useChapterTimeline } from './stage';
+import { Chapter, Stage, useChapterTimeline, useLanding } from './stage';
 import { Birds, Butterfly, Cloud, Defs, Flag, Flower, HillBand, LlamaG, PAL, Sparkle, Tree, Tuft } from './art';
 
 const PATH = 'M770 990 C 690 930, 930 900, 850 850 C 790 812, 880 790, 830 760';
@@ -28,11 +28,21 @@ const FLOWER_C = [PAL.pink, PAL.gold, '#fff', PAL.lavender, PAL.coral];
 export function ChapterLand() {
   const ref = useRef<HTMLElement>(null);
   const [arrived, setArrived] = useState(false);
+  const { reduced } = useLanding();
 
   useChapterTimeline(
     ref,
     (tl, q) => {
-      scrubTitle(tl, q('[data-h]')[0], 0.03, 0.14);
+      // camera: we drop out of the clouds and the ground rises to meet us,
+      // with a little overshoot as we "land" (the veil hides the scene swap)
+      tl.fromTo(q('[data-cam]'), { y: 420, scale: 1.22, svgOrigin: '800 600' }, { y: 0, scale: 1, svgOrigin: '800 600', ease: 'power3.out', duration: 0.2 }, 0);
+      tl.fromTo(q('[data-far]'), { y: 160 }, { y: 0, ease: 'power3.out', duration: 0.2 }, 0);
+      // this chapter overlaps the hero and its sky is see-through: once the
+      // veil has closed, the hero stops painting underneath (reverses on scroll-up)
+      const hero = document.querySelector('#top > div');
+      // (reduced motion renders every timeline at its last frame: keep the hero)
+      if (hero && !reduced) tl.fromTo(hero, { opacity: 1 }, { opacity: 0, duration: 0.001, immediateRender: false }, 0.001);
+      scrubTitle(tl, q('[data-h]')[0], 0.1, 0.14);
       // the soil wakes up: colour shifts from earth to turf
       tl.to(q('[data-soil-top]'), { fill: PAL.nearHill, duration: 0.2 }, 0.16);
       tl.to(q('[data-soil-lip]'), { fill: PAL.grassLight, duration: 0.2 }, 0.16);
@@ -55,20 +65,23 @@ export function ChapterLand() {
     {
       onUpdate: (p) => {
         // fly down out of the clouds, then clear sky
-        if (p > 0) sky.veil = 1 - seg(p, 0, 0.1);
+        if (p > 0) sky.veil = 1 - seg(p, 0, 0.13);
         setArrived(p > 0.84);
       },
     },
   );
 
   return (
-    <Chapter ref={ref} id="land" label="Chapter one: your little world" length={3.2} z={2}>
+    <Chapter ref={ref} id="land" label="Chapter one: your little world" length={3.2} z={2} overlap>
       <Stage>
         <Defs />
         <Cloud x={260} y={170} s={0.9} dur={40} />
         <Cloud x={1300} y={230} s={0.7} dur={34} delay={9} />
         <Birds y={200} dur={34} delay={6} s={0.8} />
+        <g data-far>
         <HillBand base={600} waves={[[24, 260, 1.1], [10, 100, 0.4]]} fill={PAL.farHill} shade={PAL.farHillShade} />
+        </g>
+        <g data-cam>
         <HillBand base={690} waves={[[18, 320, 2.6], [8, 130, 1.2]]} fill={PAL.midHill} shade={PAL.midHillShade} lip={PAL.grassLight} />
         {[120, 260, 1380, 1500].map((x, i) => (
           <Tree key={x} x={x} y={700 + (i % 2) * 8} s={0.45} kind={i % 2 ? 'tall' : 'round'} delay={i * 1.3} fx={false} />
@@ -112,6 +125,7 @@ export function ChapterLand() {
         ))}
         <Butterfly x={520} y={640} color={PAL.gold} />
         <Butterfly x={1110} y={610} color={PAL.pink} path="b" delay={4} />
+        </g>
       </Stage>
 
       <div className="pointer-events-none absolute inset-x-0 top-[14svh] z-10 px-6 md:left-[7vw] md:right-auto md:top-[18svh] md:max-w-[34rem] md:px-0">

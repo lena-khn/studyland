@@ -123,7 +123,9 @@ export function Hero({ start }: { start: string }) {
           scrub: 0.6,
           animation: out,
           onUpdate: (st) => {
-            if (st.progress < 1) sky.veil = seg(st.progress, 0.45, 1);
+            // clouds thicken as we rise; fully closed exactly when chapter one
+            // (which overlaps this one) takes over the stage underneath
+            if (st.progress < 1) sky.veil = Math.pow(seg(st.progress, 0.35, 0.97), 1.4);
           },
         });
       }
@@ -282,7 +284,7 @@ export function Hero({ start }: { start: string }) {
       )}
       {!touch && introDone && !reduced && (
         <p className="lw-paper pointer-events-none absolute bottom-5 left-1/2 hidden sm:block z-10 -translate-x-1/2 rounded-full px-3 py-0.5 text-xs font-extrabold text-[#1d2a24]">
-          Scroll to explore · wave your cursor at the clouds
+          Scroll to explore · poke anything that moves
         </p>
       )}
     </Chapter>

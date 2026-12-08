@@ -197,3 +197,65 @@
 .sl-landing [data-world][style*='brightness'] { will-change: filter; }
 .sl-chapter.lw-asleep > div { visibility: hidden; }
 .sl-chapter.lw-asleep [class*='lw-'] { animation-play-state: paused; }
+
+/* ───────── the alive layer (alive.ts) ─────────
+ * Hit-testing follows the paint: transparent parallax planes and empty SVG
+ * space never swallow a click, so you can poke what you can see. */
+.sl-landing .lw-plane,
+.sl-landing .lw-plane > div,
+.sl-landing svg.lw-ink { pointer-events: none; }
+.sl-landing svg.lw-ink * { pointer-events: visiblePainted; }
+.sl-landing svg.lw-ink :is([data-fx='look'], [data-fx='repel'], [data-fx='bend'], [data-fx='nudge'], [data-poke]) { cursor: pointer; }
+.sl-landing [data-title] { pointer-events: auto; }
+.sl-landing [data-h] .sl-w { pointer-events: auto; }
+
+/* particles and notes spawned by pokes */
+.lw-fx { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; }
+.lw-particle { position: absolute; display: block; width: 0; height: 0; will-change: transform; }
+.lw-particle > svg { position: absolute; transform: translate(-50%, -50%); overflow: visible; }
+.lw-toast {
+  position: absolute;
+  translate: -50% -100%;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 0.3rem 0.9rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1rem;
+  color: #1d2a24;
+}
+
+/* custom cursor: ink dot glued to the pointer, a ring on a spring behind it */
+.sl-landing.lw-has-cursor, .sl-landing.lw-has-cursor * { cursor: none !important; }
+.lw-cursor { position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+.lw-cursor.is-on { opacity: 1; }
+.lw-cursor > span { position: absolute; left: 0; top: 0; will-change: transform; }
+.lw-cursor-dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #1d2a24; box-shadow: 0 0 0 2px #fff8ec; }
+.lw-cursor-ring {
+  width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  border: 2.5px solid #1d2a24;
+  background: rgba(255, 248, 236, 0.18);
+  box-shadow: 0 0 0 1.5px rgba(255, 248, 236, 0.7);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+.lw-cursor[data-mode='poke'] .lw-cursor-ring { background: rgba(255, 210, 63, 0.35); }
+.lw-cursor[data-mode='link'] .lw-cursor-ring { background: rgba(70, 168, 58, 0.25); }
+.lw-cursor[data-mode='drag'] .lw-cursor-ring { background: rgba(255, 156, 194, 0.35); border-style: dashed; }
+.lw-cursor.is-down .lw-cursor-dot { scale: 1.8; }
+.lw-cursor-label {
+  translate: -50% 0;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: #1d2a24;
+  text-shadow: 0 0 6px #fff8ec, 0 0 3px #fff8ec, 0 0 1px #fff8ec;
+}
+.lw-cursor-label:empty { display: none; }
+@media (pointer: coarse) { .lw-cursor { display: none; } }
+.sl-chapter > .lw-pending { visibility: hidden; }
+/* an overlapping section's box must not catch clicks meant for the scene below it */
+.sl-landing .sl-chapter { pointer-events: none; }
+.sl-landing .sl-chapter > div { pointer-events: auto; }

@@ -8,6 +8,8 @@
  *   swing   hanging lamps & signs swing from pointer velocity        (rotate)
  *   nudge   decorations get bumped and wobble back with squash       (translate + scale)
  *   layer   parallax plane; `data-depth` sets how far it travels     (translate)
+ *   eyes    every character's eye group (.anim-blink / .m-blink) glances
+ *           toward the pointer; no opt-in needed                      (translate)
  *
  * Every object is a damped spring (see SPRING in motion.ts) integrated with
  * semi-implicit Euler, so motion settles naturally instead of tweening.
@@ -18,7 +20,7 @@
  */
 import { SPRING } from './motion';
 
-type Kind = 'repel' | 'bend' | 'look' | 'swing' | 'nudge' | 'layer';
+type Kind = 'repel' | 'bend' | 'look' | 'swing' | 'nudge' | 'layer' | 'eyes';
 interface Body {
   el: HTMLElement | SVGElement;
   kind: Kind;
@@ -27,7 +29,13 @@ interface Body {
   // two spring channels (x/y or angle/scale)
   x: number; vx: number;
   y: number; vy: number;
+  /** eyes: local SVG units per screen px, and the furthest the pupils travel */
+  k?: number; reach?: number;
 }
+
+/** Eyes live inside the characters; the tiny ones in UI chips stay put. */
+const EYES = '.anim-blink, .m-blink';
+const SKIP_EYES = '.lw-chip, [data-noeyes]';
 
 const SPR: Record<Kind, { k: number; c: number }> = {
   repel: SPRING.soft,
@@ -36,6 +44,7 @@ const SPR: Record<Kind, { k: number; c: number }> = {
   look: SPRING.look,
   swing: SPRING.swing,
   nudge: SPRING.toy,
+  eyes: { k: 170, c: 21 },
 };
 
 export function createField(root: HTMLElement) {
@@ -48,12 +57,12 @@ export function createField(root: HTMLElement) {
   const vh = () => window.innerHeight;
 
   function scan() {
-    const els = root.querySelectorAll<HTMLElement | SVGElement>('[data-fx]');
+    const els = Array.from(root.querySelectorAll<HTMLElement | SVGElement>(`[data-fx], ${EYES}`)).filter((el) => el.dataset.fx || !el.closest(SKIP_EYES));
     const prev = new Map(bodies.map((b) => [b.el, b]));
-    bodies = Array.from(els).map((el) => {
+    bodies = els.map((el) => {
       const old = prev.get(el);
       if (old) return old;
-      const kind = el.dataset.fx as Kind;
+      const kind = (el.dataset.fx ?? 'eyes') as Kind;
       return { el, kind, depth: Number(el.dataset.depth ?? 1), radius: Number(el.dataset.r ?? 180), x: 0, vx: 0, y: 0, vy: 0 };
     });
   }
@@ -117,6 +126,21 @@ export function createField(root: HTMLElement) {
           tx = Math.max(-10, Math.min(10, (-dx / 40) * reach)) * b.depth;
           break;
         }
+        case 'eyes': {
+          if (b.k === undefined) {
+            // measure once: how many local units one screen pixel is, and how far pupils may roam
+            const bb = (b.el as SVGGraphicsElement).getBBox?.();
+            if (!bb || !bb.width) continue;
+            b.k = bb.width / r.width;
+            b.reach = Math.max(0.6, bb.height * 0.32);
+          }
+          if (ptr.active) {
+            const pull = Math.min(1, d / 260) * b.reach!;
+            tx = (-dx / d) * pull;
+            ty = (-dy / d) * pull * 0.7;
+          }
+          break;
+        }
         case 'swing': {
           // velocity kicks the pendulum; it rests at 0
           if (near > 0) b.vx += -ptr.vx * near * 0.02;
@@ -157,6 +181,10 @@ export function createField(root: HTMLElement) {
       case 'repel':
       case 'layer':
         s.translate = `${b.x.toFixed(2)}px ${b.y.toFixed(2)}px`;
+        break;
+      case 'eyes':
+        // local SVG units (CSS px on an SVG element are user units)
+        s.translate = `${b.x.toFixed(3)}px ${b.y.toFixed(3)}px`;
         break;
       case 'bend':
       case 'look':

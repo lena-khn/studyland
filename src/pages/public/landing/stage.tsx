@@ -7,7 +7,7 @@
  * gain extra sky above (where the typography lives). Art is drawn from
  * x = -400 to 2000 so nothing ever ends at the viewport edge.
  */
-import { createContext, forwardRef, useContext, useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { createContext, forwardRef, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { gsap, ScrollTrigger } from './motion';
 import { cn } from '@/lib/utils';
 
@@ -65,6 +65,26 @@ export const Chapter = forwardRef<HTMLElement, { id: string; length: number; ove
   const { reduced } = useLanding();
   // reduced motion: no scroll choreography, every chapter is one still frame
   const len = reduced ? 1 : length;
+  const stage = useRef<HTMLDivElement>(null);
+  // an overlapping chapter's stage would otherwise peek in under the previous
+  // scene; it stays hidden until its own scroll range begins
+  useLayoutEffect(() => {
+    const el = stage.current;
+    if (!overlap || reduced || !el) return;
+    const set = (on: boolean) => el.classList.toggle('lw-pending', !on);
+    const st = ScrollTrigger.create({
+      trigger: el.parentElement,
+      start: 'top top',
+      onEnter: () => set(true),
+      onLeaveBack: () => set(false),
+      onRefresh: (self) => set(self.scroll() >= self.start),
+    });
+    set(st.scroll() >= st.start);
+    return () => {
+      st.kill();
+      el.classList.remove('lw-pending');
+    };
+  }, [overlap, reduced]);
   return (
     <section
       ref={ref}
@@ -73,7 +93,7 @@ export const Chapter = forwardRef<HTMLElement, { id: string; length: number; ove
       className={cn('sl-chapter relative', className)}
       style={{ height: `${len * 100}lvh`, zIndex: z, marginTop: overlap && !reduced ? '-100lvh' : undefined }}
     >
-      <div className={cn('sticky top-0 h-[100lvh] w-full overflow-hidden', stageClass)}>{children}</div>
+      <div ref={stage} className={cn('sticky top-0 h-[100lvh] w-full overflow-hidden', stageClass)}>{children}</div>
     </section>
   );
 });

@@ -18,6 +18,7 @@ import { usePrefersReducedMotion } from '@/lib/hooks';
 import { LandingCtx } from './landing/stage';
 import { SkyCanvas, sky } from './landing/SkyGL';
 import { createField } from './landing/field';
+import { createAlive } from './landing/alive';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { gsap, isTouch, ScrollTrigger } from './landing/motion';
@@ -55,6 +56,8 @@ export default function LandingPage() {
     // instead of stepping (touch keeps native scrolling)
     const lenis = new Lenis({ lerp: 0.09, smoothWheel: true, anchors: true });
     lenis.on('scroll', ScrollTrigger.update);
+    // cursor, pokes, scroll jelly, out-of-phase blinking (see landing/alive.ts)
+    const alive = createAlive(root.current!, { field, lenis, touch: ctx.touch });
     const tick = (t: number) => lenis.raf(t * 1000);
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
@@ -69,13 +72,14 @@ export default function LandingPage() {
     document.fonts?.ready.then(refresh);
     window.addEventListener('load', refresh);
     return () => {
+      alive.destroy();
       field.destroy();
       gsap.ticker.remove(tick);
       lenis.destroy();
       io.disconnect();
       window.removeEventListener('load', refresh);
     };
-  }, [reduced]);
+  }, [reduced, ctx.touch]);
 
   return (
     <LandingCtx.Provider value={ctx}>
