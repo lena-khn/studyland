@@ -149,17 +149,16 @@
   vector-effect: non-scaling-stroke;
 }
 .sl-landing svg.lw-ink .lw-noink :is(path, circle, ellipse, rect) { stroke: none !important; }
-.sl-landing svg.lw-ink image { filter: url(#lw-outline); }
 @media (max-width: 640px) { .sl-landing { --lw-ink-w: 1.8px; } }
 
-/* printed-paper grain over the whole world */
+/* printed-paper grain over the whole world (plain alpha, no blend mode: cheap to composite) */
 .lw-grain {
   position: fixed;
-  inset: -50%;
+  inset: 0;
   z-index: 35;
   pointer-events: none;
-  opacity: 0.16;
-  mix-blend-mode: multiply;
+  opacity: 0.1;
+  transform: translateZ(0);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.2 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -189,3 +188,12 @@
 
 /* paper tags used for labels and the nav */
 .lw-paper { background: #fff8ec; border: 2.5px solid #1d2a24; box-shadow: 3px 4px 0 #1d2a24; }
+
+/* ───────── performance: smooth motion ─────────
+ * Parallax planes, panning stages and the relit town are promoted to their own
+ * compositor layers, so moving them is a GPU transform instead of a repaint.
+ * Chapters far offscreen hide their stage, so ambient loops don't paint. */
+.lw-plane, [data-pan], [data-cam], [data-world], [data-bloomwrap] { will-change: transform; }
+.sl-landing [data-world][style*='brightness'] { will-change: filter; }
+.sl-chapter.lw-asleep > div { visibility: hidden; }
+.sl-chapter.lw-asleep [class*='lw-'] { animation-play-state: paused; }

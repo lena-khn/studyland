@@ -11,15 +11,16 @@
  * Everything here is a demonstration; nothing reads or writes the visitor's
  * real progress, timers or balances.
  */
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGame } from '@/stores/game';
 import { useSettings } from '@/stores/settings';
 import { usePrefersReducedMotion } from '@/lib/hooks';
-import { Footer } from './PublicLayout';
 import { LandingCtx } from './landing/stage';
 import { SkyCanvas, sky } from './landing/SkyGL';
 import { createField } from './landing/field';
-import { isTouch, ScrollTrigger } from './landing/motion';
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
+import { gsap, isTouch, ScrollTrigger } from './landing/motion';
 import { LandingNav } from './landing/LandingNav';
 import { Hero } from './landing/Hero';
 import { ChapterLand } from './landing/ChapterLand';
@@ -29,6 +30,9 @@ import { ChapterCustomize } from './landing/ChapterCustomize';
 import { ChapterCafe } from './landing/ChapterCafe';
 import { ChapterTown } from './landing/ChapterTown';
 import { Finale } from './landing/Finale';
+import { Loader } from './landing/Loader';
+import { LandingFooter } from './landing/LandingFooter';
+import { preloadLanding } from './landing/preload';
 import './landing/landing.css';
 
 export default function LandingPage() {
@@ -37,6 +41,9 @@ export default function LandingPage() {
   const reduced = usePrefersReducedMotion(useSettings((s) => s.reducedMotion));
   const ctx = useMemo(() => ({ reduced, touch: isTouch() }), [reduced]);
   const root = useRef<HTMLDivElement>(null);
+  useState(() => preloadLanding());
+  const [loading, setLoading] = useState(true);
+  const loaded = useCallback(() => setLoading(false), []);
 
   useEffect(() => {
     sky.phase = 0;
@@ -44,12 +51,28 @@ export default function LandingPage() {
     sky.dirty = true;
     if (reduced) return;
     const field = createField(root.current!);
+    // inertial wheel scrolling, driven by GSAP's ticker so scrubbed scenes glide
+    // instead of stepping (touch keeps native scrolling)
+    const lenis = new Lenis({ lerp: 0.09, smoothWheel: true, anchors: true });
+    lenis.on('scroll', ScrollTrigger.update);
+    const tick = (t: number) => lenis.raf(t * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    // chapters that are fully offscreen stop painting their ambient loops
+    const io = new IntersectionObserver(
+      (es) => es.forEach((e) => e.target.classList.toggle('lw-asleep', !e.isIntersecting)),
+      { rootMargin: '25% 0px' },
+    );
+    root.current!.querySelectorAll('.sl-chapter').forEach((c) => io.observe(c));
     // fonts and sprite images change layout once loaded
     const refresh = () => ScrollTrigger.refresh();
     document.fonts?.ready.then(refresh);
     window.addEventListener('load', refresh);
     return () => {
       field.destroy();
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+      io.disconnect();
       window.removeEventListener('load', refresh);
     };
   }, [reduced]);
@@ -57,6 +80,7 @@ export default function LandingPage() {
   return (
     <LandingCtx.Provider value={ctx}>
       <div ref={root} className="sl-landing relative isolate">
+        {loading && <Loader reduced={reduced} onDone={loaded} />}
         <SkyCanvas reduced={reduced} />
         <div className="lw-grain" aria-hidden />
         <LandingNav start={start} />
@@ -70,7 +94,7 @@ export default function LandingPage() {
           <ChapterTown />
           <Finale start={start} />
         </main>
-        <Footer />
+        <LandingFooter />
       </div>
     </LandingCtx.Provider>
   );

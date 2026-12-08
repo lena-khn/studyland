@@ -1,15 +1,16 @@
 /**
- * Floating nav + chapter rail.
+ * Header after the Ponpon Mania reference: no bar, nothing boxed in. The logo
+ * is the mascot's face in an ink disc (the same panda as the loader) with the
+ * wordmark beside it; on the right, a couple of quiet lowercase links and one
+ * black "start" pill. Text sits on a soft cream halo so it reads over day and
+ * night scenes. The panda blinks now and then and grins on hover.
  *
- * The nav is a small pill so the world stays full-bleed. The rail on the right
- * is the page's table of contents (Ponpon's chapter list, reimagined as a
- * little trail of stepping stones): it shows where you are and jumps to any
- * chapter. Both stay readable over day and night scenes.
+ * The chapter rail on the right is the page's table of contents.
  */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LogoMark } from '@/components/brand';
 import { cn } from '@/lib/utils';
+import { PandaFace, type Face } from './Loader';
 
 export const CHAPTERS = [
   ['top', 'Welcome'],
@@ -22,13 +23,15 @@ export const CHAPTERS = [
   ['finale', 'Enter StudyLand'],
 ] as const;
 
+const link = 'rounded-full px-3 py-1.5 font-display text-[1.05rem] font-semibold lowercase text-[#1d2a24] [text-shadow:0_0_10px_#fff8ec,0_0_4px_#fff8ec] transition-transform duration-300 [transition-timing-function:cubic-bezier(.34,1.8,.5,1)] hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-[#1d2a24]';
+
 export function LandingNav({ start }: { start: string }) {
   const [active, setActive] = useState('top');
-  const [scrolled, setScrolled] = useState(false);
+  const [face, setFace] = useState<Face>('look');
+  const [hover, setHover] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
-      setScrolled(window.scrollY > 40);
       const mid = window.innerHeight * 0.5;
       let cur = 'top';
       for (const [id] of CHAPTERS) {
@@ -42,25 +45,48 @@ export function LandingNav({ start }: { start: string }) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // the logo panda blinks every few seconds
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      setFace('blink');
+      window.setTimeout(() => setFace('look'), 140);
+    }, 3800);
+    return () => window.clearInterval(t);
+  }, []);
+
   return (
     <>
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-3 md:px-5 md:pt-4">
-        <div className={cn('lw-paper pointer-events-auto mx-auto flex max-w-6xl items-center gap-3 rounded-full py-1 pl-2 pr-1.5 transition-transform duration-500', scrolled && 'md:max-w-4xl')}>
-          <Link to="/" aria-label="StudyLand home" className="flex items-center gap-1.5 rounded-full pr-2 focus-visible:outline-3 focus-visible:outline-[#22312a]">
-            <LogoMark size={36} />
-            <span className="font-display text-xl font-semibold tracking-tight text-[#1f3a2a]">
-              Study<span className="text-[#2f8f2a]">Land</span>
-            </span>
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-4 pt-4 md:px-7 md:pt-5">
+        <Link
+          to="/"
+          aria-label="StudyLand home"
+          onMouseEnter={() => setHover(true)}
+          onMouseLeave={() => setHover(false)}
+          className="group pointer-events-auto flex items-center gap-2.5 rounded-full focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#1d2a24]"
+        >
+          <span className="grid h-12 w-12 place-items-center rounded-full bg-[#1d2a24] transition-transform duration-500 [transition-timing-function:cubic-bezier(.34,1.8,.5,1)] group-hover:-rotate-12 group-hover:scale-110 md:h-14 md:w-14">
+            <svg viewBox="-50 -50 100 100" className="h-10 w-10 md:h-12 md:w-12" aria-hidden>
+              <g transform="translate(0 6)">
+                <PandaFace face={hover ? 'grin' : face} />
+              </g>
+            </svg>
+          </span>
+          <span className="hidden font-display text-xl font-semibold tracking-tight text-[#1d2a24] [text-shadow:0_0_10px_#fff8ec,0_0_4px_#fff8ec] sm:inline">studyland</span>
+        </Link>
+        <nav className="pointer-events-auto flex items-center gap-1 md:gap-2" aria-label="Site">
+          <a href="#land" className={cn(link, 'hidden sm:inline-block')}>
+            chapters
+          </a>
+          <Link to="/login" className={link}>
+            log in
           </Link>
-          <nav className="ml-auto flex items-center gap-1.5" aria-label="Account">
-            <Link to="/login" className="rounded-full px-4 py-2 font-display font-semibold text-[#1f3a2a] transition-colors hover:bg-[#1f3a2a]/[0.06] focus-visible:outline-3 focus-visible:outline-[#22312a]">
-              Log In
-            </Link>
-            <Link to={start} className="rounded-full border-[2.5px] border-[#1d2a24] bg-[#46a83a] px-4 py-1.5 font-display font-semibold text-white shadow-[2px_3px_0_#1d2a24] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#22312a] sm:px-5">
-              Start
-            </Link>
-          </nav>
-        </div>
+          <Link
+            to={start}
+            className="ml-1 rounded-full bg-[#1d2a24] px-5 py-2.5 font-display text-[1.05rem] font-semibold lowercase text-[#fff8ec] transition-transform duration-300 [transition-timing-function:cubic-bezier(.34,1.8,.5,1)] hover:-translate-y-0.5 hover:scale-105 active:scale-95 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#1d2a24]"
+          >
+            start
+          </Link>
+        </nav>
       </header>
 
       <nav aria-label="Chapters" className="fixed right-3 top-1/2 z-40 hidden -translate-y-1/2 lg:block">

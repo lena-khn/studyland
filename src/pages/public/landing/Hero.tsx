@@ -16,6 +16,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { gsap, DUR, EASE, STAGGER, titleReveal, ScrollTrigger, seg } from './motion';
 import { sky } from './SkyGL';
+import { assetsReady } from './preload';
 import { Chapter, Stage, useLanding, useStageBox } from './stage';
 import { Birds, Bush, Butterfly, Cloud, Defs, Fence, Flower, HillBand, Kid, LlamaG, PAL, PandaG, Spr, Tree, Tuft, FRIENDS, ridgeY } from './art';
 
@@ -95,7 +96,8 @@ export function Hero({ start }: { start: string }) {
       if (reduced || seen) {
         tl.progress(1);
       } else {
-        tl.play();
+        // the opening starts the moment the loader hands over
+        assetsReady.then(() => window.setTimeout(() => tl.play(), 250));
         const ff = () => tl.progress() < 1 && tl.timeScale(6);
         const opts = { once: true, passive: true } as const;
         window.addEventListener('wheel', ff, opts);
@@ -133,9 +135,10 @@ export function Hero({ start }: { start: string }) {
     <Chapter ref={root} id="top" label="StudyLand" length={1.8} z={1}>
       {/* the world, revealed through the iris */}
       <div data-world className="absolute inset-0">
-        <Stage label="A sunny StudyLand valley: little houses, a river, friends reading and a panda waving.">
-          <Defs />
-          <g data-skyclouds>
+        {/* each parallax plane is its own SVG on its own GPU layer: moving it never repaints the others */}
+        <div data-skyclouds className="lw-plane absolute inset-0">
+          <Stage>
+            <Defs />
             <g data-cloud><Cloud x={180} y={190} s={1.1} dur={44} /></g>
             <g data-cloud><Cloud x={1380} y={150} s={1.3} dur={52} delay={10} /></g>
             <g data-cloud><Cloud x={640} y={110} s={0.7} dur={36} delay={4} /></g>
@@ -144,22 +147,28 @@ export function Hero({ start }: { start: string }) {
             <g data-cloud><Cloud x={1780} y={340} s={0.9} dur={46} delay={14} /></g>
             <Birds y={250} dur={30} />
             <Birds y={180} dur={38} delay={17} s={0.7} />
-          </g>
+          </Stage>
+        </div>
 
           {/* far: hazy hills, windmill, distant trees */}
-          <g data-plane="far">
-            <g data-fx="layer" data-depth={0.25}>
+        <div data-plane="far" className="lw-plane absolute inset-0">
+          <div data-fx="layer" data-depth={0.25} className="absolute inset-0">
+            <Stage>
+              <Defs />
               <HillBand base={565} waves={[[30, 240, 0.3], [14, 90, 1.4]]} fill={PAL.farHill} shade={PAL.farHillShade} />
               <Spr name="landmark/windmill" x={1330} y={ridgeY(565, [[30, 240, 0.3], [14, 90, 1.4]], 1330) + 14} w={120} />
               {[160, 230, 520, 600, 1480, 1540].map((x, i) => (
                 <Tree key={x} x={x} y={ridgeY(565, [[30, 240, 0.3], [14, 90, 1.4]], x) + 10} s={0.32} kind={i % 3 ? 'round' : 'tall'} delay={i} fx={false} />
               ))}
-            </g>
-          </g>
+            </Stage>
+          </div>
+        </div>
 
           {/* mid: the village and the river's source */}
-          <g data-plane="mid">
-            <g data-fx="layer" data-depth={0.55}>
+        <div data-plane="mid" className="lw-plane absolute inset-0">
+          <div data-fx="layer" data-depth={0.55} className="absolute inset-0">
+            <Stage>
+              <Defs />
               <HillBand base={660} waves={[[34, 300, 2.1], [12, 120, 0.2]]} fill={PAL.midHill} shade={PAL.midHillShade} lip={PAL.grassLight} />
               <path d={RIVER} fill="none" stroke={PAL.waterDeep} strokeWidth={70} strokeLinecap="round" opacity={0.35} />
               <path d={RIVER} fill="none" stroke="url(#lw-river)" strokeWidth={58} strokeLinecap="round" />
@@ -177,12 +186,15 @@ export function Hero({ start }: { start: string }) {
               <Fence x={680} y={676} n={3} s={0.8} />
               <Kid x={760} y={682} s={1.1} cfg={FRIENDS.mina} pose="garden" look={false} />
               <LlamaG x={1090} y={690} s={0.22} mood="walk" />
-            </g>
-          </g>
+            </Stage>
+          </div>
+        </div>
 
           {/* near: the meadow we stand on */}
-          <g data-plane="near">
-            <g data-fx="layer" data-depth={1}>
+        <div data-plane="near" className="lw-plane absolute inset-0">
+          <div data-fx="layer" data-depth={1} className="absolute inset-0">
+            <Stage label="A sunny StudyLand valley: little houses, a river, friends reading and a panda waving.">
+              <Defs />
               <HillBand base={772} waves={NEAR} fill={PAL.nearHill} shade={PAL.nearHillShade} lip={PAL.grassLight} />
               <Tree x={230} y={ridgeY(772, NEAR, 230) + 6} s={1.25} kind="round" delay={0.5} />
               <Tree x={1420} y={ridgeY(772, NEAR, 1420) + 8} s={1.05} kind="blossom" delay={2.4} />
@@ -194,12 +206,15 @@ export function Hero({ start }: { start: string }) {
               <g data-pop>
                 <Kid x={1290} y={ridgeY(772, NEAR, 1290) + 14} s={2} cfg={FRIENDS.theo} pose="wave" facing="left" />
               </g>
-            </g>
-          </g>
+            </Stage>
+          </div>
+        </div>
 
           {/* foreground: flowers you can brush, the panda guide */}
-          <g data-plane="fore">
-            <g data-fx="layer" data-depth={1.7}>
+        <div data-plane="fore" className="lw-plane absolute inset-0">
+          <div data-fx="layer" data-depth={1.7} className="absolute inset-0">
+            <Stage>
+              <Defs />
               <path d={`M-500 1100 L-500 ${880} C 100 845, 500 870, 800 880 C 1100 890, 1500 850, 2100 880 L2100 1100 Z`} fill={PAL.deep} />
               <path d={`M-500 ${880} C 100 845, 500 870, 800 880 C 1100 890, 1500 850, 2100 880`} fill="none" stroke={PAL.nearHill} strokeWidth={6} opacity={0.6} />
               {[40, 120, 200, 470, 560, 640, 980, 1060, 1160, 1500, 1580].map((x, i) => (
@@ -212,9 +227,9 @@ export function Hero({ start }: { start: string }) {
               <Butterfly x={420} y={720} color={PAL.gold} />
               <Butterfly x={1150} y={640} color={PAL.pink} path="b" delay={3} />
               <Butterfly x={880} y={780} color="#fff" delay={6} s={0.8} />
-            </g>
-          </g>
-        </Stage>
+            </Stage>
+          </div>
+        </div>
       </div>
 
       {/* typography sits in the sky, part of the poster */}

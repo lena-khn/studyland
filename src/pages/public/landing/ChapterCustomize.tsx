@@ -169,14 +169,6 @@ export function ChapterCustomize() {
             {/* the diorama */}
             <div data-turntable className="relative mx-auto mt-6 aspect-square w-full max-w-[520px]">
               <svg viewBox="-260 -300 520 520" className="lw-ink h-full w-full overflow-visible" role="img" aria-label="Your avatar on a turntable beside a little cottage and a companion. Use the buttons to try different looks.">
-                <defs>
-                  <filter id="lw-outline-c" x="-5%" y="-5%" width="110%" height="110%">
-                    <feMorphology in="SourceAlpha" operator="dilate" radius="1.6" result="d" />
-                    <feFlood floodColor="#1d2a24" />
-                    <feComposite in2="d" operator="in" result="o" />
-                    <feMerge><feMergeNode in="o" /><feMergeNode in="SourceGraphic" /></feMerge>
-                  </filter>
-                </defs>
                 <circle cx={0} cy={-40} r={246} fill="#bfe8fb" />
                 <circle cx={-150} cy={-200} r={30} fill="#ffe680" />
                 <path d="M-246 60 C -120 20, 120 30, 246 70 A246 246 0 0 1 -246 60Z" fill={PAL.nearHill} />

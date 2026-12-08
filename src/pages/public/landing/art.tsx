@@ -225,13 +225,20 @@ export function Birds({ y, dur = 26, delay = 0, s = 1 }: { y: number; dur?: numb
 
 /* ───────── built things ───────── */
 
+/** Sprites with the comic contour baked in (tools/sprites/outline.mjs). */
+export const INK_PAD = 5;
+export const inkUrl = (name: SpriteName) => spriteUrl(name).replace('/sprites/', '/sprites-ink/');
+
 /** Pre-rendered StudyLand sprite (the in-app town art), placed by its bottom centre. */
 export function Spr({ name, x, y, w, className, style, flip }: { name: SpriteName; x: number; y: number; w: number; className?: string; style?: CSSProperties; flip?: boolean }) {
   const m = spriteMeta(name);
   const h = (w * m.h) / m.w;
+  // inked copy is padded by INK_PAD source pixels (sources are 2x the manifest size)
+  const k = w / (m.w * 2);
+  const p = INK_PAD * k;
   return (
     <g transform={`translate(${x} ${y})${flip ? ' scale(-1 1)' : ''}`} className={className} style={style}>
-      <image href={spriteUrl(name)} x={-w / 2} y={-h} width={w} height={h} />
+      <image href={inkUrl(name)} x={-w / 2 - p} y={-h - p} width={w + p * 2} height={h + p * 2} />
     </g>
   );
 }
@@ -356,16 +363,6 @@ export function Pet({ x, y, s = 1.6, kind, mood = 'idle', flip, className }: { x
 export function Defs() {
   return (
     <defs>
-      {/* ink contour for pre-rendered sprites (the comic line pass) */}
-      <filter id="lw-outline" x="-5%" y="-5%" width="110%" height="110%">
-        <feMorphology in="SourceAlpha" operator="dilate" radius="1.6" result="d" />
-        <feFlood floodColor="#1d2a24" />
-        <feComposite in2="d" operator="in" result="o" />
-        <feMerge>
-          <feMergeNode in="o" />
-          <feMergeNode in="SourceGraphic" />
-        </feMerge>
-      </filter>
       <radialGradient id="lw-lampglow">
         <stop offset="0" stopColor="#ffe9a8" stopOpacity={0.95} />
         <stop offset="1" stopColor="#ffe9a8" stopOpacity={0} />

@@ -14,25 +14,29 @@
 import { useRef } from 'react';
 import { PandaReading } from '@/world/mascots';
 import { EASE, gsap, scrubCopy, scrubTitle } from './motion';
-import { Chapter, Stage, useChapterTimeline } from './stage';
+import { Chapter, Stage, useChapterTimeline, useStageBox } from './stage';
 import { Coin, Defs, FRIENDS, Kid, PAL, Sparkle, Tree } from './art';
 
-const R = 112;
+const R = 100;
 const CIRC = 2 * Math.PI * R;
-const TIMER = { x: 1330, y: 360 };
+// desktop: low on the right wall, clear of the headline; phones: above the desk, in view
+const TIMER_WIDE = { x: 1345, y: 480 };
+const TIMER_NARROW = { x: 1000, y: 330 };
 const CRATE = { x: 1440, y: 846 };
-const COIN_PATHS = [
-  `M${TIMER.x} ${TIMER.y} C 1150 420, 1240 640, ${CRATE.x - 30} ${CRATE.y - 70}`,
-  `M${TIMER.x} ${TIMER.y} C 1500 300, 1560 600, ${CRATE.x + 20} ${CRATE.y - 74}`,
-  `M${TIMER.x} ${TIMER.y} C 1200 260, 1330 620, ${CRATE.x - 6} ${CRATE.y - 80}`,
-  `M${TIMER.x} ${TIMER.y} C 1420 200, 1640 520, ${CRATE.x + 40} ${CRATE.y - 66}`,
-  `M${TIMER.x} ${TIMER.y} C 1280 520, 1300 700, ${CRATE.x - 44} ${CRATE.y - 64}`,
+const coinPaths = (T: { x: number; y: number }) => [
+  `M${T.x} ${T.y} C ${T.x - 180} ${T.y + 60}, 1240 640, ${CRATE.x - 30} ${CRATE.y - 70}`,
+  `M${T.x} ${T.y} C ${T.x + 170} ${T.y - 60}, 1560 600, ${CRATE.x + 20} ${CRATE.y - 74}`,
+  `M${T.x} ${T.y} C ${T.x - 130} ${T.y - 100}, 1330 620, ${CRATE.x - 6} ${CRATE.y - 80}`,
+  `M${T.x} ${T.y} C ${T.x + 90} ${T.y - 160}, 1640 520, ${CRATE.x + 40} ${CRATE.y - 66}`,
+  `M${T.x} ${T.y} C ${T.x - 50} ${T.y + 160}, 1300 700, ${CRATE.x - 44} ${CRATE.y - 64}`,
 ];
 
 export function ChapterStudy() {
   const ref = useRef<HTMLElement>(null);
   const clock = useRef<SVGTextElement>(null);
   const done = useRef<SVGGElement>(null);
+  const TIMER = useStageBox().w < 1000 ? TIMER_NARROW : TIMER_WIDE;
+  const COIN_PATHS = coinPaths(TIMER);
 
   useChapterTimeline(
     ref,
@@ -200,7 +204,7 @@ export function ChapterStudy() {
             <text y={58} textAnchor="middle" fontFamily="Nunito Variable, Nunito, sans-serif" fontWeight={800} fontSize={18} fill="#5d6b62">
               demo session
             </text>
-            <g ref={done} transform="translate(0 -170)">
+            <g ref={done} transform="translate(0 -158)">
               <rect x={-120} y={-30} width={240} height={52} rx={26} fill={PAL.gold} />
               <text y={6} textAnchor="middle" fontFamily="Fredoka Variable, Fredoka, sans-serif" fontWeight={600} fontSize={26} fill="#5a3a06">
                 +25 Study Points
@@ -244,7 +248,7 @@ export function ChapterStudy() {
           ))}
         </Stage>
 
-        <div className="pointer-events-none absolute inset-x-0 top-[12svh] z-10 px-6 text-center md:left-[38vw] md:right-[18vw] md:top-[10svh] md:px-0 md:text-left">
+        <div className="pointer-events-none absolute inset-x-0 top-[12svh] z-10 px-6 text-center md:left-[36vw] md:right-[26vw] md:top-[10svh] md:px-0 md:text-left">
           <p className="mb-3 font-display text-sm font-semibold uppercase tracking-[0.2em] text-[#1f3a2a]/70">Chapter two</p>
           <h2 data-h className="lw-title-ink font-display text-[clamp(2.4rem,4.8vw,4.4rem)] font-semibold leading-[1] tracking-[-0.02em]">
             Make every study session <span className="text-[#2f8f2a]">count.</span>
