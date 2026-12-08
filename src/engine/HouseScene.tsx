@@ -9,6 +9,8 @@ import { Avatar, Companion, type AvatarConfig, type CompanionKind, type Mood, ty
 import { Top } from '@/assets/draw';
 import { BLOCK, landBounds, ownsTile } from './land';
 import { BuildGrid, ExpansionLayer, GroundDetails, LandCreatures, LandDefs, LandPlot, Meadow, type ExpansionOverlay } from './LandView';
+import { CloudShadows, LotDefs, LotGrid, LotGround, LotScenery } from '@/features/land/TownLot';
+import { cn } from '@/lib/utils';
 
 export type ViewMode = 'interior' | 'exterior';
 export type WallMode = 'up' | 'cutaway' | 'down';
@@ -67,6 +69,11 @@ interface Props {
   scenery?: boolean;
   /** Fraction of the viewport kept clear of the land at the top / bottom (floating UI). */
   frameInset?: { top?: number; bottom?: number };
+  /**
+   * What the land sits in. 'island' - the floating meadow plot (marketing, legacy previews);
+   * 'lot' - the player's lot in StudyLand town (My Land, Build); 'flat' - just the lawn (Town map).
+   */
+  setting?: 'island' | 'lot' | 'flat';
 }
 
 interface Drawable {
@@ -81,14 +88,31 @@ const objKey = (o: PlacedObject) => {
   return o.x + w / 2 + o.y + d / 2;
 };
 
-function ObjectNode({ o, L, selected, ghost }: { o: PlacedObject; L: number; selected?: boolean; ghost?: boolean | 'bad' }) {
+function ObjectNode({ o, L, selected, ghost, fresh }: { o: PlacedObject; L: number; selected?: boolean; ghost?: boolean | 'bad'; fresh?: boolean }) {
   const item = getItem(o.item);
   if (!item) return null;
   return (
     <g>
       {selected && <SelectionDiamond o={o} />}
       {ghost && <FootDiamond o={o} ok={ghost === true} />}
-      <ItemArt itemId={o.item} color={o.color} level={L} />
+      {fresh && <PlacePuff o={o} />}
+      <g className={cn(fresh && 'sl-build-in', selected && 'sl-lifted')}>
+        <ItemArt itemId={o.item} color={o.color} level={L} />
+      </g>
+    </g>
+  );
+}
+
+/** A little puff of dust where a piece lands (construction feedback). */
+function PlacePuff({ o }: { o: Pick<PlacedObject, 'item' | 'rot'> }) {
+  const item = getItem(o.item)!;
+  const [w, d] = footprint(item, 0);
+  const [cx, cy] = iso(w / 2, d / 2, 0);
+  return (
+    <g pointerEvents="none" aria-hidden>
+      {[-1, 0, 1].map((i) => (
+        <ellipse key={i} cx={cx + i * 14} cy={cy + (i === 0 ? 4 : 0)} rx={7} ry={4} fill="#fffaf0" className="sl-puff" style={{ animationDelay: `${0.12 + Math.abs(i) * 0.05}s` }} />
+      ))}
     </g>
   );
 }
@@ -107,7 +131,9 @@ function SelectionDiamond({ o }: { o: Pick<PlacedObject, 'item' | 'rot'> }) {
   const [w, d] = footprint(item, 0);
   return (
     <Top x={0} y={0} z={0.5}>
-      <rect width={w * 32} height={d * 32} rx={4} fill="#f5b9cc" opacity={0.25} stroke="#e98aa9" strokeWidth={2} strokeDasharray="5 3" />
+      <rect x={-3} y={-3} width={w * 32 + 6} height={d * 32 + 6} rx={9} fill="#ffffff" opacity={0.35} />
+      <rect x={-3} y={-3} width={w * 32 + 6} height={d * 32 + 6} rx={9} fill="none" stroke="#ffffff" strokeWidth={2.4} className="sl-select-ring" />
+      <rect x={-3} y={-3} width={w * 32 + 6} height={d * 32 + 6} rx={9} fill="none" stroke="#4a7757" strokeWidth={1.2} strokeDasharray="6 5" opacity={0.7} />
     </Top>
   );
 }
@@ -152,6 +178,7 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
     freshLand,
     scenery = true,
     frameInset,
+    setting = 'island',
   },
   ref,
 ) {
@@ -279,6 +306,20 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
     return () => window.clearInterval(t);
   }, [house, avatarTile, companion, reducedMotion]);
 
+  /* ───── construction feedback: pieces that just appeared ───── */
+  // pure during render (StrictMode-safe): diff against the pieces seen at the last commit
+  const seen = useRef<Set<string> | null>(null);
+  const pieces = useMemo(() => new Set<string>([...Object.keys(house.floors), ...Object.keys(house.walls), ...Object.keys(house.roofs), ...house.objects.map((o) => o.id)]), [house]);
+  const fresh = useMemo(() => {
+    const prev = seen.current;
+    const out = new Set<string>();
+    if (prev && !reducedMotion && interactive) pieces.forEach((k) => !prev.has(k) && out.add(k));
+    return out;
+  }, [pieces, reducedMotion, interactive]);
+  useEffect(() => {
+    seen.current = pieces;
+  }, [pieces]);
+
   /* ───── build drawables ───── */
   const layers = useMemo(() => {
     const out: Array<{ L: number; floors: ReactNode[]; rugs: ReactNode[]; items: Drawable[]; roofs: Drawable[] }> = [];
@@ -291,9 +332,11 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
       .sort((a, b) => a.L - b.L || a.x + a.y - (b.x + b.y));
     for (const f of floorEntries) {
       const outdoor = !!getItem(f.m)?.outdoorFloor;
+      const born = fresh.has(tileKey(f.L, f.x, f.y));
       out[f.L].floors.push(
         <FloorTileView
           key={`f${f.L}${f.x},${f.y}`}
+          className={born ? 'sl-floor-in' : undefined}
           L={f.L}
           x={f.x}
           y={f.y}
@@ -346,7 +389,7 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
       const z = objectZ(house, o);
       const node = (
         <g key={o.id} transform={objTransform(o.x, o.y, z, o.rot)} data-obj={o.id}>
-          <ObjectNode o={o} L={o.level} selected={selectedId === o.id} />
+          <ObjectNode o={o} L={o.level} selected={selectedId === o.id} fresh={fresh.has(o.id)} />
         </g>
       );
       if (item.placement === 'rug') out[o.level].rugs.push(node);
@@ -389,7 +432,7 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
       }
     }
     return out;
-  }, [house, maxVisible, view, wallMode, selectedId]);
+  }, [house, maxVisible, view, wallMode, selectedId, fresh]);
 
   /* ───── characters ───── */
   const characterNodes = useMemo(() => {
@@ -577,13 +620,29 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
     >
       <MaterialDefs />
       <LandDefs />
+      {setting !== 'island' && <LotDefs />}
       <g ref={camRef} transform={`translate(${cam.x} ${cam.y}) translate(${cx} ${cy}) scale(${cam.s}) translate(${-cx} ${-cy})`}>
-        {/* meadow, raised grass plot and natural details */}
-        <Meadow house={house} scenery={scenery} />
-        {expansion && <ExpansionLayer o={expansion} />}
-        <LandPlot house={house} fresh={freshLand} />
-        <GroundDetails house={house} occupied={occupied} />
-        {showGrid && <BuildGrid house={house} />}
+        {setting === 'island' ? (
+          <>
+            {/* meadow, raised grass plot and natural details */}
+            <Meadow house={house} scenery={scenery} />
+            {expansion && <ExpansionLayer o={expansion} />}
+            <LandPlot house={house} fresh={freshLand} />
+            <GroundDetails house={house} occupied={occupied} />
+            {showGrid && <BuildGrid house={house} />}
+          </>
+        ) : setting === 'flat' ? (
+          <LotGround house={house} flat />
+        ) : (
+          <>
+            {/* the lot in town: town ground, street, lawn, then the hedges and trees behind */}
+            <LotGround house={house} fresh={freshLand} />
+            {expansion && <ExpansionLayer o={expansion} z={0.6} />}
+            <GroundDetails house={house} occupied={occupied} />
+            {showGrid && <LotGrid house={house} />}
+            <LotScenery house={house} part="back" />
+          </>
+        )}
         {layers.map((layer) => {
           const items = [...layer.items, ...characterNodes.filter((c) => c.L === layer.L).map((c) => c.d)].sort((a, b) => a.key - b.key);
           return (
@@ -592,16 +651,22 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
               {showGrid && layer.L === level && layer.L > 0 && <LevelGrid house={house} L={layer.L} />}
               {layer.rugs}
               {items.map((d) => (
-                <g key={d.id}>{d.node}</g>
+                <g key={d.id} className={fresh.has(d.id) && house.walls[d.id] ? 'sl-wall-in' : undefined}>
+                  {d.node}
+                </g>
               ))}
               {layer.roofs.sort((a, b) => a.key - b.key).map((r) => (
-                <g key={r.id}>{r.node}</g>
+                <g key={r.id} className={fresh.has(r.id) ? 'sl-roof-in' : undefined}>
+                  {r.node}
+                </g>
               ))}
             </g>
           );
         })}
         {ghostNode}
-        {!showGrid && <LandCreatures house={house} />}
+        {setting === 'lot' && <LotScenery house={house} part="front" />}
+        {!showGrid && setting !== 'flat' && <LandCreatures house={house} />}
+        {setting === 'lot' && !reducedMotion && <CloudShadows house={house} />}
         {overlay}
       </g>
     </svg>

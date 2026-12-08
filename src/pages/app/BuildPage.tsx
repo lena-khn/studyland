@@ -52,8 +52,9 @@ import { cn, uid } from '@/lib/utils';
 import { levelFromXp } from '@/game/config';
 import { usePrefersReducedMotion } from '@/lib/hooks';
 import { useSettings } from '@/stores/settings';
-import { Sky } from '@/features/house/HouseStage';
-import { timeOfDay } from '@/lib/hooks';
+import { useDayPhase } from '@/world/daynight';
+import { FloatingTimer } from '@/features/focus/FloatingTimer';
+import { useTimer } from '@/stores/timer';
 
 type Tool = 'select' | 'floor' | 'wall' | 'opening' | 'roof' | 'object' | 'erase' | 'pan' | 'land';
 
@@ -75,18 +76,18 @@ interface CatDef {
 }
 const indoorFloor = (i: CatalogItem) => i.placement === 'floor-tile' && !i.outdoorFloor;
 const CATS: CatDef[] = [
-  { id: 'land', label: 'Land', hint: 'Grow your plot one patch at a time.', thumb: null, filter: () => false },
-  { id: 'foundations', label: 'Foundations', hint: 'Drag across the grass to lay the base of your rooms.', thumb: 'floor-oak', filter: indoorFloor },
-  { id: 'walls', label: 'Walls', hint: 'Drag along grid lines for a straight run. Fences need no floor.', thumb: 'wall-peach-stripe', filter: (i) => i.category === 'wall' },
-  { id: 'floors', label: 'Floors', hint: 'Upper storeys sit on the floor below — balconies can stick out one tile.', thumb: 'floor-herringbone', filter: indoorFloor },
-  { id: 'doors', label: 'Doors', hint: 'Doors slot into existing walls.', thumb: 'door-wood', filter: (i) => i.placement === 'opening' && i.id.startsWith('door') },
-  { id: 'windows', label: 'Windows', hint: 'Windows slot into existing walls.', thumb: 'window-curtain', filter: (i) => i.placement === 'opening' && !i.id.startsWith('door') },
-  { id: 'roofs', label: 'Roofs', hint: 'Drag over the top storey. Press R to turn the ridge.', thumb: 'roof-terracotta', filter: (i) => i.category === 'roof' },
-  { id: 'stairs', label: 'Stairs', hint: 'Stairs need a floor permit and open space above.', thumb: 'stairs', filter: (i) => i.category === 'stairs' },
+  { id: 'land', label: 'Land', hint: 'Pick patches beside your lawn.', thumb: null, filter: () => false },
+  { id: 'foundations', label: 'Foundations', hint: 'Drag across the lawn.', thumb: 'floor-oak', filter: indoorFloor },
+  { id: 'walls', label: 'Walls', hint: 'Drag along the grid lines.', thumb: 'wall-peach-stripe', filter: (i) => i.category === 'wall' },
+  { id: 'floors', label: 'Floors', hint: 'Upper floors rest on the one below.', thumb: 'floor-herringbone', filter: indoorFloor },
+  { id: 'doors', label: 'Doors', hint: 'Click a wall.', thumb: 'door-wood', filter: (i) => i.placement === 'opening' && i.id.startsWith('door') },
+  { id: 'windows', label: 'Windows', hint: 'Click a wall.', thumb: 'window-curtain', filter: (i) => i.placement === 'opening' && !i.id.startsWith('door') },
+  { id: 'roofs', label: 'Roofs', hint: 'Drag over the top floor · R turns the ridge.', thumb: 'roof-terracotta', filter: (i) => i.category === 'roof' },
+  { id: 'stairs', label: 'Stairs', hint: 'Needs open space above.', thumb: 'stairs', filter: (i) => i.category === 'stairs' },
   {
     id: 'furniture',
     label: 'Furniture',
-    hint: 'Click or drag a card onto your floor. Press R to rotate.',
+    hint: 'Drag onto the floor · R rotates.',
     thumb: 'sofa',
     filter: (i) => ['furniture', 'kitchen', 'lighting', 'rug'].includes(i.category) && !['pet-bed', 'cat-tree'].includes(i.id),
     subs: [
@@ -100,7 +101,7 @@ const CATS: CatDef[] = [
   {
     id: 'decor',
     label: 'Decorations',
-    hint: 'Wall decor hangs on walls; plants go anywhere cozy.',
+    hint: 'Wall pieces hang on walls.',
     thumb: 'plant-monstera',
     filter: (i) => ['decor', 'plant'].includes(i.category),
     subs: [
@@ -112,7 +113,7 @@ const CATS: CatDef[] = [
   {
     id: 'garden',
     label: 'Garden',
-    hint: 'Paths, trees, flowers and outdoor treasures for your grass.',
+    hint: 'For the lawn.',
     thumb: 'tree',
     filter: (i) => i.category === 'garden' || (i.placement === 'floor-tile' && !!i.outdoorFloor),
     subs: [
@@ -121,7 +122,7 @@ const CATS: CatDef[] = [
       { id: 'garden', label: 'Plants & things', filter: (i) => i.category === 'garden' },
     ],
   },
-  { id: 'pets', label: 'Pets', hint: 'Cozy spots for your companion — and who’s keeping you company.', thumb: null, filter: (i) => ['pet-bed', 'cat-tree'].includes(i.id) },
+  { id: 'pets', label: 'Pets', hint: 'Who keeps you company.', thumb: null, filter: (i) => ['pet-bed', 'cat-tree'].includes(i.id) },
 ];
 
 function toolForItem(i: CatalogItem): Tool {
@@ -424,7 +425,8 @@ export default function BuildPage() {
   const recolor = (i: number) => sel && commitHouse(withObject(house, { ...sel, color: i }), { label: 'Recolor' });
 
   const counts = useMemo(() => placedCounts(house), [house]);
-  const tod = timeOfDay();
+  const phase = useDayPhase('local');
+  const timerActive = useTimer((st) => !!st.active);
   const catDef = CATS.find((c) => c.id === cat)!;
   const palette = useMemo(() => {
     const subF = catDef.subs?.find((s) => s.id === sub)?.filter ?? (() => true);
@@ -513,10 +515,9 @@ export default function BuildPage() {
   const pill = 'flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-extrabold transition-colors';
 
   return (
-    <div className="relative h-[calc(100dvh-10rem)] min-h-[460px] md:h-[calc(100dvh-4.75rem)]">
+    <div className="fixed inset-0 z-10 overflow-hidden bg-[#9ddc7f]">
       <h1 className="sr-only">Build mode</h1>
-      <div className="relative h-full overflow-clip rounded-sheet" onDragOver={onDragOverStage} onDrop={onDropStage}>
-        <Sky tod={tod === 'night' ? 'night' : tod} weather="clear" className="h-full w-full">
+      <div className="relative h-full" onDragOver={onDragOverStage} onDrop={onDropStage}>
           <HouseScene
             ref={scene}
             house={pending?.next ?? house}
@@ -525,7 +526,7 @@ export default function BuildPage() {
             wallMode={wallMode}
             showGrid={tool !== 'land'}
             fit="land"
-            frameInset={{ top: 0.08, bottom: dockOpen ? 0.3 : 0.12 }}
+            frameInset={{ top: 0.1, bottom: dockOpen ? 0.3 : 0.14 }}
             ghost={pending || tool === 'land' ? null : candidate.ghost}
             selectedId={selected}
             onGrid={onGrid}
@@ -537,18 +538,19 @@ export default function BuildPage() {
                 ? { candidates, locked: lockedBlocks, lockedLevel: nt?.level, selected: landSel, nextPrice: quote(preview, 1).total, hover: hoverBlock }
                 : null
             }
-            className="h-full w-full"
+            setting="lot"
+            className={cn('h-full w-full', `tw-grade tw-${phase}`)}
             ariaLabel="Construction area. Use the tools to place floors, walls, openings, roofs and furniture, or buy new land."
           />
-        </Sky>
+          <div aria-hidden className="sl-lot-air pointer-events-none absolute inset-0" />
 
         {/* ── top floating bar ── */}
         <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2 [&>*]:pointer-events-auto">
           <div className="flex flex-wrap items-center gap-2">
-            <Link to="/app" className="sl-ctl h-11 w-11" aria-label="Back to my land" title="Back to my land">
+            <Link to="/app" className="sl-glass-bar grid h-11 w-11 place-items-center rounded-full text-ink/75 transition-colors hover:text-ink" aria-label="Back to my land" title="Back to my land">
               <ArrowLeft size={18} />
             </Link>
-            <div role="toolbar" aria-label="Tools" className="sl-hud flex gap-0.5 rounded-full p-1">
+            <div role="toolbar" aria-label="Tools" className="sl-glass-bar flex gap-0.5 rounded-full p-1">
               {TOOLS.map((t) => (
                 <button key={t.id} onClick={() => pickTool(t.id)} className={cn('grid h-9 w-9 place-items-center rounded-full transition-colors duration-150', tool === t.id ? 'bg-accent text-white shadow-[inset_0_-2px_0_var(--sl-accent-edge)]' : 'text-muted hover:bg-accent-wash hover:text-ink')} aria-pressed={tool === t.id} title={`${t.label} (${t.key})`} aria-label={t.label}>
                   {t.icon}
@@ -567,7 +569,7 @@ export default function BuildPage() {
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <div className="sl-hud flex items-center gap-0.5 rounded-full p-1" role="group" aria-label="Floor level">
+            <div className="sl-glass-bar flex items-center gap-0.5 rounded-full p-1" role="group" aria-label="Floor level">
               {Array.from({ length: 3 }).map((_, l) => {
                 const unlocked = l < maxLevels;
                 return (
@@ -585,7 +587,7 @@ export default function BuildPage() {
                 );
               })}
             </div>
-            <div className="sl-hud flex rounded-full p-1" role="group" aria-label="View">
+            <div className="sl-glass-bar flex rounded-full p-1" role="group" aria-label="View">
               <button onClick={() => setView('interior')} className={cn(pill, 'h-9', effectiveView === 'interior' ? 'bg-mint' : 'text-muted')} aria-pressed={effectiveView === 'interior'}>
                 <Eye size={16} /> <span className="max-sm:sr-only">Inside</span>
               </button>
@@ -594,20 +596,30 @@ export default function BuildPage() {
               </button>
             </div>
             {effectiveView === 'interior' && (
-              <button className={cn(pill, 'sl-hud text-muted hover:text-ink max-md:hidden')} onClick={() => setWallMode((m) => (m === 'cutaway' ? 'up' : m === 'up' ? 'down' : 'cutaway'))}>
+              <button className={cn(pill, 'sl-glass-bar text-muted hover:text-ink max-md:hidden')} onClick={() => setWallMode((m) => (m === 'cutaway' ? 'up' : m === 'up' ? 'down' : 'cutaway'))}>
                 Walls: {wallMode === 'cutaway' ? 'peek' : wallMode}
               </button>
             )}
-            <span className="sl-hud flex h-11 items-center gap-1.5 rounded-full px-3.5 text-xs font-extrabold text-muted max-sm:px-3" aria-live="polite" title={saved ? 'All changes saved' : 'Saving…'}>
+            <span className="sl-glass-bar flex h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold tabular-nums" title="Study Points to spend">
+              <PointCoin size={18} /> {wallet.points.toLocaleString()}
+            </span>
+            <span className="sl-glass-bar flex h-11 items-center gap-1.5 rounded-full px-3.5 text-xs font-extrabold text-muted max-sm:px-3" aria-live="polite" title={saved ? 'All changes saved' : 'Saving…'}>
               {saved ? <Check size={14} className="text-leaf" /> : <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--sl-yellow-strong)]" />}
               <span className="max-sm:sr-only">{saved ? 'Saved' : 'Saving'}</span>
             </span>
           </div>
         </div>
 
+        {/* a running focus session stays in view while you build */}
+        {timerActive && (
+          <div className="absolute left-3 top-[4.25rem] max-sm:hidden">
+            <FloatingTimer />
+          </div>
+        )}
+
         {/* hover info */}
         {hover && candidate.ghost && !pending && tool !== 'land' && (tool !== 'select' || moving) && (
-          <div className="sl-hud pointer-events-none absolute left-1/2 top-[4.25rem] -translate-x-1/2 rounded-full px-4 py-1.5 text-sm font-bold">
+          <div className="sl-glass-bar pointer-events-none absolute left-1/2 top-[4.25rem] -translate-x-1/2 rounded-full px-4 py-1.5 text-sm font-bold">
             {candidate.check.ok ? (
               <span className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full bg-brand" />
@@ -631,7 +643,7 @@ export default function BuildPage() {
 
         {/* zoom */}
         <div className="absolute right-3 top-1/2 hidden -translate-y-1/2 flex-col items-center gap-2 sm:flex">
-          <div className="sl-hud flex flex-col overflow-hidden rounded-full" role="group" aria-label="Camera">
+          <div className="sl-glass-bar flex flex-col overflow-hidden rounded-full" role="group" aria-label="Camera">
             <button className="grid h-10 w-10 place-items-center transition-colors hover:bg-accent-wash dark:hover:bg-ink/10" onClick={() => scene.current?.zoomBy(1.2)} aria-label="Zoom in" title="Zoom in">
               <Plus size={18} />
             </button>
@@ -706,13 +718,13 @@ export default function BuildPage() {
                 </Button>
               </div>
             ) : msg ? (
-              <div className="anim-rise sl-hud rounded-full px-4 py-2 text-sm font-bold" role="status">
+              <div className="anim-rise sl-glass-bar rounded-full px-4 py-2 text-sm font-bold" role="status">
                 {msg}
               </div>
             ) : null}
           </div>
 
-          <section className="sl-surface mx-auto max-w-[1100px] rounded-sheet" aria-label="Construction dock">
+          <section className="sl-glass-bar mx-auto max-w-[1100px] rounded-[1.25rem]" aria-label="Construction dock">
             {/* category tabs */}
             <div className="flex items-center gap-1 px-2 pt-2">
               <div role="tablist" aria-label="Build categories" className="sl-noscrollbar flex flex-1 gap-1 overflow-x-auto">
@@ -745,9 +757,9 @@ export default function BuildPage() {
             </div>
 
             {dockOpen && (
-              <div className="border-t border-line/70 px-3 pb-2.5 pt-2">
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <p className="text-xs font-bold text-muted">{catDef.hint}</p>
+              <div className="border-t border-ink/[0.06] px-3 pb-2.5 pt-2">
+                <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                  <p className="text-xs font-medium text-muted">{catDef.hint}</p>
                   {cat !== 'land' && (
                     <label className="flex items-center gap-1.5 text-[11px] font-bold text-muted" title="Ask before points are spent on new pieces">
                       <input type="checkbox" defaultChecked onChange={(e) => (askBeforeSpend.current = e.target.checked)} className="accent-[var(--sl-accent)]" /> Ask before spending

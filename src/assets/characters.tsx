@@ -50,7 +50,7 @@ function Sparkle({ x, y, s = 2.4, c = '#ffd86b', className, style }: { x: number
 
 function Zzz({ x, y, size = 8 }: { x: number; y: number; size?: number }) {
   return (
-    <g fill="#9d86d6" fontWeight={800} fontFamily="Fredoka Variable, Nunito Variable, sans-serif" aria-hidden>
+    <g fill="#9d86d6" fontWeight={800} fontFamily="Bricolage Grotesque Variable, Figtree Variable, sans-serif" aria-hidden>
       <text x={x} y={y} fontSize={size} className="anim-zzz">
         z
       </text>

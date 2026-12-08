@@ -50,7 +50,7 @@ export default function ProfileTab() {
     <div className="grid gap-4 md:grid-cols-[300px_1fr]">
       <section className="sl-surface flex flex-col items-center gap-3 p-5 text-center">
         <svg viewBox="-60 -95 120 110" className="h-44 w-full" aria-hidden>
-          <ellipse cx={0} cy={6} rx={50} ry={9} fill="#c9ebcb" />
+          <ellipse cx={0} cy={6} rx={50} ry={9} fill="#dfe7d9" />
           <g className="anim-breathe">
             <Avatar cfg={avatar} pose="wave" />
           </g>
@@ -121,9 +121,9 @@ export default function ProfileTab() {
         ) : (
           <>
             <div className="grid grid-cols-3 gap-3">
-              <Stat label="Level" value={p.level ?? '—'} tint="bg-butter" />
+              <Stat label="Level" value={p.level ?? '—'} tint="bg-card2" />
               <Stat label="Focus this week" value={p.week_minutes != null ? `${p.week_minutes} min` : '—'} tint="bg-mint" />
-              <Stat label="Joined" value={p.member_since ? format(new Date(p.member_since), 'MMM yyyy') : '—'} tint="bg-lav" />
+              <Stat label="Joined" value={p.member_since ? format(new Date(p.member_since), 'MMM yyyy') : '—'} tint="bg-card2" />
             </div>
             {p.achievements && p.achievements.length > 0 && (
               <Panel title="Badges">

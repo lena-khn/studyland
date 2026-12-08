@@ -23,9 +23,9 @@ import { Notice, Panel, UserLink } from '@/features/community/bits';
 import { cn } from '@/lib/utils';
 
 const REACTIONS = [
-  { id: 'heart', icon: <Heart size={15} className="text-[#e58aab]" />, label: 'Love', on: 'bg-pink' },
-  { id: 'star', icon: <Star size={15} className="text-[#e0a92e]" />, label: 'Inspiring', on: 'bg-butter' },
-  { id: 'sparkle', icon: <Sparkles size={15} className="text-[#9d86e0]" />, label: 'Cheer', on: 'bg-lav' },
+  { id: 'heart', icon: <Heart size={15} className="text-[#e58aab]" />, label: 'Love', on: 'bg-accent-soft' },
+  { id: 'star', icon: <Star size={15} className="text-[#e0a92e]" />, label: 'Inspiring', on: 'bg-accent-soft' },
+  { id: 'sparkle', icon: <Sparkles size={15} className="text-[#9d86e0]" />, label: 'Cheer', on: 'bg-accent-soft' },
 ];
 
 export default function FeedTab() {
@@ -47,7 +47,7 @@ export default function FeedTab() {
   return (
     <div className="grid gap-4 lg:grid-cols-[230px_1fr_290px]">
       <nav aria-label="Corners" className="sl-surface sl-noscrollbar flex gap-1.5 overflow-x-auto p-2.5 lg:flex-col lg:self-start lg:overflow-visible">
-        <CornerButton on={!current} label="Everything" icon="community" onClick={() => nav('/app/community')} />
+        <CornerButton on={!current} label="Everything" icon="community" onClick={() => nav('/app/community/posts')} />
         {channels.map((c) => (
           <CornerButton key={c.id} on={c.id === current?.id} label={c.name} icon={channelIcon(c.slug)} onClick={() => nav(`/app/community/c/${c.slug}`)} />
         ))}
@@ -70,10 +70,10 @@ function CornerButton({ on, label, icon, onClick }: { on: boolean; label: string
       aria-current={on}
       className={cn(
         'group flex shrink-0 items-center gap-2.5 rounded-control py-1.5 pl-1.5 pr-3 text-left text-sm font-extrabold transition-all duration-150',
-        on ? 'bg-pink text-ink shadow-[inset_0_-3px_0_rgba(229,138,171,.35)]' : 'text-muted hover:bg-ink/[0.04] hover:text-ink',
+        on ? 'bg-accent-soft text-ink' : 'text-muted hover:bg-ink/[0.04] hover:text-ink',
       )}
     >
-      <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-transform duration-200 group-hover:-rotate-6', on ? 'bg-white' : 'bg-pink/40')}>
+      <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-transform duration-200 ', on ? 'bg-card' : 'bg-ink/[0.04]')}>
         <NavIcon name={icon} size={26} />
       </span>
       <span className="truncate">{label}</span>
@@ -134,7 +134,7 @@ function FeedColumn({ channel, channels }: { channel: Channel | null; channels: 
     <div className="flex min-w-0 flex-col gap-3">
       {channel && (
         <div className="sl-surface flex items-center gap-3 p-4">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-control bg-pink/40">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-control bg-ink/[0.04]">
             <NavIcon name={channelIcon(channel.slug)} size={34} />
           </span>
           <div className="min-w-0">
@@ -336,7 +336,7 @@ function PostCard({
           </div>
         )}
         {local.attachment?.achievement && (
-          <div className="flex items-center gap-3 rounded-tile bg-butter/50 p-2.5">
+          <div className="flex items-center gap-3 rounded-tile bg-card2 p-2.5 ring-1 ring-line">
             <AchievementBadge id={local.attachment.achievement} unlocked size={48} />
             <p className="font-display text-lg font-semibold leading-tight">{ach?.title}</p>
           </div>

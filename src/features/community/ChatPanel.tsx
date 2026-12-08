@@ -136,7 +136,7 @@ export function ChatPanel({
   return (
     <div className={cn('flex min-h-0 flex-col', className)}>
       {live === 'lost' && (
-        <p className="mb-2 flex items-center gap-2 rounded-xl bg-butter px-3 py-1.5 text-xs font-bold" role="status">
+        <p className="mb-2 flex items-center gap-2 rounded-control bg-card2 px-3 py-1.5 text-xs ring-1 ring-line" role="status">
           <WifiOff size={14} /> Reconnecting… messages will catch up.
         </p>
       )}

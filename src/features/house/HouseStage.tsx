@@ -193,7 +193,7 @@ export function HouseStage({ house, avatar, companion, onShare, extraControls, t
 }
 
 /** Cycles Automatic → Morning → Afternoon → Sunset → Night (also in Settings → Appearance). */
-function DayNightButton({ className }: { className: string }) {
+export function DayNightButton({ className }: { className: string }) {
   const env = useSettings((s) => s.environment ?? 'auto');
   const set = useSettings((s) => s.set);
   const order = ['auto', 'morning', 'afternoon', 'sunset', 'night'] as const;

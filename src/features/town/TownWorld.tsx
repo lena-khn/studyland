@@ -344,7 +344,7 @@ function PlotHouse({ plotId, layout, fallback }: { plotId: number; layout: House
   if (!visible) return <>{fallback}</>;
   return (
     <g transform={`translate(${sx - 70} ${sy - 112})`}>
-      <HouseScene house={layout} view="exterior" interactive={false} fit="content" className="" width={140} height={130} />
+      <HouseScene house={layout} view="exterior" interactive={false} fit="content" setting="flat" className="" width={140} height={130} />
     </g>
   );
 }
@@ -560,9 +560,9 @@ function Tag({ x, y, text, tone = '#fffaf3', ring = '#e9dccb', size = 9.5, star 
   const w = text.length * size * 0.58 + 18 + (star ? 12 : 0);
   return (
     <g transform={`translate(${x} ${y})`}>
-      <rect x={-w / 2} y={-size - 2} width={w} height={size * 2 + 2} rx={size + 1} fill={tone} stroke={ring} strokeWidth={1.5} />
+      <rect x={-w / 2} y={-size - 2} width={w} height={size * 2 + 2} rx={5} fill={tone} fillOpacity={0.94} stroke={ring} strokeWidth={0.8} />
       {star && <path transform={`translate(${-w / 2 + 11} ${-1}) scale(0.5)`} d="M0 -9 L2.6 -3 L9 -2.6 L4 1.6 L5.6 8 L0 4.6 L-5.6 8 L-4 1.6 L-9 -2.6 L-2.6 -3Z" fill="#f5c542" />}
-      <text x={star ? 6 : 0} textAnchor="middle" y={size * 0.38} fontSize={size} fontWeight={800} fill="#39473e" style={{ fontFamily: 'var(--font-display)' }}>
+      <text x={star ? 6 : 0} textAnchor="middle" y={size * 0.38} fontSize={size} fontWeight={600} fill="#2b3a32" style={{ fontFamily: 'var(--font-sans)' }}>
         {text}
       </text>
     </g>
@@ -572,18 +572,14 @@ function Tag({ x, y, text, tone = '#fffaf3', ring = '#e9dccb', size = 9.5, star 
 const LabelLayer = memo(function LabelLayer({ homes, sleeping, streetLabels }: Pick<WorldProps, 'homes' | 'sleeping' | 'streetLabels'>) {
   return (
     <g pointerEvents="none" aria-hidden>
-      {BUILDINGS.map((b) => {
-        const r = buildingBounds(b);
-        const [sx, sy] = iso(b.x + b.w / 2, r.y1, 0);
-        return <Tag key={b.id} x={sx} y={sy + 12} text={b.name} ring="#a8dcb6" />;
-      })}
+      {/* Building names appear on hover (in the HUD) rather than as permanent tags. */}
       {streetLabels &&
         NEIGHBORHOODS.map((n) => {
           const ps = PLOTS.filter((p) => p.neighborhood === n.id);
           const [sx, sy] = iso(ps[0].x - 0.2, ps[0].y - 0.6, 0);
           return (
             <g key={n.id} transform={`translate(${sx} ${sy})`}>
-              <text fontSize={13} fontWeight={700} fill={shade(n.color, -0.45)} stroke="#fffaf3" strokeWidth={4} paintOrder="stroke" style={{ fontFamily: 'var(--font-display)' }}>
+              <text fontSize={12} fontWeight={500} fill={shade(n.color, -0.55)} stroke="#fffaf3" strokeOpacity={0.85} strokeWidth={3.5} paintOrder="stroke" style={{ fontFamily: 'var(--font-display)' }}>
                 {n.name}
               </text>
             </g>
@@ -594,7 +590,7 @@ const LabelLayer = memo(function LabelLayer({ homes, sleeping, streetLabels }: P
         if (!h || h.kind === 'private') return null;
         const [sx, sy] = iso(p.x + PLOT_SIZE, p.y + PLOT_SIZE, 0);
         const text = h.kind === 'me' ? 'Your home' : `${(h.name ?? 'Neighbour').slice(0, 14)}`;
-        return <Tag key={p.id} x={sx - 30} y={sy + 4} text={text} tone={h.kind === 'me' ? '#f9bdd1' : h.friend ? '#ffe3ec' : '#fffaf3'} ring={h.kind === 'me' ? '#e58aab' : h.friend ? '#f3b3c8' : '#e9dccb'} size={9} star={h.featured} />;
+        return <Tag key={p.id} x={sx - 30} y={sy + 4} text={text} tone={h.kind === 'me' ? '#e2eadc' : '#fffcf6'} ring={h.kind === 'me' ? '#8daf92' : h.friend ? '#d9b8b2' : '#e3dccd'} size={8.5} star={h.featured} />;
       })}
       {sleeping.map((id) => {
         const p = PLOTS.find((q) => q.id === id);

@@ -33,7 +33,7 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-const FONT = '"Nunito Variable", Nunito, ui-rounded, system-ui, sans-serif';
+const FONT = '"Figtree Variable", system-ui, sans-serif';
 
 export interface CardOptions {
   title?: string;

@@ -1211,10 +1211,9 @@ export function PlotSign({ x, y, label }: { x: number; y: number; label: string 
     <g>
       <Shadow cx={x} cy={y} r={0.12} />
       <rect x={sx - 1.2} y={sy - 22} width={2.4} height={22} fill={WALNUT} />
-      <rect x={sx - 17} y={sy - 33} width={34} height={14} rx={5} fill="#fffaf3" {...tol(WOOD)} />
-      <text x={sx} y={sy - 23} fontSize={7.5} textAnchor="middle" fontWeight={800} fill="#6b786f">
-        {label}
-      </text>
+      {/* a blank wooden board: the plot reads as free without another floating label */}
+      <rect x={sx - 9} y={sy - 30} width={18} height={10} rx={2} fill="#e9d6b6" {...tol(WOOD)} aria-label={label} />
+      <path d={`M${sx - 6} ${sy - 25.5} h12`} stroke="#c9b08a" strokeWidth={0.8} />
       {/* a hopeful sprout */}
       <g transform={`translate(${iso(x + 0.8, y - 0.6, 0).join(' ')})`}>
         <path d="M0 0 v-7" stroke="#57ad82" strokeWidth={1.6} />

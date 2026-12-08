@@ -434,7 +434,7 @@ function Ball() {
 
 function Zzz() {
   return (
-    <g className="c-zzz" fill="#8fa6d6" fontFamily="Fredoka, Nunito, sans-serif" fontWeight={700}>
+    <g className="c-zzz" fill="#8fa6d6" fontFamily="Bricolage Grotesque Variable, Figtree Variable, sans-serif" fontWeight={700}>
       <text x={48} y={-170} fontSize={22}>z</text>
       <text x={64} y={-192} fontSize={16} opacity={0.75}>z</text>
     </g>

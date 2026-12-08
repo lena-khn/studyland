@@ -4,17 +4,17 @@
  * details (tufts, clover, flowers, pebbles), and — in Build Mode — the
  * construction grid and purchasable neighbouring blocks.
  */
-import { memo, useMemo } from 'react';
+import { memo, useId, useMemo } from 'react';
 import { BLOCK, blockKey, landBounds, ownedBlocks, parseBlockKey, type BlockKey } from './land';
 import { HALF_H, HALF_W, iso } from './iso';
 import type { HouseLayout } from './types';
 import { FaceX, FaceY, Top } from '@/assets/draw';
 
-const GRASS = '#93d977';
-const GRASS_ALT = '#8bd36f';
-const GRASS_EDGE = '#6cbf5f';
-const SOIL = '#d9a46c';
-const SOIL_DARK = '#c48b56';
+const GRASS = '#9ccb7f';
+const GRASS_ALT = '#94c477';
+const GRASS_EDGE = '#73a862';
+const SOIL = '#c99a6a';
+const SOIL_DARK = '#b0804f';
 const RIM = 12;
 
 /** Deterministic hash → [0,1). */
@@ -35,16 +35,16 @@ export const LandDefs = memo(function LandDefs() {
       {/* hand-placed blade speckles and light patches, layered over the stripes */}
       <pattern id="sl-grass-blades" width={96} height={96} patternUnits="userSpaceOnUse">
         {BLADES.map(([x, y], i) => (
-          <path key={i} d={`M${x} ${y} q1.2 -3 0.4 -5.5 M${x + 3} ${y + 1} q0.2 -3 1.6 -4.6`} stroke={i % 3 ? '#a6e28a' : '#7cc966'} strokeWidth={1.3} strokeLinecap="round" fill="none" opacity={0.85} />
+          <path key={i} d={`M${x} ${y} q1.2 -3 0.4 -5.5 M${x + 3} ${y + 1} q0.2 -3 1.6 -4.6`} stroke={i % 3 ? '#b2d996' : '#82b56b'} strokeWidth={1.3} strokeLinecap="round" fill="none" opacity={0.85} />
         ))}
         {PATCHES.map(([x, y], i) => (
-          <ellipse key={`l${i}`} cx={x} cy={y} rx={6} ry={4} fill="#b4e899" opacity={0.45} />
+          <ellipse key={`l${i}`} cx={x} cy={y} rx={6} ry={4} fill="#c0e0a6" opacity={0.45} />
         ))}
       </pattern>
       <radialGradient id="sl-meadow" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stopColor="#b9e79c" stopOpacity={0.6} />
-        <stop offset="62%" stopColor="#c6ecaa" stopOpacity={0.35} />
-        <stop offset="100%" stopColor="#d6f2bf" stopOpacity={0} />
+        <stop offset="0%" stopColor="#bcdca2" stopOpacity={0.6} />
+        <stop offset="62%" stopColor="#c8e2b0" stopOpacity={0.35} />
+        <stop offset="100%" stopColor="#d8ecc6" stopOpacity={0} />
       </radialGradient>
       <pattern id="sl-build-grid" width={32} height={32} patternUnits="userSpaceOnUse">
         <rect width={32} height={32} fill="none" stroke="#ffffff" strokeOpacity={0.75} strokeWidth={1} />
@@ -79,7 +79,7 @@ export const Meadow = memo(function Meadow({ house, scenery = true }: { house: P
   }, [b.x0, b.x1, b.y0, b.y1, scenery]);
   return (
     <g pointerEvents="none">
-      <ellipse cx={sx} cy={sy} rx={span * HALF_W * 1.05} ry={span * HALF_H * 1.05} fill="url(#sl-meadow)" />
+      {scenery && <ellipse cx={sx} cy={sy} rx={span * HALF_W * 1.05} ry={span * HALF_H * 1.05} fill="url(#sl-meadow)" />}
       {trees.map((t, i) => (
         <g key={i} className="sl-islet" style={{ animationDelay: `${-i * 1.7}s`, animationDuration: `${6.5 + (i % 3)}s` }}>
           <SceneryTree x={t.x} y={t.y} kind={t.kind} s={t.s} />
@@ -163,40 +163,102 @@ function lipPath(w: number) {
   return `${d}Z`;
 }
 
-/** One rounded soil underside beneath the whole floating plot (screen space, below the rim). */
+/**
+ * The underside of the floating plot (screen space, below the rim): a moss-fringed topsoil
+ * band, warm soil strata, then cooler rock narrowing to a craggy tip, with roots and a few
+ * stones hanging beneath. Lit from the upper left; the right face falls into shade.
+ */
 function IslandBelly({ house }: { house: Pick<HouseLayout, 'land' | 'plots'> }) {
+  const clip = useId();
   const b = landBounds(house);
   const [lx, ly] = iso(b.x0, b.y1, -RIM);
   const [bx, by] = iso(b.x1, b.y1, -RIM);
   const [rx, ry] = iso(b.x1, b.y0, -RIM);
   const span = Math.max(b.x1 - b.x0, b.y1 - b.y0);
-  const depth = Math.min(54, 24 + span * 3);
-  const ax = bx;
+  const depth = Math.min(120, 46 + span * 4.5);
+  const ax = bx + (rx - lx) * 0.02;
   const ay = by + depth;
-  const outline = `M${lx} ${ly} C${lx + (bx - lx) * 0.08} ${ly + depth * 0.55} ${ax - (bx - lx) * 0.42} ${ay} ${ax} ${ay} C${ax + (rx - bx) * 0.42} ${ay} ${rx - (rx - bx) * 0.08} ${ry + depth * 0.55} ${rx} ${ry} L${bx} ${by} Z`;
-  const right = `M${bx} ${by} L${rx} ${ry} C${rx - (rx - bx) * 0.08} ${ry + depth * 0.55} ${ax + (rx - bx) * 0.42} ${ay} ${ax} ${ay} Z`;
-  const strata = (t: number) => {
-    const y0 = ly + depth * t * 0.55;
-    const y1 = ry + depth * t * 0.55;
+  const wl = bx - lx;
+  const wr = rx - bx;
+  // a lumpy outline: shoulders under each rim corner, a few bulges, a craggy tip
+  const outline = [
+    `M${lx} ${ly}`,
+    `C${lx + wl * 0.02} ${ly + depth * 0.22} ${lx + wl * 0.14} ${ly + depth * 0.34} ${lx + wl * 0.24} ${ly + depth * 0.4}`,
+    `S${lx + wl * 0.42} ${ly + depth * 0.62} ${ax - wl * 0.3} ${ay - depth * 0.18}`,
+    `S${ax - wl * 0.12} ${ay - depth * 0.02} ${ax - 7} ${ay + 4}`,
+    `L${ax - 2} ${ay + 14} L${ax + 4} ${ay + 5}`,
+    `C${ax + wr * 0.14} ${ay - depth * 0.06} ${ax + wr * 0.3} ${ay - depth * 0.2} ${ax + wr * 0.46} ${ay - depth * 0.3}`,
+    `S${rx - wr * 0.12} ${ry + depth * 0.36} ${rx - wr * 0.04} ${ry + depth * 0.2}`,
+    `C${rx} ${ry + depth * 0.1} ${rx} ${ry + 4} ${rx} ${ry}`,
+    `L${bx} ${by} Z`,
+  ].join(' ');
+  // the shaded right half (from the front corner down to the tip)
+  const shade = `M${bx} ${by} L${rx} ${ry} L${rx} ${ay + 30} L${ax + 2} ${ay + 30} L${ax + 1} ${by + depth * 0.3} Z`;
+  // strata follow the rim, sagging towards the tip
+  const band = (t: number) => {
+    const yl = ly + depth * t * 0.62;
+    const yr = ry + depth * t * 0.62;
     const yb = by + depth * t;
-    const xl = lx + (bx - lx) * t * 0.35;
-    const xr = rx - (rx - bx) * t * 0.35;
-    return `M${xl} ${y0} Q${(xl + bx) / 2} ${(y0 + yb) / 2 + 6} ${bx} ${yb} Q${(xr + bx) / 2} ${(y1 + yb) / 2 + 6} ${xr} ${y1}`;
+    return `M${lx - 4} ${yl} Q${(lx + bx) / 2} ${(yl + yb) / 2 + depth * 0.05} ${bx} ${yb} Q${(rx + bx) / 2} ${(yr + yb) / 2 + depth * 0.05} ${rx + 4} ${yr}`;
   };
+  const bandFill = (t0: number) => `${band(t0)} L${rx + 4} ${ay + 40} L${lx - 4} ${ay + 40} Z`;
+  // moss drips hanging from the rim, deterministic
+  const drips = useMemo(() => {
+    const out: Array<{ x: number; y: number; h: number }> = [];
+    const n = Math.max(6, Math.round((rx - lx) / 22));
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n;
+      const onLeft = t < wl / (rx - lx);
+      const x = lx + (rx - lx) * t;
+      const y = onLeft ? ly + (by - ly) * ((x - lx) / wl) : by + (ry - by) * ((x - bx) / wr);
+      out.push({ x, y, h: 4 + hash01(i, 7, 3) * 9 });
+    }
+    return out;
+  }, [lx, ly, bx, by, rx, ry, wl, wr]);
   return (
     <g pointerEvents="none">
-      <ellipse cx={ax} cy={ay + 26} rx={(rx - lx) * 0.22} ry={7} fill="#2f4a3a" opacity={0.07} />
-      <path d={outline} fill="#b67c4b" />
-      <path d={right} fill="#8f5c35" opacity={0.55} />
-      <path d={strata(0.38)} stroke="#8a5a34" strokeOpacity={0.35} strokeWidth={2.2} fill="none" strokeLinecap="round" />
-      <path d={strata(0.68)} stroke="#7a4e2d" strokeOpacity={0.3} strokeWidth={2} fill="none" strokeLinecap="round" />
-      {[0.22, 0.5, 0.78].map((t, i) => (
-        <ellipse key={i} cx={lx + (bx - lx) * (0.3 + t * 0.6)} cy={ly + (by - ly) * (0.3 + t * 0.6) + depth * (0.2 + (i % 2) * 0.22)} rx={4 - i * 0.6} ry={2.4 - i * 0.3} fill="#e6c49a" opacity={0.8} />
+      <defs>
+        <clipPath id={clip}>
+          <path d={outline} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clip})`}>
+        <path d={outline} fill="#a87749" />
+        {/* deeper soil, then cool rock towards the tip */}
+        <path d={bandFill(0.34)} fill="#946640" />
+        <path d={bandFill(0.62)} fill="#8b7d70" />
+        <path d={bandFill(0.84)} fill="#7c6f64" />
+        {/* light from the upper left; the right face falls into shade */}
+        <path d={shade} fill="#3d2a1c" opacity={0.26} />
+        {/* ambient occlusion right under the grass rim */}
+        <path d={band(0.06)} stroke="#4a3122" strokeOpacity={0.3} strokeWidth={7} fill="none" />
+        <path d={band(0.34)} stroke="#6b4628" strokeOpacity={0.35} strokeWidth={1.6} fill="none" strokeLinecap="round" />
+        <path d={band(0.62)} stroke="#5d5249" strokeOpacity={0.35} strokeWidth={1.4} fill="none" strokeLinecap="round" />
+        {/* embedded pebbles and a couple of rock facets */}
+        {[0.2, 0.42, 0.66, 0.84].map((t, i) => (
+          <ellipse key={i} cx={lx + wl * (0.18 + t * 0.72)} cy={ly + (by - ly) * (0.18 + t * 0.72) + depth * (0.2 + (i % 2) * 0.16)} rx={4.2 - i * 0.5} ry={2.5 - i * 0.25} fill="#d9b88c" opacity={0.75} />
+        ))}
+        <path d={`M${ax - wl * 0.2} ${ay - depth * 0.16} l${wl * 0.08} ${-depth * 0.08} l${wl * 0.07} ${depth * 0.1} Z`} fill="#a39588" opacity={0.7} />
+        <path d={`M${ax + wr * 0.12} ${ay - depth * 0.12} l${wr * 0.07} ${-depth * 0.06} l${wr * 0.04} ${depth * 0.09} Z`} fill="#6b6057" opacity={0.6} />
+      </g>
+      {/* a soft lit edge along the left silhouette */}
+      <path d={`M${lx + 2} ${ly + 3} C${lx + wl * 0.04} ${ly + depth * 0.24} ${lx + wl * 0.14} ${ly + depth * 0.36} ${lx + wl * 0.24} ${ly + depth * 0.42}`} stroke="#e0b989" strokeOpacity={0.55} strokeWidth={2.2} fill="none" strokeLinecap="round" />
+      {/* moss fringe */}
+      {drips.map((d, i) => (
+        <path key={i} d={`M${d.x - 5} ${d.y + 1} q2 ${d.h} 5 ${d.h} q3 0 5 ${-d.h} Z`} fill={i % 3 ? '#6f9e5c' : '#5f8c50'} />
       ))}
-      <ellipse cx={bx + (rx - bx) * 0.4} cy={by + (ry - by) * 0.4 + depth * 0.45} rx={3.2} ry={2} fill="#c99a6a" opacity={0.75} />
-      <path d={`M${ax - 6} ${ay - 4} q-3 9 1 15 q3 5 -1 10`} stroke="#6f4a2c" strokeOpacity={0.6} strokeWidth={1.6} fill="none" strokeLinecap="round" />
-      <path d={`M${ax + 10} ${ay - 10} q4 7 1 12`} stroke="#6f4a2c" strokeOpacity={0.5} strokeWidth={1.3} fill="none" strokeLinecap="round" />
-      <path d={`M${lx + 6} ${ly + 4} C${lx + (bx - lx) * 0.1} ${ly + depth * 0.45} ${ax - (bx - lx) * 0.4} ${ay - 4} ${ax - 4} ${ay - 2}`} stroke="#d9a66f" strokeOpacity={0.55} strokeWidth={2.4} fill="none" strokeLinecap="round" />
+      {/* roots */}
+      <path d={`M${ax - wl * 0.16} ${ay - depth * 0.2} q-4 12 1 20 q4 7 -2 14`} stroke="#5d3e26" strokeOpacity={0.7} strokeWidth={1.6} fill="none" strokeLinecap="round" />
+      <path d={`M${ax + wr * 0.22} ${ay - depth * 0.24} q5 10 1 18`} stroke="#5d3e26" strokeOpacity={0.6} strokeWidth={1.3} fill="none" strokeLinecap="round" />
+      <path d={`M${lx + wl * 0.34} ${ly + depth * 0.5} q-3 8 0 13`} stroke="#5d3e26" strokeOpacity={0.5} strokeWidth={1.2} fill="none" strokeLinecap="round" />
+      {/* stones drifting beneath, as if they crumbled off long ago */}
+      <g className="sl-islet" style={{ animationDuration: '7.5s' }}>
+        <path d={`M${ax - 10} ${ay + 30} l6 -5 l7 2 l1 6 l-7 4 Z`} fill="#857769" />
+        <path d={`M${ax - 4} ${ay + 25} l7 2 l1 6 l-7 4 Z`} fill="#6a5e54" opacity={0.7} />
+      </g>
+      <g className="sl-islet" style={{ animationDuration: '9s', animationDelay: '-3s' }}>
+        <path d={`M${ax + wr * 0.3} ${ay + 12} l4 -3 l4 1 l1 4 l-5 3 Z`} fill="#8f8172" />
+      </g>
     </g>
   );
 }
@@ -246,7 +308,7 @@ export const LandPlot = memo(function LandPlot({ house, fresh = [] }: { house: P
                 <rect width={S} height={RIM} rx={2} fill={SOIL_DARK} />
                 <rect y={RIM - 3.5} width={S} height={3.5} fill="#a9743f" opacity={0.6} />
                 <ellipse cx={20 + hashNum(by, bx) * 26} cy={8} rx={2.2} ry={1.3} fill="#d9b080" />
-                <path d={lipPath(S)} fill="#58a952" />
+                <path d={lipPath(S)} fill="#62995a" />
               </FaceX>
             )}
           </g>
@@ -263,7 +325,7 @@ export const LandPlot = memo(function LandPlot({ house, fresh = [] }: { house: P
           );
         })}
         {/* sunlit back edges, soft shade along every edge */}
-        <path d={backEdges.join('')} stroke="#c3f0a8" strokeWidth={3} strokeLinecap="round" fill="none" opacity={0.65} />
+        <path d={backEdges.join('')} stroke="#d2ebb8" strokeWidth={3} strokeLinecap="round" fill="none" opacity={0.65} />
         <path d={edges.join('')} stroke={GRASS_EDGE} strokeWidth={1.4} strokeLinecap="round" fill="none" opacity={0.45} />
       </Top>
       {fresh.map((k) => {
@@ -379,12 +441,12 @@ export interface ExpansionOverlay {
 }
 
 /** Purchasable neighbouring blocks: dashed outline, lock and price; selection shows a grass preview. */
-export function ExpansionLayer({ o }: { o: ExpansionOverlay }) {
+export function ExpansionLayer({ o, z = -RIM + 0.5 }: { o: ExpansionOverlay; z?: number }) {
   const S = BLOCK * 32;
   const sel = new Set(o.selected);
   return (
     <g pointerEvents="none">
-      <Top x={0} y={0} z={-RIM + 0.5}>
+      <Top x={0} y={0} z={z}>
         {o.locked.map((k) => {
           const { bx, by } = parseBlockKey(k);
           return <rect key={`l${k}`} x={bx * S + 3} y={by * S + 3} width={S - 6} height={S - 6} rx={8} fill="#ffffff" fillOpacity={0.12} stroke="#ffffff" strokeOpacity={0.55} strokeDasharray="3 5" strokeWidth={1.4} />;
@@ -412,7 +474,7 @@ export function ExpansionLayer({ o }: { o: ExpansionOverlay }) {
       </Top>
       {o.candidates.map((k) => {
         const { bx, by } = parseBlockKey(k);
-        const [sx, sy] = iso(bx * BLOCK + 1, by * BLOCK + 1, -RIM);
+        const [sx, sy] = iso(bx * BLOCK + 1, by * BLOCK + 1, z - 0.5);
         const on = sel.has(k);
         return (
           <g key={`p${k}`} transform={`translate(${sx} ${sy - 4})`} className={on ? 'anim-pop' : undefined}>
@@ -425,7 +487,7 @@ export function ExpansionLayer({ o }: { o: ExpansionOverlay }) {
                   <rect x={-3.6} y={-1.6} width={7.2} height={5.6} rx={1.4} fill="#f2bd4b" stroke="#8a6420" strokeWidth={0.8} />
                   <path d="M-2.2 -1.6 v-1.6 a2.2 2.2 0 0 1 4.4 0 v1.6" stroke="#8a6420" strokeWidth={1.1} fill="none" />
                 </g>
-                <text x={4} y={3.6} textAnchor="middle" fontSize={10} fontWeight={900} fill="#39473e" fontFamily="Nunito Variable, Nunito, sans-serif">
+                <text x={4} y={3.6} textAnchor="middle" fontSize={10} fontWeight={900} fill="#39473e" fontFamily="Figtree Variable, sans-serif">
                   {o.nextPrice}
                 </text>
               </>
@@ -435,11 +497,11 @@ export function ExpansionLayer({ o }: { o: ExpansionOverlay }) {
       })}
       {o.locked.slice(0, 40).map((k) => {
         const { bx, by } = parseBlockKey(k);
-        const [sx, sy] = iso(bx * BLOCK + 1, by * BLOCK + 1, -RIM);
+        const [sx, sy] = iso(bx * BLOCK + 1, by * BLOCK + 1, z - 0.5);
         return (
           <g key={`ll${k}`} transform={`translate(${sx} ${sy - 2})`} opacity={0.85}>
             <rect x={-17} y={-8} width={34} height={16} rx={8} fill="#ffffff" fillOpacity={0.75} />
-            <text x={0} y={3.5} textAnchor="middle" fontSize={9} fontWeight={800} fill="#6b786f" fontFamily="Nunito Variable, Nunito, sans-serif">
+            <text x={0} y={3.5} textAnchor="middle" fontSize={9} fontWeight={800} fill="#6b786f" fontFamily="Figtree Variable, sans-serif">
               {o.lockedLevel ? `Lv ${o.lockedLevel}` : 'Locked'}
             </text>
           </g>

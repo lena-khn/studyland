@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
-import { Armchair, ChevronDown, Crosshair, Eye, EyeOff, Flag, Heart, Home, LocateFixed, Map as MapIcon, Minus, MoreHorizontal, Moon, Plus, Sun, Sunrise, Sunset, Users, X } from 'lucide-react';
+import { Armchair, ChevronDown, Crosshair, Eye, EyeOff, Flag, Heart, Home, LocateFixed, Minus, MoreHorizontal, Moon, Plus, Sun, Sunrise, Sunset, Users, X } from 'lucide-react';
 import { HouseScene } from '@/engine/HouseScene';
 import { unIso } from '@/engine/iso';
 import { useGame } from '@/stores/game';
@@ -31,6 +31,7 @@ import { useEvents, EVENT_KINDS } from '@/features/community/Events';
 import { town, type Neighbourhood, type TownHome } from '@/services/town';
 import { Button, Modal, Spinner } from '@/components/ui';
 import { GardenBackdrop } from '@/components/GardenBackdrop';
+import { WorldNav } from '@/components/layout/AppLayout';
 import { cn } from '@/lib/utils';
 import { isBreak } from '@/game/timer';
 import { useDayPhase, useIdle, type DayPhase } from '@/world/daynight';
@@ -632,7 +633,7 @@ export default function TownPage() {
   const lighting = <TownLighting phase={phase} homes={litHomes} />;
 
   return (
-    <div className="relative h-[calc(100dvh-62px)] overflow-hidden rounded-card md:h-[calc(100dvh-100px)]">
+    <div className="fixed inset-0 z-10 overflow-hidden bg-[#c4dfe6]">
       <GardenBackdrop variant="sky" tod={phase === 'night' ? 'night' : phase === 'sunset' ? 'sunset' : 'day'} className="h-full w-full">
         <svg
           ref={svgRef}
@@ -666,7 +667,7 @@ export default function TownPage() {
       </GardenBackdrop>
 
       {loading && (
-        <div className="absolute inset-0 grid place-items-center bg-[#fbf5ea]/60 backdrop-blur-sm">
+        <div className="absolute inset-0 grid place-items-center bg-bg/60 backdrop-blur-sm">
           <Spinner label="Walking into town" />
         </div>
       )}
@@ -680,20 +681,18 @@ export default function TownPage() {
           {/* top bar */}
           <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-2">
             <div className="pointer-events-auto flex flex-col items-start gap-2">
-              <button onClick={() => setPanel(panel === 'hood' ? null : 'hood')} className={cn(chip, 'pl-2 pr-3')} aria-expanded={panel === 'hood'}>
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-mint">
-                  <MapIcon size={16} />
-                </span>
+              <WorldNav />
+              <button onClick={() => setPanel(panel === 'hood' ? null : 'hood')} className={cn(chip, 'pl-3 pr-2.5')} aria-expanded={panel === 'hood'}>
                 <span className="text-left leading-tight">
-                  <span className="block font-display text-lead font-semibold">{hoodName}</span>
-                  <span className="block text-[11px] font-extrabold uppercase tracking-wide text-muted">{!online ? 'Exploring offline' : atHome ? 'Your neighbourhood' : 'Visiting'}</span>
+                  <span className="block font-display text-[1.05rem] font-medium">{hoodName}</span>
+                  <span className="block text-[11px] font-medium text-muted">{!online ? 'Exploring offline' : atHome ? 'Your neighbourhood' : 'Visiting'}</span>
                 </span>
-                {online && <ChevronDown size={16} className="text-muted" />}
+                {online && <ChevronDown size={15} className="text-muted" />}
               </button>
-              {hovered && <span className="anim-rise rounded-full bg-card/90 px-3 py-1 text-sm font-extrabold shadow-soft backdrop-blur">{hovered}</span>}
+              {hovered && <span className="anim-rise sl-glass-bar rounded-lg px-2.5 py-1 text-sm font-medium">{hovered}</span>}
               {online && <TownEventChip />}
               {(live.state === 'reconnecting' || live.state === 'watching' || live.state === 'denied' || townErr) && (
-                <span className="rounded-full bg-butter/90 px-3 py-1 text-xs font-extrabold shadow-soft">
+                <span className="sl-glass-bar max-w-xs rounded-lg px-3 py-1.5 text-xs font-medium">
                   {townErr ??
                     (live.state === 'reconnecting'
                       ? 'Reconnecting…'
@@ -705,9 +704,9 @@ export default function TownPage() {
             </div>
             <div className="pointer-events-auto flex items-center gap-2">
               <button onClick={() => setPanel(panel === 'online' ? null : 'online')} className={cn(chip, 'px-3')} aria-expanded={panel === 'online'} aria-label={`${onlineCount} people online here`}>
-                <span className={cn('h-2.5 w-2.5 rounded-full', live.state === 'live' ? 'bg-accent shadow-[0_0_0_3px_rgba(56,168,83,.2)]' : 'bg-ink/25')} />
-                <span className="font-extrabold tabular-nums">{onlineCount}</span>
-                <span className="hidden text-sm font-bold text-muted sm:inline">online</span>
+                <span className={cn('h-2 w-2 rounded-full', live.state === 'live' ? 'bg-accent shadow-[0_0_0_3px_color-mix(in_srgb,var(--sl-accent)_20%,transparent)]' : 'bg-ink/25')} />
+                <span className="font-semibold tabular-nums">{onlineCount}</span>
+                <span className="hidden text-sm text-muted sm:inline">online</span>
               </button>
               {online && (
                 <button onClick={() => setPanel(panel === 'friends' ? null : 'friends')} className={fab} aria-label="Friends" title="Friends" aria-expanded={panel === 'friends'}>
@@ -726,7 +725,7 @@ export default function TownPage() {
           {/* panels */}
           {panel && <div className="absolute inset-0" onClick={() => setPanel(null)} aria-hidden />}
           {panel === 'hood' && (
-            <Pop className="left-3 top-[4.6rem]" title="Neighbourhoods" onClose={() => setPanel(null)}>
+            <Pop className="left-3 top-[7.6rem]" title="Neighbourhoods" onClose={() => setPanel(null)}>
               {!online ? (
                 <p className="text-sm text-muted">{ageGroup === 'child' ? 'The shared town is for ages 13 and up — your own land is always yours to enjoy.' : 'Sign in to live in a real neighbourhood with other StudyLand players.'}</p>
               ) : (
@@ -735,7 +734,7 @@ export default function TownPage() {
                   <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto">
                     {hoods.map((h) => (
                       <li key={h.id}>
-                        <button onClick={() => travel(h.id)} className={cn('flex w-full items-center justify-between gap-2 rounded-2xl px-3 py-2 text-left transition-colors', h.id === viewing ? 'bg-mint' : 'hover:bg-ink/[0.05]')}>
+                        <button onClick={() => travel(h.id)} className={cn('flex w-full items-center justify-between gap-2 rounded-2xl px-3 py-2 text-left transition-colors', h.id === viewing ? 'bg-accent-soft' : 'hover:bg-ink/[0.04]')}>
                           <span>
                             <span className="block font-extrabold">
                               {h.name} {h.mine && <span className="text-xs font-bold text-leaf">· home</span>}
@@ -773,7 +772,7 @@ export default function TownPage() {
               ) : (
                 <>
                   {!share && (
-                    <div className="mb-3 rounded-2xl bg-butter/60 p-3 text-sm">
+                    <div className="mb-3 rounded-control bg-card2 p-3 text-sm ring-1 ring-line">
                       <p className="font-bold">You’re looking around privately — others can’t see you.</p>
                       <button className="mt-1 font-extrabold text-leaf underline decoration-2 underline-offset-2" disabled={visBusy} onClick={() => void setTownVisibility('everyone')}>
                         {visBusy ? 'Saving…' : 'Show me in town'}
@@ -791,7 +790,7 @@ export default function TownPage() {
                             <MiniAvatar cfg={p.avatar} size={32} />
                             <span className="min-w-0 flex-1">
                               <span className="block truncate font-extrabold">
-                                {p.name} {friendIds.has(p.id) && <Heart size={11} className="inline fill-[#f2849f] text-[#f2849f]" />}
+                                {p.name} {friendIds.has(p.id) && <Heart size={11} className="inline fill-terra text-terra" />}
                               </span>
                               <span className="text-xs text-muted">{STATUS_TEXT[p.status]}</span>
                             </span>
@@ -859,7 +858,7 @@ export default function TownPage() {
                     role="radio"
                     aria-checked={envMode === m}
                     onClick={() => setSettings({ environment: m })}
-                    className={cn('flex items-center gap-2 rounded-2xl px-3 py-2 text-sm font-extrabold transition-colors', m === 'auto' && 'col-span-2', envMode === m ? 'bg-mint' : 'bg-ink/[0.04] hover:bg-ink/[0.08]')}
+                    className={cn('flex items-center gap-2 rounded-2xl px-3 py-2 text-sm font-extrabold transition-colors', m === 'auto' && 'col-span-2', envMode === m ? 'bg-accent-soft text-accent-ink' : 'bg-ink/[0.035] hover:bg-ink/[0.07]')}
                   >
                     {m === 'auto' ? <Sun size={16} /> : PHASE_ICON[m]}
                     {m === 'auto' ? `Automatic (town clock: ${PHASE_LABEL[phase].toLowerCase()})` : PHASE_LABEL[m]}
@@ -875,7 +874,7 @@ export default function TownPage() {
 
           {/* selection card */}
           {sel && (selPlace || selHome || selPlayer) && (
-            <div className="anim-rise absolute inset-x-3 bottom-40 z-10 mx-auto max-w-sm rounded-card bg-card/95 p-4 shadow-lift backdrop-blur md:bottom-20">
+            <div className="anim-rise sl-surface absolute inset-x-3 bottom-40 z-10 mx-auto max-w-sm p-4 md:bottom-24">
               <button className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-ink/[0.06]" onClick={() => setSel(null)} aria-label="Close">
                 <X size={16} />
               </button>
@@ -1044,12 +1043,12 @@ export default function TownPage() {
 
 type HouseLayoutLike = NonNullable<TownHome['layout']>;
 
-const chip = 'flex items-center gap-2 rounded-full bg-card/90 py-1.5 shadow-lift backdrop-blur transition hover:-translate-y-0.5';
-const fab = 'grid h-11 w-11 place-items-center rounded-full bg-card/90 text-ink shadow-lift backdrop-blur transition hover:-translate-y-0.5 hover:bg-mint';
+const chip = 'sl-glass-bar flex h-11 items-center gap-2 rounded-[0.85rem] py-1.5 transition-colors hover:bg-card';
+const fab = 'sl-glass-bar grid h-11 w-11 place-items-center rounded-[0.85rem] text-ink/75 transition-colors hover:bg-card hover:text-ink';
 
 function Pop({ title, className, onClose, children }: { title: string; className?: string; onClose: () => void; children: ReactNode }) {
   return (
-    <div className={cn('anim-rise absolute z-20 w-[min(22rem,calc(100vw-1.5rem))] rounded-card bg-card/95 p-4 shadow-lift backdrop-blur', className)} role="dialog" aria-label={title}>
+    <div className={cn('anim-rise sl-surface absolute z-20 w-[min(22rem,calc(100vw-1.5rem))] p-4', className)} role="dialog" aria-label={title}>
       <div className="mb-2 flex items-center justify-between">
         <h2 className="text-lg">{title}</h2>
         <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-ink/[0.06]" aria-label="Close">

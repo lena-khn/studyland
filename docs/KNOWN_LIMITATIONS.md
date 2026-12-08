@@ -2,6 +2,9 @@
 
 ## Not verified yet
 
+- **Live study café not tested with two real accounts (Dec 2026).** The café branch was merged back in and its server logic (seats, pause/resume, rewards) passes the PGlite database tests, but invitations, presence, seating, timer sync and reconnection haven't been exercised end to end against the live Supabase project. Test with two accounts that are friends and in the same age group, e.g. one on `localhost:5173` and one on `localhost:5174` (separate origins keep separate sign-ins).
+- **Migration `0019_cafe_seats_lighting.sql` is not applied on the live project.** Until it is, café chairs 12–17 fail with "unknown seat" and the host lighting control errors out.
+
 - **Supabase backend not run live.** Migrations, RLS policies, SECURITY DEFINER functions, realtime room authorization, invite flows, planner sync and guest import are written and reviewed but have **not** been executed against a real project (no credentials were provided). Apply the migrations to a test project, then run authorization tests: try reading another user's rows, calling functions as another user, and joining another room's channel. Do this before launch.
 - **Playwright e2e** spec exists (`e2e/smoke.spec.ts`) but wasn't run, because browser binaries weren't installed here.
 
@@ -22,6 +25,12 @@
 - **Broadcast sender ids aren't authenticated by Supabase.** A malicious client can send a fake walk or emote for another person in the same neighbourhood. The client only accepts events for people currently present, and the effect is cosmetic, but a server-relayed channel would be needed to prevent it entirely.
 - **Players draw above the scenery layer.** Someone walking directly behind a building can appear in front of it for a moment. Full per-frame depth sorting was avoided for performance.
 - **Art refresh (houses, buildings, avatars, assets) is not part of this pass.** The town reuses the existing procedural SVG art.
+
+## My Land world
+
+- **No third-party 3D models or textures.** The brief allowed free asset sites and Blender. Neither was used: downloads need explicit approval per file, and Blender is not installed here. The whole world is original procedural SVG and GLSL instead (see `docs/ASSET_LICENSES.md`).
+- **Weather is per visit.** The rain toggle on My Land is not saved and does not follow real weather.
+- **Frame rate not measured on real devices.** The in-app preview throttles animation frames, so it could not be profiled there. The design keeps the cost low: one shader at 0.6× resolution capped at ~30 fps, parallax planes on their own GPU layers, and the pointer field sleeping when idle. "Lightweight worlds" in Settings, or Reduce motion, turns all of it off.
 
 ## Product gaps
 

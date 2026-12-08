@@ -10,7 +10,7 @@
  * be claimed by the client. Leaving, resting or taking breaks never costs anything.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Copy, Flag, Gift, Link2, ShieldOff, UserMinus, X } from 'lucide-react';
 import { friends, rooms, type FriendEntry, type RoomAccess, type RoomLighting, type StudyRoom } from '@/services/social';
 import { CloudGate } from '@/features/social/CloudGate';
@@ -75,7 +75,13 @@ function Room() {
   const [chatOpen, setChatOpen] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [hidden, setHidden] = useState(false);
-  const [invite, setInvite] = useState(false);
+  // arriving from Together → "Start a session": the Invite dialog is the next step
+  const [params, setParams] = useSearchParams();
+  const [invite, setInviteState] = useState(() => params.get('invite') === '1');
+  const setInvite = (v: boolean) => {
+    setInviteState(v);
+    if (!v && params.has('invite')) setParams({}, { replace: true });
+  };
   const [settings, setSettings] = useState(false);
   const [chatId, setChatId] = useState<string | null>(null);
   const [unread, setUnread] = useState(false);
@@ -161,7 +167,7 @@ function Room() {
   );
 
   const leave = async () => {
-    if (await r.actions.leave()) nav('/app/community/rooms');
+    if (await r.actions.leave()) nav('/app/community');
   };
 
   if (room === undefined) return <Spinner label="Opening the study room" />;
@@ -172,7 +178,7 @@ function Room() {
         title="Room unavailable"
         body={r.err ?? 'This room doesn’t exist or you’re not a member.'}
         action={
-          <Link to="/app/community/rooms">
+          <Link to="/app/community">
             <Button>Back to the lobby</Button>
           </Link>
         }
@@ -378,7 +384,7 @@ function Room() {
       {r.isHost && isPrivate && <RoomSettings open={settings} onClose={() => setSettings(false)} room={room} onSaved={() => (r.actions.ping('room'), r.actions.reload())} />}
       <GiftDialog friend={gift} onClose={() => setGift(null)} />
       <ReportDialog target={report} onClose={() => setReport(null)} onBlock={() => report?.userId && friends.block(report.userId).then(() => r.actions.reload())} />
-      <SessionComplete r={r} onLeave={() => nav('/app/community/rooms')} />
+      <SessionComplete r={r} onLeave={() => nav('/app/community')} />
     </div>
   );
 }
@@ -704,7 +710,7 @@ export function JoinInvite() {
             <>
               <h1 className="mb-2 text-2xl">{/expired/i.test(msg) ? 'Invitation expired' : 'Invitation unavailable'}</h1>
               <p className="text-muted">{msg}</p>
-              <Link to="/app/community/rooms">
+              <Link to="/app/community">
                 <Button className="mt-4">Go to the lobby</Button>
               </Link>
             </>

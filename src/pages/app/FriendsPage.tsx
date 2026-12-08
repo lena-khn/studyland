@@ -89,7 +89,7 @@ function FriendsInner() {
           <Panel title="Friend requests">
             <ul className="flex flex-col gap-2">
               {incoming.map((r) => (
-                <li key={r.id} className="anim-rise flex flex-wrap items-center gap-3 rounded-tile bg-peach/45 p-3">
+                <li key={r.id} className="anim-rise flex flex-wrap items-center gap-3 rounded-tile bg-card p-3 ring-1 ring-line">
                   <AvatarWithStatus cfg={r.from?.avatar} size={42} />
                   <span className="min-w-[8rem] flex-1">
                     {r.from && <UserLink id={r.from.id} name={r.from.display_name} className="font-display text-lead font-semibold" />}
@@ -109,7 +109,7 @@ function FriendsInner() {
             </ul>
           </Panel>
         )}
-        <Panel title={<>Friends {list && list.length > 0 && <span className="ml-1 rounded-full bg-lav px-2.5 py-0.5 text-sm">{list.length}</span>}</>} action={online > 0 ? <span className="text-sm font-extrabold text-leaf">{online} online</span> : undefined}>
+        <Panel title={<>Friends {list && list.length > 0 && <span className="ml-1 rounded-md bg-ink/[0.06] px-2 py-0.5 text-sm font-medium">{list.length}</span>}</>} action={online > 0 ? <span className="text-sm font-extrabold text-leaf">{online} online</span> : undefined}>
           {list === null ? (
             <Spinner label="Gathering your friends" />
           ) : list.length === 0 ? (
@@ -307,7 +307,7 @@ function FriendCard({
 function HouseReactions({ ownerId }: { ownerId: string }) {
   const [sent, setSent] = useState<string | null>(null);
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2 rounded-tile bg-pink/35 p-3">
+    <div className="mt-4 flex flex-wrap items-center gap-2 rounded-tile bg-card2 p-3 ring-1 ring-line">
       {['cozy', 'creative', 'lovely-garden', 'dreamy'].map((r) => (
         <Button key={r} size="sm" variant={sent === r ? 'leaf' : 'secondary'} className="capitalize" onClick={() => friends.reactHouse(ownerId, r).then(() => setSent(r)).catch(() => setSent('error'))}>
           {r.replace('-', ' ')}

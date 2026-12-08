@@ -90,7 +90,7 @@ export function TimerHud({ phase, canControl, onPause, onResume, onEnd }: { phas
   const focus = phase.phase === 'focus';
   const label = phase.paused ? 'Paused' : focus ? 'Focus' : 'Break';
   const color = phase.paused ? 'var(--hud-faint)' : focus ? 'var(--hud-focus)' : 'var(--hud-break)';
-  const ink = phase.paused ? 'var(--hud-muted)' : focus ? 'var(--sl-accent-ink)' : '#7a5212';
+  const ink = phase.paused ? 'var(--hud-muted)' : focus ? 'var(--sl-accent-ink)' : '#3f6573';
   return (
     <div
       className={cn('hud-surface hud-clock group pointer-events-auto flex items-center gap-3.5', !phase.paused && 'hud-live')}
@@ -143,7 +143,7 @@ function Choice({ label, value, options, onChange, unit }: { label: string; valu
             type="button"
             onClick={() => onChange(o)}
             aria-pressed={value === o}
-            className={cn('h-8 min-w-10 rounded-lg px-2.5 text-[13px] font-bold tabular-nums transition', value === o ? 'bg-[var(--hud-sel)] text-[var(--hud-on-sel)] shadow-[inset_0_-2px_0_var(--sl-accent-edge)]' : 'bg-[var(--hud-hover)] text-[var(--hud-ink)] hover:bg-[var(--hud-press)]')}
+            className={cn('h-8 min-w-10 rounded-lg px-2.5 text-[13px] font-bold tabular-nums transition', value === o ? 'bg-[var(--hud-sel)] text-[var(--hud-on-sel)]' : 'bg-[var(--hud-hover)] text-[var(--hud-ink)] hover:bg-[var(--hud-press)]')}
           >
             {o}
             {unit && value === o ? <span className="ml-0.5 text-[11px] opacity-70">{unit}</span> : null}
@@ -422,7 +422,7 @@ export function ViewSettings({
                 disabled={!canLight}
                 onClick={() => onLighting(l.id)}
                 title={l.id === 'auto' ? 'Follows each person’s own clock' : undefined}
-                className={cn('h-8 rounded-lg text-[12px] font-bold transition disabled:cursor-default', lighting === l.id ? 'bg-[var(--hud-sel)] text-[var(--hud-on-sel)] shadow-[inset_0_-2px_0_var(--sl-accent-edge)]' : 'bg-[var(--hud-hover)] text-[var(--hud-ink)] enabled:hover:bg-[var(--hud-press)] disabled:opacity-50')}
+                className={cn('h-8 rounded-lg text-[12px] font-bold transition disabled:cursor-default', lighting === l.id ? 'bg-[var(--hud-sel)] text-[var(--hud-on-sel)]' : 'bg-[var(--hud-hover)] text-[var(--hud-ink)] enabled:hover:bg-[var(--hud-press)] disabled:opacity-50')}
               >
                 {l.label}
               </button>

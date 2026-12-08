@@ -100,7 +100,7 @@ function ClubCard({ c, onOpen }: { c: Club; onOpen: () => void }) {
               <Users size={12} /> {c.members} · {c.week_minutes} min this week
             </span>
           </span>
-          {c.invited && <span className="rounded-full bg-butter px-2 py-0.5 text-[11px] font-extrabold">Invited</span>}
+          {c.invited && <span className="rounded-md bg-terra-soft px-2 py-0.5 text-[11px] font-semibold text-terra">Invited</span>}
           {c.my_role === 'owner' && <Crown size={15} className="text-[#e0a92e]" aria-label="You host this club" />}
         </span>
         {c.description && <span className="line-clamp-2 text-sm text-muted">{c.description}</span>}

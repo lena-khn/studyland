@@ -10,6 +10,8 @@ export default defineConfig({
   // Tailwind runs as a Vite plugin; an inline (empty) PostCSS config stops Vite from
   // picking up stray postcss configs in parent folders.
   css: { postcss: { plugins: [] } },
+  // other sessions' git worktrees live under .claude/; watching their builds crashes the dev server
+  server: { watch: { ignored: ['**/.claude/**', '**/dist/**'] } },
   build: {
     rollupOptions: {
       output: {

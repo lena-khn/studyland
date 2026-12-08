@@ -16,7 +16,7 @@ import { blinkAt } from './rig';
 
 export type Species = 'panda' | 'llama' | 'bunny' | 'cat' | 'bear' | 'capybara' | 'duck' | 'frog' | 'fox' | 'hamster' | 'dog' | 'penguin';
 export const SPECIES: Species[] = ['panda', 'llama', 'bunny', 'cat', 'bear', 'capybara', 'duck', 'frog', 'fox', 'hamster'];
-export type CritterMood3D = 'idle' | 'walk' | 'sit' | 'sleep' | 'play' | 'happy';
+export type CritterMood3D = 'idle' | 'walk' | 'sit' | 'sleep' | 'play' | 'happy' | 'work';
 
 /** Seamless sprite loops per mood (all motion terms repeat within L). */
 export const CRITTER_LOOPS: Record<CritterMood3D, { L: number; N: number }> = {
@@ -26,6 +26,7 @@ export const CRITTER_LOOPS: Record<CritterMood3D, { L: number; N: number }> = {
   walk: { L: (2 * Math.PI) / 9, N: 8 },
   play: { L: (2 * Math.PI) / 5, N: 8 },
   happy: { L: (2 * Math.PI) / 5, N: 8 },
+  work: { L: (2 * Math.PI) / 3, N: 8 },
 };
 
 type Ears = 'round' | 'cat' | 'fox' | 'bunny' | 'llama' | 'floppy' | 'tiny' | 'none';
@@ -235,9 +236,11 @@ export interface CritterProps {
   shadows?: boolean;
   /** render the exact pose at this time (sprite frames) */
   fixedTime?: number;
+  /** Where to look, -1..1 on each axis (screen space, +y = up). Read every frame, so pass a stable mutable ref. */
+  gaze?: { current: { x: number; y: number } };
 }
 
-export const Critter = memo(function Critter({ kind, mood = 'idle', color, seed = 3, shadows = true, fixedTime }: CritterProps) {
+export const Critter = memo(function Critter({ kind, mood = 'idle', color, seed = 3, shadows = true, fixedTime, gaze }: CritterProps) {
   const sp = speciesOf(kind);
   const s = SPECS[sp];
   const fur = color && !s.patches ? color : s.fur;
@@ -254,6 +257,7 @@ export const Critter = memo(function Critter({ kind, mood = 'idle', color, seed 
   const eyes = useRef<THREE.Group>(null);
   const arcs = useRef<THREE.Group>(null);
   const feet = [useRef<THREE.Group>(null), useRef<THREE.Group>(null)];
+  const paws = [useRef<THREE.Mesh>(null), useRef<THREE.Mesh>(null)];
   const moodRef = useRef(mood);
   moodRef.current = mood;
   const fixedRef = useRef(fixedTime);
@@ -317,6 +321,26 @@ export const Critter = memo(function Critter({ kind, mood = 'idle', color, seed 
       y = -0.012;
       hx = 0.06 * Math.sin(t * 0.55);
     }
+    // busy with something in front of them: head bowed, small rhythmic bob, paws taking turns
+    if (m === 'work') {
+      y = 0.005 * Math.abs(Math.sin(t * 3));
+      sq = 1 + 0.02 * Math.sin(t * 6);
+      hx = 0.22 + 0.04 * Math.sin(t * 3);
+      hz = 0.06 * Math.sin(t * 0.8);
+    }
+    paws.forEach((pw, i) => {
+      if (!pw.current) return;
+      const busy = m === 'work' ? Math.max(0, Math.sin(t * 6 + i * Math.PI)) : 0;
+      const ty = bb * 1.05 + busy * 0.022;
+      const tz = bc * 0.62 + busy * 0.02;
+      pw.current.position.y += (ty - pw.current.position.y) * (fixed ? 1 : Math.min(1, k * 3));
+      pw.current.position.z += (tz - pw.current.position.z) * (fixed ? 1 : Math.min(1, k * 3));
+    });
+    // follow the cursor a little (never while asleep)
+    const g = gaze?.current;
+    const gy = g && m !== 'sleep' ? g.x * (m === 'work' ? 0.25 : 0.55) : 0;
+    if (g && m !== 'sleep') hx -= g.y * (m === 'work' ? 0.1 : 0.22);
+    h.rotation.y += (gy - h.rotation.y) * (fixed ? 1 : k);
     b.position.y += (y - b.position.y) * k * 2;
     b.scale.y = sq;
     b.scale.x = b.scale.z = 1 + (1 - sq) * 0.5;
@@ -355,7 +379,7 @@ export const Critter = memo(function Critter({ kind, mood = 'idle', color, seed 
         {/* paws & feet */}
         {[1, -1].map((side, i) => (
           <group key={side}>
-            <mesh position={[side * ba * 0.62, bb * 1.05, bc * 0.62]} material={s.patches ? accentM : furM} scale={[0.028, 0.034, 0.028]}>
+            <mesh ref={paws[i]} position={[side * ba * 0.62, bb * 1.05, bc * 0.62]} material={s.patches ? accentM : furM} scale={[0.028, 0.034, 0.028]}>
               <sphereGeometry args={[1, 16, 12]} />
             </mesh>
             <group ref={feet[i]} position={[side * ba * 0.48, 0.03, 0.02]}>

@@ -40,8 +40,8 @@ async function achievementCard(id: string, title: string, desc: string, name: st
     });
     ctx.drawImage(img, 80, 120, 290, 290);
   }
-  const D = '"Fredoka Variable", Fredoka, "Nunito Variable", Nunito, system-ui, sans-serif';
-  const F = '"Nunito Variable", Nunito, system-ui, sans-serif';
+  const D = '"Bricolage Grotesque Variable", "Figtree Variable", system-ui, sans-serif';
+  const F = '"Figtree Variable", system-ui, sans-serif';
   ctx.fillStyle = '#357f58';
   ctx.font = `800 28px ${F}`;
   ctx.fillText('Achievement unlocked', 400, 210);

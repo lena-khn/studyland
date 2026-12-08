@@ -34,9 +34,9 @@ export const THEME_PALETTES: Record<LandTheme, ThemePalette> = {
 };
 
 const SKY = {
-  day: 'linear-gradient(180deg, #7ccdf2 0%, #a9def6 38%, #d8f1f8 68%, #f3fbf4 100%)',
-  sunset: 'linear-gradient(180deg, #8fb7ee 0%, #f5b7cd 45%, #ffd9b8 75%, #fff3df 100%)',
-  night: 'linear-gradient(180deg, #2f3d6b 0%, #4a5d92 50%, #7d8fb8 100%)',
+  day: 'linear-gradient(180deg, #a9cfdc 0%, #c4dfe6 38%, #e1ece9 68%, #f3f1e6 100%)',
+  sunset: 'linear-gradient(180deg, #9cb3cf 0%, #e3bcc0 45%, #f1d5bd 75%, #f7eddc 100%)',
+  night: 'linear-gradient(180deg, #27314f 0%, #3c4b70 50%, #66748f 100%)',
 };
 
 export function GardenBackdrop({
@@ -73,7 +73,7 @@ export function GardenBackdrop({
         ) : (
           <div className="absolute right-[7%] top-[5%] h-24 w-24">
             <div className="anim-glow absolute -inset-10 rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,240,170,0.75) 0%, rgba(255,240,170,0) 68%)' }} />
-            <div className="absolute inset-3 rounded-full bg-[#ffe680] shadow-[inset_-6px_-8px_0_rgba(242,189,75,0.45)]" />
+            <div className="absolute inset-3 rounded-full bg-[#f7e3a3] shadow-[0_0_40px_10px_rgba(247,227,163,0.35)]" />
           </div>
         )}
         {/* clouds */}

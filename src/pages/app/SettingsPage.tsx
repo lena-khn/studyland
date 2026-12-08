@@ -222,6 +222,7 @@ export default function SettingsPage() {
           </div>
         </fieldset>
         <Toggle checked={s.reducedMotion} onChange={(v) => s.set({ reducedMotion: v })} label="Reduce motion" description="Pauses decorative animations. Your device’s setting is respected automatically too." />
+        <Toggle checked={s.lightScenes} onChange={(v) => s.set({ lightScenes: v })} label="Lightweight worlds" description="Shows My Land as a still illustration: no animated sky, particles or parallax. Easier on older devices and batteries." />
         <Row label="Interface size">
           <Select value={s.uiScale} onChange={(e) => s.set({ uiScale: Number(e.target.value) })} className="w-48">
             <option value={0.9}>Compact</option>

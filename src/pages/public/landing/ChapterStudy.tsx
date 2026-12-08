@@ -199,15 +199,15 @@ export function ChapterStudy() {
             <circle r={R + 30} fill="none" stroke="#f1dcb5" strokeWidth={6} />
             <circle r={R} fill="none" stroke="#e7f3df" strokeWidth={20} />
             <circle data-ring r={R} fill="none" stroke="#46a83a" strokeWidth={20} strokeLinecap="round" strokeDasharray={CIRC} transform="rotate(-90)" />
-            <text ref={clock} y={18} textAnchor="middle" fontFamily="Fredoka Variable, Fredoka, sans-serif" fontWeight={600} fontSize={64} fill="#1f3a2a">
+            <text ref={clock} y={18} textAnchor="middle" fontFamily="Bricolage Grotesque Variable, Figtree Variable, sans-serif" fontWeight={600} fontSize={64} fill="#1f3a2a">
               25:00
             </text>
-            <text y={58} textAnchor="middle" fontFamily="Nunito Variable, Nunito, sans-serif" fontWeight={800} fontSize={18} fill="#5d6b62">
+            <text y={58} textAnchor="middle" fontFamily="Figtree Variable, sans-serif" fontWeight={800} fontSize={18} fill="#5d6b62">
               demo session
             </text>
             <g ref={done} transform="translate(0 -158)">
               <rect x={-120} y={-30} width={240} height={52} rx={26} fill={PAL.gold} />
-              <text y={6} textAnchor="middle" fontFamily="Fredoka Variable, Fredoka, sans-serif" fontWeight={600} fontSize={26} fill="#5a3a06">
+              <text y={6} textAnchor="middle" fontFamily="Bricolage Grotesque Variable, Figtree Variable, sans-serif" fontWeight={600} fontSize={26} fill="#5a3a06">
                 +25 Study Points
               </text>
               <Sparkle x={-140} y={-24} s={1.2} color={PAL.gold} className="lw-twinkle" />
@@ -236,7 +236,7 @@ export function ChapterStudy() {
             ))}
             <g data-tag transform="translate(0 -170)">
               <rect x={-110} y={-24} width={220} height={40} rx={20} fill="#fffaf0" />
-              <text y={3} textAnchor="middle" fontFamily="Nunito Variable, Nunito, sans-serif" fontWeight={800} fontSize={17} fill="#1f3a2a">
+              <text y={3} textAnchor="middle" fontFamily="Figtree Variable, sans-serif" fontWeight={800} fontSize={17} fill="#1f3a2a">
                 points → bricks & seeds
               </text>
             </g>

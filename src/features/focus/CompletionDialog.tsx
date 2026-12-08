@@ -4,7 +4,8 @@
  * another, and the points are tied back to something real on your land.
  * Never guilt, streak pressure or "don't stop now" — the suggested next step is a break.
  */
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Coffee, Hammer } from 'lucide-react';
 import { useTimer } from '@/stores/timer';
 import { usePlan } from '@/stores/plan';
@@ -35,7 +36,19 @@ export function CompletionDialog() {
   const wallet = useGame((s) => s.wallet);
   const reduced = usePrefersReducedMotion(settings.reducedMotion);
   const nav = useNavigate();
-  if (!summary || summary.kind !== 'focus') return null;
+  // On the Focus page the scene celebrates first (hops, petals, the finished
+  // piece); the summary follows once that moment has landed.
+  const onFocus = useLocation().pathname.startsWith('/app/focus');
+  const [ready, setReady] = useState(false);
+  const key = summary?.endedAt;
+  useEffect(() => {
+    if (!key) return setReady(false);
+    if (!onFocus || reduced) return setReady(true);
+    setReady(false);
+    const t = window.setTimeout(() => setReady(true), 3400);
+    return () => window.clearTimeout(t);
+  }, [key, onFocus, reduced]);
+  if (!summary || summary.kind !== 'focus' || !ready) return null;
   const min = summary.durationMs / 60000;
   const longNext = cycle >= settings.longEvery;
   const shortSession = min < ECONOMY.focus.shortMinutes;
@@ -46,6 +59,7 @@ export function CompletionDialog() {
     <Modal open onClose={dismiss} title="Session complete" hero>
       <div className="flex flex-col items-center text-center">
         {/* stage: soft sunburst, the companion mid-hop, a single confetti puff */}
+        {!onFocus && (
         <div className="relative -mx-6 mb-1 grid h-48 w-[calc(100%+3rem)] place-items-center overflow-hidden bg-[radial-gradient(60%_80%_at_50%_100%,#fff1c2_0%,#fff7e3_55%,transparent_100%)] dark:bg-[radial-gradient(60%_80%_at_50%_100%,#4b4330_0%,transparent_100%)]">
           <svg viewBox="-100 -100 200 200" className="absolute top-6 h-64 w-64 opacity-60 anim-pop" aria-hidden>
             {Array.from({ length: 12 }).map((_, i) => (
@@ -73,6 +87,7 @@ export function CompletionDialog() {
             </g>
           </svg>
         </div>
+        )}
 
         <h3 className="sl-world-title text-[2.1rem]">You did it!</h3>
         <p className="mt-1 text-lead font-bold text-ink/80">

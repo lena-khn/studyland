@@ -5,6 +5,27 @@ the same universe while letting each one have its own corner of the world.
 Art rules (outlines, perspective, palette per asset) live in
 [ASSET_STYLE_GUIDE.md](ASSET_STYLE_GUIDE.md).
 
+## Direction (Dec 2026 refinement)
+
+Cute, not childish. Neutral warm surfaces carry the UI so the illustrations and
+characters are the most colourful things on screen.
+
+- **Palette:** warm cream `--sl-bg #f5f0e6`, paper `--sl-card #fffcf6`, charcoal-green
+  text `#2b3a32`, muted sage accent `--sl-accent #4a7757` (white text 5.1:1).
+  Supporting hues (pink, sky, butter, lavender, peach) are dusty and low-chroma.
+  Terracotta `--sl-terra #bf6e4b` is rare: live status, invitations, unread badges.
+  Honey `--sl-yellow-strong` is for points and achievements only.
+- **Type:** Bricolage Grotesque Variable (640–700, tight tracking) for titles and the timer, Figtree Variable
+  for UI. `bold`/`extrabold`/`black` are remapped to 620/660/700 app-wide.
+- **Radii:** control 0.75rem · tile 0.875rem · card 1.125rem · sheet 1.5rem.
+- **Buttons:** flat fills, a hairline inner edge and a small press. No 3D edge.
+- **Icons:** lucide, 1.75–2.1 stroke, for navigation and controls. Illustrated
+  `NavIcon`s are for art moments only.
+- **World grades:** `.sl-world-grade` behind content pages, `.tw-afternoon` and
+  friends in Town, pull the procedural art toward a calmer palette.
+- **Full-screen worlds** (Town, study café) hide the sidebar and top bar and use
+  `WorldNav` / `.sl-glass-bar` floating controls.
+
 ## Surfaces
 
 Everything that sits on top of the illustrated world is **solid**. No
@@ -37,7 +58,7 @@ Use the named tokens, not raw hex or arbitrary sizes. `cn()` knows all of them
   `rounded-sheet` 2rem (dialogs, page-level panels) · `rounded-blob`.
 - **Type scale:** `text-label` 13px · `text-small` 15px · `text-lead` 17px ·
   `text-title` 22px · `text-display` 32px · `text-hero` 40px · `text-timer`
-  80px. Fredoka (display) for headings, numbers and labels on art; Nunito for
+  80px. Bricolage Grotesque (display) for headings, numbers and labels on art; Figtree for
   body. Page titles use `.sl-world-title`.
 - **Spacing:** 4px grid. Page gutters 12px mobile / 24px desktop; 20px between
   panels.
@@ -90,11 +111,8 @@ Use the named tokens, not raw hex or arbitrary sizes. `cn()` knows all of them
   `HouseScene.frameInset` keeps the land clear of docks.
 - **Content pages** are capped at 1180px and centred. Each route pans the world
   to its own zone (village, garden, orchard, riverside, plot).
-- **Focus** is the exception: no sidebar, no HUD, no bottom bar — one quiet
-  "My Land" link, one ring, one big timer, one primary action. Extras shrink to
-  Sounds + Fullscreen while a session runs and fade until reached for. By day
-  it's a cream room; at night it's a dim room lit by a warm lamp glow (a nested
-  `.dark` scope — `.dark` re-points Tailwind's `--color-*` tokens so this works).
+- **Focus** is a full-screen place, not a page (`src/features/focus/scene`).
+  See *Focus scenes* below.
 - **Shop** is a shop, not a grid of cards: awning, a panda shopkeeper on the
   counter, striped wallpaper and continuous shelves (`.sl-shelves` draws one
   plank per fixed-height grid row) with paper price tags on strings.
@@ -136,3 +154,92 @@ CSS source order, which was effectively random.
 - The Reduce motion setting pauses ambient loops and **skips** entrance
   animations, so nothing stays frozen at opacity 0.
 - Small text on the world always gets a solid backing (`.sl-caption`, `.sl-hud`).
+
+## Focus scenes (Dec 2026)
+
+The Focus timer is the reference for the app's art and motion direction.
+
+- **Composition, back to front:** painted SVG backdrop split into parallax
+  layers (sky · clouds · far · mid · near) → the 3D companion and its work
+  (`Diorama`, react-three-fiber, transparent canvas) → foreground framing →
+  the clock → a three-button dock. No cards, no stats on screen.
+- **Nine places, one per activity:** four rooms (study, kitchen, bakery,
+  parlour) and five outdoor spots (oak, garden, overlook, clearing, lake).
+  The space behind the clock (roughly the middle third, top half) is kept
+  clear in every place: suns, windows, frames and lamps sit to the sides.
+- **Palette:** one `ScenePalette` per day phase (`scene/palette.ts`), built on
+  atmospheric perspective — further layers are lighter, bluer and lower in
+  contrast. Greens are sage, skies are dusty. The flowers, lamp light and sun
+  are the only saturated notes. The same palette drives the 3D light rig.
+- **The scene is the progress bar:** each activity grows its piece with the
+  session (seeds → blooms, batter → cake, blank canvas → landscape, planks →
+  birdhouse with a guest). New pieces arrive with `<Pop>` (spring scale with
+  squash & stretch). A 3px hairline under the clock is the only explicit bar.
+- **Clock type:** `.sl-clock` — Bricolage Grotesque 300, opsz 96, tabular,
+  −0.045em tracking, `clamp(6.2rem, 15vw, 12.5rem)`. Digits change with a short
+  rise-and-settle (≈300ms, 3px blur); titles ("Well done", mode names) arrive
+  letter by letter with a slight skew (`TitleCard`).
+- **Motion budget:** one rAF loop (`usePointerSpring`) writes `--px/--py` for
+  parallax and feeds the companion's gaze; clouds `[data-repel]` drift away
+  from the cursor and spring back. While focusing, parallax drops to 45% and
+  the interface fades after 3.5 still seconds. Ambient loops are 5–120s.
+  Focus ↔ break is a colour veil with the mode's name and an iris that opens
+  on the new scene. Completion: three hops, the finished piece sparkles, a
+  single fall of paper petals, then the summary dialog (3.4s later).
+- **Companion:** `Critter` gained a `work` mood (head bowed, paws taking turns)
+  and an optional `gaze` ref. Tap it (or use the hidden "Pet" button) for a
+  hop and a heart — affection only, no reward.
+- **Chrome:** `.fx-bar` (solid, scene-tinted, 12px radius), `.fx-icon`,
+  `.fx-panel` (popovers, 18px radius). Mode switching is quiet uppercase words
+  with a sliding dot, not a segmented pill. The primary action is the only
+  filled, dark element on screen.
+- **Reduce motion / low power:** `.fx-still` freezes every ambient loop, the
+  pointer spring stops, digits swap instantly and the veil is skipped.
+  `isLowPower()` (≤4 cores, ≤4GB, Save-Data) renders at dpr 1 without shadow
+  maps.
+- **Keys:** Space start/pause · F end · R reset · H hide interface · Esc show.
+
+## My Land & Town: one world (Dec 2026)
+
+My Land, Build mode and the Town map draw the same house with the same engine
+(`engine/HouseScene`) and now also stand on the same ground:
+
+- `HouseScene setting="lot"` (My Land, Build) — the player's lot in town
+  (`features/land/TownLot.tsx`): Town's grass and cobble patterns, a lighter
+  mown lawn for the owned blocks (like "your plot" on the Town map), hedges at
+  the back and sides, a white picket fence and gate on the street side, a
+  sidewalk with lanterns and a bench, the street, and the neighbours' gardens —
+  all built from the Town components (`Tree`, `Bush`, `FlowerPatch`,
+  `StreetLight`, `Mailbox`, `ParkBench`) and their pre-rendered sprites. One
+  block of open verge on every side is where land expansion is offered.
+- `setting="flat"` (Town map plot) — just the lawn under the house.
+- `setting="island"` (default) — the old floating plot, kept for the landing
+  page and legacy previews only.
+- Light: the lot uses Town's grade classes (`tw-grade tw-<phase>`), so a house
+  is lit the same at the same hour in both places.
+- Construction feedback (HouseScene, any interactive scene): new pieces get a
+  one-shot `sl-build-in` (objects: drop + squash + dust puff), `sl-wall-in`
+  (rise from the floor), `sl-roof-in` (settle), `sl-floor-in` (fade up). The
+  selected object lifts (`sl-lifted`) over a breathing ring. All off with
+  Reduce motion.
+- HUD: one glass system (`sl-glass-bar`). My Land keeps the camera on the right
+  edge and everything else behind "More"; Inside/Outside, floors and walls live
+  in the bottom land dock next to Build / Grow land / Paint.
+
+## Together: the commons (Dec 2026)
+
+- Opens on `features/community/Commons.tsx`: an original illustration of the
+  town commons with **your own avatar and companion** at a long study table and
+  empty chairs — no stand-in people. Layered parallax and springy details use the
+  landing page's pointer field (`data-fx`), the title rises out of a mask
+  (`RisingTitle`) and the picture opens with an elliptical reveal.
+- The page is one cream paper sheet over the sky; sections are typographic
+  (display headings, no boxed cards); section nav is a pill with a spring
+  indicator.
+- Rooms home order: invitations → Live now (one featured room large, the rest as
+  tiles; previews draw the real people in the room from `rooms.people`) →
+  "Pull up a chair" (start a session / invite a friend / join by link) → friends
+  around → your / open / public rooms → around the commons.
+- Every room is the one shared study café (`/app/study/:id`). "Invite a friend"
+  sends real server invitations right after the room is created; arriving with
+  `?invite=1` opens the room's Invite dialog.

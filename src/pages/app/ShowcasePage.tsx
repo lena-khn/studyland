@@ -109,10 +109,10 @@ function Inner() {
                 onClick={() => setCat(c.id)}
                 className={cn(
                   'group flex items-center gap-2 rounded-2xl py-1.5 pl-1.5 pr-4 text-sm font-extrabold transition-all duration-150',
-                  on ? 'bg-peach text-ink shadow-[0_4px_0_0_#f0b48c]' : 'bg-card text-muted shadow-soft ring-1 ring-line/70 hover:-translate-y-0.5 hover:text-ink',
+                  on ? 'bg-ink text-bg' : 'bg-card text-muted ring-1 ring-line/70 hover:text-ink',
                 )}
               >
-                <span className={cn('grid h-8 w-8 place-items-center rounded-xl transition-transform group-hover:-rotate-6', on ? 'bg-white' : 'bg-peach/50')}>
+                <span className={cn('grid h-8 w-8 place-items-center rounded-xl transition-transform ', on ? 'bg-card/15' : 'bg-ink/[0.04]')}>
                   <NavIcon name={c.icon} size={24} />
                 </span>
                 {c.label}
@@ -122,7 +122,7 @@ function Inner() {
         </div>
         <p className="-mt-1 px-1 text-sm text-muted">{def.blurb}</p>
         {msg && (
-          <p className="rounded-2xl bg-butter px-4 py-2.5 text-sm font-bold shadow-soft" role="status">
+          <p className="rounded-control bg-card2 px-4 py-2.5 text-sm ring-1 ring-line" role="status">
             {msg}
           </p>
         )}
@@ -143,7 +143,7 @@ function Inner() {
                   </div>
                   <div className="flex flex-wrap gap-1.5 px-1">
                     {factChips(f).map((c) => (
-                      <span key={c} className="rounded-full bg-peach/60 px-2.5 py-0.5 text-xs font-extrabold">
+                      <span key={c} className="rounded-md bg-ink/[0.05] px-2 py-0.5 text-xs font-medium">
                         {c}
                       </span>
                     ))}
@@ -208,7 +208,7 @@ function Inner() {
           ) : (
             <ol className="flex flex-col gap-1.5">
               {ranking.map((r, i) => (
-                <li key={r.user_id} className={cn('flex items-center gap-2 rounded-2xl px-2 py-1.5 text-sm', i < 3 ? 'bg-butter/60' : 'bg-ink/[0.03]')}>
+                <li key={r.user_id} className={cn('flex items-center gap-2 rounded-2xl px-2 py-1.5 text-sm', i < 3 ? 'bg-accent-soft/70' : 'bg-ink/[0.03]')}>
                   <span className="w-5 text-right font-display font-semibold text-muted">{i + 1}</span>
                   <MiniAvatar cfg={r.avatar} size={30} />
                   <span className="flex-1 truncate font-bold">{r.display_name}</span>

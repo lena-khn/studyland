@@ -223,6 +223,7 @@ export function FloorTileView({
   sideLeft,
   sideRight,
   outdoor,
+  className,
 }: {
   L: number;
   x: number;
@@ -231,18 +232,21 @@ export function FloorTileView({
   sideLeft: boolean;
   sideRight: boolean;
   outdoor: boolean;
+  className?: string;
 }) {
   if (outdoor) {
     return (
-      <Top x={x} y={y} z={1}>
-        <rect width={32} height={32} fill={`url(#pat-${m})`} />
-      </Top>
+      <g className={className}>
+        <Top x={x} y={y} z={1}>
+          <rect width={32} height={32} fill={`url(#pat-${m})`} />
+        </Top>
+      </g>
     );
   }
   const z0 = floorTop(L) - SLAB;
   const edge = L === 0 ? '#e9d9c4' : '#f3e4d2';
   return (
-    <g>
+    <g className={className}>
       {sideLeft && (
         <g>
           <polygon points={pts([iso(x, y + 1, z0 + SLAB), iso(x + 1, y + 1, z0 + SLAB), iso(x + 1, y + 1, z0), iso(x, y + 1, z0)])} fill={edge} {...tol(edge, 0.55)} />

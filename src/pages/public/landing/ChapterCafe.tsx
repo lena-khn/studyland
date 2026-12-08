@@ -158,13 +158,13 @@ export function ChapterCafe() {
             <path d="M-40 -70 L0 -110 L40 -70" stroke="#4d5d66" strokeWidth={3} fill="none" />
             <rect x={-190} y={-70} width={380} height={230} rx={18} fill={PAL.wood} />
             <rect x={-174} y={-54} width={348} height={198} rx={10} fill="#2f5d4a" />
-            <text y={-14} textAnchor="middle" fontFamily="Nunito Variable, Nunito, sans-serif" fontWeight={800} fontSize={20} fill="#cfe9d9">
+            <text y={-14} textAnchor="middle" fontFamily="Figtree Variable, sans-serif" fontWeight={800} fontSize={20} fill="#cfe9d9">
               Group focus · 4 friends
             </text>
-            <text ref={clock} y={66} textAnchor="middle" fontFamily="Fredoka Variable, Fredoka, sans-serif" fontWeight={600} fontSize={78} fill="#fff8ec">
+            <text ref={clock} y={66} textAnchor="middle" fontFamily="Bricolage Grotesque Variable, Figtree Variable, sans-serif" fontWeight={600} fontSize={78} fill="#fff8ec">
               25:00
             </text>
-            <text y={118} textAnchor="middle" fontFamily="Nunito Variable, Nunito, sans-serif" fontWeight={800} fontSize={16} fill="#ffd23f">
+            <text y={118} textAnchor="middle" fontFamily="Figtree Variable, sans-serif" fontWeight={800} fontSize={16} fill="#ffd23f">
               demo room · illustrated friends
             </text>
           </g>
@@ -222,7 +222,7 @@ export function ChapterCafe() {
                 <Kid x={s.x} y={s.seatY} s={2.5} cfg={s.cfg} pose={s.pose} facing={s.facing}>
                   <g transform="translate(0 -66)">
                     <rect x={-26} y={-11} width={52} height={20} rx={10} fill="#fff8ec" />
-                    <text y={4} textAnchor="middle" fontFamily="Nunito Variable, Nunito, sans-serif" fontWeight={800} fontSize={10} fill="#1d2a24">
+                    <text y={4} textAnchor="middle" fontFamily="Figtree Variable, sans-serif" fontWeight={800} fontSize={10} fill="#1d2a24">
                       {s.name} · demo
                     </text>
                   </g>
@@ -255,7 +255,7 @@ export function ChapterCafe() {
           {/* sign */}
           <g transform="translate(800 210)">
             <rect x={-230} y={-50} width={460} height={96} rx={20} fill="#2f8f6a" />
-            <text y={18} textAnchor="middle" fontFamily="Fredoka Variable, Fredoka, sans-serif" fontWeight={600} fontSize={60} fill="#fff8ec">
+            <text y={18} textAnchor="middle" fontFamily="Bricolage Grotesque Variable, Figtree Variable, sans-serif" fontWeight={600} fontSize={60} fill="#fff8ec">
               Study Café
             </text>
           </g>

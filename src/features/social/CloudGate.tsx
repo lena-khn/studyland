@@ -37,7 +37,7 @@ function SignpostArt({ size = 132 }: { size?: number }) {
         <path d="M66 26 L44 42 M66 26 L88 42" stroke="#8a6b4a" strokeWidth={1.6} strokeOpacity={0.7} />
         <rect x={30} y={40} width={72} height={34} rx={9} fill="#f1d6b0" {...o} />
         <path d="M36 50 h60 M36 64 h60" stroke="#c08955" strokeOpacity={0.25} strokeWidth={1.2} />
-        <text x={66} y={62} textAnchor="middle" fontFamily="Fredoka Variable, Fredoka, sans-serif" fontWeight={700} fontSize={14} fill="#6b5246">
+        <text x={66} y={62} textAnchor="middle" fontFamily="Bricolage Grotesque Variable, Figtree Variable, sans-serif" fontWeight={700} fontSize={14} fill="#6b5246">
           Back soon
         </text>
       </g>

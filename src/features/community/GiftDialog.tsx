@@ -86,7 +86,7 @@ export function GiftDialog({ friend, onClose }: { friend: { id: string; name: st
   return (
     <Modal open={!!friend} onClose={onClose} title={`A gift for ${friend?.name ?? ''}`}>
       {done ? (
-        <div className="flex flex-col items-center gap-3 rounded-card bg-pink/40 p-5 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-card bg-card2 p-5 ring-1 ring-line text-center">
           <Gift size={40} className="anim-pop text-[#e5577f]" />
           <p className="font-bold">{done}</p>
           <div className="flex gap-2">

@@ -1,6 +1,6 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/nunito';
-@import '@fontsource-variable/fredoka';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -10,77 +10,87 @@
  * one per component family, never as a rainbow.
  */
 :root {
-  --sl-bg: #fff9f0;          /* main background (cream) */
-  --sl-bg-2: #f0f8f3;        /* secondary background (mint wash) */
-  --sl-card: #ffffff;
-  --sl-card-2: #fffcf6;      /* inputs, inset wells */
-  --sl-text: #39473e;        /* primary text */
-  --sl-muted: #647068;       /* secondary text — 4.9:1 on cream, 4.7:1 on the shop wall (AA) */
-  /* Accent: the one action/selection green. White text on --sl-accent is 4.5:1 (AA).
-     --sl-accent-bright is for text-free fills only (rings, progress, art). */
-  --sl-accent: #278741;
-  --sl-accent-edge: #1b6331;
-  --sl-accent-bright: #38a853;
-  --sl-accent-soft: #e6f5df;   /* selected rows / pills */
-  --sl-accent-ink: #1f5e33;    /* text on accent-soft (6.8:1) */
-  --sl-accent-wash: #eef8ea;   /* hover wash */
-  --sl-border: #ece5d8;
-  --sl-green: #6cc58f;       /* brand fill (a touch more vivid than #79C99E for a cheerful garden feel) */
-  --sl-green-edge: #48a26f;  /* 3D button edge */
-  --sl-green-deep: #357f58;  /* accent text / icons / selection (AA on white) */
-  --sl-mint: #c9ebcb;        /* soft green surface */
-  --sl-peach: #ffd5b8;
-  --sl-pink: #f9bdd1;
-  --sl-pink-strong: #e58aab;
-  --sl-lavender: #dcd1f6;
-  --sl-lav-strong: #9d86e0;
-  --sl-yellow: #ffe08a;
-  --sl-yellow-strong: #f2bd4b;
-  --sl-sky: #b3e3f6;
-  --sl-sky-strong: #6cb9d8;
-  --sl-danger: #d4566f;
-  --sl-shadow: 0 1px 0 rgba(57, 71, 62, 0.04), 0 10px 28px -14px rgba(57, 71, 62, 0.28);
-  --sl-shadow-lift: 0 2px 0 rgba(57, 71, 62, 0.05), 0 18px 40px -16px rgba(57, 71, 62, 0.35);
+  /* Neutral, warm surfaces carry the UI; colour is saved for the world, actions and rewards. */
+  --sl-bg: #f5f0e6;          /* warm cream */
+  --sl-bg-2: #ecebe0;        /* sage-tinted wash */
+  --sl-card: #fffcf6;        /* paper */
+  --sl-card-2: #f8f4ec;      /* inputs, inset wells */
+  --sl-text: #2b3a32;        /* dark green charcoal */
+  --sl-muted: #68716b;       /* 4.8:1 on cream (AA) */
+  /* Accent: muted sage. White text on --sl-accent is 5.1:1 (AA). */
+  --sl-accent: #4a7757;
+  --sl-accent-edge: #3a5f45;
+  --sl-accent-bright: #6e9a79;
+  --sl-accent-soft: #e2eadc;
+  --sl-accent-ink: #2e5240;
+  --sl-accent-wash: #eef1e8;
+  --sl-border: #e3dccd;
+  --sl-green: #8daf92;       /* brand fill (art, rings) */
+  --sl-green-edge: #6c8f73;
+  --sl-green-deep: #4a7757;
+  --sl-mint: #dfe7d9;
+  /* Supporting hues are dusty and low-chroma so illustrations stay the most colourful thing on screen. */
+  --sl-peach: #f0dccb;
+  --sl-pink: #ecd6d2;
+  --sl-pink-strong: #c48a82;
+  --sl-lavender: #e2deea;
+  --sl-lav-strong: #8f86ad;
+  --sl-yellow: #f2e4bb;
+  --sl-yellow-strong: #d7a646; /* honey: points & achievements only */
+  --sl-sky: #d5e3e6;
+  --sl-sky-strong: #6f99a8;
+  --sl-terra: #bf6e4b;        /* terracotta: rare warm emphasis (live, invitations) */
+  --sl-terra-soft: #f3e1d6;
+  --sl-danger: #b4524e;
+  --sl-shadow: 0 1px 0 rgba(43, 58, 50, 0.03), 0 8px 24px -16px rgba(43, 58, 50, 0.22);
+  --sl-shadow-lift: 0 1px 0 rgba(43, 58, 50, 0.04), 0 16px 36px -18px rgba(43, 58, 50, 0.3);
   --sl-scale: 1;
   color-scheme: light;
 }
 /* Optional dark mode: a calm "evening garden", never the product's identity. */
 .dark {
-  --sl-bg: #1d2622;
-  --sl-bg-2: #22302a;
-  --sl-card: #2a3631;
-  --sl-card-2: #303d37;
-  --sl-text: #f1f5ef;
-  --sl-muted: #b5c2b9;
-  --sl-border: #3d4c45;
-  --sl-accent: #2f9a4d;
-  --sl-accent-edge: #1f6b35;
-  --sl-accent-bright: #5cc27b;
-  --sl-accent-soft: #2f4a38;
-  --sl-accent-ink: #d2f0db;
-  --sl-accent-wash: #26332c;
-  --sl-green: #6fbf93;
-  --sl-green-edge: #4b9a72;
-  --sl-green-deep: #9fdcb9;
-  --sl-mint: #36503f;
-  --sl-peach: #5e4638;
-  --sl-pink: #5e3c4a;
-  --sl-pink-strong: #f0a3bf;
-  --sl-lavender: #463f63;
-  --sl-lav-strong: #b9a6f0;
-  --sl-yellow: #5d5030;
-  --sl-yellow-strong: #f2cb6b;
-  --sl-sky: #2c4a55;
-  --sl-sky-strong: #8fd0ea;
-  --sl-danger: #f08b9c;
-  --sl-shadow: 0 1px 0 rgba(0, 0, 0, 0.2), 0 12px 30px -12px rgba(0, 0, 0, 0.55);
-  --sl-shadow-lift: 0 2px 0 rgba(0, 0, 0, 0.25), 0 18px 40px -14px rgba(0, 0, 0, 0.6);
+  --sl-bg: #1c2320;
+  --sl-bg-2: #212a26;
+  --sl-card: #27302c;
+  --sl-card-2: #2d3732;
+  --sl-text: #eef1ec;
+  --sl-muted: #b1bbb4;
+  --sl-border: #3a4641;
+  --sl-accent: #5d8c69;
+  --sl-accent-edge: #436a4e;
+  --sl-accent-bright: #86b291;
+  --sl-accent-soft: #33443a;
+  --sl-accent-ink: #d6e8da;
+  --sl-accent-wash: #26302b;
+  --sl-green: #7fa587;
+  --sl-green-edge: #5f8468;
+  --sl-green-deep: #a9cdb2;
+  --sl-mint: #34463b;
+  --sl-peach: #54443a;
+  --sl-pink: #533f42;
+  --sl-pink-strong: #d9a49c;
+  --sl-lavender: #403c52;
+  --sl-lav-strong: #b3aad0;
+  --sl-yellow: #544a31;
+  --sl-yellow-strong: #e2bd6a;
+  --sl-sky: #2e434a;
+  --sl-sky-strong: #92bccb;
+  --sl-terra: #d98b67;
+  --sl-terra-soft: #4a3830;
+  --sl-danger: #e48e8a;
+  --sl-shadow: 0 1px 0 rgba(0, 0, 0, 0.2), 0 12px 30px -14px rgba(0, 0, 0, 0.55);
+  --sl-shadow-lift: 0 2px 0 rgba(0, 0, 0, 0.25), 0 18px 40px -16px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
 
 @theme {
-  --font-sans: 'Nunito Variable', 'Nunito', ui-rounded, system-ui, sans-serif;
-  --font-display: 'Fredoka Variable', 'Fredoka', 'Nunito Variable', ui-rounded, system-ui, sans-serif;
+  --font-sans: 'Figtree Variable', 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  /* A soft serif for titles and the timer: warm and storybook-like without looking like a toy. */
+  --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Heavier weights are softened app-wide: chunky 800/900 type read as childish. */
+  --font-weight-bold: 620;
+  --font-weight-extrabold: 660;
+  --font-weight-black: 700;
   --color-bg: var(--sl-bg);
   --color-bg2: var(--sl-bg-2);
   --color-card: var(--sl-card);
@@ -99,6 +109,8 @@
   --color-butter: var(--sl-yellow);
   --color-sky: var(--sl-sky);
   --color-danger: var(--sl-danger);
+  --color-terra: var(--sl-terra);
+  --color-terra-soft: var(--sl-terra-soft);
   --color-accent: var(--sl-accent);
   --color-accent-edge: var(--sl-accent-edge);
   --color-accent-bright: var(--sl-accent-bright);
@@ -108,20 +120,20 @@
 
   /* Radii — four steps only. control: inputs/buttons/small tiles · tile: option tiles, list rows ·
      card: panels · sheet: dialogs and large scene panels. Chips use rounded-full. */
-  --radius-control: 1rem;
-  --radius-tile: 1.25rem;
-  --radius-card: 1.5rem;
-  --radius-sheet: 2rem;
-  --radius-blob: 1.75rem;
+  --radius-control: 0.75rem;
+  --radius-tile: 0.875rem;
+  --radius-card: 1.125rem;
+  --radius-sheet: 1.5rem;
+  --radius-blob: 1.25rem;
 
-  /* Type scale. Fredoka (display) for titles, numbers and labels on art; Nunito for everything functional. */
+  /* Type scale. Bricolage Grotesque (display) for titles and numbers; Figtree for everything functional. */
   --text-label: 0.8125rem;      --text-label--line-height: 1.25;
   --text-small: 0.9375rem;      --text-small--line-height: 1.4;
   --text-lead: 1.0625rem;       --text-lead--line-height: 1.35;
   --text-title: 1.375rem;       --text-title--line-height: 1.2;
   --text-display: 2rem;         --text-display--line-height: 1.05;
   --text-hero: 2.5rem;          --text-hero--line-height: 1;
-  --text-timer: 5rem;           --text-timer--line-height: 1;
+  --text-timer: 5.5rem;         --text-timer--line-height: 1;
 
   /* Motion */
   --ease-out-soft: cubic-bezier(.2, .8, .3, 1);
@@ -151,6 +163,8 @@
   --color-butter: var(--sl-yellow);
   --color-sky: var(--sl-sky);
   --color-danger: var(--sl-danger);
+  --color-terra: var(--sl-terra);
+  --color-terra-soft: var(--sl-terra-soft);
   --color-accent: var(--sl-accent);
   --color-accent-edge: var(--sl-accent-edge);
   --color-accent-bright: var(--sl-accent-bright);
@@ -172,9 +186,12 @@
   }
   h1, h2, h3, h4 {
     font-family: var(--font-display);
-    font-weight: 600;
-    letter-spacing: -0.005em;
+    font-weight: 640;
+    font-optical-sizing: auto;
+    letter-spacing: -0.025em;
+    letter-spacing: -0.012em;
   }
+  .font-display { font-optical-sizing: auto; letter-spacing: -0.015em; }
   button, [role='button'], a, summary, label[for] { cursor: pointer; }
   button:disabled { cursor: default; }
   /* Focus ring lives in the base layer so utilities (outline-none, ring-*) can override it. */
@@ -192,16 +209,18 @@
  * Motion  : quick 150ms · base 240ms · gentle 420ms · scene 1200ms
  */
 :root {
-  --sl-r-control: 1rem;
-  --sl-r-card: 1.5rem;
-  --sl-r-sheet: 2rem;
+  --sl-r-control: 0.75rem;
+  --sl-r-card: 1.125rem;
+  --sl-r-sheet: 1.5rem;
   --sl-ease-out: cubic-bezier(.2, .8, .3, 1);
   --sl-ease-spring: cubic-bezier(.3, 1.4, .6, 1);
   --sl-dur-quick: 150ms;
   --sl-dur-base: 240ms;
   --sl-dur-gentle: 420ms;
-  --sl-surface-ring: 0 0 0 1px rgba(57, 71, 62, .06);
-  --sl-float: 0 1px 0 rgba(57, 71, 62, .04), 0 8px 24px -12px rgba(40, 70, 50, .35);
+  --sl-surface-ring: 0 0 0 1px rgba(43, 58, 50, .07);
+  --sl-float: 0 1px 0 rgba(43, 58, 50, .03), 0 10px 28px -18px rgba(43, 58, 50, .32);
+  /* Glass for floating HUDs over full-screen scenes (town, café). Opaque enough to read at night. */
+  --sl-glass: color-mix(in srgb, var(--sl-card) 88%, transparent);
 }
 .dark { --sl-surface-ring: 0 0 0 1px rgba(255, 255, 255, .06); --sl-float: 0 10px 28px -14px rgba(0, 0, 0, .6); }
 
@@ -215,19 +234,26 @@
   /* Small solid HUD chip (counters, toggles) on top of scenes. */
   .sl-hud {
     background: var(--sl-card);
-    box-shadow: var(--sl-surface-ring), 0 6px 16px -10px rgba(40, 70, 50, .45);
+    box-shadow: var(--sl-surface-ring), 0 6px 18px -12px rgba(30, 42, 36, .4);
   }
   /* Icon-only round control used on scenes (zoom, share, …). */
   .sl-ctl {
     display: grid; place-items: center;
     width: 2.5rem; height: 2.5rem; border-radius: 999px;
     background: var(--sl-card); color: var(--sl-text);
-    box-shadow: var(--sl-surface-ring), 0 6px 14px -8px rgba(40, 70, 50, .45);
+    box-shadow: var(--sl-surface-ring), 0 6px 16px -10px rgba(30, 42, 36, .4);
     transition: transform var(--sl-dur-quick) var(--sl-ease-out), background-color var(--sl-dur-quick);
   }
-  .sl-ctl:hover { transform: translateY(-1px); background: color-mix(in srgb, var(--sl-mint) 35%, var(--sl-card)); }
+  .sl-ctl:hover { background: var(--sl-card-2); }
   .sl-ctl:active { transform: scale(.94); }
-  .sl-ctl[aria-pressed='true'] { background: var(--sl-mint); }
+  .sl-ctl[aria-pressed='true'] { background: var(--sl-accent-soft); color: var(--sl-accent); }
+  /* Floating bars over full-screen worlds: near-opaque paper with a soft blur, hairline edge. */
+  .sl-glass-bar {
+    background: var(--sl-glass);
+    backdrop-filter: blur(14px) saturate(1.1);
+    -webkit-backdrop-filter: blur(14px) saturate(1.1);
+    box-shadow: var(--sl-surface-ring), 0 10px 30px -18px rgba(30, 42, 36, .45);
+  }
 }
 
 /* App background: warm cream with a faint dotted-paper texture and soft garden light. */
@@ -419,20 +445,23 @@
 .m-sparkle { animation: m-sparkle 2.8s ease-in-out infinite; transform-origin: center; }
 .m-burst { animation: m-burst .9s cubic-bezier(.2,.7,.3,1) both; }
 
-/* Display headings in the onboarding style: coral, chunky, white outline. */
+/* Page titles: a calm serif in the text colour, set on a soft paper glow so they read over the world. */
 .sl-world-title {
   font-family: var(--font-display);
-  font-weight: 700;
-  color: #f6806a;
-  letter-spacing: -0.01em;
-  line-height: 1.08;
-  -webkit-text-stroke: 0;
-  text-shadow:
-    0 3px 0 #fff, 0 -3px 0 #fff, 3px 0 0 #fff, -3px 0 0 #fff,
-    2px 2px 0 #fff, -2px 2px 0 #fff, 2px -2px 0 #fff, -2px -2px 0 #fff,
-    0 6px 14px rgba(140, 80, 50, .18);
+  font-weight: 660;
+  font-variation-settings: 'opsz' 72;
+  color: var(--sl-text);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--sl-bg) 90%, transparent), 0 0 3px color-mix(in srgb, var(--sl-bg) 85%, transparent);
 }
 .dark .sl-world-title { color: var(--sl-text); text-shadow: none; }
+/* Large countdown numerals: Bricolage Grotesque at display optical size. */
+.sl-timer-digits { font-variation-settings: 'opsz' 96; }
+/* Night sky behind content pages: titles turn to moonlight. */
+.sl-world-sub { color: color-mix(in srgb, var(--sl-text) 72%, transparent); font-weight: 500; text-shadow: 0 0 12px color-mix(in srgb, var(--sl-bg) 95%, transparent), 0 0 3px var(--sl-bg); }
+[data-sky='night'] .sl-world-sub { color: rgba(243, 238, 226, .78); text-shadow: 0 1px 10px rgba(12, 16, 32, .6); }
+[data-sky='night'] .sl-world-title { color: #f3eee2; text-shadow: 0 1px 14px rgba(12, 16, 32, .55); }
 
 @media (prefers-reduced-motion: reduce) {
   .w-cloud, .w-sway, .w-smoke, .w-glow, .w-twinkle, .w-firefly, .w-shimmer, .w-fly-a, .w-fly-b, .w-flutter,
@@ -452,8 +481,12 @@
 /* Town: the grade applies to the scenery only; lighting.tsx draws the light sources on top. */
 .tw-grade { transition: filter 1.6s ease; }
 .tw-night { filter: brightness(.56) saturate(.78) hue-rotate(-18deg) contrast(1.06); }
-.tw-sunset { filter: sepia(.22) saturate(1.16) hue-rotate(-10deg) brightness(.95); }
-.tw-morning { filter: sepia(.06) saturate(1.06) brightness(1.05); }
+.tw-sunset { filter: sepia(.24) saturate(.98) hue-rotate(-10deg) brightness(.95); }
+.tw-morning { filter: sepia(.07) saturate(.86) brightness(1.03); }
+/* The illustrated world behind content pages: same art, calmer colour so panels stay in front. */
+.sl-world-grade { filter: saturate(.8) sepia(.06); }
+/* Daylight grade: pulls the procedural art's candy colours toward a calmer, natural palette. */
+.tw-afternoon { filter: sepia(.05) saturate(.84) contrast(.98) brightness(1.01); }
 :is(.sl-night-grade, .tw-night) :is([fill="#ffe9b3"], [fill="#bfe6f5"], [fill="#cfeaf5"], [fill="#bce7f5"]) {
   fill: #ffd66e; filter: brightness(1.55);
 }
@@ -612,7 +645,7 @@
   --hud-sel: var(--sl-accent);
   --hud-on-sel: #fff;
   --hud-focus: var(--sl-accent-bright);
-  --hud-break: var(--sl-yellow-strong);
+  --hud-break: var(--sl-sky-strong);
   --hud-danger: var(--sl-danger);
   --hud-r: var(--sl-r-card);
   --hud-r-sm: var(--sl-r-control);
@@ -622,7 +655,9 @@
   background: linear-gradient(180deg, var(--hud-bg-top), var(--hud-bg));
   color: var(--hud-ink);
   border-radius: var(--hud-r);
-  box-shadow: var(--hud-shadow), inset 0 -2px 0 color-mix(in srgb, var(--sl-border) 70%, transparent);
+  box-shadow: var(--hud-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(10px) saturate(1.2);
   backdrop-filter: blur(10px) saturate(1.2);
 }
@@ -636,7 +671,7 @@
   color: var(--hud-ink);
   transition: background-color var(--sl-dur-quick), color var(--sl-dur-quick), box-shadow var(--sl-dur-quick), transform var(--sl-dur-quick) var(--sl-ease-out);
 }
-.hud-btn:hover { color: var(--sl-accent-ink); background: var(--hud-hover); transform: translateY(-1px); }
+.hud-btn:hover { color: var(--sl-accent-ink); background: var(--hud-hover); }
 .hud-btn:active { transform: translateY(0) scale(.94); background: var(--hud-press); }
 .hud-btn[aria-pressed='true'], .hud-btn[aria-expanded='true'] {
   color: var(--sl-accent-ink);
@@ -659,7 +694,7 @@
 }
 .hud-row:hover { background: var(--hud-hover); }
 .hud-row[aria-pressed='true'], .hud-row[aria-checked='true'] { background: var(--hud-press); color: var(--sl-accent-ink); }
-.hud-label { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--hud-muted); }
+.hud-label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--hud-muted); }
 .hud-sep { width: 1px; height: 24px; background: linear-gradient(180deg, transparent, var(--hud-line) 25%, var(--hud-line) 75%, transparent); }
 .hud-primary {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -690,7 +725,7 @@
 .hud-time {
   font-family: var(--font-display, inherit);
   font-variant-numeric: tabular-nums;
-  font-size: 34px; font-weight: 600; line-height: 1; letter-spacing: -.01em;
+  font-size: 34px; font-weight: 400; line-height: 1; letter-spacing: -.02em; font-variation-settings: 'opsz' 72;
   color: var(--sl-text);
 }
 .hud-phase {
@@ -712,3 +747,153 @@
 @keyframes hud-pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .hud-pop { animation: none; } }
 .reduce-motion .hud-pop { animation: none; }
+
+/* ───────── My Land world (src/features/land/LandWorld.tsx) ───────── */
+@keyframes lw-drift { 0%, 100% { transform: translateX(-3vw); } 50% { transform: translateX(3vw); } }
+@keyframes lw-bird { 0% { transform: translate(-6vw, 0); } 50% { transform: translate(50vw, -14px); } 100% { transform: translate(106vw, 6px); } }
+@keyframes lw-flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-.45); } }
+@keyframes lw-rain { from { transform: translate(0, -10vh); } to { transform: translate(-4vw, 110vh); } }
+@keyframes lw-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+.lw-cloud { animation: lw-drift 140s ease-in-out infinite; will-change: transform; }
+.lw-bird { animation: lw-bird 46s linear infinite; }
+.lw-flap { animation: lw-flap .9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.lw-rain span { animation: lw-rain .7s linear infinite; transform: rotate(10deg); }
+.lw-island { animation: lw-float 9s ease-in-out infinite; }
+.lw-wet .lw-scenery svg { filter: saturate(.72) brightness(.9); transition: filter 1.6s ease; }
+.sl-rain-grade { filter: saturate(.78) brightness(.92) contrast(.98); transition: filter 1.6s ease; }
+.lw-still .lw-cloud, .lw-still .lw-island, .lw-still .w-sway, .lw-still .w-shimmer { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .lw-cloud, .lw-bird, .lw-flap, .lw-rain span, .lw-island { animation: none !important; }
+}
+
+/* ───────── Focus scenes (src/features/focus/scene) ─────────
+ * Ambient loops are slow and small: the scene breathes, it doesn't perform.
+ * `.fx-still` (Reduce motion, thumbnails) freezes everything in place. */
+@keyframes fx-drift { 0%, 100% { transform: translateX(-28px); } 50% { transform: translateX(28px); } }
+@keyframes fx-sway { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+@keyframes fx-grass { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes fx-twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@keyframes fx-firefly { 0%, 100% { transform: translate(0, 0); opacity: .2; } 25% { transform: translate(26px, -18px); opacity: 1; } 50% { transform: translate(44px, 6px); opacity: .5; } 75% { transform: translate(12px, 20px); opacity: 1; } }
+@keyframes fx-curtain { 0%, 100% { transform: skewX(0deg); } 50% { transform: skewX(1.4deg); } }
+@keyframes fx-mote { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: .9; } 100% { transform: translate(60px, 120px); opacity: 0; } }
+@keyframes fx-flicker { 0%, 100% { opacity: 1; transform: scaleY(1); } 30% { opacity: .86; transform: scaleY(.97); } 55% { opacity: .95; transform: scaleY(1.03); } 80% { opacity: .9; } }
+@keyframes fx-shimmer { 0%, 100% { opacity: .15; transform: translateX(0); } 50% { opacity: .7; transform: translateX(14px); } }
+@keyframes fx-leaf { 0% { transform: translate(0, 0) rotate(0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translate(-160px, 720px) rotate(540deg); opacity: 0; } }
+@keyframes fx-swing { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+.fx-drift { animation: fx-drift 90s ease-in-out infinite; }
+.fx-sway { animation: fx-sway 7s ease-in-out infinite; }
+.fx-sway-slow { animation: fx-sway 11s ease-in-out infinite; }
+.fx-grass { animation: fx-grass 5s ease-in-out infinite; }
+.fx-twinkle { animation: fx-twinkle 4s ease-in-out infinite; }
+.fx-firefly { animation: fx-firefly 9s ease-in-out infinite; }
+.fx-curtain { animation: fx-curtain 9s ease-in-out infinite; }
+.fx-mote { animation: fx-mote 12s linear infinite; }
+.fx-flicker { animation: fx-flicker 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.fx-shimmer { animation: fx-shimmer 6s ease-in-out infinite; }
+.fx-leaf { animation: fx-leaf 11s cubic-bezier(.4, .1, .6, .9) infinite; }
+.fx-swing { animation: fx-swing 6s ease-in-out infinite; }
+.fx-still, .fx-still * { animation: none !important; }
+.sl-paused-scene .fx-drift, .sl-paused-scene .fx-mote, .sl-paused-scene .fx-leaf { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.fx-drift, .fx-sway, .fx-sway-slow, .fx-grass, .fx-twinkle, .fx-firefly, .fx-curtain, .fx-mote, .fx-flicker, .fx-shimmer, .fx-leaf, .fx-swing) { animation: none !important; }
+}
+/* paper grain: a static noise tile, multiplied very lightly over the art */
+.sl-grain {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .25  0 0 0 0 .2  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  opacity: .16;
+  mix-blend-mode: multiply;
+}
+.dark .sl-grain, .sl-night .sl-grain { mix-blend-mode: soft-light; opacity: .22; }
+/* the big countdown */
+.sl-clock {
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 96;
+  font-weight: 300;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+  letter-spacing: -0.045em;
+  line-height: .86;
+}
+/* Focus chrome: small, solid and quiet. Colours come from the scene (--fx-bar…). */
+.fx-bar { background: var(--fx-bar); color: var(--fx-bar-ink); box-shadow: 0 0 0 1px var(--fx-line), 0 10px 24px -16px rgba(20, 24, 30, .45); transition: background-color .2s, box-shadow .2s, transform .2s; }
+.fx-bar:not(:disabled):hover { box-shadow: 0 0 0 1px var(--fx-line), 0 14px 28px -16px rgba(20, 24, 30, .55); }
+.fx-quiet { color: inherit; transition: background-color .2s; }
+.fx-quiet:hover { background: var(--fx-bar); color: var(--fx-bar-ink); }
+.fx-icon { color: var(--fx-bar-ink); transition: background-color .15s, transform .15s; }
+.fx-icon:hover { background: var(--fx-line); }
+.fx-icon:active { transform: scale(.92); }
+.fx-icon[aria-pressed='true'] { background: var(--fx-line); }
+.fx-panel { background: var(--fx-bar); color: var(--fx-bar-ink); border-radius: 18px; box-shadow: 0 0 0 1px var(--fx-line), 0 28px 60px -28px rgba(20, 24, 30, .6); }
+.sl-night .fx-panel :is(input, select) { background: rgba(255, 255, 255, .06); color: inherit; border-color: rgba(255, 255, 255, .12); }
+
+/* ───────── Page loader (src/components/PageLoader.tsx, mirrored in index.html) ───────── */
+.sl-loader { background: #fcf4ea; }
+.sl-loader-bubble {
+  position: relative; display: block; width: clamp(84px, 9vw, 120px); aspect-ratio: 1; border-radius: 50%;
+  border: 3px solid #1d2a24;
+  background: radial-gradient(circle at 50% 38%, #fcf3c6 0%, #e9e6b8 34%, #c4d9bb 70%, #9fc5b3 100%);
+  box-shadow: inset 0 -10px 18px rgba(29, 42, 36, .12), inset 0 0 22px rgba(255, 248, 214, .6), 0 14px 28px -16px rgba(29, 42, 36, .4);
+  animation: sl-breathe 2.4s cubic-bezier(.45, 0, .55, 1) infinite;
+}
+.sl-loader-bubble::before { /* glossy highlight */
+  content: ''; position: absolute; left: 22%; top: 16%; width: 30%; height: 18%; border-radius: 50%;
+  background: rgba(255, 255, 255, .7); filter: blur(1.5px); transform: rotate(-24deg);
+}
+.sl-loader-bubble::after { /* slow ripple */
+  content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid rgba(29, 42, 36, .3);
+  animation: sl-ripple 2.4s cubic-bezier(.2, .7, .3, 1) infinite;
+}
+.sl-loader-label {
+  margin-top: 1.4rem; font-size: .8rem; font-weight: 500; letter-spacing: .01em; color: rgba(29, 42, 36, .55);
+  opacity: 0; animation: sl-fade-in .5s ease .6s forwards;
+}
+@keyframes sl-breathe { 0%, 100% { transform: scale(1) translateY(0); } 50% { transform: scale(1.06) translateY(-3px); } }
+@keyframes sl-ripple { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes sl-fade-in { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .sl-loader-bubble, .sl-loader-bubble::after { animation: none; }
+  .sl-loader-label { animation: none; opacity: 1; }
+}
+
+/* ───────── Construction & the town lot (engine/HouseScene, features/land/TownLot) ─────────
+ * New pieces drop in on a soft spring and land with a puff; walls rise from the floor;
+ * roofs settle from above; floors fade up. All one shot, never looping. */
+@keyframes sl-build-in {
+  0% { transform: translateY(-22px) scale(.92); opacity: 0; }
+  55% { transform: translateY(2px) scale(1.04, .95); opacity: 1; }
+  78% { transform: translateY(-1px) scale(.99, 1.02); }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes sl-wall-in { 0% { transform: scaleY(.08); opacity: .2; } 70% { transform: scaleY(1.03); opacity: 1; } 100% { transform: none; } }
+@keyframes sl-roof-in { 0% { transform: translateY(-26px); opacity: 0; } 70% { transform: translateY(1.5px); opacity: 1; } 100% { transform: none; } }
+@keyframes sl-floor-in { 0% { opacity: 0; transform: translateY(5px); } 100% { opacity: 1; transform: none; } }
+@keyframes sl-puff { 0% { opacity: 0; transform: scale(.3); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-6px) scale(1.8); } }
+@keyframes sl-select { 0%, 100% { stroke-opacity: .95; } 50% { stroke-opacity: .45; } }
+@keyframes lot-cloud { from { transform: translate(0, 0); } to { transform: translate(1400px, 700px); } }
+.sl-build-in { animation: sl-build-in .62s cubic-bezier(.2,.8,.3,1) both; transform-box: fill-box; transform-origin: 50% 100%; }
+.sl-wall-in { animation: sl-wall-in .5s cubic-bezier(.2,.8,.3,1) both; transform-box: fill-box; transform-origin: 50% 100%; }
+.sl-roof-in { animation: sl-roof-in .55s cubic-bezier(.2,.8,.3,1) both; }
+.sl-floor-in { animation: sl-floor-in .35s ease-out both; }
+.sl-puff { animation: sl-puff .7s ease-out both; transform-box: fill-box; transform-origin: center; opacity: 0; }
+.sl-lifted { transform: translateY(-3px); transition: transform .25s cubic-bezier(.3,1.4,.6,1); filter: drop-shadow(0 3px 2px rgba(43,58,50,.18)); }
+.sl-select-ring { animation: sl-select 1.6s ease-in-out infinite; }
+.lot-cloud { animation: lot-cloud 80s linear infinite; }
+.reduce-motion :is(.sl-build-in, .sl-wall-in, .sl-roof-in, .sl-floor-in, .sl-puff, .sl-select-ring, .lot-cloud) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .sl-build-in, .sl-wall-in, .sl-roof-in, .sl-floor-in, .sl-puff, .sl-select-ring, .lot-cloud { animation: none !important; }
+}
+/* My Land air: faint haze toward the horizon and a soft edge vignette over the town lot */
+.sl-lot-air {
+  background:
+    linear-gradient(to bottom, rgba(246, 241, 228, .42), rgba(246, 241, 228, 0) 26%),
+    radial-gradient(120% 90% at 50% 55%, transparent 62%, rgba(36, 56, 44, .16) 100%);
+}
+/* Together commons (features/community/Commons) */
+@keyframes cm-bulb { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+@keyframes cm-steam { 0% { opacity: 0; transform: translateY(4px); } 40% { opacity: .9; } 100% { opacity: 0; transform: translateY(-8px); } }
+.cm-bulb { animation: cm-bulb 3.6s ease-in-out infinite; }
+.cm-steam { animation: cm-steam 3.2s ease-out infinite; transform-box: fill-box; }
+.reduce-motion :is(.cm-bulb, .cm-steam) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .cm-bulb, .cm-steam { animation: none !important; } }
+/* room previews: warm paper light behind the little rooms, a soft floor shadow */
+.sl-room-frame { background: radial-gradient(120% 95% at 50% 28%, #f8f1e4 0%, #efe5d3 62%, #e6dac4 100%); box-shadow: inset 0 0 0 1px rgba(43,58,50,.05); }
+.dark .sl-room-frame { background: radial-gradient(120% 95% at 50% 28%, #33403a 0%, #2a332f 100%); }

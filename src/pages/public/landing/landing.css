@@ -263,7 +263,7 @@
 .sl-landing .sl-chapter > div { pointer-events: auto; }
 
 /* ───────── hero: the window into StudyLand ───────── */
-.lw-hero-title { line-height: 0.98; letter-spacing: -0.02em; }
+.lw-hero-title { font-weight: 700; line-height: 0.95; letter-spacing: -0.04em; }
 .lw-hero-title .lw-title-gold { font-size: 1.22em; line-height: 0.95; }
 @keyframes lw-rays { to { transform: rotate(360deg); } }
 .lw-rays { animation: lw-rays 140s linear infinite; transform-box: view-box; transform-origin: 0 0; }
@@ -281,13 +281,13 @@
  * One marker, one title scale, one body style. Body copy is ink with a crisp
  * cream outline (the comic sticker look): readable over any illustration
  * without boxing the words into cards. */
-.lw-eyebrow { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem; font-family: var(--font-display); font-weight: 600; font-size: 0.82rem; letter-spacing: 0.16em; text-transform: uppercase; color: #1d2a24; }
+.lw-eyebrow { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem; font-family: var(--font-sans); font-weight: 650; font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: #1d2a24; }
 .text-center > .lw-eyebrow { justify-content: center; }
 @media (min-width: 768px) { .md\:text-left > .lw-eyebrow { justify-content: flex-start; } .md\:text-right > .lw-eyebrow { justify-content: flex-end; } }
 @media (min-width: 1024px) { .lg\:text-left > .lw-eyebrow { justify-content: flex-start; } }
 .lw-eyebrow-n { display: grid; place-items: center; height: 1.85rem; min-width: 1.85rem; padding: 0 0.4rem; border-radius: 999px; background: #1d2a24; color: #fff8ec; letter-spacing: 0.02em; font-size: 0.78rem; box-shadow: 0 0 0 2.5px #fff8ec; }
 .lw-eyebrow-t { -webkit-text-stroke: 4px #fff8ec; paint-order: stroke fill; }
-.lw-h2 { font-family: var(--font-display); font-weight: 600; font-size: clamp(2.5rem, 4.6vw, 4.4rem); line-height: 1; letter-spacing: -0.02em; text-wrap: balance; }
+.lw-h2 { font-family: var(--font-display); font-weight: 700; font-size: clamp(2.5rem, 4.6vw, 4.4rem); line-height: 0.98; letter-spacing: -0.035em; text-wrap: balance; }
 .lw-h2-xl { font-size: clamp(2.7rem, 6vw, 5.6rem); line-height: 0.98; }
-.lw-lede { max-width: 26rem; font-family: var(--font-display); font-weight: 600; font-size: clamp(1.08rem, 1.25vw, 1.25rem); line-height: 1.4; color: #1d2a24; text-wrap: pretty; -webkit-text-stroke: 5px #fff8ec; paint-order: stroke fill; }
+.lw-lede { max-width: 26rem; font-family: var(--font-sans); font-weight: 560; font-size: clamp(1.08rem, 1.25vw, 1.25rem); line-height: 1.4; color: #1d2a24; text-wrap: pretty; -webkit-text-stroke: 5px #fff8ec; paint-order: stroke fill; }
 .lw-lede-night { color: #fff8ec; -webkit-text-stroke-color: #141c3a; }

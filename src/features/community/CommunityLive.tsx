@@ -18,6 +18,7 @@ import { useSettings } from '@/stores/settings';
 import { useTimer } from '@/stores/timer';
 import { isBreak } from '@/game/timer';
 import { alertUser } from '@/features/engine';
+import { refreshInvites } from '@/features/studyroom/InviteToast';
 
 export const useCommunityBadges = create<{ unreadMessages: number; refresh: () => void }>()((set) => ({
   unreadMessages: 0,
@@ -32,6 +33,8 @@ export const useCommunityBadges = create<{ unreadMessages: number; refresh: () =
 const HEARTBEAT_MS = 60_000;
 
 function deliver(n: ServerNotification) {
+  // a study-room invitation: surface it live with a one-tap Join (see InviteToast)
+  if (n.type === 'room') refreshInvites();
   if (n.type === 'system') {
     useGame.getState().notify({ type: 'system', title: n.title, body: n.body ?? undefined, link: n.link ?? undefined });
   } else {

@@ -7,7 +7,8 @@ import { useSettings } from '@/stores/settings';
 import { useSound } from '@/stores/sound';
 import { useHydrated } from '@/lib/hooks';
 import { useAppEngines } from '@/features/engine';
-import { Spinner, Button } from '@/components/ui';
+import { Button } from '@/components/ui';
+import { PageLoader } from '@/components/PageLoader';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { RewardToast } from '@/components/Toast';
 import { CompletionDialog } from '@/features/focus/CompletionDialog';
@@ -55,11 +56,7 @@ const DollLab = import.meta.env.DEV ? lazy(() => import('@/pages/dev/DollLab')) 
 const STORES = [useGame, useTimer, usePlan, useSettings, useSound];
 
 function Loading() {
-  return (
-    <div className="grid min-h-[60vh] place-items-center">
-      <Spinner label="Tidying up your room" />
-    </div>
-  );
+  return <PageLoader label="Tidying up your room" />;
 }
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -97,11 +94,7 @@ function Engines() {
 export function App() {
   const hydrated = useHydrated(STORES);
   if (!hydrated)
-    return (
-      <div className="sl-paper grid min-h-dvh place-items-center">
-        <Spinner label="Opening the front door" />
-      </div>
-    );
+    return <PageLoader label="Opening the front door" />;
   return (
     <ErrorBoundary>
       <BrowserRouter>
@@ -142,9 +135,10 @@ export function App() {
               <Route path="study/:id" element={<StudyRoom />} />
               <Route path="friends" element={<Navigate to="/app/community/friends" replace />} />
               <Route path="community" element={<CommunityHub />}>
-                <Route index element={<Community />} />
+                <Route index element={<RoomsTab />} />
+                <Route path="posts" element={<Community />} />
                 <Route path="c/:slug" element={<Community />} />
-                <Route path="rooms" element={<RoomsTab />} />
+                <Route path="rooms" element={<Navigate to="/app/community" replace />} />
                 <Route path="friends" element={<Friends />} />
                 <Route path="clubs" element={<ClubsTab />} />
                 <Route path="clubs/:id" element={<ClubPage />} />

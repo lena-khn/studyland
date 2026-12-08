@@ -283,7 +283,7 @@ export function ChapterBuild() {
           </g>
           <g data-home transform={`translate(${Rr + 230} ${TOP - 120})`}>
             <rect x={-150} y={-34} width={300} height={60} rx={30} fill="#fffaf0" />
-            <text y={10} textAnchor="middle" fontFamily="Fredoka Variable, Fredoka, sans-serif" fontWeight={600} fontSize={32} fill="#1f3a2a">
+            <text y={10} textAnchor="middle" fontFamily="Bricolage Grotesque Variable, Figtree Variable, sans-serif" fontWeight={600} fontSize={32} fill="#1f3a2a">
               Home, sweet home.
             </text>
           </g>

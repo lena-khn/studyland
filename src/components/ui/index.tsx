@@ -7,22 +7,22 @@ import { CameoBack, CameoFront, EDGE, type CameoSpec } from '@/world/cameos';
 import { PandaArt } from '@/world/mascots';
 
 /* ───────── Button ─────────
- * Chunky, tactile game buttons: a soft 3D "edge" that presses down on click.
+ * Quiet, tactile buttons: flat fills with a hairline inner edge, a soft lift on hover
+ * and a small press on click. Colour is reserved for the one primary action.
  */
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'leaf' | 'soft' | 'sun';
-// Every raised button shares one physics: a 4px edge that compresses to 1px when pressed.
-const RAISED = 'hover:-translate-y-px active:translate-y-[3px]';
+const PRESS = 'active:translate-y-px active:scale-[.985]';
 const VARIANTS: Record<Variant, string> = {
-  primary: `bg-accent text-white shadow-[0_4px_0_0_var(--sl-accent-edge)] hover:brightness-110 active:shadow-[0_1px_0_0_var(--sl-accent-edge)] ${RAISED}`,
-  secondary: `bg-card text-ink ring-1 ring-line shadow-[0_4px_0_0_var(--sl-border)] hover:bg-accent-wash active:shadow-[0_1px_0_0_var(--sl-border)] ${RAISED}`,
-  ghost: 'text-ink hover:bg-ink/[0.06] active:bg-ink/[0.1]',
-  danger: `bg-danger text-white shadow-[0_4px_0_0_#a83e55] active:shadow-[0_1px_0_0_#a83e55] ${RAISED}`,
-  leaf: `bg-accent-soft text-accent-ink shadow-[0_4px_0_0_#b8dfb4] active:shadow-[0_1px_0_0_#b8dfb4] ${RAISED}`,
-  soft: 'bg-ink/[0.05] text-ink hover:bg-ink/[0.09] active:bg-ink/[0.13]',
-  sun: `bg-butter text-ink shadow-[0_4px_0_0_var(--sl-yellow-strong)] active:shadow-[0_1px_0_0_var(--sl-yellow-strong)] ${RAISED}`,
+  primary: `bg-accent text-white shadow-[inset_0_-1px_0_rgba(0,0,0,.14),0_1px_2px_rgba(43,58,50,.18)] hover:bg-accent-edge ${PRESS}`,
+  secondary: `bg-card text-ink ring-1 ring-inset ring-line shadow-[0_1px_2px_rgba(43,58,50,.06)] hover:bg-card2 hover:ring-ink/15 ${PRESS}`,
+  ghost: 'text-ink hover:bg-ink/[0.05] active:bg-ink/[0.08]',
+  danger: `bg-danger text-white shadow-[inset_0_-1px_0_rgba(0,0,0,.14)] hover:brightness-95 ${PRESS}`,
+  leaf: `bg-accent-soft text-accent-ink hover:bg-[color-mix(in_srgb,var(--sl-accent-soft)_80%,var(--sl-accent))] ${PRESS}`,
+  soft: 'bg-ink/[0.045] text-ink hover:bg-ink/[0.08] active:bg-ink/[0.11]',
+  sun: `bg-[color-mix(in_srgb,var(--sl-yellow-strong)_22%,var(--sl-card))] text-ink ring-1 ring-inset ring-[color-mix(in_srgb,var(--sl-yellow-strong)_35%,transparent)] hover:bg-[color-mix(in_srgb,var(--sl-yellow-strong)_30%,var(--sl-card))] ${PRESS}`,
 };
-// Heights follow Fitts's Law: 36 / 44 / 56px — every target is at least 36px, primary actions 44px+.
-const SIZES = { sm: 'h-9 px-3.5 text-sm rounded-control gap-1.5', md: 'h-11 px-5 rounded-control gap-2', lg: 'h-14 px-7 text-lead rounded-tile gap-2.5', icon: 'h-11 w-11 rounded-control justify-center' };
+// Heights follow Fitts's Law: 36 / 44 / 52px — every target is at least 36px, primary actions 44px+.
+const SIZES = { sm: 'h-9 px-3.5 text-sm rounded-control gap-1.5', md: 'h-11 px-5 rounded-control gap-2', lg: 'h-[3.25rem] px-7 text-lead rounded-tile gap-2.5', icon: 'h-11 w-11 rounded-control justify-center' };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
@@ -38,7 +38,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'relative inline-flex select-none items-center justify-center whitespace-nowrap font-extrabold transition-[transform,box-shadow,background-color,filter] duration-150 ease-out',
+        'relative inline-flex select-none items-center justify-center whitespace-nowrap font-semibold tracking-[-0.005em] transition-[transform,box-shadow,background-color,filter] duration-150 ease-out',
         'disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none disabled:saturate-50',
         VARIANTS[variant],
         SIZES[size],
@@ -89,10 +89,10 @@ export function PageHeader({ title, subtitle, art, actions, className, mascot }:
     // No container: the title is white-outlined so it reads on any sky, and only the one-line subtitle
     // gets a small solid caption. Fewer boxes, more world.
     <header className={cn('relative isolate mb-6 flex flex-wrap items-end gap-x-4 gap-y-3 px-1 pt-2', className)}>
-      {art && <div className="relative grid h-14 w-14 shrink-0 -rotate-3 place-items-center rounded-tile bg-card shadow-[var(--sl-surface-ring),var(--sl-float)] md:h-16 md:w-16">{art}</div>}
+      {art && <div className="relative hidden h-12 w-12 shrink-0 place-items-center rounded-tile bg-card shadow-[var(--sl-surface-ring)] sm:grid">{art}</div>}
       <div className="relative min-w-0 flex-1 max-sm:basis-[calc(100%-4.5rem)] sm:min-w-[18rem]">
         <h1 className="sl-world-title text-left text-display leading-none md:text-hero">{title}</h1>
-        {subtitle && <p className="mt-2 w-fit max-w-2xl rounded-full bg-card/95 px-3 py-1 text-small font-bold leading-snug text-muted shadow-[var(--sl-surface-ring)]">{subtitle}</p>}
+        {subtitle && <p className="sl-world-sub mt-1.5 max-w-2xl text-small leading-snug">{subtitle}</p>}
       </div>
       {mascot && (
         // The svg's sign edge (y = EDGE) lines up with the top of the panel below (header margin = 1.5rem);
@@ -134,7 +134,7 @@ export function Field({ label, hint, error, children, className }: { label: stri
     </div>
   );
 }
-const inputCls = 'w-full rounded-control border-2 border-line bg-card2 px-4 py-2.5 text-ink placeholder:text-muted/70 outline-none focus-visible:outline-none focus:border-brand focus:bg-card focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--sl-green)_18%,transparent)] transition-[border-color,background-color,box-shadow] duration-150';
+const inputCls = 'w-full rounded-control border border-line bg-card2 px-4 py-2.5 text-ink placeholder:text-muted/70 outline-none focus-visible:outline-none focus:border-accent-bright focus:bg-card focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--sl-accent)_14%,transparent)] transition-[border-color,background-color,box-shadow] duration-150';
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
   return <input ref={ref} className={cn(inputCls, className)} {...p} />;
 });
@@ -166,7 +166,7 @@ export function Toggle({ checked, onChange, label, description }: { checked: boo
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={cn('relative h-8 w-14 shrink-0 rounded-full transition-colors', checked ? 'bg-brand shadow-[inset_0_-2px_0_var(--sl-green-edge)]' : 'bg-ink/10')}
+        className={cn('relative h-8 w-14 shrink-0 rounded-full transition-colors', checked ? 'bg-accent' : 'bg-ink/15')}
       >
         <span className={cn('absolute top-1 h-6 w-6 rounded-full bg-white shadow-[0_2px_4px_rgba(57,71,62,.25)] transition-all', checked ? 'left-[1.6rem]' : 'left-1')} />
         <span className="sr-only">{checked ? 'On' : 'Off'}</span>
@@ -193,19 +193,19 @@ export function Slider({ value, onChange, min = 0, max = 1, step = 0.01, label, 
 /* ───────── Pills, tabs ───────── */
 export function Pill({ children, className, tone = 'neutral' }: { children: ReactNode; className?: string; tone?: 'neutral' | 'pink' | 'sage' | 'lav' | 'butter' | 'danger' }) {
   const tones = { neutral: 'bg-ink/[0.06]', pink: 'bg-pink', sage: 'bg-mint', lav: 'bg-lav', butter: 'bg-butter', danger: 'bg-danger/15 text-danger' };
-  return <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold', tones[tone], className)}>{children}</span>;
+  return <span className={cn('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold', tones[tone], className)}>{children}</span>;
 }
 
 export function Tabs<T extends string>({ value, onChange, tabs, className, label }: { value: T; onChange: (v: T) => void; tabs: Array<{ id: T; label: ReactNode }>; className?: string; label: string }) {
   return (
-    <div role="tablist" aria-label={label} className={cn('sl-hud inline-flex flex-wrap gap-1 rounded-full p-1', className)}>
+    <div role="tablist" aria-label={label} className={cn('inline-flex flex-wrap gap-0.5 rounded-control bg-ink/[0.05] p-1', className)}>
       {tabs.map((t) => (
         <button
           key={t.id}
           role="tab"
           aria-selected={value === t.id}
           onClick={() => onChange(t.id)}
-          className={cn('shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-extrabold transition-[background-color,color,box-shadow] duration-200', value === t.id ? 'bg-accent text-white shadow-[inset_0_-2px_0_var(--sl-accent-edge)]' : 'text-muted hover:bg-accent-wash hover:text-ink dark:hover:bg-ink/10')}
+          className={cn('shrink-0 whitespace-nowrap rounded-[0.55rem] px-3.5 py-1.5 text-sm font-semibold transition-[background-color,color,box-shadow] duration-200', value === t.id ? 'bg-card text-ink shadow-[0_1px_2px_rgba(43,58,50,.12),0_0_0_1px_rgba(43,58,50,.05)]' : 'text-muted hover:text-ink')}
         >
           {t.label}
         </button>
@@ -248,13 +248,13 @@ export function Modal({ open, onClose, title, children, wide, footer, hero }: { 
   }, [open, onClose]);
   if (!open) return null;
   return createPortal(
-    <div className="sl-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#23362b]/35 p-3 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="sl-backdrop fixed inset-0 z-50 flex items-end justify-center bg-[#1f2a24]/40 p-3 sm:items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className={cn('sl-sheet relative max-h-[90vh] w-full overflow-auto rounded-sheet bg-bg p-6 shadow-lift ring-1 ring-line sl-scroll', wide ? 'max-w-3xl' : 'max-w-md', hero && 'overflow-x-hidden pt-0')}>
         <div className={cn('flex items-start justify-between gap-4', hero ? 'absolute right-4 top-4 z-10' : 'mb-4')}>
           <h2 id={titleId} className={cn('text-title leading-tight', hero && 'sr-only')}>
             {title}
           </h2>
-          <button onClick={onClose} aria-label="Close dialog" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-card text-muted shadow-soft ring-1 ring-line transition hover:rotate-90 hover:text-ink">
+          <button onClick={onClose} aria-label="Close dialog" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-ink/[0.06] hover:text-ink">
             <X size={18} />
           </button>
         </div>
@@ -299,22 +299,22 @@ export function ProgressBar({ value, className, tone = 'pink', label }: { value:
   const tones = { pink: 'bg-brand', sage: 'bg-brand', lav: 'bg-[var(--sl-lav-strong)]', butter: 'bg-[var(--sl-yellow-strong)]' };
   const pct = Math.max(0, Math.min(1, value)) * 100;
   return (
-    <div className={cn('h-3.5 w-full overflow-hidden rounded-full bg-ink/[0.08] p-[2px] shadow-[inset_0_1px_2px_rgba(57,71,62,.12)]', className)} role="progressbar" aria-label={label} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+    <div className={cn('h-2 w-full overflow-hidden rounded-full bg-ink/[0.08]', className)} role="progressbar" aria-label={label} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
       <div
-        className={cn('h-full min-w-[10px] rounded-full transition-[width] duration-700', tones[tone], pct === 0 && 'opacity-0')}
-        style={{ width: `${pct}%`, backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,.45) 0 40%, transparent 40%)' }}
+        className={cn('h-full min-w-[6px] rounded-full transition-[width] duration-700', tones[tone], pct === 0 && 'opacity-0')}
+        style={{ width: `${pct}%` }}
       />
     </div>
   );
 }
 
-export function ProgressRing({ value, size = 220, stroke = 14, children, color = 'var(--sl-green)' }: { value: number; size?: number; stroke?: number; children?: ReactNode; color?: string }) {
+export function ProgressRing({ value, size = 220, stroke = 6, children, color = 'var(--sl-accent)' }: { value: number; size?: number; stroke?: number; children?: ReactNode; color?: string }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   return (
     <div className="relative grid place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--sl-border)" strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="color-mix(in srgb, var(--sl-text) 9%, transparent)" strokeWidth={stroke} fill="none" />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -338,7 +338,7 @@ export function EmptyState({ title, body, action, art }: { title: string; body?:
   return (
     <div className="sl-surface flex flex-col items-center justify-center gap-2.5 px-6 py-12 text-center">
       <div className="mb-1">{art ?? <PandaArt mood="peek" sparks={false} className="h-24 w-auto" />}</div>
-      <h3 className="text-xl">{title}</h3>
+      <h3 className="text-title">{title}</h3>
       {body && <p className="max-w-sm text-balance text-sm leading-relaxed text-muted">{body}</p>}
       {action}
     </div>
@@ -353,7 +353,7 @@ export function Spinner({ label = 'Loading' }: { label?: string }) {
   return (
     <div role="status" className="flex flex-col items-center gap-2 text-muted">
       <LoadingCritter />
-      <span className="font-display text-sm font-semibold">{label}…</span>
+      <span className="text-sm">{label}…</span>
     </div>
   );
 }

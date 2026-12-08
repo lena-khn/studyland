@@ -8,6 +8,8 @@ export type NotifCategory = 'session' | 'break' | 'deadline' | 'exam' | 'achieve
 export interface Settings {
   theme: Theme;
   reducedMotion: boolean;
+  /** Lightweight worlds: a still, composed landscape (no WebGL animation, particles or parallax). */
+  lightScenes: boolean;
   /** World time of day: follow the clock, or pin a phase. */
   environment: 'auto' | 'morning' | 'afternoon' | 'sunset' | 'night';
   /** What your companion busies itself with during focus sessions. */
@@ -54,6 +56,7 @@ interface S extends Settings {
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'light', // bright & cozy by default; dark is an opt-in preference
   reducedMotion: false,
+  lightScenes: false,
   environment: 'auto',
   focusActivity: 'baking',
   uiScale: 1,

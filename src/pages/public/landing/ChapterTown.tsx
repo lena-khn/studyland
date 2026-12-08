@@ -203,7 +203,7 @@ export function ChapterTown() {
               ].map(([k, x, y, t]) => (
                 <g key={k as string} data-tag={k} transform={`translate(${x} ${y})`}>
                   <rect x={-((t as string).length * 5 + 14)} y={-16} width={(t as string).length * 10 + 28} height={30} rx={15} fill="#fff8ec" stroke="#1d2a24" strokeWidth={2.5} />
-                  <text y={5} textAnchor="middle" fontFamily="Nunito Variable, Nunito, sans-serif" fontWeight={800} fontSize={15} fill="#1d2a24">
+                  <text y={5} textAnchor="middle" fontFamily="Figtree Variable, sans-serif" fontWeight={800} fontSize={15} fill="#1d2a24">
                     {t}
                   </text>
                 </g>

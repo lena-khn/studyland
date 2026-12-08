@@ -14,9 +14,9 @@ import { Notice, Panel } from './bits';
 
 export const EVENT_KINDS: Record<EventKind, { label: string; tint: string; glyph: string }> = {
   'study-marathon': { label: 'Study marathon', tint: 'bg-mint', glyph: '🏃' },
-  'focus-sprint': { label: 'Focus sprint', tint: 'bg-butter', glyph: '⚡' },
-  'reading-hour': { label: 'Reading hour', tint: 'bg-lav', glyph: '📖' },
-  'garden-festival': { label: 'Garden festival', tint: 'bg-pink', glyph: '🌷' },
+  'focus-sprint': { label: 'Focus sprint', tint: 'bg-card2', glyph: '⚡' },
+  'reading-hour': { label: 'Reading hour', tint: 'bg-card2', glyph: '📖' },
+  'garden-festival': { label: 'Garden festival', tint: 'bg-card2', glyph: '🌷' },
 };
 
 export function useEvents(clubId?: string | null) {

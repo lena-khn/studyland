@@ -45,7 +45,7 @@ export function preloadLanding() {
   const urls = (Object.keys(manifest) as SpriteName[]).map(inkUrl);
   const jobs: Array<Promise<unknown>> = [
     ...urls.map(loadImage),
-    document.fonts ? Promise.all([document.fonts.load('600 1em "Fredoka Variable"'), document.fonts.load('800 1em "Nunito Variable"')]).catch(() => undefined) : Promise.resolve(),
+    document.fonts ? Promise.all([document.fonts.load('700 1em "Bricolage Grotesque Variable"'), document.fonts.load('600 1em "Figtree Variable"')]).catch(() => undefined) : Promise.resolve(),
   ];
   let done = 0;
   jobs.forEach((j) => j.then(() => set(++done / jobs.length)));
