@@ -28,6 +28,8 @@ export interface DollProps {
   /** varies timing (blinks, idles) per person; the same on every client */
   seed?: number;
   shadows?: boolean;
+  /** render the exact pose at this time (sprite frames): no easing, no blinks */
+  fixedTime?: number;
 }
 
 const LASH = '#1b1416';
@@ -51,7 +53,7 @@ function outfitPlan(cfg: AvatarConfig) {
   return { long, knit, dress, topColor, bottom, bottomColor, shoes, shoeColor, short: o === 'tee' || o === 'overalls' };
 }
 
-export const Doll = memo(function Doll({ cfg, pose = 'idle', emotion, seated = false, sofa = false, seed = 7, shadows = true }: DollProps) {
+export const Doll = memo(function Doll({ cfg, pose = 'idle', emotion, seated = false, sofa = false, seed = 7, shadows = true, fixedTime }: DollProps) {
   const root = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
   const headRef = useRef<THREE.Group>(null);
@@ -71,8 +73,8 @@ export const Doll = memo(function Doll({ cfg, pose = 'idle', emotion, seated = f
 
   const joints = useRef<Joints>({ ...ZERO, legLX: seated ? -1.5 : 0, legRX: seated ? -1.5 : 0 });
   const openNow = useRef(1);
-  const live = useRef({ pose, seated, sofa, face: faceFor(emotion ?? emotionFor(pose), cfg.expression) as Face });
-  live.current = { pose, seated, sofa, face: faceFor(emotion === undefined ? emotionFor(pose) : emotion, cfg.expression) };
+  const live = useRef({ pose, seated, sofa, fixedTime, face: faceFor(emotion ?? emotionFor(pose), cfg.expression) as Face });
+  live.current = { pose, seated, sofa, fixedTime, face: faceFor(emotion === undefined ? emotionFor(pose) : emotion, cfg.expression) };
 
   const plan = outfitPlan(cfg);
   const cut = (cfg.hair as HairCut) ?? 'bob';
@@ -112,9 +114,11 @@ export const Doll = memo(function Doll({ cfg, pose = 'idle', emotion, seated = f
 
   useFrame((state, dt) => {
     const L = live.current;
-    const t = state.clock.elapsedTime + (seed % 1000) * 0.137;
+    const fixed = L.fixedTime != null;
+    const t = fixed ? L.fixedTime! : state.clock.elapsedTime + (seed % 1000) * 0.137;
     const target = posePose(L.pose, t, L.seated, L.sofa);
-    easeJoints(joints.current, target, Math.min(dt, 0.1));
+    if (fixed) Object.assign(joints.current, target);
+    else easeJoints(joints.current, target, Math.min(dt, 0.1));
     const j = joints.current;
     if (body.current) {
       body.current.position.y = BODY.hipY + j.bodyY;
@@ -129,8 +133,8 @@ export const Doll = memo(function Doll({ cfg, pose = 'idle', emotion, seated = f
 
     // face
     const f = L.face;
-    const blink = f.eyes === 'open' || f.eyes === 'wink' ? blinkAt(t, seed) : 0;
-    const k = 1 - Math.exp(-Math.min(dt, 0.1) * 12);
+    const blink = !fixed && (f.eyes === 'open' || f.eyes === 'wink') ? blinkAt(t, seed) : 0;
+    const k = fixed ? 1 : 1 - Math.exp(-Math.min(dt, 0.1) * 12);
     openNow.current += (f.open - openNow.current) * k;
     for (let i = 0; i < 2; i++) {
       // i = 0 → the doll's left eye (+x), 1 → right

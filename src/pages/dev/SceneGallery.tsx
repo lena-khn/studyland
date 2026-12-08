@@ -11,9 +11,11 @@ import { StudyScene, type ScenePerson, type ScenePhase, type StudyActivity } fro
 import type { CafeMood } from '@/features/studyroom/cafe/CafeArt';
 import type { CameraApi } from '@/features/studyroom/cafe/camera';
 import type { ReactionId } from '@/features/studyroom/reactions';
+import { phraseText, SAY_MS, type PhraseId } from '@/features/studyroom/quickchat';
+import { X } from 'lucide-react';
 import { roomPhase } from '@/features/community/rules';
 import type { RoomLighting } from '@/services/social';
-import { ActivityPicker, ChatButton, HudPanel, PeopleCluster, ReactionPicker, RoomInfo, ShowUiButton, TimerHud, Toolbar, ViewSettings, WaitingHud, ZoomControls, type ToolPanel } from '@/features/studyroom/RoomHud';
+import { ActivityPicker, ChatButton, HudButton, HudPanel, QuickPhrases, SayLog, PeopleCluster, ReactionPicker, RoomInfo, ShowUiButton, TimerHud, Toolbar, ViewSettings, WaitingHud, ZoomControls, type ToolPanel } from '@/features/studyroom/RoomHud';
 
 const HAIRS = ['bob', 'long', 'buns', 'curly', 'pony', 'short', 'braids', 'puffs'] as const;
 const PETS: CompanionKind[] = ['cat', 'panda', 'bunny', 'capybara', 'fox', 'dog', 'hamster', 'duckling', 'bear', 'llama', 'penguin', 'frog'];
@@ -37,10 +39,20 @@ export default function SceneGallery() {
   const [camera, setCamera] = useState<CameraApi | null>(null);
   const [t0] = useState(() => Date.now() - 7 * 60_000);
   const [reactions, setReactions] = useState<Array<{ key: number; from: string; kind: ReactionId }>>([]);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [says, setSays] = useState<Array<{ key: number; from: string; phrase: PhraseId; at: number }>>([]);
+  const say = (from: string, phrase: PhraseId) => {
+    const m = { key: Date.now() + Math.random(), from, phrase, at: Date.now() };
+    setSays((x) => [...x.slice(-29), m]);
+  };
+  const live = says.filter((m) => clock - m.at < SAY_MS);
+  const bubbles = [...new Map(live.map((m) => [m.from, { key: m.key, from: m.from, text: phraseText(m.phrase) }])).values()];
   useEffect(() => {
     const t = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(t);
   }, []);
+  // ?seats=9,10,11 puts the first sample people in those chairs (handy for checking one area)
+  const [forced] = useState(() => (new URLSearchParams(location.search).get('seats') ?? '').split(',').filter(Boolean).map(Number));
   const people: ScenePerson[] = useMemo(
     () =>
       Array.from({ length: n }, (_, i) => {
@@ -53,10 +65,10 @@ export default function SceneGallery() {
           outfit: (['hoodie', 'tee', 'sweater', 'cardigan', 'dress', 'overalls'] as const)[i % 6],
         };
         const id = `sample-${i}`;
-        const seat = seatOf[id] ?? (i * 7) % 18;
+        const seat = seatOf[id] ?? forced[i] ?? (i * 7) % 18;
         return { id, cfg, label: NAMES[i], isMe: i === 0, seat, activity: i === 0 ? act : ACTS[i % ACTS.length], pet: { kind: PETS[i % PETS.length] }, enteredAt: i === 0 ? since : since - 1 };
       }),
-    [n, seatOf, since, act],
+    [n, seatOf, since, act, forced],
   );
   const lighting: RoomLighting = mood;
   const phaseInfo = roomPhase({ started_at: new Date(t0).toISOString(), duration_min: 55, focus_min: 25, break_min: 5, cycles: 2 }, phase === 'break' ? t0 + 27 * 60_000 : clock);
@@ -70,6 +82,7 @@ export default function SceneGallery() {
         clock={clock}
         since={since}
         reactions={reactions}
+        says={bubbles}
         choosing={choosing}
         showNames={names}
         onCamera={setCamera}
@@ -142,8 +155,32 @@ export default function SceneGallery() {
             )}
             <Toolbar panel={panel} setPanel={setPanel} choosing={choosing} onChoose={() => setChoosing((c) => !c)} onHide={() => setHud(false)} onLeave={() => undefined} />
           </div>
-          <div className="absolute bottom-[4.25rem] right-3 sm:bottom-4 sm:right-4">
-            <ChatButton open={false} unread onToggle={() => undefined} />
+          <div className="absolute bottom-[4.25rem] right-3 flex flex-col items-end gap-2 sm:bottom-4 sm:right-4">
+            {chatOpen ? (
+              <div className="hud-surface hud-pop pointer-events-auto flex max-h-[min(70vh,560px)] w-[min(92vw,350px)] flex-col p-2" style={{ ['--hud-origin' as string]: '100% 100%' }} role="dialog" aria-label="Room chat">
+                <div className="flex items-center justify-between py-1 pl-2.5 pr-0.5">
+                  <span className="hud-label">Room chat</span>
+                  <HudButton label="Collapse chat" onClick={() => setChatOpen(false)} small>
+                    <X />
+                  </HudButton>
+                </div>
+                <div className="sl-scroll min-h-0 flex-1 overflow-y-auto">
+                  <SayLog log={says} me="sample-0" nameOf={(u) => people.find((p) => p.id === u)?.label ?? null} />
+                </div>
+                <div className="mt-1 border-t border-[var(--hud-line)] px-1.5 pb-1 pt-2.5">
+                  <div className="hud-label mb-2 px-0.5">Quick chat · pops over your head</div>
+                  <QuickPhrases
+                    onPick={(ph) => {
+                      say('sample-0', ph);
+                      window.setTimeout(() => say('sample-1', ph === 'hi' ? 'hi' : 'gotthis'), 1400);
+                    }}
+                  />
+                  <p className="mt-2.5 px-0.5 text-[12px] font-semibold text-[var(--hud-muted)]">Open rooms use quick phrases to keep chat friendly. Private rooms have typed chat too.</p>
+                </div>
+              </div>
+            ) : (
+              <ChatButton open={false} unread={says.some((m) => m.from !== 'sample-0')} onToggle={() => setChatOpen(true)} />
+            )}
           </div>
         </div>
       )}

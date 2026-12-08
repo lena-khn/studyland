@@ -22,6 +22,7 @@ import type { RoomLighting } from '@/services/social';
 import { cn, formatDuration } from '@/lib/utils';
 import { REACTIONS, ReactionIcon, type ReactionId } from './reactions';
 import { ACTIVITIES } from './useStudyRoom';
+import { QUICK_PHRASES, phraseText, type PhraseId } from './quickchat';
 import type { StudyActivity } from './StudyScene';
 
 /* ───────── primitives ───────── */
@@ -34,7 +35,7 @@ export function HudButton({ label, onClick, children, pressed, expanded, small, 
       title={label}
       aria-pressed={pressed}
       aria-expanded={expanded}
-      className={cn('hud-btn', small && 'hud-btn-sm', tone === 'danger' && 'text-[var(--hud-danger)]', className)}
+      className={cn('hud-btn', small && 'hud-btn-sm', tone === 'danger' && 'hud-btn-danger', className)}
     >
       {children}
     </button>
@@ -56,14 +57,32 @@ export function HudPanel({ title, children, onClose, className, origin }: { titl
 }
 
 /* ───────── timer ───────── */
-function Ring({ progress, color, size = 34 }: { progress: number; color: string; size?: number }) {
-  const r = size / 2 - 3;
-  const c = 2 * Math.PI * r;
+/** A small clock face: 12 ticks, a soft track and a glowing arc with a bead at its tip. */
+function Dial({ progress, color, size = 52, paused }: { progress: number; color: string; size?: number; paused?: boolean }) {
+  const c0 = size / 2;
+  const r = c0 - 5;
+  const len = 2 * Math.PI * r;
+  const p = Math.max(0.001, Math.min(1, progress));
+  const a = p * 2 * Math.PI - Math.PI / 2;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="shrink-0 -rotate-90">
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--hud-line)" strokeWidth={3} />
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeDasharray={`${c * Math.max(0.001, Math.min(1, progress))} ${c}`} className="transition-[stroke-dasharray] duration-1000 ease-linear" />
-    </svg>
+    <span className="hud-dial" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
+        <circle cx={c0} cy={c0} r={r + 4} fill="var(--sl-card-2)" />
+        {Array.from({ length: 12 }, (_, i) => {
+          const t = (i / 12) * 2 * Math.PI;
+          const big = i % 3 === 0;
+          const r1 = r - 7;
+          const r2 = r - (big ? 11.5 : 9.5);
+          return <line key={i} x1={c0 + Math.sin(t) * r1} y1={c0 - Math.cos(t) * r1} x2={c0 + Math.sin(t) * r2} y2={c0 - Math.cos(t) * r2} stroke="var(--hud-faint)" strokeWidth={big ? 1.6 : 1} strokeLinecap="round" opacity={big ? 0.9 : 0.55} />;
+        })}
+        <circle cx={c0} cy={c0} r={r} fill="none" stroke="var(--hud-line)" strokeWidth={4} />
+        <g className={paused ? undefined : 'hud-dial-glow'}>
+          <circle cx={c0} cy={c0} r={r} fill="none" stroke={color} strokeWidth={4} strokeLinecap="round" strokeDasharray={`${len * p} ${len}`} transform={`rotate(-90 ${c0} ${c0})`} className="transition-[stroke-dasharray] duration-1000 ease-linear" />
+          <circle cx={c0 + Math.cos(a) * r} cy={c0 + Math.sin(a) * r} r={3.6} fill="var(--sl-card)" stroke={color} strokeWidth={1.5} className="transition-all duration-1000 ease-linear" />
+        </g>
+        <circle cx={c0} cy={c0} r={2.2} fill={color} />
+      </svg>
+    </span>
   );
 }
 
@@ -71,28 +90,39 @@ export function TimerHud({ phase, canControl, onPause, onResume, onEnd }: { phas
   const focus = phase.phase === 'focus';
   const label = phase.paused ? 'Paused' : focus ? 'Focus' : 'Break';
   const color = phase.paused ? 'var(--hud-faint)' : focus ? 'var(--hud-focus)' : 'var(--hud-break)';
+  const ink = phase.paused ? 'var(--hud-muted)' : focus ? 'var(--sl-accent-ink)' : '#7a5212';
   return (
-    <div className="hud-surface group pointer-events-auto flex items-center gap-3 py-2 pl-2.5 pr-3" role="timer" aria-live="off" aria-label={`${label}, ${formatDuration(phase.phaseLeftMs)} left`}>
-      <Ring progress={phase.progress} color={color} />
-      <div className="flex flex-col">
-        <span className={cn('font-display text-[28px] font-medium leading-none tabular-nums tracking-tight sm:text-[32px]', phase.paused && 'text-[var(--hud-muted)]')}>{formatDuration(phase.phaseLeftMs)}</span>
-        <span className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--hud-muted)]">
-          <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} aria-hidden />
-          {label}
+    <div
+      className={cn('hud-surface hud-clock group pointer-events-auto flex items-center gap-3.5', !phase.paused && 'hud-live')}
+      style={{ ['--dial-c' as string]: color, ['--dial-ink' as string]: ink } as React.CSSProperties}
+      role="timer"
+      aria-live="off"
+      aria-label={`${label}, ${formatDuration(phase.phaseLeftMs)} left${phase.cycles > 1 ? `, round ${phase.cycle} of ${phase.cycles}` : ''}`}
+    >
+      <Dial progress={phase.progress} color={color} paused={phase.paused} />
+      <div className="flex flex-col gap-1.5">
+        <span className={cn('hud-time', phase.paused && 'opacity-60')}>{formatDuration(phase.phaseLeftMs)}</span>
+        <span className="flex items-center gap-2 whitespace-nowrap">
+          <span className="hud-phase">
+            <span className="hud-phase-dot" aria-hidden />
+            {label}
+          </span>
           {phase.cycles > 1 && (
-            <span className="tabular-nums text-[var(--hud-faint)]">
-              · {phase.cycle} of {phase.cycles}
+            <span className="hud-rounds" title={`Round ${phase.cycle} of ${phase.cycles}`} aria-hidden>
+              {Array.from({ length: phase.cycles }, (_, i) => (
+                <i key={i} data-on={i < phase.cycle ? '' : undefined} data-now={i === phase.cycle - 1 ? '' : undefined} />
+              ))}
             </span>
           )}
         </span>
       </div>
       {canControl && (
-        <div className="-mr-1 flex items-center gap-0.5 transition-opacity duration-200 [@media(hover:hover)]:w-0 [@media(hover:hover)]:overflow-hidden [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:w-auto [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:w-auto [@media(hover:hover)]:group-hover:opacity-100">
+        <div className="-mr-2 flex items-center gap-1 transition-opacity duration-200 [@media(hover:hover)]:w-0 [@media(hover:hover)]:overflow-hidden [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:w-auto [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:w-auto [@media(hover:hover)]:group-hover:opacity-100">
           <span className="hud-sep mx-1" aria-hidden />
-          <HudButton label={phase.paused ? 'Resume for everyone' : 'Pause for everyone'} onClick={phase.paused ? onResume : onPause} small>
+          <HudButton label={phase.paused ? 'Resume for everyone' : 'Pause for everyone'} onClick={phase.paused ? onResume : onPause} small className="hud-round">
             {phase.paused ? <Play /> : <Pause />}
           </HudButton>
-          <HudButton label="End the session for everyone" onClick={onEnd} small>
+          <HudButton label="End the session for everyone" onClick={onEnd} small className="hud-round">
             <Square />
           </HudButton>
         </div>
@@ -113,7 +143,7 @@ function Choice({ label, value, options, onChange, unit }: { label: string; valu
             type="button"
             onClick={() => onChange(o)}
             aria-pressed={value === o}
-            className={cn('h-8 min-w-10 rounded-lg px-2.5 text-[13px] font-bold tabular-nums transition', value === o ? 'bg-[var(--hud-ink)] text-[#241d19]' : 'bg-[var(--hud-raise)] text-[var(--hud-ink)] hover:bg-[var(--hud-hover)]')}
+            className={cn('h-8 min-w-10 rounded-lg px-2.5 text-[13px] font-bold tabular-nums transition', value === o ? 'bg-[var(--hud-sel)] text-[var(--hud-on-sel)] shadow-[inset_0_-2px_0_var(--sl-accent-edge)]' : 'bg-[var(--hud-hover)] text-[var(--hud-ink)] hover:bg-[var(--hud-press)]')}
           >
             {o}
             {unit && value === o ? <span className="ml-0.5 text-[11px] opacity-70">{unit}</span> : null}
@@ -209,7 +239,7 @@ export function PeopleCluster({
       <button type="button" onClick={onPeople} aria-expanded={peopleOpen} aria-label={`People in the room: ${here}`} title="People in the room" className="hud-btn w-auto grid-flow-col gap-2 whitespace-nowrap px-2">
         <span className="flex -space-x-2" aria-hidden>
           {shown.map((cfg, i) => (
-            <span key={i} className="rounded-full ring-2 ring-[#241d19]">
+            <span key={i} className="rounded-full ring-2 ring-[var(--hud-solid)]">
               <AvatarWithStatus cfg={cfg} size={24} />
             </span>
           ))}
@@ -263,7 +293,7 @@ export function ChatButton({ open, unread, onToggle }: { open: boolean; unread: 
       <button type="button" onClick={onToggle} aria-expanded={open} aria-label={unread ? 'Room chat, new messages' : 'Room chat'} title="Room chat" className="hud-btn relative w-auto grid-flow-col gap-2 px-3">
         <MessageCircle />
         <span className="hidden text-[13px] font-bold sm:inline">Chat</span>
-        {unread && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[var(--hud-break)] ring-2 ring-[#241d19]" />}
+        {unread && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[var(--hud-break)] ring-2 ring-[var(--hud-solid)]" />}
       </button>
     </div>
   );
@@ -282,6 +312,36 @@ export function ZoomControls({ onIn, onOut, onHome }: { onIn: () => void; onOut:
         <Locate />
       </HudButton>
     </div>
+  );
+}
+
+/* ───────── quick chat ───────── */
+/** Tap a phrase: it pops over your head for everyone in the room. */
+export function QuickPhrases({ onPick, className }: { onPick: (p: PhraseId) => void; className?: string }) {
+  return (
+    <div className={cn('flex flex-wrap gap-1.5', className)} role="group" aria-label="Quick chat">
+      {QUICK_PHRASES.map((p) => (
+        <button key={p.id} type="button" onClick={() => onPick(p.id)} className="hud-chip">
+          {p.text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Recent quick-chat lines, newest at the bottom. */
+export function SayLog({ log, nameOf, me }: { log: Array<{ key: number; from: string; phrase: PhraseId }>; nameOf: (id: string) => string | null; me: string }) {
+  const lines = log.filter((l) => l.from === me || nameOf(l.from) != null).slice(-8);
+  if (!lines.length) return <p className="px-2.5 py-3 text-center text-[13px] font-semibold text-[var(--hud-muted)]">Say hi with a quick phrase. It pops up over your head.</p>;
+  return (
+    <ul className="flex flex-col gap-1 px-1.5 py-1.5" aria-live="polite">
+      {lines.map((l) => (
+        <li key={l.key} className={cn('max-w-[85%] rounded-2xl px-3 py-1.5 text-[13px] font-semibold leading-snug', l.from === me ? 'self-end bg-[var(--hud-press)] text-[var(--sl-accent-ink)]' : 'self-start bg-[var(--hud-raise)] text-[var(--hud-ink)] shadow-[inset_0_0_0_1px_var(--hud-line)]')}>
+          {l.from !== me && <span className="block text-[11px] font-extrabold text-[var(--hud-muted)]">{nameOf(l.from)}</span>}
+          {phraseText(l.phrase)}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -305,7 +365,7 @@ export function ReactionPicker({ onPick }: { onPick: (r: ReactionId) => void }) 
     <ul className="grid grid-cols-3 gap-1 p-1">
       {REACTIONS.map((r) => (
         <li key={r.id}>
-          <button type="button" onClick={() => onPick(r.id)} className="flex w-full flex-col items-center gap-1 rounded-[var(--hud-r-sm)] px-2 py-2 text-[11px] font-bold text-[var(--hud-muted)] transition hover:bg-[var(--hud-hover)] hover:text-[var(--hud-ink)] active:scale-95" title={r.label}>
+          <button type="button" onClick={() => onPick(r.id)} className="flex w-full flex-col items-center gap-1 rounded-[var(--hud-r-sm)] px-2 py-2 text-[11px] font-bold text-[var(--hud-muted)] transition hover:bg-[var(--hud-press)] hover:text-[var(--hud-ink)] active:scale-95" title={r.label}>
             <ReactionIcon id={r.id} size={28} />
             <span className="leading-tight">{r.label}</span>
           </button>
@@ -362,7 +422,7 @@ export function ViewSettings({
                 disabled={!canLight}
                 onClick={() => onLighting(l.id)}
                 title={l.id === 'auto' ? 'Follows each person’s own clock' : undefined}
-                className={cn('h-8 rounded-lg text-[12px] font-bold transition disabled:cursor-default', lighting === l.id ? 'bg-[var(--hud-ink)] text-[#241d19]' : 'bg-[var(--hud-raise)] text-[var(--hud-ink)] enabled:hover:bg-[var(--hud-hover)] disabled:opacity-50')}
+                className={cn('h-8 rounded-lg text-[12px] font-bold transition disabled:cursor-default', lighting === l.id ? 'bg-[var(--hud-sel)] text-[var(--hud-on-sel)] shadow-[inset_0_-2px_0_var(--sl-accent-edge)]' : 'bg-[var(--hud-hover)] text-[var(--hud-ink)] enabled:hover:bg-[var(--hud-press)] disabled:opacity-50')}
               >
                 {l.label}
               </button>

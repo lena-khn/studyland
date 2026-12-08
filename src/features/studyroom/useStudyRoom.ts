@@ -23,6 +23,7 @@ import { useAuth } from '@/stores/auth';
 import { useGame } from '@/stores/game';
 import { useNow } from '@/lib/hooks';
 import { isReaction, type ReactionId } from './reactions';
+import { isPhrase, SAY_COOLDOWN_MS, SAY_MS, type PhraseId } from './quickchat';
 import type { StudyActivity } from './StudyScene';
 
 const HEARTBEAT_MS = 30_000;
@@ -74,6 +75,10 @@ export function useStudyRoom(id: string) {
   const [offset, setOffset] = useState(0);
   const [reactions, setReactions] = useState<Array<{ key: number; from: string; kind: ReactionId }>>([]);
   const [reactionCount, setReactionCount] = useState(0);
+  // quick chat: bubbles currently over heads, and the recent log for the chat panel
+  const [says, setSays] = useState<Array<{ key: number; from: string; phrase: PhraseId }>>([]);
+  const [sayLog, setSayLog] = useState<Array<{ key: number; from: string; phrase: PhraseId; at: number }>>([]);
+  const lastSay = useRef(0);
   const [mySeconds, setMySeconds] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   const [summary, setSummary] = useState<{ rows: SessionSummaryRow[]; minutes: number; points: number; left?: boolean } | null>(null);
@@ -165,6 +170,13 @@ export function useStudyRoom(id: string) {
         setReactions((x) => [...x.filter((y) => y.from !== r.from).slice(-10), r]);
         setReactionCount((n) => n + 1);
         window.setTimeout(() => setReactions((x) => x.filter((y) => y.key !== r.key)), 3300);
+      })
+      .on('broadcast', { event: 'say' }, ({ payload }) => {
+        if (typeof payload?.from !== 'string' || !isPhrase(payload.phrase)) return;
+        const m = { key: Date.now() + Math.random(), from: payload.from as string, phrase: payload.phrase as PhraseId };
+        setSays((x) => [...x.filter((y) => y.from !== m.from).slice(-10), m]);
+        setSayLog((x) => [...x.slice(-29), { ...m, at: Date.now() }]);
+        window.setTimeout(() => setSays((x) => x.filter((y) => y.key !== m.key)), SAY_MS);
       })
       .on('broadcast', { event: 'session' }, () => void load())
       .on('broadcast', { event: 'members' }, () => void load())
@@ -266,6 +278,14 @@ export function useStudyRoom(id: string) {
       setActivityState(a);
     },
     react: (kind: ReactionId) => void chRef.current?.send({ type: 'broadcast', event: 'reaction', payload: { from: me, reaction: kind } }),
+    /** Send a quick-chat phrase. Returns false while cooling down. */
+    say: (phrase: PhraseId) => {
+      const now = Date.now();
+      if (now - lastSay.current < SAY_COOLDOWN_MS) return false;
+      lastSay.current = now;
+      void chRef.current?.send({ type: 'broadcast', event: 'say', payload: { from: me, phrase } });
+      return true;
+    },
     start: (focus: number, brk: number, cycles: number) =>
       guard(async () => {
         setSession(await rooms.startTimer(id, focus, brk, cycles));
@@ -337,6 +357,8 @@ export function useStudyRoom(id: string) {
     mySeconds,
     reactions,
     reactionCount,
+    says,
+    sayLog,
     summary,
     err,
     enteredAt,

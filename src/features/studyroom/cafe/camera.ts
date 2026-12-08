@@ -11,7 +11,7 @@
  * clampView, then the view eases toward its target. The view is written straight
  * to the SVG's viewBox each frame, so moving the camera never re-renders React.
  */
-import { useCallback, useEffect, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react';
 import { CAFE_D, CAFE_W, WALL_H } from './layout';
 
 export interface View {
@@ -293,18 +293,18 @@ export function useCafeCamera(box: RefObject<HTMLElement>, svg: RefObject<SVGSVG
 
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
 
-  return {
-    zoomBy: useCallback(
-      (k: number) => {
-        const from = target.current ?? cur.current;
-        if (from) go({ ...from, s: from.s * k });
-      },
-      [go],
-    ),
-    home: useCallback(() => {
-      const { w, h } = size.current;
-      go(homeView(w, h));
-    }, [go]),
-    dragging: useCallback(() => !!drag.current?.moved || !!pinch.current, []),
-  };
+  const zoomBy = useCallback(
+    (k: number) => {
+      const from = target.current ?? cur.current;
+      if (from) go({ ...from, s: from.s * k });
+    },
+    [go],
+  );
+  const home = useCallback(() => {
+    const { w, h } = size.current;
+    go(homeView(w, h));
+  }, [go]);
+  const dragging = useCallback(() => !!drag.current?.moved || !!pinch.current, []);
+  // one stable object: callers hand it to parent state, so a fresh object each render would loop
+  return useMemo(() => ({ zoomBy, home, dragging }), [zoomBy, home, dragging]);
 }

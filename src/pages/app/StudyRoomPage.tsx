@@ -24,6 +24,7 @@ import { mixer } from '@/lib/audio';
 import { cn } from '@/lib/utils';
 import { Logo } from '@/components/brand';
 import { ChatPanel } from '@/features/community/ChatPanel';
+import { phraseText } from '@/features/studyroom/quickchat';
 import { EmptyArt } from '@/features/community/art';
 import { AvatarWithStatus, Notice } from '@/features/community/bits';
 import { GiftDialog } from '@/features/community/GiftDialog';
@@ -34,7 +35,7 @@ import { StudyScene, type ScenePerson, type ScenePhase } from '@/features/studyr
 import type { CafeMood } from '@/features/studyroom/cafe/CafeArt';
 import { useStudyRoom } from '@/features/studyroom/useStudyRoom';
 import { AMBIENCES, CAFE_ENVS, RoomForm } from '@/features/studyroom/RoomForm';
-import { ActivityPicker, ChatButton, HudButton, HudNotice, HudPanel, PeopleCluster, ReactionPicker, RoomInfo, ShowUiButton, TimerHud, Toolbar, ViewSettings, WaitingHud, ZoomControls, type ToolPanel } from '@/features/studyroom/RoomHud';
+import { ActivityPicker, ChatButton, HudButton, HudNotice, HudPanel, PeopleCluster, QuickPhrases, ReactionPicker, SayLog, RoomInfo, ShowUiButton, TimerHud, Toolbar, ViewSettings, WaitingHud, ZoomControls, type ToolPanel } from '@/features/studyroom/RoomHud';
 import { CAFE_SEATS } from '@/features/studyroom/cafe/layout';
 import type { CameraApi } from '@/features/studyroom/cafe/camera';
 
@@ -102,6 +103,13 @@ function Room() {
     if (room && !room.is_public && room.chat_enabled) rooms.openChat(room.id).then(setChatId).catch(() => setChatId(null));
     else setChatId(null);
   }, [room]);
+
+  // someone else's quick phrase while the chat is closed → dot on the chat button
+  const lastSay = r.sayLog[r.sayLog.length - 1];
+  useEffect(() => {
+    if (lastSay && lastSay.from !== r.me && !chatOpen) setUnread(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastSay?.key]);
 
   // H toggles the interface; Escape closes the topmost thing; + / − / 0 move the camera
   useEffect(() => {
@@ -175,6 +183,7 @@ function Room() {
   const host = r.people.find((p) => p.role === 'owner');
   const cafe = CAFE_ENVS.has(room.environment);
   const isPrivate = !room.is_public;
+  const says = r.says.map((m) => ({ key: m.key, from: m.from, text: phraseText(m.phrase) }));
   // me first, then whoever is here
   const faces = [...scenePeople].sort((a, b) => Number(b.isMe) - Number(a.isMe)).map((p) => p.cfg);
   const openCorner = (c: Corner) => {
@@ -194,6 +203,7 @@ function Room() {
           clock={r.serverNow}
           since={r.enteredAt}
           reactions={r.reactions}
+          says={says}
           choosing={choosing}
           onSeat={onSeat}
           showNames={showNames}
@@ -321,37 +331,46 @@ function Room() {
             />
           </div>
 
-          {/* bottom right: group chat */}
-          {chatId && (
-            <div className="absolute bottom-[4.25rem] right-3 flex flex-col items-end gap-2 sm:bottom-4 sm:right-4">
-              <div className={cn('dark hud-surface hud-pop pointer-events-auto w-[min(92vw,340px)] p-2', chatOpen ? 'block' : 'hidden')} style={{ ['--hud-origin' as string]: '100% 100%' }} role="dialog" aria-label="Room chat">
-                <div className="flex items-center justify-between py-1 pl-2.5 pr-0.5">
-                  <span className="hud-label">Room chat</span>
-                  <HudButton label="Collapse chat" onClick={() => setChatOpen(false)} small>
-                    <X />
-                  </HudButton>
-                </div>
-                <ChatPanel
-                  compact
-                  conversationId={chatId}
-                  people={Object.fromEntries(r.people.map((p) => [p.user_id, { name: p.display_name }]))}
-                  placeholder={scenePhase === 'focus' ? 'Quiet focus time. Save it for the break?' : 'Say something kind'}
-                  emptyHint="Chat stays in this room."
-                  onActivity={() => !chatOpen && setUnread(true)}
-                />
+          {/* bottom right: room chat. Every room has quick phrases; private rooms with chat on also have typed chat. */}
+          <div className="absolute bottom-[4.25rem] right-3 flex flex-col items-end gap-2 sm:bottom-4 sm:right-4">
+            <div className={cn('hud-surface hud-pop pointer-events-auto flex max-h-[min(70vh,560px)] w-[min(92vw,350px)] flex-col p-2', chatOpen ? 'flex' : 'hidden')} style={{ ['--hud-origin' as string]: '100% 100%' }} role="dialog" aria-label="Room chat">
+              <div className="flex items-center justify-between py-1 pl-2.5 pr-0.5">
+                <span className="hud-label">Room chat</span>
+                <HudButton label="Collapse chat" onClick={() => setChatOpen(false)} small>
+                  <X />
+                </HudButton>
               </div>
-              {!chatOpen && (
-                <ChatButton
-                  open={chatOpen}
-                  unread={unread}
-                  onToggle={() => {
-                    setChatOpen(true);
-                    setUnread(false);
-                  }}
-                />
-              )}
+              <div className="min-h-0 flex-1 overflow-y-auto sl-scroll">
+                {chatId ? (
+                  <ChatPanel
+                    compact
+                    conversationId={chatId}
+                    people={Object.fromEntries(r.people.map((p) => [p.user_id, { name: p.display_name }]))}
+                    placeholder={scenePhase === 'focus' ? 'Quiet focus time. Save it for the break?' : 'Say something kind'}
+                    emptyHint="Chat stays in this room."
+                    onActivity={() => !chatOpen && setUnread(true)}
+                  />
+                ) : (
+                  <SayLog log={r.sayLog} me={r.me} nameOf={(u) => r.people.find((p) => p.user_id === u)?.display_name ?? null} />
+                )}
+              </div>
+              <div className="mt-1 border-t border-[var(--hud-line)] px-1.5 pb-1 pt-2.5">
+                <div className="hud-label mb-2 px-0.5">Quick chat · pops over your head</div>
+                <QuickPhrases onPick={(ph) => r.actions.say(ph)} />
+                {!chatId && <p className="mt-2.5 px-0.5 text-[12px] font-semibold text-[var(--hud-muted)]">{isPrivate ? 'Typed chat is off in this room.' : 'Open rooms use quick phrases to keep chat friendly. Private rooms have typed chat too.'}</p>}
+              </div>
             </div>
-          )}
+            {!chatOpen && (
+              <ChatButton
+                open={chatOpen}
+                unread={unread}
+                onToggle={() => {
+                  setChatOpen(true);
+                  setUnread(false);
+                }}
+              />
+            )}
+          </div>
         </div>
       )}
 
@@ -368,7 +387,7 @@ type RoomState = ReturnType<typeof useStudyRoom>;
 
 function PeopleList({ r, room, onGift, onReport, onClose }: { r: RoomState; room: StudyRoom; onGift: (f: { id: string; name: string }) => void; onReport: (t: ReportTargetWithLabel) => void; onClose: () => void }) {
   const hereIds = new Set(r.present.map((p) => p.id));
-  const iconBtn = 'grid h-8 w-8 place-items-center rounded-lg text-[var(--hud-muted)] transition hover:bg-[var(--hud-hover)] hover:text-[var(--hud-ink)]';
+  const iconBtn = 'grid h-8 w-8 place-items-center rounded-lg text-[var(--hud-muted)] transition hover:bg-[var(--hud-press)] hover:text-[var(--hud-ink)]';
   return (
     <HudPanel title="In this room" onClose={onClose} origin="100% 0%">
       <ul className="flex max-h-[50vh] flex-col gap-0.5 overflow-y-auto">
@@ -424,7 +443,7 @@ function AmbiencePresets({ suggested }: { suggested?: string }) {
   return (
     <div className="mb-3 flex flex-wrap gap-1">
       {AMBIENCES.map((a) => (
-        <button key={a.id} type="button" onClick={() => apply(a.mix)} className={cn('h-8 rounded-lg px-2.5 text-[12px] font-bold transition', a.id === suggested ? 'bg-[var(--hud-ink)] text-[#241d19]' : 'bg-[var(--hud-raise)] text-[var(--hud-ink)] hover:bg-[var(--hud-hover)]')}>
+        <button key={a.id} type="button" onClick={() => apply(a.mix)} className={cn('h-8 rounded-lg px-2.5 text-[12px] font-bold transition', a.id === suggested ? 'bg-[var(--hud-sel)] text-[var(--hud-on-sel)] shadow-[inset_0_-2px_0_var(--sl-accent-edge)]' : 'bg-[var(--hud-hover)] text-[var(--hud-ink)] hover:bg-[var(--hud-press)]')}>
           {a.label}
           {a.id === suggested && <span className="ml-1 text-[10px] opacity-70">room pick</span>}
         </button>

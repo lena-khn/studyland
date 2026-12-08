@@ -50,6 +50,10 @@ import {
 import { useCafeCamera, type CameraApi } from './cafe/camera';
 import { CAFE_SEATS, DOOR, FURNITURE, OUTSIDE, STANDING, routeToDoor, routeToSeat, type CafeSeat } from './cafe/layout';
 import { hashString, viewFor, viewForSeat, walkAt, walkDuration } from './motion';
+import { CritterSprite, DOLL_TILE_SCALE, DollSprite, yawFor } from '@/features/doll/sprites';
+import type { CritterMood3D } from '@/features/doll/Critter';
+import type { DollPose } from '@/features/doll/rig';
+import { BODY } from '@/features/doll/parts';
 import { REACTION_ART, type ReactionId } from './reactions';
 
 export type StudyActivity = 'write' | 'type' | 'read' | 'sip' | 'think';
@@ -66,6 +70,12 @@ export interface ScenePerson {
   pet: { kind: CompanionKind; accessory?: string } | null;
   /** when they came into the room (ms since epoch); newer than the scene's `since` → they walk in */
   enteredAt?: number;
+}
+
+export interface SceneSay {
+  key: number;
+  from: string;
+  text: string;
 }
 
 export interface SceneReaction {
@@ -114,6 +124,34 @@ export function seatedPose(p: ScenePerson, phase: ScenePhase, clockMs: number): 
   }
 }
 
+/** 2D pose names → the 3D doll's poses. */
+const DOLL_POSE: Record<Pose, DollPose> = {
+  stand: 'idle',
+  walk: 'walk',
+  wave: 'wave',
+  cheer: 'cheer',
+  play: 'cheer',
+  read: 'read',
+  study: 'write',
+  write: 'write',
+  type: 'type',
+  eat: 'sip',
+  think: 'think',
+  sit: 'relax',
+  sleep: 'sleep',
+  wake: 'stretch',
+  cook: 'cook',
+  garden: 'garden',
+  build: 'build',
+  paint: 'write',
+};
+const PET_MOOD: Partial<Record<Mood, CritterMood3D>> = { sleep: 'sleep', walk: 'walk', happy: 'happy', cheer: 'happy', play: 'play', read: 'sit', focus: 'sit', break: 'sit' };
+const petMood3D = (m: Mood): CritterMood3D => PET_MOOD[m] ?? 'idle';
+const SEAT_YAW: Record<CafeSeat['facing'], number> = { '+y': 0, '+x': Math.PI / 2, '-y': Math.PI, '-x': -Math.PI / 2 };
+/** hips sit on the seat: lift of the doll's hip joint above its feet, in scene px */
+const HIP_PX = BODY.hipY * DOLL_TILE_SCALE * AVATAR_SCALE * Math.cos(Math.PI / 6) * (32 / Math.SQRT1_2);
+const phaseOf = (id: string) => (hashString(id) % 1000) / 97;
+
 function companionMood(p: ScenePerson, phase: ScenePhase, clockMs: number): Mood {
   const h = hashString(p.id + 'pet');
   // during focus most companions doze beside the chair; a few keep watch or read along
@@ -154,6 +192,27 @@ function ReactionBubble({ kind }: { kind: ReactionId }) {
   );
 }
 
+/** A quick-chat speech bubble. Width follows the text; the tail points at the head. */
+function SayBubble({ text, me }: { text: string; me: boolean }) {
+  const w = Math.min(130, Math.max(34, text.length * 3.55 + 14));
+  const h = 15;
+  return (
+    <g pointerEvents="none">
+      <g className="cafe-react">
+        <path
+          d={`M${-w / 2 + 6} ${-h - 6} h${w - 12} a6 6 0 0 1 6 6 v${h - 12} a6 6 0 0 1 -6 6 h${-(w / 2 - 10)} l-4 4.5 l-4 -4.5 h${-(w / 2 - 10)} a6 6 0 0 1 -6 -6 v${-(h - 12)} a6 6 0 0 1 6 -6Z`}
+          fill={me ? '#e6f5df' : '#fffaf3'}
+          stroke={me ? '#a9d8a8' : '#e3d4b8'}
+          strokeWidth={0.8}
+        />
+        <text x={0} y={-h / 2 - 3.6} textAnchor="middle" fontSize={6.6} fontWeight={800} fill={me ? '#1f5e33' : '#39473e'} style={{ fontFamily: 'var(--font-sans)' }}>
+          {text}
+        </text>
+      </g>
+    </g>
+  );
+}
+
 /** Things each sitter has in front of them: laptop, notebook, mug. */
 function sitterProps(seat: CafeSeat, person: ScenePerson, phase: ScenePhase, key: string): ReactNode[] {
   const t = seat.table;
@@ -173,6 +232,8 @@ export interface StudySceneProps {
   /** server clock (ms), for poses that change over time */
   clock: number;
   reactions: SceneReaction[];
+  /** quick-chat bubbles over people's heads */
+  says?: SceneSay[];
   /** show free chairs and let the user pick one */
   choosing: boolean;
   onSeat?: (seat: number) => void;
@@ -275,7 +336,7 @@ function useScenery(uid: string, mood: CafeMood) {
   return { back, items };
 }
 
-export const StudyScene = memo(function StudyScene({ people, phase, mood, clock, reactions, choosing, onSeat, showNames = false, since, className, onCamera }: StudySceneProps) {
+export const StudyScene = memo(function StudyScene({ people, phase, mood, clock, reactions, says = [], choosing, onSeat, showNames = false, since, className, onCamera }: StudySceneProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const light = MOOD_LIGHT[mood];
   const reduced = useReducedMotion();
@@ -386,6 +447,8 @@ export const StudyScene = memo(function StudyScene({ people, phase, mood, clock,
   });
   const reactionFor = new Map<string, SceneReaction>();
   reactions.forEach((r) => reactionFor.set(r.from, r));
+  const sayFor = new Map<string, SceneSay>();
+  says.forEach((m) => sayFor.set(m.from, m));
 
   // ── dynamic: tables (with props), chairs (with sitters), walkers ──
   const sittersIn = (group: CafeSeat['group']) =>
@@ -399,18 +462,45 @@ export const StudyScene = memo(function StudyScene({ people, phase, mood, clock,
     if (!sitting) return { person: null as ReactNode, pet: null as ReactNode };
     const { pose, snack } = seatedPose(sitting, phase, clock);
     const v = viewForSeat(seat.facing);
-    const [sx, sy] = iso(seat.x, seat.y, seat.z - 9.5);
+    const [sx, sy] = iso(seat.x, seat.y, seat.z - HIP_PX);
+    const [fx, fy] = iso(seat.x, seat.y, seat.z - 9.5);
     const person = (
       <g transform={`translate(${sx.toFixed(1)} ${sy.toFixed(1)})`}>
-        <Avatar cfg={sitting.cfg} pose={pose} snack={snack} seated view={v.view} facing={v.facing} scale={AVATAR_SCALE} plush />
+        <DollSprite
+          cfg={sitting.cfg}
+          pose={DOLL_POSE[pose]}
+          seated
+          sofa={seat.kind === 'sofa' || seat.kind === 'armchair'}
+          yaw={SEAT_YAW[seat.facing]}
+          scale={AVATAR_SCALE}
+          prio={sitting.isMe ? 3 : 2}
+          phase={phaseOf(sitting.id)}
+          fallback={
+            <g transform={`translate(${(fx - sx).toFixed(1)} ${(fy - sy).toFixed(1)})`}>
+              <Avatar cfg={sitting.cfg} pose={pose} snack={snack} seated view={v.view} facing={v.facing} scale={AVATAR_SCALE} plush />
+            </g>
+          }
+        />
       </g>
     );
     let pet: ReactNode = null;
     if (sitting.pet) {
       const [px, py] = iso(seat.pet[0], seat.pet[1], 0);
+      const mood = companionMood(sitting, phase, clock);
       pet = (
-        <g transform={`translate(${px.toFixed(1)} ${py.toFixed(1)}) scale(0.5)`}>
-          <Companion kind={sitting.pet.kind} mood={companionMood(sitting, phase, clock)} accessory={sitting.pet.accessory} />
+        <g transform={`translate(${px.toFixed(1)} ${py.toFixed(1)})`}>
+          <CritterSprite
+            kind={sitting.pet.kind}
+            mood={petMood3D(mood)}
+            yaw={hashString(sitting.id) % 2 ? 0 : Math.PI / 2}
+            scale={AVATAR_SCALE}
+            phase={phaseOf(sitting.id + 'pet')}
+            fallback={
+              <g transform="scale(0.5)">
+                <Companion kind={sitting.pet.kind} mood={mood} accessory={sitting.pet.accessory} />
+              </g>
+            }
+          />
         </g>
       );
     }
@@ -539,6 +629,8 @@ export const StudyScene = memo(function StudyScene({ people, phase, mood, clock,
     if (!walking && cur.seat != null) return; // drawn in their chair
     const p = cur.person;
     const v = walking ? viewFor(dir) : { view: 'front' as const, facing: (hashString(id) % 2 ? 'left' : 'right') as 'left' | 'right' };
+    // standing still: face the room (towards the camera); walking: face the way they go
+    const yaw = walking ? yawFor(dir[0], dir[1]) : hashString(id) % 2 ? 0 : Math.PI / 2;
     const [sx, sy] = iso(pos[0], pos[1], 0);
     const [ox, oy] = [dir[0] * -0.4, dir[1] * -0.4];
     const [px, py] = iso(pos[0] + ox + 0.25, pos[1] + oy + 0.1, 0);
@@ -552,14 +644,37 @@ export const StudyScene = memo(function StudyScene({ people, phase, mood, clock,
       node: (
         <g>
           {p.pet && (
-            <g transform={`translate(${px.toFixed(1)} ${py.toFixed(1)}) scale(0.5)`}>
-              <Companion kind={p.pet.kind} mood={walking ? 'walk' : 'idle'} accessory={p.pet.accessory} />
+            <g transform={`translate(${px.toFixed(1)} ${py.toFixed(1)})`}>
+              <CritterSprite
+                kind={p.pet.kind}
+                mood={walking ? 'walk' : 'idle'}
+                yaw={yaw}
+                scale={AVATAR_SCALE}
+                prio={2}
+                phase={phaseOf(id + 'pet')}
+                fallback={
+                  <g transform="scale(0.5)">
+                    <Companion kind={p.pet.kind} mood={walking ? 'walk' : 'idle'} accessory={p.pet.accessory} />
+                  </g>
+                }
+              />
             </g>
           )}
           <g transform={`translate(${sx.toFixed(1)} ${sy.toFixed(1)})`}>
-            <g className={walking ? 'cafe-walkbob' : undefined}>
-              <Avatar cfg={p.cfg} pose={walking ? 'walk' : 'stand'} view={v.view} facing={v.facing} scale={AVATAR_SCALE} plush />
-            </g>
+            <ellipse cx={0} cy={0} rx={12} ry={5} fill="#3b2a22" opacity={0.12} />
+            <DollSprite
+              cfg={p.cfg}
+              pose={walking ? 'walk' : 'idle'}
+              yaw={yaw}
+              scale={AVATAR_SCALE}
+              prio={3}
+              phase={phaseOf(id)}
+              fallback={
+                <g className={walking ? 'cafe-walkbob' : undefined}>
+                  <Avatar cfg={p.cfg} pose={walking ? 'walk' : 'stand'} view={v.view} facing={v.facing} scale={AVATAR_SCALE} plush />
+                </g>
+              }
+            />
           </g>
         </g>
       ),
@@ -580,12 +695,19 @@ export const StudyScene = memo(function StudyScene({ people, phase, mood, clock,
     const headTop = seat ? 50 : 60;
     const [hx, hy] = [base[0], base[1] - headTop * AVATAR_SCALE];
     const r = reactionFor.get(id);
+    const say = sayFor.get(id);
     const show = showNames || hovered === id || selected === id;
+    const lift = show ? -14 : -2;
     overlays.push(
       <g key={id} transform={`translate(${hx.toFixed(1)} ${hy.toFixed(1)})`}>
         {show && <NameTag label={p.isMe ? 'You' : p.label} me={p.isMe} detail={selected === id && phase === 'focus' ? ACTIVITY_LABEL[p.activity] : undefined} />}
+        {say && (
+          <g transform={`translate(0 ${lift})`}>
+            <SayBubble key={say.key} text={say.text} me={p.isMe} />
+          </g>
+        )}
         {r && (
-          <g transform={`translate(0 ${show ? -14 : -2})`}>
+          <g transform={`translate(0 ${lift - (say ? 23 : 0)})`}>
             <ReactionBubble key={r.key} kind={r.kind} />
           </g>
         )}

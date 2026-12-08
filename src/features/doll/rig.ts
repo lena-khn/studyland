@@ -165,6 +165,32 @@ export function faceFor(emotion: Emotion | null, base: Expression): Face {
 }
 
 const s = Math.sin;
+/** Breathing, and the slow sway every idle-ish pose uses (one sixth of it), so loops are seamless. */
+const BREATH = 2.1;
+const SLOW = BREATH / 6;
+
+/**
+ * Seamless loop length (s) and frame count for pre-rendered sprite strips of
+ * each pose. Every motion term in posePose repeats within its loop.
+ */
+export const SPRITE_LOOPS: Record<DollPose, { L: number; N: number }> = {
+  idle: { L: (2 * Math.PI) / SLOW, N: 12 },
+  relax: { L: (2 * Math.PI) / SLOW, N: 12 },
+  think: { L: (2 * Math.PI) / SLOW, N: 12 },
+  sleep: { L: (2 * Math.PI) / SLOW, N: 10 },
+  stretch: { L: (2 * Math.PI) / SLOW, N: 12 },
+  walk: { L: (2 * Math.PI) / 8.2, N: 8 },
+  type: { L: (2 * Math.PI) / 7.5, N: 8 },
+  write: { L: (2 * Math.PI) / 4.5, N: 10 },
+  read: { L: 7, N: 14 },
+  sip: { L: 9, N: 16 },
+  wave: { L: (2 * Math.PI) / 4.5, N: 10 },
+  cheer: { L: (2 * Math.PI) / 6, N: 8 },
+  garden: { L: (2 * Math.PI) / 1.6, N: 12 },
+  cook: { L: Math.PI, N: 12 },
+  build: { L: (2 * Math.PI) / 7, N: 8 },
+  pet: { L: (2 * Math.PI) / 5, N: 8 },
+};
 
 /**
  * Target joints for a pose at time t (seconds). `seated` changes legs and
@@ -172,12 +198,12 @@ const s = Math.sin;
  */
 export function posePose(pose: DollPose, t: number, seated: boolean, sofa: boolean): Joints {
   const j: Joints = { ...ZERO };
-  const breathe = s(t * 2.1);
+  const breathe = s(t * BREATH);
   j.bodyY = 0.004 * breathe;
-  j.headX = 0.02 * s(t * 2.1 + 0.6);
+  j.headX = 0.02 * s(t * BREATH + 0.6);
   if (seated) {
-    j.legLX = -1.5 + 0.06 * s(t * 1.3);
-    j.legRX = -1.5 + 0.06 * s(t * 1.3 + 2.2); // dangling feet swing a little
+    j.legLX = -1.5 + 0.06 * s(t * SLOW);
+    j.legRX = -1.5 + 0.06 * s(t * SLOW + 2.2); // dangling feet swing a little
     if (sofa) j.lean = -0.12;
   }
   switch (pose) {
@@ -197,10 +223,10 @@ export function posePose(pose: DollPose, t: number, seated: boolean, sofa: boole
     }
     case 'type': {
       j.lean = 0.12;
-      j.headX = 0.22 + 0.02 * s(t * 0.7);
+      j.headX = 0.22 + 0.02 * s(t * SLOW);
       const arm = seated ? -0.92 : -1.25;
       j.armLX = arm + 0.07 * Math.max(0, s(t * 15));
-      j.armRX = arm + 0.07 * Math.max(0, s(t * 15 + 2.1));
+      j.armRX = arm + 0.07 * Math.max(0, s(t * 15 + Math.PI));
       j.armLZ = -0.3;
       j.armRZ = 0.3;
       break;
@@ -249,9 +275,9 @@ export function posePose(pose: DollPose, t: number, seated: boolean, sofa: boole
       j.armRZ = 0.55;
       j.armLX = seated ? -0.85 : -0.35;
       j.armLZ = seated ? -0.45 : -0.3;
-      j.headZ = 0.14 + 0.03 * s(t * 0.9);
+      j.headZ = 0.14 + 0.03 * s(t * SLOW);
       j.headX = -0.06;
-      j.headY = 0.08 * s(t * 0.4);
+      j.headY = 0.08 * s(t * SLOW + 1);
       break;
     }
     case 'wave': {
@@ -275,11 +301,11 @@ export function posePose(pose: DollPose, t: number, seated: boolean, sofa: boole
         j.headX = 0.3;
         j.headZ = 0.2;
       }
-      j.bodyY = 0.008 * s(t * 1.2);
+      j.bodyY = 0.008 * s(t * SLOW);
       break;
     }
     case 'stretch': {
-      const k = 0.5 + 0.5 * s(t * 1.4);
+      const k = 0.5 + 0.5 * s(t * SLOW);
       j.armLX = -0.45;
       j.armRX = -0.45;
       j.armLZ = 2.05 + 0.2 * k;
@@ -341,7 +367,7 @@ export function posePose(pose: DollPose, t: number, seated: boolean, sofa: boole
     }
     case 'relax': {
       j.lean = seated ? -0.16 : 0;
-      j.headZ = 0.12 + 0.03 * s(t * 0.8);
+      j.headZ = 0.12 + 0.03 * s(t * SLOW);
       j.armLZ = 0.32;
       j.armRZ = -0.32;
       j.armLX = seated ? -0.5 : 0;
@@ -350,9 +376,9 @@ export function posePose(pose: DollPose, t: number, seated: boolean, sofa: boole
     }
     default: {
       // idle: a gentle look-around and weight shift
-      j.headY = 0.12 * s(t * 0.35);
-      j.headZ = 0.04 * s(t * 0.5 + 1);
-      j.sway = 0.015 * s(t * 0.7);
+      j.headY = 0.12 * s(t * SLOW);
+      j.headZ = 0.04 * s(t * SLOW + 1);
+      j.sway = 0.015 * s(t * BREATH);
       if (seated) {
         j.armLX = -0.78;
         j.armRX = -0.78;

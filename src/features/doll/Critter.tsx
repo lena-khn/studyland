@@ -18,6 +18,16 @@ export type Species = 'panda' | 'llama' | 'bunny' | 'cat' | 'bear' | 'capybara' 
 export const SPECIES: Species[] = ['panda', 'llama', 'bunny', 'cat', 'bear', 'capybara', 'duck', 'frog', 'fox', 'hamster'];
 export type CritterMood3D = 'idle' | 'walk' | 'sit' | 'sleep' | 'play' | 'happy';
 
+/** Seamless sprite loops per mood (all motion terms repeat within L). */
+export const CRITTER_LOOPS: Record<CritterMood3D, { L: number; N: number }> = {
+  idle: { L: (2 * Math.PI) / 0.55, N: 12 },
+  sit: { L: (2 * Math.PI) / 0.55, N: 12 },
+  sleep: { L: (2 * Math.PI) / 0.55, N: 10 },
+  walk: { L: (2 * Math.PI) / 9, N: 8 },
+  play: { L: (2 * Math.PI) / 5, N: 8 },
+  happy: { L: (2 * Math.PI) / 5, N: 8 },
+};
+
 type Ears = 'round' | 'cat' | 'fox' | 'bunny' | 'llama' | 'floppy' | 'tiny' | 'none';
 type Muzzle = 'soft' | 'snout' | 'beak' | 'none';
 type Tail = 'none' | 'ball' | 'curl' | 'bushy' | 'tuft' | 'stub';
@@ -223,9 +233,11 @@ export interface CritterProps {
   color?: string;
   seed?: number;
   shadows?: boolean;
+  /** render the exact pose at this time (sprite frames) */
+  fixedTime?: number;
 }
 
-export const Critter = memo(function Critter({ kind, mood = 'idle', color, seed = 3, shadows = true }: CritterProps) {
+export const Critter = memo(function Critter({ kind, mood = 'idle', color, seed = 3, shadows = true, fixedTime }: CritterProps) {
   const sp = speciesOf(kind);
   const s = SPECS[sp];
   const fur = color && !s.patches ? color : s.fur;
@@ -244,6 +256,8 @@ export const Critter = memo(function Critter({ kind, mood = 'idle', color, seed 
   const feet = [useRef<THREE.Group>(null), useRef<THREE.Group>(null)];
   const moodRef = useRef(mood);
   moodRef.current = mood;
+  const fixedRef = useRef(fixedTime);
+  fixedRef.current = fixedTime;
 
   const furM = mat('cloth', fur);
   const bellyM = mat('cloth', s.patches ? '#fbf8f2' : s.belly);
@@ -270,23 +284,24 @@ export const Critter = memo(function Critter({ kind, mood = 'idle', color, seed 
   const tailG = tailGeo(sp);
 
   useFrame((st, dt) => {
-    const t = st.clock.elapsedTime + (seed % 100) * 0.31;
+    const fixed = fixedRef.current != null;
+    const t = fixed ? fixedRef.current! : st.clock.elapsedTime + (seed % 100) * 0.31;
     const m = moodRef.current;
-    const k = 1 - Math.exp(-Math.min(dt, 0.1) * 8);
+    const k = fixed ? 0.5 : 1 - Math.exp(-Math.min(dt, 0.1) * 8);
     const b = bodyRef.current;
     const h = headRef.current;
     if (!b || !h) return;
     let y = 0.004 * Math.sin(t * 2.2);
     let sq = 1 + 0.015 * Math.sin(t * 2.2);
-    let hx = 0.03 * Math.sin(t * 0.7);
-    let hz = 0.05 * Math.sin(t * 0.45);
+    let hx = 0.03 * Math.sin(t * 1.1);
+    let hz = 0.05 * Math.sin(t * 0.55);
     let lie = 0;
     if (m === 'walk') {
       y = 0.03 * Math.abs(Math.sin(t * 9));
       sq = 1 - 0.05 * Math.cos(t * 18);
       hz = 0.08 * Math.sin(t * 9);
       feet.forEach((f, i) => f.current && (f.current.rotation.x = 0.6 * Math.sin(t * 9 + i * Math.PI)));
-    } else feet.forEach((f) => f.current && (f.current.rotation.x *= 0.9));
+    } else feet.forEach((f) => f.current && (f.current.rotation.x *= fixed ? 0 : 0.9));
     if (m === 'play' || m === 'happy') {
       y = (m === 'play' ? 0.06 : 0.03) * Math.abs(Math.sin(t * 5));
       hz = 0.15 * Math.sin(t * 5);
@@ -300,22 +315,23 @@ export const Critter = memo(function Critter({ kind, mood = 'idle', color, seed 
     }
     if (m === 'sit') {
       y = -0.012;
-      hx = 0.06 * Math.sin(t * 0.5);
+      hx = 0.06 * Math.sin(t * 0.55);
     }
     b.position.y += (y - b.position.y) * k * 2;
     b.scale.y = sq;
     b.scale.x = b.scale.z = 1 + (1 - sq) * 0.5;
-    h.rotation.x += (hx - h.rotation.x) * k;
-    h.rotation.z += (hz - h.rotation.z) * k;
-    if (root.current) root.current.rotation.x += (lie * 0.12 - root.current.rotation.x) * k;
+    const kk = fixed ? 1 : k;
+    h.rotation.x += (hx - h.rotation.x) * kk;
+    h.rotation.z += (hz - h.rotation.z) * kk;
+    if (root.current) root.current.rotation.x += (lie * 0.12 - root.current.rotation.x) * kk;
     // ear flicks every few seconds
-    const flick = Math.max(0, Math.sin(t * 0.9 + seed)) ** 24;
+    const flick = fixed ? 0 : Math.max(0, Math.sin(t * 0.9 + seed)) ** 24;
     if (earL.current) earL.current.rotation.z = -0.15 * flick - (m === 'sleep' ? 0.25 : 0);
     if (earR.current) earR.current.rotation.z = 0.15 * flick + (m === 'sleep' ? 0.25 : 0);
-    if (tail.current) tail.current.rotation.y = (m === 'happy' || m === 'play' ? 0.5 : 0.18) * Math.sin(t * (m === 'happy' || m === 'play' ? 12 : 2.4));
+    if (tail.current) tail.current.rotation.y = (m === 'happy' || m === 'play' ? 0.5 : 0.18) * Math.sin(t * (m === 'happy' || m === 'play' ? 10 : 2.2));
     // eyes: blink, or closed arcs when asleep / happy
     const closed = m === 'sleep' || m === 'happy';
-    const bl = closed ? 1 : blinkAt(t, seed);
+    const bl = closed ? 1 : fixed ? 0 : blinkAt(t, seed);
     if (eyes.current) {
       eyes.current.visible = !closed;
       eyes.current.children.forEach((c) => (c.scale.y = Math.max(0.08, 1 - bl)));
