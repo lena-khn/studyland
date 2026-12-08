@@ -1,54 +1,113 @@
 /**
- * Opening + hero: "Study. Build. Belong."
+ * The first viewport: a window into StudyLand.
  *
- * Opening (curiosity): a lone panda beside a patch of grass; a sprout pushes
- * up with squash & stretch, two flowers pop, then an iris mask opens from the
- * patch to reveal the whole valley while the clouds part. Layers settle with a
- * camera ease, characters pop in with anticipation, and the title springs up
- * letter by letter. No fake loading: it starts as soon as the page mounts and
- * any scroll / key / tap fast-forwards it. Returning visitors skip it.
+ * Composition: a cream paper mat with a cloud-shaped window cut into it
+ * (HeroFrame, WebGL). Through it, a close-up, symmetrical poster: the panda
+ * stands on a stack of giant books in front of a slow sunburst, you and the
+ * llama cheer from either side, and the headline curves along the dome like
+ * it was lettered into the sky. Puffy clouds spill over the bottom of the
+ * frame, in front of everything.
  *
- * Hero (wonder): a living poster in five parallax planes. Leaving it, the
- * camera pushes into the sky and flies through a WebGL cloud veil into
- * chapter one.
+ * Depth: seven planes, each with its own parallax depth on the pointer spring
+ * (field.ts `layer`), so the scene tilts like a paper diorama while the mat
+ * drifts the other way. Eyes follow the pointer, plants bend, clouds get
+ * pushed, anything that moves can be poked (alive.ts).
+ *
+ * Entrance (≈2.8 s, any scroll / key / tap fast-forwards; returning visitors
+ * skip it): the loader's ink disc hands over to the window, which opens as an
+ * iris all the way past the screen edges, then the camera pulls back and the
+ * frame springs into its cloud shape. The books drop in and stack with a
+ * squash, the panda pops up on top, friends slide in, the title springs up
+ * letter by letter along its arc, and the foreground clouds roll in.
+ *
+ * Exit (scroll): the window opens past the screen edges, the camera pushes in,
+ * the foreground clouds rise, and the WebGL cloud veil closes over the scene
+ * as chapter one takes over underneath.
  */
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { gsap, DUR, EASE, STAGGER, titleReveal, ScrollTrigger, seg } from './motion';
+import { gsap, EASE, titleReveal, ScrollTrigger, seg } from './motion';
 import { sky } from './SkyGL';
-import { assetsReady } from './preload';
 import { Chapter, Stage, useLanding, useStageBox } from './stage';
-import { Birds, Bush, Butterfly, Cloud, Defs, Fence, Flower, HillBand, Kid, LlamaG, PAL, PandaG, Spr, Tree, Tuft, FRIENDS, ridgeY } from './art';
+import { Birds, Bush, Butterfly, Defs, Fence, Flower, HillBand, Kid, LlamaG, PAL, PandaG, Pet, Spr, Tree, Tuft, FRIENDS, ridgeY } from './art';
+import { BookStack, BOOKS_H, PaperPlane, Puff, Seal, SkyBank, Sunburst } from './heroArt';
+import { HeroFrame, frame, frameLayout } from './HeroFrame';
 
 const INTRO_KEY = 'sl-landing-intro-seen';
+const PLANE_PATH = 'M-260 330 C 140 160, 420 420, 760 250 S 1260 90, 1500 260 S 1880 300, 2000 180';
+const MID: [number, number, number][] = [[16, 260, 1.2], [8, 110, 0.3]];
+const NEAR: [number, number, number][] = [[10, 300, 0.4], [6, 120, 2.1]];
 
-/* the river: one path, reused for water, shine and flow lines */
-const RIVER = 'M1010 560 C 960 600, 1080 630, 1020 668 C 950 712, 860 730, 900 790 C 940 850, 1120 880, 1100 960';
-const NEAR: [number, number, number][] = [[26, 230, 0.6], [12, 90, 2.2]];
-
-function Smoke({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y})`} opacity={0.85}>
-      {[0, 1.5, 3].map((d) => (
-        <circle key={d} r={7} fill="#fff" className="lw-smoke" style={{ animationDelay: `${-d}s` }} />
-      ))}
-    </g>
-  );
+function useViewport() {
+  const get = () => ({ w: typeof window === 'undefined' ? 1440 : window.innerWidth, h: typeof window === 'undefined' ? 900 : window.innerHeight });
+  const [v, setV] = useState(get);
+  useEffect(() => {
+    const on = () => setV(get());
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return v;
 }
 
-export function Hero({ start }: { start: string }) {
+/** Bend each line of a split title along a gentle arc (CSS individual transforms, so GSAP's `transform` composes on top). */
+function arcTitle(el: HTMLElement, radiusEm: number) {
+  const chars = Array.from(el.querySelectorAll<HTMLElement>('.sl-c'));
+  chars.forEach((c) => {
+    c.style.translate = '';
+    c.style.rotate = '';
+  });
+  const fs = parseFloat(getComputedStyle(el).fontSize) || 80;
+  const R = fs * radiusEm;
+  const lines = new Map<number, HTMLElement[]>();
+  for (const c of chars) {
+    const key = Math.round(c.offsetTop / (fs * 0.5));
+    lines.set(key, [...(lines.get(key) ?? []), c]);
+  }
+  for (const line of lines.values()) {
+    const first = line[0].getBoundingClientRect();
+    const last = line[line.length - 1].getBoundingClientRect();
+    const mid = (first.left + last.right) / 2;
+    for (const c of line) {
+      const r = c.getBoundingClientRect();
+      const dx = Math.max(-R * 0.9, Math.min(R * 0.9, r.left + r.width / 2 - mid));
+      c.style.translate = `0 ${(R - Math.sqrt(R * R - dx * dx)).toFixed(2)}px`;
+      c.style.rotate = `${((Math.asin(dx / R) * 180) / Math.PI).toFixed(2)}deg`;
+    }
+  }
+}
+
+export function Hero({ start, ready }: { start: string; ready: boolean }) {
   const { reduced, touch } = useLanding();
   const root = useRef<HTMLElement>(null);
+  const intro = useRef<gsap.core.Timeline | null>(null);
   const [introDone, setIntroDone] = useState(reduced);
-  // phones see the centre of the valley: bring the reader and the panda inward
-  const narrow = useStageBox().w < 1000;
-  const readerX = narrow ? 560 : 330;
-  const pandaX = narrow ? 1020 : 1320;
+  const { w, h } = useViewport();
+  const box = useStageBox();
+  const narrow = box.w < 1000;
+
+  // character blocking: tighter and a touch smaller on phones
+  const kidX = narrow ? 600 : 455;
+  const llamaX = narrow ? 1005 : 1150;
+  const bookTop = 836 - BOOKS_H * (narrow ? 0.9 : 1);
+  const burstY = bookTop - 230;
+
+  // the title lives in the top of the dome
+  const dome = frameLayout(w, h)[0];
+  const portrait = w / h < 0.9;
+  const fs = portrait ? Math.min(w * 0.135, dome.r * 0.3) : dome.r * 0.205;
+  const titleTop = portrait ? dome.y - dome.r * 0.7 : dome.y - dome.r * 0.8;
+  // phones: lift and enlarge the world so the cast fills the window under the
+  // title instead of huddling at the bottom of a tall sky
+  const FIT_S = portrait ? 1.16 : 1;
+  const FIT_Y = portrait ? -h * 0.15 : 0;
+  const fit = portrait ? { transform: `translateY(${FIT_Y.toFixed(1)}px) scale(${FIT_S})`, transformOrigin: '50% 100%' } : undefined;
+  const foreFit = portrait ? { transform: `translateY(${(-h * 0.035).toFixed(1)}px) scale(1.65)`, transformOrigin: '50% 100%' } : undefined;
 
   useLayoutEffect(() => {
     const el = root.current!;
     const ctx = gsap.context(() => {
       const q = gsap.utils.selector(el);
+      const title = q('[data-title]')[0] as HTMLElement;
       const seen = (() => {
         try {
           return localStorage.getItem(INTRO_KEY) === '1';
@@ -57,7 +116,7 @@ export function Hero({ start }: { start: string }) {
         }
       })();
 
-      /* ── opening timeline ── */
+      /* ── entrance ── */
       const tl = gsap.timeline({
         paused: true,
         defaults: { ease: EASE.out },
@@ -70,52 +129,71 @@ export function Hero({ start }: { start: string }) {
           }
         },
       });
-      const title = q('[data-title]')[0] as HTMLElement;
-      tl.set(q('[data-world]'), { clipPath: 'circle(0% at 50% 62%)' })
-        .from(q('[data-patch]'), { scale: 0, transformOrigin: '50% 80%', duration: DUR.base, ease: EASE.pop }, 0.15)
-        .from(q('[data-ipanda]'), { y: 60, scaleY: 0.6, scaleX: 1.2, transformOrigin: '50% 100%', duration: DUR.long, ease: EASE.settle }, 0.35)
-        .from(q('[data-sprout]'), { scaleY: 0, transformOrigin: '50% 100%', duration: DUR.long, ease: EASE.settle }, 0.85)
-        .from(q('[data-ibloom]'), { scale: 0, rotate: -90, transformOrigin: '50% 50%', duration: DUR.base, ease: EASE.pop, stagger: STAGGER.scene }, 1.15)
-        // the iris opens from the patch
-        .to(q('[data-world]'), { clipPath: 'circle(150% at 50% 62%)', duration: 1.5, ease: 'power2.inOut' }, 1.7)
-        .to(q('[data-intro]'), { scale: 1.6, autoAlpha: 0, duration: 0.9, ease: EASE.in }, 1.75)
-        // camera settles: deep layers travel less
-        .from(q('[data-plane="far"]'), { y: 40, duration: DUR.scene, ease: 'expo.out' }, 1.8)
-        .from(q('[data-plane="mid"]'), { y: 90, duration: DUR.scene, ease: 'expo.out' }, 1.8)
-        .from(q('[data-plane="near"]'), { y: 170, duration: DUR.scene, ease: 'expo.out' }, 1.85)
-        .from(q('[data-plane="fore"]'), { y: 260, duration: DUR.scene, ease: 'expo.out' }, 1.9)
-        // clouds part from the centre
-        .from(q('[data-cloud]'), { x: (i) => (i % 2 ? -260 : 260), opacity: 0, duration: 2.2, ease: 'expo.out', stagger: 0.05 }, 1.8)
-        // characters pop up with anticipation
-        .from(q('[data-pop]'), { scaleY: 0, scaleX: 1.3, transformOrigin: '50% 100%', duration: DUR.long, ease: EASE.settle, stagger: 0.12 }, 2.3)
-        .add(titleReveal(title), 2.35)
-        .from(q('[data-sub]'), { y: 24, autoAlpha: 0, duration: DUR.base }, 2.9)
-        .from(q('[data-cta]'), { y: 30, scale: 0.7, autoAlpha: 0, duration: DUR.long, ease: EASE.land, stagger: 0.1 }, 3.0)
-        .from(q('[data-skip]'), { autoAlpha: 0, duration: 0.3 }, 0.6);
+      const reveal = titleReveal(title);
+      arcTitle(title, 9);
+      // the window opens as an iris from the loader's disc, past the screen edges…
+      const open = frame.open;
+      // the dome opens first; shoulders, wings and the base bloom out of it
+      tl.fromTo(open, { 0: 0 }, { 0: 1, duration: 0.8, ease: 'power3.inOut' }, 0)
+        .fromTo(open, { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 }, { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, duration: 0.7, ease: 'power2.out' }, 0.3)
+        .fromTo(frame, { intro: 0 }, { intro: 1.05, duration: 0.95, ease: 'power3.inOut' }, 0)
+        // …then the camera pulls back and the frame springs into its cloud shape
+        .to(frame, { intro: 0, duration: 1.5, ease: 'elastic.out(0.55, 0.62)' }, 0.95)
+        .fromTo(q('[data-cam]'), { scale: 1.38, yPercent: 6 }, { scale: 1, yPercent: 0, duration: 1.9, ease: 'expo.out', transformOrigin: '50% 58%' }, 0.2)
+        .from(q('[data-in="sky"]'), { yPercent: -6, duration: 2, ease: 'expo.out' }, 0.5)
+        .from(q('[data-burst]'), { scale: 0.2, rotate: -40, transformOrigin: '50% 50%', autoAlpha: 0, duration: 1.8, ease: 'expo.out' }, 0.7)
+        .from(q('[data-bank]'), { x: (i) => (i % 2 ? 340 : -340), autoAlpha: 0, duration: 1.9, ease: 'expo.out', stagger: 0.06 }, 0.75)
+        // the books drop and stack with a squash, bottom first
+        .from(q('[data-book]'), { y: -1150, duration: 0.6, ease: 'power3.in', stagger: 0.16 }, 0.9)
+        .fromTo(q('[data-book]'), { scaleY: 0.72, scaleX: 1.12 }, { scaleY: 1, scaleX: 1, transformOrigin: '50% 100%', duration: 0.9, ease: EASE.settle, stagger: 0.16, immediateRender: false }, 1.5)
+        // the panda pops up on top: anticipation squash, stretch, settle
+        .from(q('[data-star]'), { y: 70, scaleY: 0.2, scaleX: 1.5, transformOrigin: '50% 100%', autoAlpha: 0, duration: 1.1, ease: EASE.settle }, 2.0)
+        // friends slide in from the sides with a hop
+        .from(q('[data-side="l"]'), { x: -420, rotate: -10, transformOrigin: '50% 100%', duration: 1.2, ease: 'back.out(1.5)' }, 1.35)
+        .from(q('[data-side="r"]'), { x: 420, rotate: 10, transformOrigin: '50% 100%', duration: 1.2, ease: 'back.out(1.5)' }, 1.45)
+        .from(q('[data-pet]'), { scale: 0, transformOrigin: '50% 100%', duration: 0.8, ease: EASE.pop }, 2.15)
+        .add(reveal, 1.55)
+        // the foreground clouds roll in from below
+        .from(q('[data-puff]'), { yPercent: 70, duration: 1.5, ease: 'expo.out', stagger: { each: 0.05, from: 'edges' } }, 1.55)
+        .from(q('[data-sub]'), { y: 18, autoAlpha: 0, duration: 0.7 }, 2.2)
+        .from(q('[data-cta]'), { y: 26, scale: 0.7, autoAlpha: 0, duration: 1, ease: EASE.land, stagger: 0.08 }, 2.3)
+        .from(q('[data-seal]'), { scale: 0, rotate: -200, duration: 1.3, ease: 'back.out(1.6)' }, 2.25)
+        .from(q('[data-cue]'), { autoAlpha: 0, y: 10, duration: 0.6 }, 2.6);
+      intro.current = tl;
 
       if (reduced || seen) {
         tl.progress(1);
       } else {
-        // the opening starts the moment the loader hands over
-        assetsReady.then(() => window.setTimeout(() => tl.play(), 250));
-        const ff = () => tl.progress() < 1 && tl.timeScale(6);
+        const ff = () => tl.progress() < 1 && tl.timeScale(5);
         const opts = { once: true, passive: true } as const;
         window.addEventListener('wheel', ff, opts);
         window.addEventListener('touchmove', ff, opts);
         window.addEventListener('keydown', ff, opts);
-        el.querySelector('[data-skip]')?.addEventListener('click', () => tl.progress(1));
       }
 
-      /* ── leaving the hero: push into the sky, through the clouds ── */
+      /* ── ambient: the paper plane loops through the sky ── */
       if (!reduced) {
-        const out = gsap.timeline({ defaults: { ease: EASE.scrub } });
+        gsap.fromTo(
+          q('[data-plane-fly]'),
+          { opacity: 1 },
+          { motionPath: { path: PLANE_PATH, autoRotate: true }, duration: 13, ease: 'sine.inOut', repeat: -1, repeatDelay: 5, delay: 3 },
+        );
+      }
+
+      /* ── leaving: the window opens, the camera pushes in, clouds rise ── */
+      sky.sun[2] = 1;
+      sky.dirty = true;
+      if (!reduced) {
+        const out = gsap.timeline({ defaults: { ease: 'none' } });
         out
-          .to(q('[data-plane="fore"]'), { yPercent: 38, scale: 1.25, transformOrigin: '50% 100%' }, 0)
-          .to(q('[data-plane="near"]'), { yPercent: 24, scale: 1.15, transformOrigin: '50% 100%' }, 0)
-          .to(q('[data-plane="mid"]'), { yPercent: 12, scale: 1.07, transformOrigin: '50% 100%' }, 0)
-          .to(q('[data-plane="far"]'), { yPercent: 5 }, 0)
-          .to(q('[data-copy]'), { yPercent: -60, autoAlpha: 0 }, 0)
-          .to(q('[data-skyclouds]'), { y: 260, scale: 1.4, transformOrigin: '50% 30%' }, 0);
+          .fromTo(frame, { exit: 0 }, { exit: 1.25, duration: 0.55, ease: 'power2.in', immediateRender: false }, 0)
+          .to(q('[data-world]'), { scale: 1.3, transformOrigin: '50% 62%', duration: 1 }, 0)
+          .to(q('[data-out="chars"]'), { yPercent: 14, duration: 1 }, 0)
+          .to(q('[data-out="bankL"]'), { xPercent: -30, duration: 1 }, 0)
+          .to(q('[data-out="bankR"]'), { xPercent: 30, duration: 1 }, 0)
+          .to(q('[data-out="title"]'), { yPercent: -70, autoAlpha: 0, duration: 0.45 }, 0)
+          .to(q('[data-out="ui"]'), { autoAlpha: 0, y: 30, duration: 0.2 }, 0)
+          .to(q('[data-out="fore"]'), { yPercent: -38, scale: 1.25, transformOrigin: '50% 100%', duration: 1 }, 0.15);
         ScrollTrigger.create({
           trigger: el,
           start: 'top top',
@@ -123,169 +201,255 @@ export function Hero({ start }: { start: string }) {
           scrub: 0.6,
           animation: out,
           onUpdate: (st) => {
-            // clouds thicken as we rise; fully closed exactly when chapter one
-            // (which overlaps this one) takes over the stage underneath
-            if (st.progress < 1) sky.veil = Math.pow(seg(st.progress, 0.35, 0.97), 1.4);
+            const p = st.progress;
+            // the clouds close exactly when chapter one takes over underneath
+            if (p < 1) sky.veil = Math.pow(seg(p, 0.4, 0.97), 1.4);
+            // the sun slips back to its place in the time-of-day arc
+            sky.sun[2] = 1 - seg(p, 0.15, 0.9);
+            frame.awake = p < 0.999;
           },
         });
       }
     }, el);
-    return () => ctx.revert();
+    return () => {
+      ctx.revert();
+      sky.sun[2] = 0;
+      frame.awake = true;
+    };
   }, [reduced]);
 
+  // the opening plays once the loader has handed over
+  useEffect(() => {
+    const tl = intro.current;
+    if (!ready || !tl || tl.progress() === 1 || tl.isActive()) return;
+    const t = window.setTimeout(() => tl.play(), 80);
+    return () => window.clearTimeout(t);
+  }, [ready]);
+
+  // keep the sun parked behind the panda, and the title's arc true, on resize
+  useEffect(() => {
+    sky.sun[0] = 0.5;
+    const y0 = h - (900 - (burstY + 40)) * (h / box.h);
+    sky.sun[1] = 1 - (h - (h - y0) * FIT_S + FIT_Y) / h;
+    sky.dirty = true;
+    const t = root.current?.querySelector<HTMLElement>('[data-title]');
+    if (t) arcTitle(t, 9);
+  }, [box.h, burstY, w, h, FIT_S, FIT_Y]);
+
   return (
-    <Chapter ref={root} id="top" label="StudyLand" length={1.8} z={1}>
-      {/* the world, revealed through the iris */}
+    <Chapter ref={root} id="top" label="StudyLand" length={1.9} z={1}>
       <div data-world className="absolute inset-0">
-        {/* each parallax plane is its own SVG on its own GPU layer: moving it never repaints the others */}
-        <div data-skyclouds className="lw-plane absolute inset-0">
+        <div data-cam className="absolute inset-0">
+          {/* sky: sunburst, cloud banks, birds, the paper plane */}
+          <div data-in="sky" className="lw-plane absolute inset-0">
+            <div data-fx="layer" data-depth={0.3} className="absolute inset-0" style={fit}>
+              <Stage>
+                <Defs />
+                <Sunburst x={800} y={burstY} />
+                <g data-out="bankL">
+                  <g data-bank><SkyBank x={narrow ? 470 : 300} y={narrow ? 250 : 380} s={narrow ? 0.8 : 1} /></g>
+                </g>
+                <g data-out="bankR">
+                  <g data-bank><SkyBank x={narrow ? 1130 : 1310} y={narrow ? 150 : 300} s={narrow ? 0.65 : 0.85} flip /></g>
+                </g>
+                <Birds y={narrow ? 60 : 190} dur={30} delay={8} s={0.8} />
+                <PaperPlane />
+              </Stage>
+            </div>
+          </div>
+
+          {/* far: hazy hills, the windmill and the library */}
+          <div className="lw-plane absolute inset-0">
+            <div data-fx="layer" data-depth={0.6} className="absolute inset-0" style={fit}>
+              <Stage>
+                <Defs />
+                <HillBand base={640} waves={[[22, 240, 0.3], [10, 90, 1.4]]} fill={PAL.farHill} shade={PAL.farHillShade} />
+                <Spr name="landmark/windmill" x={300} y={ridgeY(640, [[22, 240, 0.3], [10, 90, 1.4]], 300) + 12} w={118} />
+                <Spr name="town/library" x={1330} y={ridgeY(640, [[22, 240, 0.3], [10, 90, 1.4]], 1330) + 14} w={200} />
+                {[160, 470, 560, 1080, 1180, 1500].map((x, i) => (
+                  <Tree key={x} x={x} y={ridgeY(640, [[22, 240, 0.3], [10, 90, 1.4]], x) + 8} s={0.34} kind={i % 3 ? 'round' : 'tall'} delay={i} fx={false} />
+                ))}
+              </Stage>
+            </div>
+          </div>
+
+          {/* the headline, lettered into the sky (in front of the hills, behind the panda) */}
+          <div data-out="title" className="absolute inset-0">
+            <div data-fx="layer" data-depth={1} className="pointer-events-none absolute inset-x-0 px-4 text-center" style={{ top: titleTop }}>
+              <h1 data-title className="lw-title lw-hero-title mx-auto font-display font-semibold" style={{ fontSize: fs }}>
+                <span className="block">Study. Build.</span>
+                <span className="lw-title-gold block">Belong.</span>
+              </h1>
+              {portrait && (
+                <p data-sub className="lw-halo mx-auto mt-3 max-w-[17rem] font-display text-[1.05rem] font-semibold leading-snug text-[#1d2a24]">
+                  Turn your study time into a little world of your own.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* mid: the meadow with two little homes */}
+          <div className="lw-plane absolute inset-0">
+            <div data-fx="layer" data-depth={1.3} className="absolute inset-0" style={fit}>
+              <Stage>
+                <Defs />
+                <HillBand base={748} waves={MID} fill={PAL.midHill} shade={PAL.midHillShade} lip={PAL.grassLight} />
+                <Spr name="home/cottage-rose" x={narrow ? 560 : 420} y={ridgeY(748, MID, 420) + 10} w={128} />
+                <Spr name="home/cabin-sage" x={narrow ? 1060 : 1200} y={ridgeY(748, MID, 1200) + 10} w={128} />
+                <Tree x={narrow ? 640 : 560} y={ridgeY(748, MID, 560) + 6} s={0.62} kind="blossom" delay={1} />
+                <Tree x={narrow ? 975 : 1060} y={ridgeY(748, MID, 1060) + 6} s={0.58} kind="fruit" delay={2} />
+                <Tree x={190} y={ridgeY(748, MID, 190) + 6} s={0.7} kind="round" delay={3} />
+                <Tree x={1420} y={ridgeY(748, MID, 1420) + 6} s={0.66} kind="tall" delay={4} />
+                <Fence x={1240} y={ridgeY(748, MID, 1240) + 16} n={3} s={0.7} />
+              </Stage>
+            </div>
+          </div>
+
+          {/* the star of the show: the panda on a stack of books */}
+          <div data-out="chars" className="absolute inset-0">
+            <div className="lw-plane absolute inset-0">
+              <div data-fx="layer" data-depth={1.9} className="absolute inset-0" style={fit}>
+                <Stage label="StudyLand's panda waving from the top of a stack of giant books, with a friend and the llama cheering on either side, in a sunny valley.">
+                  <Defs />
+                  <HillBand base={836} waves={NEAR} fill={PAL.nearHill} shade={PAL.nearHillShade} lip={PAL.grassLight} />
+                  {[560, 640, 960, 1040].map((x, i) => (
+                    <Flower key={x} x={x} y={ridgeY(836, NEAR, x) + 4} s={1.3} kind={(['daisy', 'tulip', 'puff', 'bell'] as const)[i]} color={[PAL.pink, PAL.coral, PAL.gold, PAL.lavender][i]} />
+                  ))}
+                  <BookStack x={800} y={836} s={narrow ? 0.9 : 1} />
+                  <g data-star>
+                    <PandaG x={800} y={bookTop + 4} s={narrow ? 1.05 : 1.2} mood="wave" />
+                  </g>
+                  <g data-pet>
+                    <Pet x={narrow ? 655 : 612} y={834} s={narrow ? 3 : 3.4} kind="bunny" mood="happy" flip />
+                  </g>
+                </Stage>
+              </div>
+            </div>
+            {/* the two friends, closest to camera */}
+            <div className="lw-plane absolute inset-0">
+              <div data-fx="layer" data-depth={2.7} className="absolute inset-0" style={fit}>
+                <Stage>
+                  <Defs />
+                  <Bush x={narrow ? 470 : 260} y={930} s={2.2} flowers={PAL.pink} />
+                  <Bush x={narrow ? 1130 : 1340} y={930} s={2.4} flowers={PAL.gold} />
+                  <g data-side="l">
+                    <Kid x={kidX} y={938} s={narrow ? 4.2 : 4.9} cfg={FRIENDS.you} pose="cheer" facing="right" />
+                  </g>
+                  <g data-side="r">
+                    <LlamaG x={llamaX} y={940} s={narrow ? 0.95 : 1.1} mood="cheer" flip />
+                  </g>
+                  <Butterfly x={narrow ? 700 : 620} y={600} color={PAL.gold} />
+                  <Butterfly x={narrow ? 930 : 1010} y={560} color={PAL.pink} path="b" delay={3} />
+                </Stage>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* the paper mat with the cloud window */}
+      <div className="pointer-events-none absolute inset-0 z-[5]">
+        <HeroFrame reduced={reduced} touch={touch} />
+      </div>
+
+      {/* foreground: clouds spilling over the frame, in front of everything */}
+      <div data-out="fore" className="lw-plane pointer-events-none absolute inset-0 z-[6]">
+        <div data-fx="layer" data-depth={3.6} className="absolute inset-0" style={foreFit}>
           <Stage>
             <Defs />
-            <g data-cloud><Cloud x={180} y={190} s={1.1} dur={44} /></g>
-            <g data-cloud><Cloud x={1380} y={150} s={1.3} dur={52} delay={10} /></g>
-            <g data-cloud><Cloud x={640} y={110} s={0.7} dur={36} delay={4} /></g>
-            <g data-cloud><Cloud x={1060} y={300} s={0.55} dur={30} delay={20} /></g>
-            <g data-cloud><Cloud x={-120} y={360} s={0.8} dur={40} delay={8} /></g>
-            <g data-cloud><Cloud x={1780} y={340} s={0.9} dur={46} delay={14} /></g>
-            <Birds y={250} dur={30} />
-            <Birds y={180} dur={38} delay={17} s={0.7} />
+            {[
+              [-300, 862, 1.15],
+              [70, 880, 1],
+              [1530, 880, 1],
+              [1900, 862, 1.15],
+            ].map(([x, y, s], i) => (
+              <g key={`b${i}`} data-puff>
+                <Puff x={x} y={y} s={s} bumps={[[150, 70], [190, 104], [150, 80]]} />
+              </g>
+            ))}
+            {[
+              [-120, 920, 1.1, PAL.pink],
+              [330, 936, 0.95, '#fff'],
+              [800, 940, 1.3, '#ffd9e7'],
+              [1270, 936, 0.95, '#fff'],
+              [1720, 920, 1.1, PAL.pink],
+            ].map(([x, y, s, c], i) => (
+              <g key={`f${i}`} data-puff>
+                <Puff
+                  x={x as number}
+                  y={y as number}
+                  s={s as number}
+                  bumps={[[130, 64], [170, 96], [190, 112], [150, 78]]}
+                  tone={c === PAL.pink ? '#ffc6db' : (c as string)}
+                  shade={c === '#fff' ? '#dcecf7' : '#f7a9c7'}
+                />
+              </g>
+            ))}
+            {[60, 250, 1350, 1540].map((x) => (
+              <g key={x} data-puff>
+                <Tuft x={x} y={905} s={1.8} c="#2f7f2a" />
+              </g>
+            ))}
           </Stage>
         </div>
-
-          {/* far: hazy hills, windmill, distant trees */}
-        <div data-plane="far" className="lw-plane absolute inset-0">
-          <div data-fx="layer" data-depth={0.25} className="absolute inset-0">
-            <Stage>
-              <Defs />
-              <HillBand base={565} waves={[[30, 240, 0.3], [14, 90, 1.4]]} fill={PAL.farHill} shade={PAL.farHillShade} />
-              <Spr name="landmark/windmill" x={1330} y={ridgeY(565, [[30, 240, 0.3], [14, 90, 1.4]], 1330) + 14} w={120} />
-              {[160, 230, 520, 600, 1480, 1540].map((x, i) => (
-                <Tree key={x} x={x} y={ridgeY(565, [[30, 240, 0.3], [14, 90, 1.4]], x) + 10} s={0.32} kind={i % 3 ? 'round' : 'tall'} delay={i} fx={false} />
-              ))}
-            </Stage>
-          </div>
-        </div>
-
-          {/* mid: the village and the river's source */}
-        <div data-plane="mid" className="lw-plane absolute inset-0">
-          <div data-fx="layer" data-depth={0.55} className="absolute inset-0">
-            <Stage>
-              <Defs />
-              <HillBand base={660} waves={[[34, 300, 2.1], [12, 120, 0.2]]} fill={PAL.midHill} shade={PAL.midHillShade} lip={PAL.grassLight} />
-              <path d={RIVER} fill="none" stroke={PAL.waterDeep} strokeWidth={70} strokeLinecap="round" opacity={0.35} />
-              <path d={RIVER} fill="none" stroke="url(#lw-river)" strokeWidth={58} strokeLinecap="round" />
-              <path d={RIVER} fill="none" stroke="#fff" strokeWidth={4} strokeLinecap="round" className="lw-flow" opacity={0.75} />
-              <path d={RIVER} fill="none" stroke="#fff" strokeWidth={2.5} strokeLinecap="round" className="lw-flow" style={{ animationDelay: '-1.4s', translate: '14px 6px' }} opacity={0.5} />
-              <Spr name="home/cottage-rose" x={620} y={668} w={150} />
-              <Smoke x={608} y={540} />
-              <Spr name="home/cabin-sage" x={1210} y={664} w={150} />
-              <Smoke x={1214} y={548} />
-              <Spr name="home/twostory-sky" x={330} y={660} w={160} />
-              <Spr name="town/library" x={1470} y={676} w={230} />
-              <Tree x={470} y={662} s={0.6} kind="fruit" delay={1} />
-              <Tree x={760} y={664} s={0.55} kind="blossom" delay={2} />
-              <Tree x={1330} y={668} s={0.62} kind="tall" delay={3} />
-              <Fence x={680} y={676} n={3} s={0.8} />
-              <Kid x={760} y={682} s={1.1} cfg={FRIENDS.mina} pose="garden" look={false} />
-              <LlamaG x={1090} y={690} s={0.22} mood="walk" />
-            </Stage>
-          </div>
-        </div>
-
-          {/* near: the meadow we stand on */}
-        <div data-plane="near" className="lw-plane absolute inset-0">
-          <div data-fx="layer" data-depth={1} className="absolute inset-0">
-            <Stage label="A sunny StudyLand valley: little houses, a river, friends reading and a panda waving.">
-              <Defs />
-              <HillBand base={772} waves={NEAR} fill={PAL.nearHill} shade={PAL.nearHillShade} lip={PAL.grassLight} />
-              <Tree x={230} y={ridgeY(772, NEAR, 230) + 6} s={1.25} kind="round" delay={0.5} />
-              <Tree x={1420} y={ridgeY(772, NEAR, 1420) + 8} s={1.05} kind="blossom" delay={2.4} />
-              <g data-pop>
-                <Kid x={readerX} y={ridgeY(772, NEAR, readerX) + 12} s={2.3} cfg={FRIENDS.you} pose="read" facing="right" />
-              </g>
-              <Bush x={130} y={ridgeY(772, NEAR, 130) + 14} s={1.2} flowers={PAL.pink} />
-              <Bush x={1560} y={ridgeY(772, NEAR, 1560) + 16} s={1.3} flowers={PAL.gold} />
-              <g data-pop>
-                <Kid x={1290} y={ridgeY(772, NEAR, 1290) + 14} s={2} cfg={FRIENDS.theo} pose="wave" facing="left" />
-              </g>
-            </Stage>
-          </div>
-        </div>
-
-          {/* foreground: flowers you can brush, the panda guide */}
-        <div data-plane="fore" className="lw-plane absolute inset-0">
-          <div data-fx="layer" data-depth={1.7} className="absolute inset-0">
-            <Stage>
-              <Defs />
-              <path d={`M-500 1100 L-500 ${880} C 100 845, 500 870, 800 880 C 1100 890, 1500 850, 2100 880 L2100 1100 Z`} fill={PAL.deep} />
-              <path d={`M-500 ${880} C 100 845, 500 870, 800 880 C 1100 890, 1500 850, 2100 880`} fill="none" stroke={PAL.nearHill} strokeWidth={6} opacity={0.6} />
-              {[40, 120, 200, 470, 560, 640, 980, 1060, 1160, 1500, 1580].map((x, i) => (
-                <Flower key={x} x={x} y={880 - (i % 3) * 4} s={1.5 + (i % 2) * 0.3} kind={(['daisy', 'tulip', 'puff', 'bell'] as const)[i % 4]} color={[PAL.pink, PAL.coral, PAL.gold, PAL.lavender, '#fff'][i % 5]} />
-              ))}
-              {[80, 300, 520, 760, 1020, 1240, 1460].map((x) => <Tuft key={x} x={x} y={884} s={1.6} c="#2f7f2a" />)}
-              <g data-pop>
-                <PandaG x={pandaX} y={884} s={narrow ? 0.5 : 0.62} mood="wave" />
-              </g>
-              <Butterfly x={420} y={720} color={PAL.gold} />
-              <Butterfly x={1150} y={640} color={PAL.pink} path="b" delay={3} />
-              <Butterfly x={880} y={780} color="#fff" delay={6} s={0.8} />
-            </Stage>
-          </div>
-        </div>
       </div>
 
-      {/* typography sits in the sky, part of the poster */}
-      <div data-copy className="pointer-events-none absolute inset-x-0 top-[13svh] z-10 px-5 text-center md:top-[15svh]">
-        <h1 data-title className="lw-title mx-auto max-w-5xl font-display text-[clamp(3.2rem,9.4vw,8.6rem)] font-semibold leading-[0.95] tracking-[-0.025em]">
-          Study. Build. <span className="lw-title-gold">Belong.</span>
-        </h1>
-        <p data-sub className="lw-halo mx-auto mt-5 max-w-xl text-[clamp(1.05rem,1.6vw,1.3rem)] font-bold leading-snug text-[#2c4636]">
-          Turn your study time into a little world of your own.
-        </p>
-        <div className="pointer-events-auto mt-7 flex flex-col items-center justify-center gap-4 sm:flex-row">
-          <Link data-cta to={start} className="lw-btn lw-btn-primary lw-btn-glow">
-            Start Your Journey
-          </Link>
-          <a data-cta href="#land" className="lw-btn lw-btn-ghost">
-            Explore StudyLand
+      {/* the seal on the dome's shoulder */}
+      <div data-out="ui" className="absolute inset-0 z-[7]" style={{ pointerEvents: 'none' }}>
+        <div
+          data-seal
+          className="pointer-events-auto absolute"
+          style={{
+            width: portrait ? 76 : Math.round(Math.max(96, dome.r * 0.3)),
+            height: portrait ? 76 : Math.round(Math.max(96, dome.r * 0.3)),
+            // phones: in the open sky beside the panda, clear of the title
+            left: portrait ? w - 76 - 12 : dome.x + dome.r * 0.74,
+            top: portrait ? titleTop + fs * 2.45 + 70 : dome.y - dome.r * 0.86,
+          }}
+        >
+          <Seal className="h-full w-full" />
+        </div>
+
+        {/* the promise, printed on the paper beside the window (phones: above the button) */}
+        {!portrait && (
+          <p
+            data-sub
+            className="pointer-events-none absolute font-display font-semibold leading-snug text-[#1d2a24]"
+            style={{ left: Math.max(24, w * 0.035), top: dome.y - dome.r * 0.42, width: Math.min(300, dome.x - dome.r - Math.max(24, w * 0.035) - 28), fontSize: 'clamp(1.05rem, 1.35vw, 1.3rem)' }}
+          >
+            Turn your study time into a little world of your own.
+          </p>
+        )}
+        <div className="pointer-events-none absolute inset-x-0 bottom-[max(1.4rem,3.6svh)] flex flex-col items-center px-5 text-center">
+          <div className="pointer-events-auto flex items-center gap-3">
+            <Link data-cta to={start} className="lw-btn lw-btn-primary lw-btn-glow">
+              Start your journey
+            </Link>
+            <span data-cta className="hidden sm:block">
+              <a href="#land" className="lw-btn lw-btn-ghost">
+                Explore
+              </a>
+            </span>
+          </div>
+        </div>
+
+        {/* scroll cue, bottom left like a page corner */}
+        {!reduced && (
+          <a data-cue href="#land" className="lw-cue pointer-events-auto absolute bottom-6 left-6 hidden items-center gap-2 font-display text-sm font-semibold lowercase text-[#1d2a24] md:flex" aria-label="Scroll to chapter one">
+            <span className="lw-cue-line" aria-hidden />
+            scroll
           </a>
-        </div>
+        )}
       </div>
 
-      {/* opening: one panda, one patch of grass */}
       {!introDone && (
-        <div data-intro className="pointer-events-none absolute inset-0 z-20 grid place-items-center bg-[#fff6ee]" aria-hidden>
-          <svg viewBox="-185 -245 370 370" overflow="visible" className="lw-ink w-[min(70vw,360px)]">
-            <circle data-patch cx={0} cy={-60} r={156} fill="#bfe8fb" />
-            <clipPath id="lw-introclip"><circle cx={0} cy={-60} r={152} /></clipPath>
-            <g clipPath="url(#lw-introclip)">
-              <g data-patch><rect x={-170} y={4} width={340} height={120} fill="#5fbb45" /></g>
-            <g data-patch>
-              <ellipse cx={0} cy={12} rx={130} ry={26} fill="#4ea83a" />
-              <ellipse cx={0} cy={4} rx={124} ry={22} fill={PAL.nearHill} />
-              <ellipse cx={-30} cy={-2} rx={60} ry={8} fill={PAL.grassLight} opacity={0.6} />
-            </g>
-            <g data-sprout>
-              <path d="M30 6 C30 -14 26 -28 32 -44" stroke="#3f9e3a" strokeWidth={5} strokeLinecap="round" fill="none" />
-              <path d="M31 -26 c-14 -2 -22 -12 -22 -20 c12 0 20 8 22 20z M32 -34 c12 -6 22 -4 26 2 c-8 8 -20 8 -26 -2z" fill="#6cc94f" />
-            </g>
-            <g data-ibloom><Flower x={70} y={8} s={1.2} kind="daisy" color={PAL.pink} /></g>
-            <g data-ibloom><Flower x={92} y={10} s={0.9} kind="puff" color={PAL.gold} /></g>
-            <g data-ipanda><PandaG x={-48} y={10} s={0.42} mood="wave" /></g>
-                      </g>
-            <circle data-patch cx={0} cy={-60} r={158} fill="none" stroke="#1d2a24" strokeWidth={14} />
-          </svg>
-        </div>
-      )}
-      {!introDone && (
-        <button data-skip className="lw-paper absolute bottom-6 right-6 z-30 rounded-full px-4 py-1.5 text-sm font-extrabold text-[#1d2a24]">
+        <button
+          type="button"
+          onClick={() => intro.current?.progress(1)}
+          className="sr-only focus:not-sr-only focus:absolute focus:bottom-6 focus:right-6 focus:z-30 focus:rounded-full focus:bg-[#fff8ec] focus:px-4 focus:py-1.5 focus:text-sm focus:font-extrabold"
+        >
           Skip intro
         </button>
-      )}
-      {!touch && introDone && !reduced && (
-        <p className="lw-paper pointer-events-none absolute bottom-5 left-1/2 hidden sm:block z-10 -translate-x-1/2 rounded-full px-3 py-0.5 text-xs font-extrabold text-[#1d2a24]">
-          Scroll to explore · poke anything that moves
-        </p>
       )}
     </Chapter>
   );

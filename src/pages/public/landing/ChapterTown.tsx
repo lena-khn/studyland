@@ -25,6 +25,7 @@ import { EASE, gsap, scrubCopy, scrubTitle, seg } from './motion';
 import { sky } from './SkyGL';
 import { Chapter, Stage, useChapterTimeline, useLanding } from './stage';
 import { Birds, Bush, Cloud, Defs, Flower, FRIENDS, HillBand, Kid, Lamp, PAL, Pet, Spr, Sparkle, Tree, Tuft } from './art';
+import { Eyebrow } from './Eyebrow';
 
 interface B { name: SpriteName; x: number; y: number; w: number; lights: Array<[number, number]>; smoke?: [number, number] }
 // lights are offsets from the sprite's bottom-centre
@@ -245,19 +246,19 @@ export function ChapterTown() {
         </Stage>
 
         <div className="pointer-events-none absolute inset-x-0 top-[10svh] z-10 px-6 text-center md:left-auto md:right-[8vw] md:w-[30rem] md:text-right">
-          <p className="mb-2 font-display text-sm font-semibold uppercase tracking-[0.2em] text-[#1d2a24]/75">Chapter six</p>
-          <h2 data-h className="lw-title font-display text-[clamp(2.4rem,4.8vw,4.4rem)] font-semibold leading-[1] tracking-[-0.02em]">
+          <Eyebrow n={6} />
+          <h2 data-h className="lw-title lw-h2">
             You&apos;re not building <span className="lw-title-gold">alone.</span>
           </h2>
-          <p data-copy className="lw-paper mt-4 inline-block rounded-2xl px-4 py-2 text-base font-bold text-[#1d2a24]">
+          <p data-copy className="lw-lede mx-auto mt-4 md:ml-auto md:mr-0">
             Visit friends&apos; homes, swap gifts, grow a garden together.
           </p>
         </div>
         <div data-night className="pointer-events-none absolute inset-x-0 top-[14svh] z-10 px-6 text-center">
-          <h2 className="lw-title mx-auto max-w-3xl font-display text-[clamp(2.2rem,4.6vw,4.2rem)] font-semibold leading-[1.02] tracking-[-0.02em]">
+          <h2 className="lw-title lw-h2 mx-auto max-w-3xl">
             Grow at your own pace.
           </h2>
-          <p className="mx-auto mt-4 max-w-md text-xl font-bold text-[#fff8ec] lw-halo-night">Your little world will be here when you return.</p>
+          <p className="lw-lede lw-lede-night mx-auto mt-4">Your little world will be here when you return.</p>
         </div>
       </div>
     </Chapter>

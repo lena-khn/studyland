@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { EASE, gsap, ScrollTrigger, STAGGER } from './motion';
 import { useLanding } from './stage';
 import { PAL, Sparkle } from './art';
+import { Eyebrow } from './Eyebrow';
 
 type Pet = 'panda' | 'llama' | CompanionKind;
 const HAIR: Array<[AvatarConfig['hair'], string]> = [['bob', '#5b4036'], ['buns', '#9d86d6'], ['curly', '#2f2626'], ['puffs', '#c98b5a'], ['long', '#e98aa9']];
@@ -226,8 +227,8 @@ export function ChapterCustomize() {
       <div className="bg-[#fff6ee] pb-24 pt-4">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
           <div className="relative">
-            <p className="mb-3 font-display text-sm font-semibold uppercase tracking-[0.2em] text-[#1d2a24]/70">Chapter four</p>
-            <h2 data-h4 className="lw-title-ink font-display text-[clamp(2.4rem,4.6vw,4.2rem)] font-semibold leading-[1] tracking-[-0.02em]">
+            <Eyebrow n={4} />
+            <h2 data-h4 className="lw-title-ink lw-h2">
               {words.map((w, i) => (
                 <span key={i} className="inline-block overflow-hidden pb-[0.12em] align-bottom">
                   <span className="sl-word inline-block">{w}&nbsp;</span>
@@ -290,7 +291,7 @@ export function ChapterCustomize() {
 
           <div className="grid gap-6">
             <div className="flex flex-wrap items-center gap-4">
-              <p className="max-w-sm text-lg font-bold text-[#3a4a40]">Try a few looks, or grab the turntable and give it a spin.</p>
+              <p className="lw-lede max-w-sm">Try a few looks, or grab the turntable and give it a spin.</p>
               <button type="button" onClick={surprise} className="lw-btn lw-btn-ghost h-12 px-5 text-base">
                 <svg viewBox="-12 -12 24 24" className="h-5 w-5" aria-hidden><rect x={-9} y={-9} width={18} height={18} rx={4} fill="#ffd23f" stroke="#1d2a24" strokeWidth={2} /><circle cx={-4} cy={-4} r={1.8} fill="#1d2a24" /><circle cx={4} cy={4} r={1.8} fill="#1d2a24" /><circle cx={0} cy={0} r={1.8} fill="#1d2a24" /></svg>
                 Surprise me

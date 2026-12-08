@@ -19,6 +19,7 @@ import type { AvatarConfig, Pose } from '@/assets/characters';
 import { EASE, scrubCopy, scrubTitle } from './motion';
 import { Chapter, Stage, useChapterTimeline } from './stage';
 import { Bush, Cloud, Defs, Flower, FRIENDS, Kid, LlamaG, PAL, Pet, Tree } from './art';
+import { Eyebrow } from './Eyebrow';
 
 const WIN = { x0: 620, x1: 980, top: 330, bottom: 700 }; // the facade's big window
 const WCX = (WIN.x0 + WIN.x1) / 2;
@@ -298,16 +299,16 @@ export function ChapterCafe() {
       </Stage>
 
       <div data-outcopy className="pointer-events-none absolute inset-x-0 top-[10svh] z-10 px-6 text-center lg:left-[4vw] lg:right-auto lg:top-[34svh] lg:w-[25vw] lg:px-0 lg:text-left">
-        <p className="mb-2 font-display text-sm font-semibold uppercase tracking-[0.2em] text-[#1d2a24]/75">Chapter five</p>
-        <h2 data-h className="lw-title font-display text-[clamp(2.4rem,3.6vw,4rem)] font-semibold leading-[1] tracking-[-0.02em]">
+        <Eyebrow n={5} />
+        <h2 data-h className="lw-title lw-h2">
           Studying feels better <span className="lw-title-gold">together.</span>
         </h2>
-        <p data-copy className="lw-paper mx-auto mt-4 inline-block rounded-full px-4 py-1 text-base font-bold text-[#1d2a24]">
+        <p data-copy className="lw-lede mx-auto mt-4 lg:mx-0">
           Send a link, start one timer, study side by side.
         </p>
       </div>
-      <div data-incopy className="pointer-events-none absolute top-[11svh] left-1/2 lg:top-auto lg:bottom-[6svh] z-10 w-[min(92vw,34rem)] -translate-x-1/2 text-center">
-        <p className="lw-paper rounded-2xl px-5 py-3 text-base font-bold text-[#1d2a24]">
+      <div data-incopy className="pointer-events-none absolute left-1/2 top-[11svh] z-10 w-[min(92vw,27rem)] -translate-x-1/2 text-center lg:top-[45svh]">
+        <p className="lw-lede mx-auto max-w-[30rem]">
           Everyone sees the same timer and who&apos;s on a break. No cameras, no voice, just good company.
         </p>
       </div>

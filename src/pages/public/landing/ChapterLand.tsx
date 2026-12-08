@@ -12,6 +12,7 @@ import { EASE, scrubCopy, scrubTitle, seg } from './motion';
 import { sky } from './SkyGL';
 import { Chapter, Stage, useChapterTimeline, useLanding } from './stage';
 import { Birds, Butterfly, Cloud, Defs, Flag, Flower, HillBand, LlamaG, PAL, Sparkle, Tree, Tuft } from './art';
+import { Eyebrow } from './Eyebrow';
 
 const PATH = 'M770 990 C 690 930, 930 900, 850 850 C 790 812, 880 790, 830 760';
 // deterministic scatter on the plot ellipse (cx 800, cy 762, rx 330, ry 84)
@@ -129,11 +130,11 @@ export function ChapterLand() {
       </Stage>
 
       <div className="pointer-events-none absolute inset-x-0 top-[14svh] z-10 px-6 md:left-[7vw] md:right-auto md:top-[18svh] md:max-w-[34rem] md:px-0">
-        <p className="mb-3 font-display text-sm font-semibold uppercase tracking-[0.2em] text-[#1d2a24]">Chapter one</p>
-        <h2 data-h className="lw-title text-[clamp(2.6rem,5.6vw,5rem)] font-display font-semibold leading-[0.98] tracking-[-0.02em]">
+        <Eyebrow n={1} />
+        <h2 data-h className="lw-title lw-h2">
           Every great world starts somewhere.
         </h2>
-        <p data-copy className="lw-halo mt-5 max-w-sm text-lg font-bold text-[#22312a]">
+        <p data-copy className="lw-lede mt-5">
           Thirty-six tiles of grass, a companion, and a flag with your name on it.
         </p>
       </div>

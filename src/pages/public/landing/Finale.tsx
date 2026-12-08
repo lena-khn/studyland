@@ -97,10 +97,10 @@ export function Finale({ start }: { start: string }) {
       </Stage>
 
       <div className="absolute inset-x-0 top-[12svh] z-10 px-6 text-center">
-        <h2 data-h className="lw-title mx-auto max-w-4xl font-display text-[clamp(2.6rem,6vw,5.6rem)] font-semibold leading-[0.98] tracking-[-0.025em]">
+        <h2 data-h className="lw-title lw-h2 lw-h2-xl mx-auto max-w-4xl">
           A little focus. <span className="lw-title-gold">A whole new world.</span>
         </h2>
-        <p data-fcopy className="lw-paper mx-auto mt-5 inline-block max-w-xl rounded-2xl px-5 py-2 text-lg font-bold text-[#1d2a24]">
+        <p data-fcopy className="lw-lede mx-auto mt-5 max-w-[30rem]">
           Build your dream home, discover your rhythm and enjoy studying together.
         </p>
         <div className="mt-7 flex flex-col items-center justify-center gap-4 sm:flex-row">
@@ -108,7 +108,7 @@ export function Finale({ start }: { start: string }) {
             Enter StudyLand
           </Link>
           <Link data-fcta to="/login" className="lw-btn lw-btn-ghost">
-            Log In
+            Log in
           </Link>
         </div>
       </div>

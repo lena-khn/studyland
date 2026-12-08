@@ -6,8 +6,10 @@
  * with a tiny squash. The bar shows *real* progress (see preload.ts). On a warm
  * cache it never appears at all: no fake waiting.
  *
- * Exit: the panda grins, the disc squashes, pops up and away, and the cream
- * page lifts, handing straight over to the opening animation.
+ * Exit: the panda grins, the disc squashes and shrinks to a point in the
+ * middle of the page, exactly where the hero's cloud window then irises open,
+ * so the disc seems to *become* the window. The loader's cream is the hero
+ * mat's cream, so it simply fades out underneath.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { gsap } from './motion';
@@ -128,9 +130,9 @@ export function Loader({ reduced, onDone }: { reduced: boolean; onDone: () => vo
       }
       tl.to(bar.current, { autoAlpha: 0, duration: 0.25 }, 0.25)
         .to(disc.current, { scaleY: 0.78, scaleX: 1.18, duration: 0.16, ease: 'power2.in' }, 0.3)
-        .to(disc.current, { scale: 1.25, y: -18, duration: 0.22, ease: 'back.out(3)' }, 0.46)
-        .to(disc.current, { scale: 0, rotate: 25, duration: 0.3, ease: 'back.in(2)' }, 0.7)
-        .to(root.current, { yPercent: -100, duration: 0.7, ease: 'expo.inOut' }, 0.86);
+        .to(disc.current, { scale: 1.18, duration: 0.2, ease: 'back.out(3)' }, 0.46)
+        .to(disc.current, { scale: 0, rotate: 30, duration: 0.32, ease: 'back.in(2.2)' }, 0.66)
+        .to(root.current, { autoAlpha: 0, duration: 0.2, ease: 'none' }, 0.9);
     });
     return () => {
       cancelled = true;

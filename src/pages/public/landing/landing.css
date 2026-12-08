@@ -194,6 +194,8 @@
  * compositor layers, so moving them is a GPU transform instead of a repaint.
  * Chapters far offscreen hide their stage, so ambient loops don't paint. */
 .lw-plane, [data-pan], [data-cam], [data-world], [data-bloomwrap] { will-change: transform; }
+/* the pointer field moves parallax layers with the individual `translate` property */
+.sl-landing [data-fx='layer'] { will-change: translate, transform; }
 .sl-landing [data-world][style*='brightness'] { will-change: filter; }
 .sl-chapter.lw-asleep > div { visibility: hidden; }
 .sl-chapter.lw-asleep [class*='lw-'] { animation-play-state: paused; }
@@ -259,3 +261,33 @@
 /* an overlapping section's box must not catch clicks meant for the scene below it */
 .sl-landing .sl-chapter { pointer-events: none; }
 .sl-landing .sl-chapter > div { pointer-events: auto; }
+
+/* ───────── hero: the window into StudyLand ───────── */
+.lw-hero-title { line-height: 0.98; letter-spacing: -0.02em; }
+.lw-hero-title .lw-title-gold { font-size: 1.22em; line-height: 0.95; }
+@keyframes lw-rays { to { transform: rotate(360deg); } }
+.lw-rays { animation: lw-rays 140s linear infinite; transform-box: view-box; transform-origin: 0 0; }
+@keyframes lw-seal { to { transform: rotate(-360deg); } }
+.lw-seal-spin { animation: lw-seal 22s linear infinite; transform-origin: 0 0; }
+.lw-seal { border-radius: 999px; filter: drop-shadow(3px 4px 0 rgba(29, 42, 36, 0.9)); transition: transform 0.5s cubic-bezier(0.34, 1.8, 0.5, 1); }
+.lw-seal:hover { transform: scale(1.08) rotate(-6deg); }
+.lw-seal:hover .lw-seal-spin { animation-duration: 6s; }
+.lw-seal:focus-visible { outline: 3px solid #1d2a24; outline-offset: 4px; }
+.lw-cue-line { position: relative; display: block; width: 2px; height: 34px; border-radius: 2px; background: rgba(29, 42, 36, 0.2); overflow: hidden; }
+.lw-cue-line::after { content: ''; position: absolute; inset: 0; background: #1d2a24; animation: lw-cue 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+@keyframes lw-cue { 0% { transform: translateY(-100%); } 60%, 100% { transform: translateY(100%); } }
+
+/* ───────── editorial type system for the chapters ─────────
+ * One marker, one title scale, one body style. Body copy is ink with a crisp
+ * cream outline (the comic sticker look): readable over any illustration
+ * without boxing the words into cards. */
+.lw-eyebrow { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem; font-family: var(--font-display); font-weight: 600; font-size: 0.82rem; letter-spacing: 0.16em; text-transform: uppercase; color: #1d2a24; }
+.text-center > .lw-eyebrow { justify-content: center; }
+@media (min-width: 768px) { .md\:text-left > .lw-eyebrow { justify-content: flex-start; } .md\:text-right > .lw-eyebrow { justify-content: flex-end; } }
+@media (min-width: 1024px) { .lg\:text-left > .lw-eyebrow { justify-content: flex-start; } }
+.lw-eyebrow-n { display: grid; place-items: center; height: 1.85rem; min-width: 1.85rem; padding: 0 0.4rem; border-radius: 999px; background: #1d2a24; color: #fff8ec; letter-spacing: 0.02em; font-size: 0.78rem; box-shadow: 0 0 0 2.5px #fff8ec; }
+.lw-eyebrow-t { -webkit-text-stroke: 4px #fff8ec; paint-order: stroke fill; }
+.lw-h2 { font-family: var(--font-display); font-weight: 600; font-size: clamp(2.5rem, 4.6vw, 4.4rem); line-height: 1; letter-spacing: -0.02em; text-wrap: balance; }
+.lw-h2-xl { font-size: clamp(2.7rem, 6vw, 5.6rem); line-height: 0.98; }
+.lw-lede { max-width: 26rem; font-family: var(--font-display); font-weight: 600; font-size: clamp(1.08rem, 1.25vw, 1.25rem); line-height: 1.4; color: #1d2a24; text-wrap: pretty; -webkit-text-stroke: 5px #fff8ec; paint-order: stroke fill; }
+.lw-lede-night { color: #fff8ec; -webkit-text-stroke-color: #141c3a; }

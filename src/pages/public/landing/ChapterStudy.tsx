@@ -16,6 +16,7 @@ import { PandaReading } from '@/world/mascots';
 import { EASE, gsap, scrubCopy, scrubTitle } from './motion';
 import { Chapter, Stage, useChapterTimeline, useStageBox } from './stage';
 import { Coin, Defs, FRIENDS, Kid, PAL, Sparkle, Tree } from './art';
+import { Eyebrow } from './Eyebrow';
 
 const R = 100;
 const CIRC = 2 * Math.PI * R;
@@ -249,11 +250,11 @@ export function ChapterStudy() {
         </Stage>
 
         <div className="pointer-events-none absolute inset-x-0 top-[12svh] z-10 px-6 text-center md:left-[36vw] md:right-[26vw] md:top-[10svh] md:px-0 md:text-left">
-          <p className="mb-3 font-display text-sm font-semibold uppercase tracking-[0.2em] text-[#1f3a2a]/70">Chapter two</p>
-          <h2 data-h className="lw-title-ink font-display text-[clamp(2.4rem,4.8vw,4.4rem)] font-semibold leading-[1] tracking-[-0.02em]">
+          <Eyebrow n={2} />
+          <h2 data-h className="lw-title-ink lw-h2">
             Make every study session <span className="text-[#2f8f2a]">count.</span>
           </h2>
-          <p data-copy className="mt-4 max-w-md text-lg font-bold text-[#3a4a40] md:mx-0 mx-auto">
+          <p data-copy className="lw-lede mx-auto mt-4 md:mx-0">
             Scroll to focus. When the timer finishes, your time turns into Study Points.
           </p>
         </div>

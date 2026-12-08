@@ -16,6 +16,7 @@ import { useRef, useState } from 'react';
 import { EASE, scrubTitle } from './motion';
 import { Chapter, Stage, useChapterTimeline } from './stage';
 import { Bush, Cloud, Defs, Fence, Flower, FRIENDS, HillBand, Kid, Lamp, LlamaG, PAL, PandaG, Sparkle, Tree, Tuft } from './art';
+import { Eyebrow } from './Eyebrow';
 
 const STEPS = ['Foundation', 'Floor', 'Walls', 'Windows & door', 'Roof', 'Furniture', 'Plants', 'Flowers', 'Garden', 'Home!'];
 // where each step starts on the normalised timeline
@@ -289,11 +290,11 @@ export function ChapterBuild() {
         </Stage>
 
         <div className="pointer-events-none absolute left-0 right-0 top-[11svh] z-10 px-6 text-center lg:left-[5vw] lg:right-auto lg:top-[16svh] lg:max-w-[24rem] lg:px-0 lg:text-left xl:max-w-[22rem]">
-          <p className="mb-3 font-display text-sm font-semibold uppercase tracking-[0.2em] text-white/85">Chapter three</p>
-          <h2 data-h className="lw-title font-display text-[clamp(2.3rem,4.4vw,4.1rem)] font-semibold leading-[1] tracking-[-0.02em]">
+          <Eyebrow n={3} />
+          <h2 data-h className="lw-title lw-h2">
             Your effort becomes something <span className="lw-title-gold">beautiful.</span>
           </h2>
-          
+
           <ol ref={rail} className="lw-steps lw-paper mt-6 hidden gap-1 rounded-2xl px-4 py-3 xl:grid" aria-label="Construction steps">
             {STEPS.map((s, i) => (
               <li key={s} data-state="todo" className="flex items-center gap-2.5 text-[15px] font-extrabold">

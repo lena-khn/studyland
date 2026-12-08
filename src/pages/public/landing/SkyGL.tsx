@@ -15,7 +15,12 @@
  */
 import { useEffect, useRef } from 'react';
 
-export const sky = { phase: 0, veil: 0, dirty: true };
+/**
+ * `sun` lets a scene borrow the sun: [x, y, weight] in uv space (y up). The
+ * hero parks it right behind the panda's sunburst; weight 0 hands it back to
+ * the time-of-day arc.
+ */
+export const sky = { phase: 0, veil: 0, dirty: true, sun: [0.5, 0.55, 0] as [number, number, number] };
 
 const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
 
@@ -26,6 +31,7 @@ uniform float uTime;
 uniform float uPhase;
 uniform float uVeil;
 uniform float uMode;
+uniform vec3 uSun;
 
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p){
@@ -59,7 +65,7 @@ void main(){
     vec3 col = mix(top, hor, g);
 
     // sun: sinks and warms through golden hour
-    vec2 sunPos = vec2(0.76, mix(0.84, 0.06, smoothstep(0.0, 0.78, p)));
+    vec2 sunPos = mix(vec2(0.76, mix(0.84, 0.06, smoothstep(0.0, 0.78, p))), uSun.xy, uSun.z);
     float sd = length((uv - sunPos) * vec2(asp, 1.0));
     vec3 sunC = mix(vec3(1.0, 0.94, 0.62), vec3(1.0, 0.55, 0.3), gold);
     float sunVis = 1.0 - night;
@@ -128,7 +134,7 @@ function makeGL(canvas: HTMLCanvasElement) {
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const u = (n: string) => gl.getUniformLocation(prog, n);
-  return { gl, uRes: u('uRes'), uTime: u('uTime'), uPhase: u('uPhase'), uVeil: u('uVeil'), uMode: u('uMode') };
+  return { gl, uRes: u('uRes'), uTime: u('uTime'), uPhase: u('uPhase'), uVeil: u('uVeil'), uMode: u('uMode'), uSun: u('uSun') };
 }
 
 /** CSS fallback when WebGL is unavailable. */
@@ -157,6 +163,7 @@ export function SkyCanvas({ reduced }: { reduced: boolean }) {
     }
     let raf = 0;
     let lastPhase = -1;
+    let lastSun = '';
     const size = () => {
       // the sky is soft: render below device resolution, the GPU thanks us
       const s = Math.min(window.devicePixelRatio || 1, 1) * 0.75;
@@ -180,13 +187,16 @@ export function SkyCanvas({ reduced }: { reduced: boolean }) {
         }
         return;
       }
-      if (!reduced || sky.dirty || sky.phase !== lastPhase) {
+      const sunKey = sky.sun.join();
+      if (!reduced || sky.dirty || sky.phase !== lastPhase || sunKey !== lastSun) {
+        lastSun = sunKey;
         const { gl } = ctx;
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.uniform2f(ctx.uRes, canvas.width, canvas.height);
         gl.uniform1f(ctx.uTime, reduced ? 0 : t);
         gl.uniform1f(ctx.uPhase, sky.phase);
         gl.uniform1f(ctx.uMode, 0);
+        gl.uniform3f(ctx.uSun, sky.sun[0], sky.sun[1], sky.sun[2]);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         lastPhase = sky.phase;
         sky.dirty = false;

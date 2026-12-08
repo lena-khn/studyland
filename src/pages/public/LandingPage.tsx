@@ -89,7 +89,7 @@ export default function LandingPage() {
         <div className="lw-grain" aria-hidden />
         <LandingNav start={start} />
         <main id="main">
-          <Hero start={start} />
+          <Hero start={start} ready={!loading} />
           <ChapterLand />
           <ChapterStudy />
           <ChapterBuild />
