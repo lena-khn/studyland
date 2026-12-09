@@ -23,7 +23,8 @@ const VINE = 'M-100 0 C-70 -10 -40 10 0 0 S70 -10 100 0';
 const VINE_LEN = 210;
 // desktop: low on the right wall, clear of the headline; phones: above the desk, in view
 const TIMER_WIDE = { x: 1345, y: 480 };
-const TIMER_NARROW = { x: 1000, y: 330 };
+// lower than before: the Focus-style digits overlapped the headline copy on mid-width screens
+const TIMER_NARROW = { x: 965, y: 458 };
 const CRATE = { x: 1440, y: 846 };
 const coinPaths = (T: { x: number; y: number }) => [
   `M${T.x} ${T.y} C ${T.x - 180} ${T.y + 60}, 1240 640, ${CRATE.x - 30} ${CRATE.y - 70}`,
@@ -199,19 +200,19 @@ export function ChapterStudy() {
           {/* the focus timer on the wall */}
           <g data-timer transform={`translate(${TIMER.x} ${TIMER.y})`}>
             {/* the same clock as the Focus page: cream digits, ink contour, hard ink drop, a vine that grows */}
-            <text x={5} y={26} textAnchor="middle" fontFamily="Bricolage Grotesque Variable, Figtree Variable, sans-serif" fontWeight={650} fontSize={86} letterSpacing={-2} fill="#1d2a24" aria-hidden>
+            <text x={5} y={26} textAnchor="middle" fontFamily="Bricolage Grotesque Variable, Figtree Variable, sans-serif" fontWeight={650} fontSize={86} letterSpacing={-2} fill="#1d2a24" style={{ fontVariantNumeric: 'tabular-nums' }} aria-hidden>
               <tspan ref={clockDrop}>25:00</tspan>
             </text>
             <text ref={clock} y={20} textAnchor="middle" fontFamily="Bricolage Grotesque Variable, Figtree Variable, sans-serif" fontWeight={650} fontSize={86} letterSpacing={-2} fill="#fff8ec" stroke="#1d2a24" strokeWidth={4} paintOrder="stroke fill" style={{ fontVariantNumeric: 'tabular-nums' }}>
               25:00
             </text>
             {/* vine: a dashed guide, the green stem growing along it, a leaf at the tip */}
-            <path d={VINE} transform="translate(0 62)" fill="none" stroke="#1d2a24" strokeOpacity={0.35} strokeWidth={3} strokeDasharray="2 9" strokeLinecap="round" />
-            <path data-ring d={VINE} transform="translate(0 62)" fill="none" stroke="#3f9e3a" strokeWidth={6} strokeLinecap="round" strokeDasharray={VINE_LEN} />
+            <path d={VINE} transform="translate(0 50)" fill="none" stroke="#1d2a24" strokeOpacity={0.35} strokeWidth={3} strokeDasharray="2 9" strokeLinecap="round" />
+            <path data-ring d={VINE} transform="translate(0 50)" fill="none" stroke="#3f9e3a" strokeWidth={6} strokeLinecap="round" strokeDasharray={VINE_LEN} />
             {[0, 1, 2, 3].map((i) => (
-              <circle key={i} cx={118 + i * 16} cy={62} r={5} fill="#fff8ec" stroke="#1d2a24" strokeWidth={2} />
+              <circle key={i} cx={118 + i * 16} cy={50} r={5} fill="#fff8ec" stroke="#1d2a24" strokeWidth={2} />
             ))}
-            <text y={102} textAnchor="middle" fontFamily="Figtree Variable, sans-serif" fontWeight={700} fontSize={18} fill="#1d2a24" stroke="#fff8ec" strokeWidth={5} paintOrder="stroke fill">
+            <text y={-62} textAnchor="middle" fontFamily="Figtree Variable, sans-serif" fontWeight={700} fontSize={16} fill="#1d2a24" stroke="#fff8ec" strokeWidth={5} paintOrder="stroke fill">
               demo session
             </text>
             <g ref={done} transform="translate(0 -158)">

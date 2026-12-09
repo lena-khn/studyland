@@ -43,7 +43,11 @@ export function frameLayout(w: number, h: number): Circle[] {
   }
   const R = Math.min(h * 0.5, w * 0.27);
   const cy = h * 0.565;
-  const base = Array.from({ length: 5 }, (_, i) => ({ x: cx + (i - 2) * R * 1.05, y: h + R * 0.12, r: R * 0.58 }));
+  // the bottom row must always reach up to the side wings: on near-square screens (R limited by
+  // width) a 0.58R row stopped short and left a band of paper across the scene above the buttons
+  const baseY = h + R * 0.12;
+  const reach = baseY - (cy + R * 0.72) + R * 0.12;
+  const base = Array.from({ length: 5 }, (_, i) => ({ x: cx + (i - 2) * R * 1.05, y: baseY, r: Math.max(R * 0.58, reach) }));
   return [
     { x: cx, y: cy, r: R },
     { x: cx - R * 1.13, y: cy + R * 0.33, r: R * 0.64 },

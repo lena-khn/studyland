@@ -94,6 +94,9 @@ export function Hero({ start, ready }: { start: string; ready: boolean }) {
   // the title lives in the top of the dome
   const dome = frameLayout(w, h)[0];
   const portrait = w / h < 0.9;
+  // room for the promise beside the window (near-square screens have none: it goes above the buttons)
+  const sideW = dome.x - dome.r - Math.max(24, w * 0.035) - 28;
+  const sideSub = !portrait && sideW >= 200;
   const fs = portrait ? Math.min(w * 0.135, dome.r * 0.3) : dome.r * 0.205;
   const titleTop = portrait ? dome.y - dome.r * 0.7 : dome.y - dome.r * 0.8;
   // phones: lift and enlarge the world so the cast fills the window under the
@@ -411,16 +414,21 @@ export function Hero({ start, ready }: { start: string; ready: boolean }) {
         </div>
 
         {/* the promise, printed on the paper beside the window (phones: above the button) */}
-        {!portrait && (
+        {sideSub && (
           <p
             data-sub
             className="pointer-events-none absolute font-display font-semibold leading-snug text-[#1d2a24]"
-            style={{ left: Math.max(24, w * 0.035), top: dome.y - dome.r * 0.42, width: Math.min(300, dome.x - dome.r - Math.max(24, w * 0.035) - 28), fontSize: 'clamp(1.05rem, 1.35vw, 1.3rem)' }}
+            style={{ left: Math.max(24, w * 0.035), top: dome.y - dome.r * 0.42, width: Math.min(300, sideW), fontSize: 'clamp(1.05rem, 1.35vw, 1.3rem)' }}
           >
             Turn your study time into a little world of your own.
           </p>
         )}
         <div className="pointer-events-none absolute inset-x-0 bottom-[max(1.4rem,3.6svh)] flex flex-col items-center px-5 text-center">
+          {!portrait && !sideSub && (
+            <p data-sub className="lw-halo mb-3 max-w-[22rem] font-display text-[1.05rem] font-semibold leading-snug text-[#1d2a24]">
+              Turn your study time into a little world of your own.
+            </p>
+          )}
           <div className="pointer-events-auto flex items-center gap-3">
             <Link data-cta to={start} className="lw-btn lw-btn-primary lw-btn-glow">
               Start your journey
