@@ -34,6 +34,16 @@ export const BUILTIN_PRESETS: SoundPreset[] = [
   { id: 'starry-night', name: 'Starry night', volumes: { crickets: 0.55, wind: 0.12 } },
 ];
 
+/** StudyLand Plus sound collections (ids listed in PLUS_CONTENT.sound). */
+export const PLUS_PRESETS: SoundPreset[] = [
+  { id: 'plus-tokyo-night', name: 'Tokyo night', volumes: { city: 0.5, rain: 0.45, keyboard: 0.12 } },
+  { id: 'plus-greenhouse-mist', name: 'Greenhouse mist', volumes: { stream: 0.45, birds: 0.18, chimes: 0.25 } },
+  { id: 'plus-library-hush', name: 'Library hush', volumes: { pages: 0.6, rain: 0.12 } },
+  { id: 'plus-cabin-snow', name: 'Cabin in the snow', volumes: { fireplace: 0.5, wind: 0.3, chimes: 0.12 } },
+  { id: 'plus-sea-cafe', name: 'Seaside café', volumes: { ocean: 0.45, cafe: 0.3, chimes: 0.15 } },
+  { id: 'plus-train-rain', name: 'Night train', volumes: { train: 0.55, rain: 0.3 } },
+];
+
 export const useSound = create<SoundState>()(
   persist(
     (set, get) => ({
@@ -48,7 +58,7 @@ export const useSound = create<SoundState>()(
       setPlaying: (p) => set({ playing: p }),
       savePreset: (name) => set({ presets: [...get().presets, { id: uid('pre'), name: name.trim().slice(0, 30) || 'My mix', volumes: get().volumes }] }),
       loadPreset: (id) => {
-        const p = [...BUILTIN_PRESETS, ...get().presets].find((x) => x.id === id);
+        const p = [...BUILTIN_PRESETS, ...PLUS_PRESETS, ...get().presets].find((x) => x.id === id);
         if (p) set({ volumes: { ...p.volumes }, playing: true, muted: false });
       },
       deletePreset: (id) => set({ presets: get().presets.filter((p) => p.id !== id) }),

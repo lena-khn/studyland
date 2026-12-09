@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Pause, Play, Save, Trash2, Volume2, VolumeX } from 'lucide-react';
 import { SOUNDS, mixer } from '@/lib/audio';
-import { BUILTIN_PRESETS, useSound } from '@/stores/sound';
+import { BUILTIN_PRESETS, PLUS_PRESETS, useSound } from '@/stores/sound';
+import { isPlus } from '@/game/plans';
+import { plusGate, useHasPlus } from '@/stores/plus';
+import { PlusStar } from '@/features/plus/PlusMark';
 import { Button, Input, Slider } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
@@ -21,6 +24,18 @@ function Waves({ v }: { v: number }) {
 export function SoundMixer({ compact = false }: { compact?: boolean }) {
   const s = useSound();
   const [name, setName] = useState('');
+  const hasPlus = useHasPlus();
+  const [sampling, setSampling] = useState<string | null>(null);
+  /** Plus sounds can be heard before upgrading: eight seconds, then the mix goes back. */
+  const sample = (vols: Partial<Record<string, number>>, id: string) => {
+    setSampling(id);
+    mixer.apply({ ...s.volumes, ...vols } as typeof s.volumes, s.master, false);
+    window.setTimeout(() => {
+      const now = useSound.getState();
+      mixer.apply(now.volumes, now.master, now.muted || !now.playing);
+      setSampling((x) => (x === id ? null : x));
+    }, 8000);
+  };
   const start = () => {
     s.setPlaying(true);
     mixer.apply(s.volumes, s.master, s.muted);
@@ -66,8 +81,19 @@ export function SoundMixer({ compact = false }: { compact?: boolean }) {
               <div className="mb-1 flex items-center gap-2 text-sm font-extrabold">
                 <Waves v={v} />
                 <span className="flex-1 truncate">{snd.name}</span>
-                <span className="text-xs font-bold text-muted tabular-nums">{Math.round(v * 100)}%</span>
+                {isPlus('sound', snd.id) && <PlusStar size={14} />}
+                {!(isPlus('sound', snd.id) && !hasPlus) && <span className="text-xs font-bold text-muted tabular-nums">{Math.round(v * 100)}%</span>}
               </div>
+              {isPlus('sound', snd.id) && !hasPlus ? (
+                <div className="flex items-center gap-2 text-xs font-bold">
+                  <button type="button" className="rounded-full bg-card px-2.5 py-1 ring-1 ring-line hover:ring-[var(--sl-outline)]" onClick={() => sample({ [snd.id]: 0.5 }, snd.id)} disabled={sampling === snd.id}>
+                    {sampling === snd.id ? 'playing…' : 'listen'}
+                  </button>
+                  <button type="button" className="text-muted underline underline-offset-2 hover:text-ink" onClick={() => plusGate('sound', snd.id, { title: snd.name })}>
+                    part of plus
+                  </button>
+                </div>
+              ) : (
               <Slider
                 label={`${snd.name} volume`}
                 value={v}
@@ -76,11 +102,30 @@ export function SoundMixer({ compact = false }: { compact?: boolean }) {
                   if (!s.playing) start();
                 }}
               />
+              )}
             </div>
           );
         })}
       </div>
       <div className="flex flex-wrap gap-2">
+        {PLUS_PRESETS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className="inline-flex items-center gap-1.5 rounded-full bg-card px-3.5 py-1.5 text-sm font-extrabold shadow-[0_2px_0_var(--sl-border)] ring-1 ring-line transition hover:-translate-y-0.5"
+            onClick={() => {
+              if (!hasPlus) {
+                sample(p.volumes, p.id);
+                plusGate('sound', p.id, { title: `${p.name} sound collection` });
+                return;
+              }
+              s.loadPreset(p.id);
+              mixer.apply(p.volumes, s.master, false);
+            }}
+          >
+            <PlusStar size={13} title={null} /> {p.name}
+          </button>
+        ))}
         {[...BUILTIN_PRESETS, ...s.presets].map((p) => (
           <span key={p.id} className="inline-flex items-center rounded-full bg-card shadow-[0_2px_0_var(--sl-border)] ring-1 ring-line transition hover:-translate-y-0.5">
             <button

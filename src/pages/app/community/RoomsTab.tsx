@@ -15,7 +15,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight, ArrowUpRight, Check, Link2, Lock, Plus, ShieldCheck, UserPlus, X } from 'lucide-react';
 import { friends, rooms, type FriendEntry, type LobbyRoom, type RoomAccess, type RoomPerson } from '@/services/social';
-import { EnvironmentScene, STUDY_ENVIRONMENTS, type Seated } from '@/features/focus/environments';
+import type { Seated } from '@/features/focus/environments';
+import { PlaceVignette } from '@/features/studyroom/PlaceVignette';
+import { isPlusPlace, studyPlace } from '@/features/studyroom/themes';
+import { PlusBadge } from '@/features/plus/PlusMark';
 import { ACCESS_LABEL, RoomForm } from '@/features/studyroom/RoomForm';
 import { roomPhase, type PhaseInfo } from '@/features/community/rules';
 import { AvatarWithStatus, Notice, STATUS_LABEL } from '@/features/community/bits';
@@ -37,8 +40,7 @@ function phaseOf(r: LobbyRoom, now: number): PhaseInfo | null {
   return p.phase === 'done' ? null : p;
 }
 
-const envName = (id: string) => STUDY_ENVIRONMENTS.find((e) => e.id === id)?.name ?? 'Study room';
-const sceneId = (env: string) => (env === 'rainy-cafe' ? 'cafe' : env);
+const envName = (id: string) => studyPlace(id)?.name ?? 'Study room';
 
 /** The people actually in a room, drawn into its preview (seated, studying when the session is in focus). */
 function seatedFrom(people: RoomPerson[] | undefined, phase: PhaseInfo | null): Seated[] {
@@ -50,8 +52,22 @@ function seatedFrom(people: RoomPerson[] | undefined, phase: PhaseInfo | null): 
       pose: phase?.phase === 'focus' && !phase.paused ? 'study' : 'sit',
       label: p.display_name,
       status: p.status,
-      pet: (p.companion as { kind?: CompanionKind; accessory?: string } | null)?.kind ? (p.companion as { kind: CompanionKind; accessory?: string }) : null,
+      pet: (p.companion as { kind?: CompanionKind; accessory?: string; coat?: string } | null)?.kind ? (p.companion as { kind: CompanionKind; accessory?: string; coat?: string }) : null,
     }));
+}
+
+/** Who is inside, as a little row of faces along the bottom of the place art. */
+function InsideFaces({ seated }: { seated: Seated[] }) {
+  if (!seated.length) return null;
+  return (
+    <span className="absolute bottom-2.5 left-3 flex -space-x-2" aria-label={`${seated.length} inside`}>
+      {seated.slice(0, 5).map((p, i) => (
+        <span key={i} className="rounded-full bg-card ring-2 ring-[var(--sl-card)]" title={p.label}>
+          <AvatarWithStatus cfg={p.cfg} size={26} />
+        </span>
+      ))}
+    </span>
+  );
 }
 
 export default function RoomsTab() {
@@ -160,7 +176,7 @@ export default function RoomsTab() {
               <motion.div key={r.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease }} className="sl-surface relative flex flex-wrap items-center gap-4 p-2.5 pr-4">
                 <span aria-hidden className="sl-sticker absolute -top-3 left-5 rotate-[-3deg] bg-terra px-2.5 py-0.5 text-[11px] text-white">seat saved</span>
                 <div className="sl-room-frame relative h-16 w-24 shrink-0 overflow-hidden rounded-[0.9rem]">
-                  <EnvironmentScene id={sceneId(r.environment)} avatars={[]} />
+                  <PlaceVignette place={r.environment} />
                 </div>
                 <div className="min-w-[12rem] flex-1">
                   <p className="font-display text-lead leading-tight">
@@ -410,8 +426,10 @@ function FeaturedRoom({ r, phase, people, onEnter }: { r: LobbyRoom; phase: Phas
   return (
     <motion.article initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }} className="group grid items-center gap-6 md:grid-cols-[1.45fr_1fr]">
       <button onClick={onEnter} className="sl-room-frame relative block aspect-[16/9] w-full overflow-hidden rounded-[2.2rem_2.2rem_2.2rem_0.9rem] text-left" aria-label={`Join ${r.name}`}>
-        <div className="absolute inset-0 translate-y-[4%] scale-[1.18] transition-transform duration-[900ms] ease-[cubic-bezier(.2,.8,.3,1)] group-hover:scale-[1.23]">
-          <EnvironmentScene id={sceneId(r.environment)} avatars={seatedFrom(people, phase)} />
+        <div className="absolute inset-0  transition-transform duration-[900ms] ease-[cubic-bezier(.2,.8,.3,1)] group-hover:scale-[1.04]">
+          <PlaceVignette place={r.environment} />
+          <InsideFaces seated={seatedFrom(people, phase)} />
+          {isPlusPlace(r.environment) && <PlusBadge className="absolute bottom-2.5 right-2.5" />}
         </div>
         {st && (
           <span className="sl-sticker absolute left-4 top-4 rotate-[-2deg] px-3 py-1 text-xs">
@@ -451,8 +469,10 @@ function RoomTile({ r, i, phase, people, onEnter, compact }: { r: LobbyRoom; i: 
     <motion.li initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-30px' }} transition={{ delay: (i % 3) * 0.06, duration: 0.5, ease }}>
       <button onClick={onEnter} disabled={full} className="group flex w-full flex-col gap-3 text-left disabled:opacity-60 [&:hover_.sl-room-frame]:-translate-y-0.5 [&:hover_.sl-room-frame]:rotate-[-.6deg]">
         <div className={cn('sl-room-frame relative w-full overflow-hidden rounded-[1.6rem_1.6rem_1.6rem_0.7rem]', compact ? 'aspect-[4/3]' : 'aspect-[16/10]')}>
-          <div className="absolute inset-0 translate-y-[4%] scale-[1.16] transition-transform duration-700 ease-[cubic-bezier(.2,.8,.3,1)] group-hover:scale-[1.22]">
-            <EnvironmentScene id={sceneId(r.environment)} avatars={seatedFrom(people, phase)} />
+          <div className="absolute inset-0  transition-transform duration-700 ease-[cubic-bezier(.2,.8,.3,1)] group-hover:scale-[1.04]">
+            <PlaceVignette place={r.environment} />
+          <InsideFaces seated={seatedFrom(people, phase)} />
+          {isPlusPlace(r.environment) && <PlusBadge className="absolute bottom-2.5 right-2.5" />}
           </div>
           {st && (
             <span className="sl-sticker absolute left-3 top-3 rotate-[-2deg] px-2.5 py-0.5 text-[11px]">
@@ -491,7 +511,7 @@ function QuietCafe({ onStart }: { onStart: () => void }) {
   return (
     <div className="sl-surface flex flex-col items-start gap-5 !rounded-sheet p-6 md:flex-row md:items-center md:p-8">
       <div className="sl-room-frame relative aspect-[16/9] w-full max-w-[22rem] shrink-0 overflow-hidden rounded-[1.6rem_1.6rem_1.6rem_0.7rem]">
-        <EnvironmentScene id="cafe" avatars={[]} />
+        <PlaceVignette place="cafe" />
       </div>
       <div className="max-w-sm">
         <p className="sl-display text-[1.8rem]">The café is <span className="sl-mark">quiet</span>.</p>

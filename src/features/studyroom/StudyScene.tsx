@@ -46,7 +46,11 @@ import {
   Walls,
   WindowBar,
   type CafeMood,
+  BASE_C,
+  CafePaletteProvider,
+  SceneThemeProvider,
 } from './cafe/CafeArt';
+import { studyPlace } from './themes';
 import { useCafeCamera, type CameraApi } from './cafe/camera';
 import { CAFE_SEATS, DOOR, FURNITURE, OUTSIDE, STANDING, routeToDoor, routeToSeat, type CafeSeat } from './cafe/layout';
 import { hashString, viewFor, viewForSeat, walkAt, walkDuration } from './motion';
@@ -67,7 +71,7 @@ export interface ScenePerson {
   /** server-assigned chair, or null while waiting for one */
   seat: number | null;
   activity: StudyActivity;
-  pet: { kind: CompanionKind; accessory?: string } | null;
+  pet: { kind: CompanionKind; accessory?: string; coat?: string } | null;
   /** when they came into the room (ms since epoch); newer than the scene's `since` → they walk in */
   enteredAt?: number;
 }
@@ -244,6 +248,8 @@ export interface StudySceneProps {
   className?: string;
   /** receives zoom controls for the HUD */
   onCamera?: (api: CameraApi) => void;
+  /** study place id (src/features/studyroom/themes.ts); defaults to the café */
+  place?: string;
 }
 
 function useReducedMotion() {
@@ -336,7 +342,7 @@ function useScenery(uid: string, mood: CafeMood) {
   return { back, items };
 }
 
-export const StudyScene = memo(function StudyScene({ people, phase, mood, clock, reactions, says = [], choosing, onSeat, showNames = false, since, className, onCamera }: StudySceneProps) {
+const StudySceneInner = memo(function StudySceneInner({ people, phase, mood, clock, reactions, says = [], choosing, onSeat, showNames = false, since, className, onCamera }: StudySceneProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const light = MOOD_LIGHT[mood];
   const reduced = useReducedMotion();
@@ -497,7 +503,7 @@ export const StudyScene = memo(function StudyScene({ people, phase, mood, clock,
             phase={phaseOf(sitting.id + 'pet')}
             fallback={
               <g transform="scale(0.5)">
-                <Companion kind={sitting.pet.kind} mood={mood} accessory={sitting.pet.accessory} />
+                <Companion kind={sitting.pet.kind} mood={mood} accessory={sitting.pet.accessory} coat={sitting.pet.coat} />
               </g>
             }
           />
@@ -654,7 +660,7 @@ export const StudyScene = memo(function StudyScene({ people, phase, mood, clock,
                 phase={phaseOf(id + 'pet')}
                 fallback={
                   <g transform="scale(0.5)">
-                    <Companion kind={p.pet.kind} mood={walking ? 'walk' : 'idle'} accessory={p.pet.accessory} />
+                    <Companion kind={p.pet.kind} mood={walking ? 'walk' : 'idle'} accessory={p.pet.accessory} coat={p.pet.coat} />
                   </g>
                 }
               />
@@ -842,3 +848,20 @@ export const StudyScene = memo(function StudyScene({ people, phase, mood, clock,
 });
 
 export { C as CAFE_COLORS };
+
+/**
+ * The live study room for any place: the same room, seating and motion, with
+ * the place's palette, window scenery and weather.
+ */
+export const StudyScene = memo(function StudyScene({ place, ...props }: StudySceneProps) {
+  const p = studyPlace(place);
+  const pal = useMemo(() => ({ ...BASE_C, ...p.pal }), [p]);
+  const theme = useMemo(() => ({ view: p.view, weather: p.weather, moving: p.moving }), [p]);
+  return (
+    <CafePaletteProvider value={pal}>
+      <SceneThemeProvider value={theme}>
+        <StudySceneInner {...props} />
+      </SceneThemeProvider>
+    </CafePaletteProvider>
+  );
+});

@@ -59,7 +59,7 @@ function Pot({ x, y, children, s = 1 }: { x: number; y: number; children?: React
   );
 }
 
-export function CommonsScene({ avatar, pet, className }: { avatar: AvatarConfig; pet?: { kind: CompanionKind; accessory?: string } | null; className?: string }) {
+export function CommonsScene({ avatar, pet, className }: { avatar: AvatarConfig; pet?: { kind: CompanionKind; accessory?: string; coat?: string } | null; className?: string }) {
   const root = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   useEffect(() => {
@@ -171,7 +171,7 @@ export function CommonsScene({ avatar, pet, className }: { avatar: AvatarConfig;
             {pet && (
               <g transform="translate(1062 390)" data-fx="nudge">
                 <g transform="scale(1.7)">
-                  <Companion kind={pet.kind} mood="idle" accessory={pet.accessory} />
+                  <Companion kind={pet.kind} mood="idle" accessory={pet.accessory} coat={pet.coat} />
                 </g>
               </g>
             )}

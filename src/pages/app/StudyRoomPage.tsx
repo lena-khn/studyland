@@ -14,7 +14,6 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Copy, Flag, Gift, Link2, ShieldOff, UserMinus, X } from 'lucide-react';
 import { friends, rooms, type FriendEntry, type RoomAccess, type RoomLighting, type StudyRoom } from '@/services/social';
 import { CloudGate } from '@/features/social/CloudGate';
-import { EnvironmentScene } from '@/features/focus/environments';
 import { Button, Card, Checkbox, EmptyState, Modal, Select, Spinner } from '@/components/ui';
 import { SceneLoader } from '@/features/loading';
 import { Confetti } from '@/components/illustrations';
@@ -34,8 +33,9 @@ import { SoundMixer } from '@/features/sound/SoundMixer';
 import { DEFAULT_AVATAR, type AvatarConfig, type CompanionKind } from '@/assets/characters';
 import { StudyScene, type ScenePerson, type ScenePhase } from '@/features/studyroom/StudyScene';
 import type { CafeMood } from '@/features/studyroom/cafe/CafeArt';
+import { placeMood } from '@/features/studyroom/themes';
 import { useStudyRoom } from '@/features/studyroom/useStudyRoom';
-import { AMBIENCES, CAFE_ENVS, RoomForm } from '@/features/studyroom/RoomForm';
+import { AMBIENCES, RoomForm } from '@/features/studyroom/RoomForm';
 import { ActivityPicker, ChatButton, HudButton, HudNotice, HudPanel, PeopleCluster, QuickPhrases, ReactionPicker, SayLog, RoomInfo, ShowUiButton, TimerHud, Toolbar, ViewSettings, WaitingHud, ZoomControls, type ToolPanel } from '@/features/studyroom/RoomHud';
 import { CAFE_SEATS } from '@/features/studyroom/cafe/layout';
 import type { CameraApi } from '@/features/studyroom/cafe/camera';
@@ -49,17 +49,12 @@ export default function StudyRoomPage() {
 }
 
 export function moodFor(env: string, d = new Date(), lighting: RoomLighting = 'auto'): CafeMood {
-  if (lighting !== 'auto') return lighting;
-  const h = d.getHours();
-  const night = h < 6 || h >= 20;
-  if (env === 'rainy-cafe') return night ? 'night' : 'rain';
-  if (night) return 'night';
-  return h >= 17 ? 'golden' : 'day';
+  return placeMood(env, d, lighting);
 }
 
-const petOf = (c: unknown): { kind: CompanionKind; accessory?: string } | null => {
-  const p = c as { kind?: CompanionKind; accessory?: string } | null;
-  return p?.kind ? { kind: p.kind, accessory: p.accessory } : null;
+const petOf = (c: unknown): { kind: CompanionKind; accessory?: string; coat?: string } | null => {
+  const p = c as { kind?: CompanionKind; accessory?: string; coat?: string } | null;
+  return p?.kind ? { kind: p.kind, accessory: p.accessory, coat: typeof p.coat === "string" ? p.coat.slice(0, 20) : undefined } : null;
 };
 
 const NAMES_KEY = 'sl-cafe-names';
@@ -151,7 +146,7 @@ function Room() {
           isMe,
           seat,
           activity: isMe ? r.activity : (live?.activity ?? 'write'),
-          pet: isMe ? (myPet?.kind ? { kind: myPet.kind, accessory: myPet.accessory } : null) : petOf(person?.companion),
+          pet: isMe ? (myPet?.kind ? { kind: myPet.kind, accessory: myPet.accessory, coat: myPet.coat } : null) : petOf(person?.companion),
           enteredAt: isMe ? r.enteredAt : live?.entered_at,
         };
       }),
@@ -188,7 +183,8 @@ function Room() {
 
   const here = scenePeople.length;
   const host = r.people.find((p) => p.role === 'owner');
-  const cafe = CAFE_ENVS.has(room.environment);
+  // every place is the full-screen room now
+  const cafe = true;
   const isPrivate = !room.is_public;
   const says = r.says.map((m) => ({ key: m.key, from: m.from, text: phraseText(m.phrase) }));
   // me first, then whoever is here
@@ -201,33 +197,21 @@ function Room() {
   return (
     <div className="sl-hud fixed inset-0 z-[45] overflow-hidden bg-[#e9d3ad]">
       {/* the room itself is the interface */}
-      {cafe ? (
-        <StudyScene
-          className="absolute inset-0"
-          people={scenePeople}
-          phase={scenePhase}
-          mood={mood}
-          clock={r.serverNow}
-          since={r.enteredAt}
-          reactions={r.reactions}
-          says={says}
-          choosing={choosing}
-          onSeat={onSeat}
-          showNames={showNames}
-          onCamera={setCamera}
-        />
-      ) : (
-        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-[#cfe8ef] to-[#f4ead6] pb-20 pt-24">
-          <div className="h-full w-full max-w-[1200px]">
-            <EnvironmentScene
-              id={room.environment}
-              avatars={[...scenePeople]
-                .sort((a, b) => (a.seat ?? 99) - (b.seat ?? 99))
-                .map((p) => ({ cfg: p.cfg, pose: scenePhase === 'focus' ? 'study' : 'sit', label: p.isMe ? 'You' : p.label, status: scenePhase === 'focus' ? 'focusing' : scenePhase === 'break' ? 'break' : 'available', pet: p.pet }))}
-            />
-          </div>
-        </div>
-      )}
+      <StudyScene
+        className="absolute inset-0"
+        place={room.environment}
+        people={scenePeople}
+        phase={scenePhase}
+        mood={mood}
+        clock={r.serverNow}
+        since={r.enteredAt}
+        reactions={r.reactions}
+        says={says}
+        choosing={choosing}
+        onSeat={onSeat}
+        showNames={showNames}
+        onCamera={setCamera}
+      />
 
       {hidden ? (
         <ShowUiButton onShow={() => setHidden(false)} />

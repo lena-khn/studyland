@@ -1,3 +1,4 @@
+import { coatById } from '@/features/plus/coats';
 /**
  * Live neighbourhood: who's walking around town right now.
  *
@@ -36,7 +37,7 @@ export interface PlayerSnapshot {
   name: string;
   username: string | null;
   avatar: AvatarConfig;
-  pet: { kind: CompanionKind; accessory: string; name: string } | null;
+  pet: { kind: CompanionKind; accessory: string; name: string; coat?: string } | null;
   status: PlayerStatus;
   x: number;
   y: number;
@@ -85,7 +86,9 @@ export function cleanPet(v: unknown): PlayerSnapshot['pet'] {
   if (!v || typeof v !== 'object') return null;
   const p = v as Record<string, unknown>;
   if (!PET_KINDS.includes(p.kind as CompanionKind)) return null;
-  return { kind: p.kind as CompanionKind, accessory: str(p.accessory, 20) || 'none', name: str(p.name, 20) };
+  const coat = str(p.coat, 20);
+  // only known coat ids travel (cosmetic; unknown values are dropped)
+  return { kind: p.kind as CompanionKind, accessory: str(p.accessory, 20) || 'none', name: str(p.name, 20), ...(coat && coatById(coat) ? { coat } : {}) };
 }
 
 export function cleanSnapshot(v: unknown): PlayerSnapshot | null {

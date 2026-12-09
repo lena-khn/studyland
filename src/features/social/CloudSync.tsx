@@ -41,7 +41,7 @@ export function CloudSync() {
         onboarded: g.profile.onboarded || !!st.profile.display_name,
       },
       avatar: (st.profile.avatar as AvatarConfig) ?? g.avatar,
-      companion: (st.profile.companion as { kind: CompanionKind; name: string; accessory: string }) ?? g.companion,
+      companion: (st.profile.companion as { kind: CompanionKind; name: string; accessory: string; coat?: string }) ?? g.companion,
     });
     setRole((st.profile.role as 'member' | 'moderator' | 'admin') ?? 'member');
   };

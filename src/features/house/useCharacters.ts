@@ -33,5 +33,5 @@ export function useCharacters() {
     pose = 'sleep';
     mood = 'sleep';
   }
-  return { avatar: { cfg: avatar, pose }, companion: { kind: companion.kind, mood, accessory: companion.accessory } };
+  return { avatar: { cfg: avatar, pose }, companion: { kind: companion.kind, mood, accessory: companion.accessory, coat: companion.coat } };
 }

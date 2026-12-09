@@ -42,7 +42,9 @@ import {
 } from '@/engine/layout';
 import { BLOCK, LAND_TIERS, blockKey, canBuyBlocks, currentTier, expansionCandidates, landArea, landBounds, lockedCandidates, nextTier, quote, tierBundle, withBlocks } from '@/engine/land';
 import type { HouseLayout, PlacedObject } from '@/engine/types';
-import { meetsRequirement, useGame } from '@/stores/game';
+import { PLUS_REASON, meetsRequirement, useGame } from '@/stores/game';
+import { PlusBadge } from '@/features/plus/PlusMark';
+import { plusGate } from '@/stores/plus';
 import { ItemThumb, variantColor } from '@/assets/registry';
 import { COMPANIONS, Companion } from '@/assets/characters';
 import { PointCoin } from '@/components/brand';
@@ -873,15 +875,17 @@ function ItemCard({
   onPick: () => void;
   onColor: (i: number) => void;
 }) {
+  // Plus pieces are previewable: the tile stays bright, and picking it opens the Plus invitation
+  const plusLocked = lockReason === PLUS_REASON;
   const draggable = !lockReason && !['floor-tile', 'wall-piece', 'roof'].includes(item.placement);
   // Item-first: no card behind each item. The art floats over a soft pedestal; picking it lifts it
   // onto a green ring (selected), and its colour swatches appear only then (progressive disclosure).
   return (
     <li className="shrink-0">
-      <div className={cn('group relative flex w-[6.5rem] flex-col items-center text-center', lockReason && 'opacity-55')}>
+      <div className={cn('group relative flex w-[6.5rem] flex-col items-center text-center', lockReason && !plusLocked && 'opacity-55')}>
         <button
-          onClick={onPick}
-          disabled={!!lockReason}
+          onClick={plusLocked ? () => plusGate('item', item.id, { title: item.name, preview: <ItemThumb itemId={item.id} size={220} /> }) : onPick}
+          disabled={!!lockReason && !plusLocked}
           aria-pressed={active}
           draggable={draggable}
           onDragStart={(e) => {
@@ -903,6 +907,7 @@ function ItemCard({
             <span className={cn('relative transition-transform duration-300 ease-[var(--ease-spring)]', active ? '-translate-y-1.5 scale-105' : 'group-hover:-translate-y-1 group-active:scale-95')}>
               <ItemThumb itemId={item.id} color={color} size={68} />
             </span>
+            {item.plus && <PlusBadge className="absolute left-1.5 top-0" size={20} />}
             {!lockReason && available > 0 && (
               <span className="absolute right-1.5 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-black text-white" title={`${available} in storage — free to place`}>
                 {available}
@@ -911,7 +916,9 @@ function ItemCard({
           </span>
           <span className={cn('line-clamp-1 w-full px-1 text-label font-bold leading-tight', active ? 'text-accent-ink' : 'text-ink/85')}>{item.name}</span>
           <span className="mt-0.5 flex h-4 items-center gap-1 text-[11px] font-extrabold text-muted">
-            {lockReason ? (
+            {plusLocked ? (
+              <span className="text-ink">Plus</span>
+            ) : lockReason ? (
               <>
                 <Lock size={11} /> {lockReason.replace('Unlocks at level', 'Level').replace(/\.$/, '')}
               </>

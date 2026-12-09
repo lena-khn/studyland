@@ -8,6 +8,10 @@ import { PointCoin } from '@/components/brand';
 import { CharacterStage, OptionTile } from '@/features/avatar/AvatarEditor';
 import { cn } from '@/lib/utils';
 import { cleanText } from '@/lib/sanitize';
+import { CritterArt } from '@/assets/critters';
+import { COATS } from '@/features/plus/coats';
+import { PlusBadge, PlusStar } from '@/features/plus/PlusMark';
+import { plusGate, useHasPlus } from '@/stores/plus';
 
 const ACCESSORIES = [
   { id: 'none', name: 'None', price: 0 },
@@ -46,6 +50,7 @@ export default function CompanionsPage() {
   const [mood, setMood] = useState<Mood>('happy');
   const [msg, setMsg] = useState<string | null>(null);
   const info = COMPANIONS.find((c) => c.kind === companion.kind);
+  const hasPlus = useHasPlus();
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
@@ -64,7 +69,7 @@ export default function CompanionsPage() {
         <div className="flex flex-col gap-3">
           <CharacterStage night={mood === 'sleep'} viewBox="-34 -46 68 56" className="aspect-[68/56] w-full shadow-soft" label={`${companion.name}, ${MOODS.find((m) => m.id === mood)?.label ?? mood}`}>
             <g>
-              <Companion kind={companion.kind} mood={mood} accessory={companion.accessory} />
+              <Companion kind={companion.kind} mood={mood} accessory={companion.accessory} coat={companion.coat} />
             </g>
           </CharacterStage>
           <div className="text-center">
@@ -138,6 +143,37 @@ export default function CompanionsPage() {
                 );
               })}
             </div>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-2 flex items-center gap-1.5 text-sm font-extrabold text-muted">
+              Coats <PlusStar size={14} />
+            </legend>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2.5">
+              <OptionTile label="Natural" selected={!companion.coat} onClick={() => setCompanion({ coat: undefined })}>
+                <svg viewBox="-17 -33 34 34" className="h-16 w-16 rounded-2xl bg-card" aria-hidden>
+                  <Companion kind={companion.kind} mood="idle" accessory={companion.accessory} />
+                </svg>
+              </OptionTile>
+              {COATS.map((c) => (
+                <OptionTile
+                  key={c.id}
+                  label={c.name}
+                  selected={companion.coat === c.id}
+                  onClick={() => {
+                    // keeping the coat you already wear never needs Plus; choosing a new one does
+                    if (companion.coat !== c.id && !plusGate('coat', c.id, { title: `${c.name} ${companion.name}`, preview: <CritterArt kind={companion.kind} mood="happy" color={c.color} accessory={companion.accessory} size={220} /> })) return;
+                    setCompanion({ coat: c.id });
+                    setMsg(null);
+                  }}
+                  badge={!hasPlus ? <PlusBadge size={20} /> : undefined}
+                >
+                  <svg viewBox="-17 -33 34 34" className="h-16 w-16 rounded-2xl bg-card" aria-hidden>
+                    <Companion kind={companion.kind} mood="idle" accessory={companion.accessory} coat={c.id} />
+                  </svg>
+                </OptionTile>
+              ))}
+            </div>
+            {!hasPlus && companion.coat && <p className="mt-1.5 text-xs text-muted">{companion.name} keeps the coat they’re wearing. New coats come with StudyLand Plus.</p>}
           </fieldset>
           {msg && (
             <p className="self-start rounded-full bg-mint px-3 py-1 text-sm font-bold" role="status">

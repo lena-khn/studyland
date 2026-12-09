@@ -2,7 +2,9 @@
  * Procedural ambient sound engine (Web Audio API). Every sound is synthesised
  * in the browser — no recordings, no third-party audio, no licensing needed.
  */
-export type SoundId = 'rain' | 'thunder' | 'ocean' | 'forest' | 'birds' | 'fireplace' | 'wind' | 'white' | 'brown' | 'keyboard' | 'cafe' | 'crickets';
+export type SoundId = 'rain' | 'thunder' | 'ocean' | 'forest' | 'birds' | 'fireplace' | 'wind' | 'white' | 'brown' | 'keyboard' | 'cafe' | 'crickets'
+  // StudyLand Plus sound collections (src/game/plans.ts)
+  | 'train' | 'chimes' | 'stream' | 'pages' | 'city';
 
 export const SOUNDS: Array<{ id: SoundId; name: string; hint: string }> = [
   { id: 'rain', name: 'Rain', hint: 'Soft rain on the window' },
@@ -17,6 +19,11 @@ export const SOUNDS: Array<{ id: SoundId; name: string; hint: string }> = [
   { id: 'keyboard', name: 'Keyboard typing', hint: 'Someone working nearby' },
   { id: 'cafe', name: 'Café ambience', hint: 'Murmurs and cups' },
   { id: 'crickets', name: 'Night crickets', hint: 'A calm summer night' },
+  { id: 'train', name: 'Night train', hint: 'Wheels on the rails, a slow sway' },
+  { id: 'chimes', name: 'Wind chimes', hint: 'Glass chimes on a porch' },
+  { id: 'stream', name: 'Garden stream', hint: 'Water over pebbles' },
+  { id: 'pages', name: 'Library pages', hint: 'Pages turning, a pencil nearby' },
+  { id: 'city', name: 'City rain', hint: 'Tyres on wet streets, far away' },
 ];
 
 type NoiseKind = 'white' | 'pink' | 'brown';
@@ -272,6 +279,112 @@ export class AmbientMixer {
         const f = this.filter('bandpass', 600, 1.2);
         loop('white', f);
         lfo(f.frequency, 0.07, 300);
+        break;
+      }
+      case 'train': {
+        // a low carriage rumble that sways, and the double clack of the rail joints
+        const g = v.track(ctx.createGain());
+        g.gain.value = 0.55;
+        loop('brown', this.filter('lowpass', 260), g);
+        lfo(g.gain, 0.35, 0.12);
+        v.every(
+          () => 1150 + Math.random() * 120,
+          () => {
+            this.burst(v, 420 + Math.random() * 80, 0.09, 0.55, 'lowpass');
+            window.setTimeout(() => this.burst(v, 380, 0.08, 0.45, 'lowpass'), 170);
+          },
+        );
+        break;
+      }
+      case 'chimes': {
+        // soft pentatonic glass, long decays, never in a pattern
+        const notes = [1046.5, 1174.7, 1318.5, 1568, 1760, 2093];
+        v.every(
+          () => 1800 + Math.random() * 5200,
+          () => {
+            const n = 1 + Math.floor(Math.random() * 3);
+            for (let i = 0; i < n; i++)
+              window.setTimeout(() => {
+                const t = ctx.currentTime;
+                const o = ctx.createOscillator();
+                const o2 = ctx.createOscillator();
+                const gg = ctx.createGain();
+                const f = notes[Math.floor(Math.random() * notes.length)];
+                o.frequency.value = f;
+                o2.frequency.value = f * 2.76; // a bell-like partial
+                gg.gain.setValueAtTime(0, t);
+                gg.gain.linearRampToValueAtTime(0.06, t + 0.01);
+                gg.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
+                o.connect(gg);
+                o2.connect(gg);
+                gg.connect(v.gain);
+                o.start(t);
+                o2.start(t);
+                o.stop(t + 3.3);
+                o2.stop(t + 3.3);
+              }, i * (180 + Math.random() * 260));
+          },
+        );
+        break;
+      }
+      case 'stream': {
+        const f = this.filter('bandpass', 1800, 0.8);
+        const g = v.track(ctx.createGain());
+        g.gain.value = 0.5;
+        loop('pink', this.filter('highpass', 300), f, g);
+        lfo(f.frequency, 0.6, 500);
+        lfo(g.gain, 1.7, 0.12);
+        v.every(
+          () => 80 + Math.random() * 260,
+          () => this.burst(v, 900 + Math.random() * 1600, 0.05, 0.18),
+        );
+        break;
+      }
+      case 'pages': {
+        // a hush, the occasional page turn and a few pencil strokes
+        loop('brown', this.filter('lowpass', 400), (() => {
+          const g = ctx.createGain();
+          g.gain.value = 0.18;
+          return g;
+        })());
+        v.every(
+          () => 6000 + Math.random() * 9000,
+          () => this.burst(v, 2200 + Math.random() * 800, 0.35, 0.22, 'highpass'),
+        );
+        v.every(
+          () => 900 + Math.random() * 3500,
+          () => {
+            const k = 2 + Math.floor(Math.random() * 4);
+            for (let i = 0; i < k; i++) window.setTimeout(() => this.burst(v, 5200 + Math.random() * 1500, 0.06, 0.12), i * 110);
+          },
+        );
+        break;
+      }
+      case 'city': {
+        // distant traffic hum and, now and then, tyres hissing through puddles
+        loop('brown', this.filter('lowpass', 220), (() => {
+          const g = ctx.createGain();
+          g.gain.value = 0.35;
+          return g;
+        })());
+        v.every(
+          () => 3500 + Math.random() * 7000,
+          () => {
+            const src = this.noise('pink');
+            const f = this.filter('bandpass', 1400, 0.9);
+            const gg = ctx.createGain();
+            const t = ctx.currentTime;
+            gg.gain.setValueAtTime(0, t);
+            gg.gain.linearRampToValueAtTime(0.35, t + 1.2);
+            gg.gain.linearRampToValueAtTime(0, t + 2.8);
+            f.frequency.setValueAtTime(900, t);
+            f.frequency.linearRampToValueAtTime(2200, t + 1.2);
+            f.frequency.linearRampToValueAtTime(700, t + 2.8);
+            src.connect(f).connect(gg).connect(v.gain);
+            src.start(t, Math.random() * 3);
+            src.stop(t + 3);
+          },
+        );
         break;
       }
       case 'keyboard':

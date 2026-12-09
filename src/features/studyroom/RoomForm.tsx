@@ -1,10 +1,15 @@
 /** Room settings shared by "New study room" (lobby) and "Room settings" (in the room). */
-import { EnvironmentScene, STUDY_ENVIRONMENTS } from '@/features/focus/environments';
+import { STUDY_PLACES, isPlusPlace } from '@/features/studyroom/themes';
+import { PlaceVignette } from '@/features/studyroom/PlaceVignette';
+import { PlusBadge } from '@/features/plus/PlusMark';
+import { plusGate, useHasPlus } from '@/stores/plus';
+import { LIMITS } from '@/game/plans';
 import { Input, Select } from '@/components/ui';
 import type { RoomAccess } from '@/services/social';
 import { cn } from '@/lib/utils';
 
-export const CAFE_ENVS = new Set(['cafe', 'rainy-cafe']);
+/** @deprecated every place is the full room now */
+export const CAFE_ENVS = { has: (_: string) => true };
 export const ACCESS_LABEL: Record<RoomAccess, string> = { invite: 'Invite only', friends: 'Friends', public: 'Open (moderated)' };
 export const AMBIENCES: Array<{ id: string; label: string; mix: Record<string, number> }> = [
   { id: 'cafe', label: 'Café murmur', mix: { cafe: 0.45, keyboard: 0.12 } },
@@ -33,8 +38,8 @@ export function RoomForm(p: {
   brk: number;
   setBrk: (v: number) => void;
 }) {
-  const envs = STUDY_ENVIRONMENTS.filter((e) => e.id !== 'home');
-  const max = CAFE_ENVS.has(p.env) ? 12 : p.env === 'library' ? 9 : 8;
+  const hasPlus = useHasPlus();
+  const max = hasPlus ? LIMITS.plus.roomCapacity : LIMITS.free.roomCapacity;
   return (
     <div className="flex flex-col gap-3">
       <div className="grid gap-2 sm:grid-cols-2">
@@ -49,29 +54,36 @@ export function RoomForm(p: {
       </div>
       <fieldset>
         <legend className="mb-1 text-sm font-bold">Place</legend>
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {envs.map((e) => (
-            <li key={e.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  p.setEnv(e.id);
-                  if (e.id === 'rainy-cafe') p.setAmbience('rain');
-                }}
-                aria-pressed={p.env === e.id}
-                className={cn('flex w-full flex-col overflow-hidden rounded-control text-left text-xs font-bold transition', p.env === e.id ? 'ring-2 ring-[var(--sl-outline)] shadow-[0_0_0_6px_var(--sl-honey)]' : 'ring-1 ring-line hover:-translate-y-0.5')}
-              >
-                <span className="h-16 bg-gradient-to-b from-sky/60 to-mint/50">
-                  <EnvironmentScene id={e.id === 'rainy-cafe' ? 'cafe' : e.id} avatars={[]} />
-                </span>
-                <span className="flex items-center justify-between gap-1 bg-card px-2 py-1">
-                  <span className="truncate">{e.name}</span>
-                  {CAFE_ENVS.has(e.id) && <span className="shrink-0 rounded-full bg-[#ffe9a8] px-1.5 text-[10px]">live seats</span>}
-                </span>
-              </button>
-            </li>
-          ))}
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {STUDY_PLACES.map((e) => {
+            const plus = isPlusPlace(e.id);
+            const locked = plus && !hasPlus;
+            return (
+              <li key={e.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (locked && !plusGate('environment', e.id, { title: e.name, preview: <PlaceVignette place={e.id} /> })) return;
+                    p.setEnv(e.id);
+                    p.setAmbience(e.ambience);
+                  }}
+                  aria-pressed={p.env === e.id}
+                  aria-label={`${e.name}${plus ? ', StudyLand Plus' : ''}`}
+                  className={cn('relative flex w-full flex-col overflow-hidden rounded-control text-left text-xs font-bold transition', p.env === e.id ? 'ring-2 ring-[var(--sl-outline)] shadow-[0_0_0_6px_var(--sl-honey)]' : 'ring-1 ring-line hover:-translate-y-0.5')}
+                >
+                  <span className="block h-20">
+                    <PlaceVignette place={e.id} />
+                  </span>
+                  {plus && <PlusBadge className="absolute right-1.5 top-1.5" size={20} />}
+                  <span className="flex items-center justify-between gap-1 bg-card px-2 py-1">
+                    <span className="truncate">{e.name}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
+        {!hasPlus && <p className="mt-1.5 text-xs text-muted">Places with a star are StudyLand Plus. Friends you invite into a Plus place never need Plus themselves.</p>}
       </fieldset>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <label className="flex flex-col gap-1 text-sm font-bold">

@@ -33,7 +33,7 @@ export interface Seated {
   pose: Pose;
   label: string;
   status?: string;
-  pet?: { kind: CompanionKind; accessory?: string } | null;
+  pet?: { kind: CompanionKind; accessory?: string; coat?: string } | null;
 }
 
 const cache = new Map<string, RoomSpec>();
@@ -56,7 +56,7 @@ export const seatCount = (id: string) => environmentSpec(id).seats.length;
  * first seat, avatars[1] the second… Pass members in a stable order (e.g. room
  * membership order) so everyone sees the same seating.
  */
-export function EnvironmentScene({ id, avatars, companion }: { id: string; avatars: Seated[]; companion?: { kind: CompanionKind; mood: Mood; accessory?: string } }) {
+export function EnvironmentScene({ id, avatars, companion }: { id: string; avatars: Seated[]; companion?: { kind: CompanionKind; mood: Mood; accessory?: string; coat?: string } }) {
   const spec = useMemo(() => environmentSpec(id), [id]);
   const name = STUDY_ENVIRONMENTS.find((e) => e.id === id)?.name ?? 'Study';
   return <RoomScene spec={spec} members={avatars} companion={companion} className="h-full w-full" ariaLabel={`${name} study environment with ${Math.min(avatars.length, spec.seats.length)} studying`} />;

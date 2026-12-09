@@ -134,7 +134,7 @@ export const PlayersLayer = memo(function PlayersLayer({ players, motions, emote
               >
                 <ellipse rx={9} ry={3.5} fill="#2f4a3a" opacity={0.14} />
                 <g transform="scale(0.62)" className={isWalking ? 'pl-hop' : undefined}>
-                  <Companion kind={snap.pet.kind} mood={petMood} accessory={snap.pet.accessory} />
+                  <Companion kind={snap.pet.kind} mood={petMood} accessory={snap.pet.accessory} coat={snap.pet.coat} />
                 </g>
                 {petMood === 'sleep' && <Zzz x={8} y={-18} />}
               </g>

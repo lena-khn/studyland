@@ -22,7 +22,7 @@ export interface RoomMember {
   label: string;
   status?: string;
   /** this member's own pet, sitting at their feet */
-  pet?: { kind: CompanionKind; accessory?: string } | null;
+  pet?: { kind: CompanionKind; accessory?: string; coat?: string } | null;
 }
 
 const ROOM_CSS = `
@@ -109,7 +109,7 @@ export const RoomScene = memo(function RoomScene({
 }: {
   spec: RoomSpec;
   members: RoomMember[];
-  companion?: { kind: CompanionKind; mood: Mood; accessory?: string } | null;
+  companion?: { kind: CompanionKind; mood: Mood; accessory?: string; coat?: string } | null;
   ariaLabel: string;
   className?: string;
 }) {
@@ -136,7 +136,7 @@ export const RoomScene = memo(function RoomScene({
             </g>
             {m.pet && (
               <g transform="translate(20 6) scale(0.5)" className="anim-breathe" style={{ animationDelay: `${-i * 0.5}s` }}>
-                <Companion kind={m.pet.kind} mood={m.status === 'focusing' ? 'focus' : m.status === 'break' ? 'break' : 'idle'} accessory={m.pet.accessory} />
+                <Companion kind={m.pet.kind} mood={m.status === 'focusing' ? 'focus' : m.status === 'break' ? 'break' : 'idle'} accessory={m.pet.accessory} coat={m.pet.coat} />
               </g>
             )}
             <NameTag label={m.label} status={m.status} y={-64} />
@@ -156,7 +156,7 @@ export const RoomScene = memo(function RoomScene({
         node: (
           <g transform={`translate(${sx} ${sy})`}>
             <g className="anim-breathe">
-              <Companion kind={companion.kind} mood={companion.mood} accessory={companion.accessory} />
+              <Companion kind={companion.kind} mood={companion.mood} accessory={companion.accessory} coat={companion.coat} />
             </g>
           </g>
         ),

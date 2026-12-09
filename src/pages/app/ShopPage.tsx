@@ -6,6 +6,8 @@ import { placedCounts, wallKey } from '@/engine/layout';
 import { emptyHouse, type HouseLayout } from '@/engine/types';
 import { HouseScene } from '@/engine/HouseScene';
 import { ItemThumb } from '@/assets/registry';
+import { PlusBadge, PlusStar } from '@/features/plus/PlusMark';
+import { plusGate, useHasPlus } from '@/stores/plus';
 import { meetsRequirement, useGame } from '@/stores/game';
 import { Button, Checkbox, EmptyState, Input, Modal, Pill } from '@/components/ui';
 import { OwnershipPill, PriceChip, StallAwning, Swatches } from '@/features/shop/ShopBits';
@@ -53,6 +55,7 @@ export default function ShopPage() {
   const [tint, setTint] = useState<Record<string, number>>({});
   const nav = useNavigate();
   const counts = useMemo(() => placedCounts(house), [house]);
+  const hasPlus = useHasPlus();
 
   // Retired items (legacy square land upgrades) are no longer sold — land is bought in Build Mode → Land.
   const list = CATALOG.filter((i) => !i.retired && i.id !== 'paint-cream' && (cat === 'all' || i.category === cat) && (!q || i.name.toLowerCase().includes(q.toLowerCase())) && (!showOwned || owned[i.id]))
@@ -150,9 +153,10 @@ export default function ShopPage() {
                       <button type="button" onClick={() => open(i.id)} className="flex w-full flex-col items-center rounded-tile outline-offset-4" aria-label={`${i.name}, ${i.price} Study Points${!req.ok ? `, ${req.reason}` : ''}. Open details`}>
                         {/* item standing on the shelf */}
                         <span className="relative grid h-[7rem] w-full place-items-end justify-center">
-                          <span className={cn('relative -mb-1 transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.06]', !req.ok && 'opacity-50 grayscale-[.5]')}>
+                          <span className={cn('relative -mb-1 transition-transform duration-300 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.06]', !req.ok && !req.plus && 'opacity-50 grayscale-[.5]')}>
                             <ItemThumb itemId={i.id} color={t} size={104} />
                           </span>
+                          {i.plus && <PlusBadge className="absolute left-3 top-1" />}
                           {have > 0 && (
                             <span className="absolute right-3 top-1 grid h-6 w-6 place-items-center rounded-full bg-accent text-white shadow-[0_2px_0_var(--sl-accent-edge)]" title={i.placement === 'none' ? 'Owned' : have - used > 0 ? `${have - used} spare` : 'All placed'}>
                               <Check size={14} strokeWidth={3.5} />
@@ -163,12 +167,12 @@ export default function ShopPage() {
                         {/* paper price tag hanging from the shelf edge on a string */}
                         <span className={cn('relative mt-[0.95rem] flex flex-col items-center transition-transform duration-300 ease-out group-hover:rotate-0', idx % 2 ? 'rotate-[2.5deg]' : '-rotate-[2deg]')}>
                           <span aria-hidden className="h-2.5 w-px bg-[#b08a5a]" />
-                          <span className={cn('flex items-center gap-1 rounded-[0.6rem] px-2.5 py-1 text-sm font-extrabold shadow-[0_2px_0_rgba(120,90,50,.18)]', soldOut ? 'bg-accent-soft text-accent-ink' : !req.ok ? 'bg-[#efeaf8] text-[#5b4f7a]' : 'bg-[#fffdf7] text-[#39473e]')}>
+                          <span className={cn('flex items-center gap-1 rounded-[0.6rem] px-2.5 py-1 text-sm font-extrabold shadow-[0_2px_0_rgba(120,90,50,.18)]', soldOut ? 'bg-accent-soft text-accent-ink' : !req.ok && !req.plus ? 'bg-[#efeaf8] text-[#5b4f7a]' : 'bg-[#fffdf7] text-[#39473e]')}>
                             {soldOut ? (
                               <>
                                 <Check size={13} strokeWidth={3} /> Yours
                               </>
-                            ) : !req.ok ? (
+                            ) : !req.ok && !req.plus ? (
                               <>
                                 <Lock size={12} /> {req.reason?.replace('Unlocks at level', 'Level').replace(/\.$/, '')}
                               </>
@@ -225,10 +229,21 @@ export default function ShopPage() {
                 )}
                 .
               </p>
-              {!dReq.ok && (
+              {!dReq.ok && !('plus' in dReq && dReq.plus) && (
                 <p className="flex items-center gap-1.5 rounded-2xl bg-lav/50 px-3 py-2 text-sm font-bold">
                   <Lock size={14} /> {dReq.reason}
                 </p>
+              )}
+              {d.plus && !hasPlus && (
+                <div className="flex flex-wrap items-center gap-3 rounded-tile bg-[color-mix(in_srgb,var(--sl-honey)_18%,var(--sl-card))] px-3.5 py-3 shadow-[0_0_0_1.5px_var(--sl-outline)]">
+                  <PlusStar size={22} title={null} />
+                  <p className="min-w-[10rem] flex-1 text-sm">
+                    <b>{d.name}</b> is part of a StudyLand Plus collection. With Plus you buy it with Study Points, like everything else.
+                  </p>
+                  <Button size="sm" onClick={() => plusGate('item', d.id, { title: d.name, preview: <ItemThumb itemId={d.id} color={tint[d.id] ?? 0} size={220} /> })}>
+                    see plus
+                  </Button>
+                </div>
               )}
               {!oneTime && (
                 <label className="flex items-center gap-2 text-sm font-bold">

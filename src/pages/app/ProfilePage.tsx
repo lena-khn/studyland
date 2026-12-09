@@ -85,7 +85,7 @@ export default function ProfilePage() {
           </div>
           <div className="flex flex-col items-center gap-1 rounded-card bg-bg2 px-4 pb-2 pt-3">
             <svg viewBox="-24 -36 48 40" width={96} height={80} aria-hidden className="anim-bob">
-              <Companion kind={companion.kind} mood="happy" accessory={companion.accessory} />
+              <Companion kind={companion.kind} mood="happy" accessory={companion.accessory} coat={companion.coat} />
             </svg>
             <span className="font-display font-semibold">{companion.name}</span>
           </div>

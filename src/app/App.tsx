@@ -14,6 +14,7 @@ import { RewardToast } from '@/components/Toast';
 import { CompletionDialog } from '@/features/focus/CompletionDialog';
 import { CloudSync } from '@/features/social/CloudSync';
 import { CommunityLive } from '@/features/community/CommunityLive';
+import { PlusSync } from '@/features/plus/PlusSync';
 
 const loadLanding = () => import('@/pages/public/LandingPage');
 const Landing = lazy(loadLanding);
@@ -50,6 +51,11 @@ const Notifications = lazy(() => import('@/pages/app/NotificationsPage'));
 const Profile = lazy(() => import('@/pages/app/ProfilePage'));
 const SettingsPage = lazy(() => import('@/pages/app/SettingsPage'));
 const Moderation = lazy(() => import('@/pages/app/ModerationPage'));
+const PlusPage = lazy(() => import('@/pages/app/PlusPages').then((m) => ({ default: m.PlusPage })));
+const PlusCheckout = lazy(() => import('@/pages/app/PlusPages').then((m) => ({ default: m.CheckoutPage })));
+const PlusSuccess = lazy(() => import('@/pages/app/PlusPages').then((m) => ({ default: m.PaymentSuccessPage })));
+const PlusNotCompleted = lazy(() => import('@/pages/app/PlusPages').then((m) => ({ default: m.PaymentNotCompletedPage })));
+const Subscription = lazy(() => import('@/pages/app/PlusPages').then((m) => ({ default: m.SubscriptionPage })));
 // development-only art check for the study café; tree-shaken from production builds
 const SceneGallery = import.meta.env.DEV ? lazy(() => import('@/pages/dev/SceneGallery')) : null;
 const DollLab = import.meta.env.DEV ? lazy(() => import('@/pages/dev/DollLab')) : null;
@@ -130,6 +136,7 @@ function Routed() {
         <Engines />
         <CloudSync />
         <CommunityLive />
+        <PlusSync />
         <Suspense fallback={<Loading />}>
           <TopSettled />
           <Routes>
@@ -192,6 +199,12 @@ function Routed() {
               <Route path="profile" element={<Profile />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="moderation" element={<Moderation />} />
+              <Route path="plus" element={<PlusPage />} />
+              <Route path="plus/checkout" element={<PlusCheckout />} />
+              <Route path="plus/success" element={<PlusSuccess />} />
+              <Route path="plus/canceled" element={<PlusNotCompleted />} />
+              <Route path="plus/failed" element={<PlusNotCompleted failed />} />
+              <Route path="settings/subscription" element={<Subscription />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

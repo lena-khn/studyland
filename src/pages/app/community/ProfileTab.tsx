@@ -43,7 +43,7 @@ export default function ProfileTab() {
     }
   };
   const avatar = { ...DEFAULT_AVATAR, ...((p.avatar as AvatarConfig) ?? {}) };
-  const pet = p.companion as { kind?: CompanionKind; accessory?: string; name?: string } | null;
+  const pet = p.companion as { kind?: CompanionKind; accessory?: string; coat?: string; name?: string } | null;
   const self = p.relationship === 'self';
 
   return (
@@ -56,7 +56,7 @@ export default function ProfileTab() {
           </g>
           {pet?.kind && (
             <g transform="translate(32 2) scale(0.62)" className="anim-bob">
-              <Companion kind={pet.kind} mood="happy" accessory={pet.accessory} />
+              <Companion kind={pet.kind} mood="happy" accessory={pet.accessory} coat={pet.coat} />
             </g>
           )}
         </svg>

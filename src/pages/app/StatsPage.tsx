@@ -15,6 +15,8 @@ import { cn, dayKey, downloadBlob, formatMinutes, weekKey } from '@/lib/utils';
 import { HouseScene, type SceneHandle } from '@/engine/HouseScene';
 import { renderCard } from '@/lib/exportImage';
 import { getItem } from '@/engine/catalog';
+import { InsightsTab } from '@/features/stats/Insights';
+import { PlusStar } from '@/features/plus/PlusMark';
 
 type Range = 7 | 30 | 90;
 
@@ -31,7 +33,7 @@ const tooltipStyle = { background: 'var(--sl-card)', border: 'none', borderRadiu
 
 export default function StatsPage() {
   const [params] = useSearchParams();
-  const [tab, setTab] = useState<'focus' | 'points'>(params.get('tab') === 'points' ? 'points' : 'focus');
+  const [tab, setTab] = useState<'focus' | 'insights' | 'points'>(params.get('tab') === 'points' ? 'points' : params.get('tab') === 'insights' ? 'insights' : 'focus');
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
       <PageHeader mascot={{ who: 'llama', prop: 'chart' }}
@@ -39,9 +41,9 @@ export default function StatsPage() {
         art={<NavIcon name="stats" size={40} />}
         title="Progress"
         subtitle="Private to you. Rest days are welcome."
-        actions={<Tabs label="Progress section" value={tab} onChange={setTab} tabs={[{ id: 'focus', label: 'Focus & tasks' }, { id: 'points', label: 'Points history' }]} className="bg-card shadow-soft" />}
+        actions={<Tabs label="Progress section" value={tab} onChange={setTab} tabs={[{ id: 'focus', label: 'Focus & tasks' }, { id: 'insights', label: <span className="inline-flex items-center gap-1">Insights <PlusStar size={13} /></span> }, { id: 'points', label: 'Points history' }]} className="bg-card shadow-soft" />}
       />
-      {tab === 'focus' ? <FocusStats /> : <PointsHistory />}
+      {tab === 'focus' ? <FocusStats /> : tab === 'insights' ? <InsightsTab /> : <PointsHistory />}
     </div>
   );
 }

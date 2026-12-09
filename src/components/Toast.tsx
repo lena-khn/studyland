@@ -33,7 +33,7 @@ export function RewardToast() {
             <span className="-my-4 -ml-1 grid h-12 w-12 shrink-0 place-items-end" aria-hidden>
               <svg viewBox="-20 -34 40 36" width={48} height={44} className="overflow-visible">
                 <g className={reduced ? undefined : 'm-hop'} style={{ animationDelay: '.2s' }}>
-                  <Companion kind={companion.kind} mood="happy" accessory={companion.accessory} />
+                  <Companion kind={companion.kind} mood="happy" accessory={companion.accessory} coat={companion.coat} />
                 </g>
               </svg>
             </span>

@@ -13,6 +13,7 @@
 import type { CSSProperties } from 'react';
 import { Critter, type CritterKind, type CritterMood } from './critters';
 import { shade } from './draw';
+import { coatColor } from '@/features/plus/coats';
 
 /* ───────── shared bits ───────── */
 const INK = '#3a2b28';
@@ -1284,11 +1285,11 @@ export const COMPANIONS: Array<{ kind: CompanionKind; name: string; color: strin
 ];
 
 /** Companion in the shared small frame (fits viewBox "-22 -36 44 40"). */
-export function Companion({ kind, mood = 'idle', color, accessory }: { kind: CompanionKind; mood?: Mood; color?: string; accessory?: string }) {
+export function Companion({ kind, mood = 'idle', color, accessory, coat }: { kind: CompanionKind; mood?: Mood; color?: string; accessory?: string; /** StudyLand Plus coat id */ coat?: string }) {
   const k = COMPANIONS.some((c) => c.kind === kind) ? kind : 'cat';
   return (
     <g transform="translate(0 1.4) scale(0.158)">
-      <Critter kind={k} mood={mood} color={color} accessory={accessory} />
+      <Critter kind={k} mood={mood} color={color ?? coatColor(coat)} accessory={accessory} />
     </g>
   );
 }

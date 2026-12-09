@@ -49,7 +49,7 @@ interface Props {
   ghost?: Ghost | null;
   selectedId?: string | null;
   avatar?: { cfg: AvatarConfig; pose: Pose } | null;
-  companion?: { kind: CompanionKind; mood: Mood; accessory?: string } | null;
+  companion?: { kind: CompanionKind; mood: Mood; accessory?: string; coat?: string } | null;
   onGrid?: (e: GridEvent) => void;
   panMode?: boolean;
   interactive?: boolean;
@@ -466,7 +466,7 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
               >
                 <ellipse cx={0} cy={-8} rx={14} ry={14} fill="transparent" />
                 <g key={petJoy} className={petJoy && !reducedMotion ? 'm-hop' : undefined}>
-                  <Companion kind={companion.kind} mood={petJoy && petHappy ? 'happy' : companion.mood} accessory={companion.accessory} />
+                  <Companion kind={companion.kind} mood={petJoy && petHappy ? 'happy' : companion.mood} accessory={companion.accessory} coat={companion.coat} />
                 </g>
               </g>
               {petJoy > 0 && petHappy && (

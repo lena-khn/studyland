@@ -1,3 +1,5 @@
+import { usePlus } from '@/stores/plus';
+import { PlusStar } from '@/features/plus/PlusMark';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Download, LogOut, Moon, Sun, MonitorSmartphone, Trash2, Upload } from 'lucide-react';
@@ -48,6 +50,37 @@ function Group({ title, icon, tint, hint, id, children }: { title: string; icon:
   );
 }
 
+/** Plan summary: the way in to Settings → Subscription. Never hides anything free. */
+function SubscriptionGroup() {
+  const ent = usePlus((s) => s.ent);
+  const age = useGame((s) => s.profile.ageGroup);
+  if (age === 'child') return null;
+  return (
+    <Card id="subscription" className="scroll-mt-32 flex flex-wrap items-center gap-4 p-5 md:p-6">
+      <span className="grid h-10 w-10 place-items-center rounded-control bg-butter">
+        <PlusStar size={24} title={null} />
+      </span>
+      <div className="min-w-[12rem] flex-1">
+        <p className="font-display text-lg font-bold">{ent.plus ? 'StudyLand Plus' : 'Subscription'}</p>
+        <p className="text-muted">
+          {ent.plus
+            ? ent.cancelAtPeriodEnd
+              ? 'Cancelled. Plus stays until the end of your paid period.'
+              : 'Thank you for supporting StudyLand.'
+            : ent.lapsed
+              ? 'Your Plus has ended. Everything you made is still here.'
+              : 'You’re on Free, which includes everything you need to study.'}
+        </p>
+      </div>
+      <Link to="/app/settings/subscription">
+        <Button size="sm" variant="secondary">
+          {ent.plus || ent.lapsed ? 'manage' : 'plans'}
+        </Button>
+      </Link>
+    </Card>
+  );
+}
+
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2 font-bold">
@@ -70,6 +103,7 @@ const SECTIONS: Array<[id: string, label: string]> = [
   ['audio', 'Audio'],
   ['notifications', 'Notifications'],
   ['privacy', 'Privacy'],
+  ['subscription', 'Subscription'],
   ['account', 'Account & data'],
 ];
 
@@ -346,6 +380,8 @@ export default function SettingsPage() {
           </div>
         )}
       </Group>
+
+      <SubscriptionGroup />
 
       <Group id="account" title="Account & data" icon="home" tint="bg-pink">
         {!cloudEnabled ? (

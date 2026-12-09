@@ -199,7 +199,7 @@ export function TimerPanel({ compact = false, minimal = false }: { compact?: boo
             <svg viewBox="-26 -36 52 40" width={80} height={62} aria-hidden className="-mb-1">
               <ellipse cx={0} cy={1} rx={13} ry={2.6} fill="#2f4a3a" opacity={0.12} />
               <g className={active?.running ? 'anim-breathe' : 'anim-bob'}>
-                <Companion kind={chars.companion.kind} mood={chars.companion.mood} accessory={chars.companion.accessory} />
+                <Companion kind={chars.companion.kind} mood={chars.companion.mood} accessory={chars.companion.accessory} coat={chars.companion.coat} />
               </g>
             </svg>
           )}

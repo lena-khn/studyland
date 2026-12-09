@@ -59,7 +59,7 @@ function WeatherLayer({ kind }: { kind: 'rain' | 'snow' }) {
 export interface StageProps {
   house: HouseLayout;
   avatar?: { cfg: AvatarConfig; pose: Pose } | null;
-  companion?: { kind: CompanionKind; mood: Mood; accessory?: string } | null;
+  companion?: { kind: CompanionKind; mood: Mood; accessory?: string; coat?: string } | null;
   onShare?: (svg: SVGSVGElement) => void;
   extraControls?: ReactNode;
   /** Floating content anchored to the top-left (e.g. greeting bubble). */

@@ -42,6 +42,8 @@ export interface CatalogItem {
   seasonal?: boolean;
   /** No longer sold (kept so existing owners and the seed stay valid). */
   retired?: boolean;
+  /** StudyLand Plus collection: buying or placing a new one needs Plus (pieces you own stay yours). */
+  plus?: boolean;
 }
 
 const C = {
@@ -212,6 +214,22 @@ export const CATALOG: CatalogItem[] = [
   { id: 'camp-tent', name: 'Camping Tent', category: 'garden', price: 70, placement: 'outdoor', size: [2, 2], requires: { level: 2 }, blurb: 'A weekend study retreat.' },
   { id: 'pumpkin-patch', name: 'Pumpkin Patch', category: 'garden', price: 18, placement: 'outdoor', size: [1, 1], seasonal: true, blurb: 'Seasonal harvest corner.' },
   { id: 'hedge-row', name: 'Hedge Row', category: 'garden', price: 22, placement: 'outdoor', size: [2, 1], blurb: 'A neat green garden border.' },
+
+  // ── StudyLand Plus · Atelier & Wisteria Garden (see src/game/plans.ts) ─
+  { id: 'plus-writing-desk', name: 'Atelier Writing Bureau', category: 'furniture', price: 90, placement: 'floor', size: [2, 1], colors: ['#8f5f3f', '#b98458', '#5f6f63'], plus: true, blurb: 'Pigeonholes for letters and a brass lamp for late pages.' },
+  { id: 'plus-velvet-sofa', name: 'Velvet Channel Sofa', category: 'furniture', price: 110, placement: 'floor', size: [2, 1], colors: ['#6f8f7a', '#b27c74', '#8a86b0'], plus: true, blurb: 'Deep velvet, brass feet and a folded wool throw.' },
+  { id: 'plus-reading-chair', name: 'Wingback Reading Chair', category: 'furniture', price: 70, placement: 'floor', size: [1, 1], colors: ['#b27c74', '#6f8f7a', '#c9a86a'], plus: true, blurb: 'High wings for a quiet chapter.' },
+  { id: 'plus-arched-bookcase', name: 'Arched Library Bookcase', category: 'furniture', price: 85, placement: 'floor', size: [1, 1], colors: ['#8f5f3f', '#d9c4a3', '#5f6f63'], plus: true, blurb: 'Floor-to-ceiling shelves under a soft arch.' },
+  { id: 'plus-glass-lamp', name: 'Glass Globe Lamp', category: 'lighting', price: 40, placement: 'floor', size: [1, 1], colors: ['#fbe3b4', '#f3d2d6', '#d8e8e0'], plus: true, blurb: 'A hand-blown globe that glows like a small moon.' },
+  { id: 'plus-terrarium', name: 'Terrarium Cabinet', category: 'decor', price: 60, placement: 'floor', size: [1, 1], colors: ['#8f5f3f', '#d9c4a3'], plus: true, blurb: 'A tiny forest under glass, with one red mushroom.' },
+  { id: 'plus-tea-cart', name: 'Brass Tea Trolley', category: 'kitchen', price: 55, placement: 'floor', size: [1, 1], colors: ['#8f5f3f', '#d9c4a3'], plus: true, blurb: 'Tea, lemon cake and two library books.' },
+  { id: 'plus-globe', name: 'Explorer’s Globe', category: 'decor', price: 45, placement: 'floor', size: [1, 1], colors: ['#8fb3bd', '#c9b48a'], plus: true, blurb: 'Turns slowly while you plan your next trip.' },
+  { id: 'plus-garden-arbor', name: 'Wisteria Arbour', category: 'garden', price: 120, placement: 'outdoor', size: [2, 1], colors: ['#b9916a', '#e9e2d4'], plus: true, blurb: 'A shaded bench under hanging lilac blooms.' },
+  { id: 'plus-koi-pond', name: 'Koi Pond & Lantern', category: 'garden', price: 110, placement: 'outdoor', size: [2, 2], plus: true, blurb: 'Two koi, three lily pads and a stone lantern.' },
+  { id: 'plus-topiary', name: 'Topiary Urn', category: 'garden', price: 40, placement: 'outdoor', size: [1, 1], colors: ['#7fa88f', '#9bb98a'], plus: true, blurb: 'Clipped twice a season, admired daily.' },
+  { id: 'plus-garden-lanterns', name: 'Paper Lantern Pole', category: 'garden', price: 36, placement: 'outdoor', size: [1, 1], colors: ['#f7e3c2', '#f3cfd2'], plus: true, blurb: 'Three lanterns that sway in the evening breeze.' },
+  { id: 'plus-paint-forest', name: 'Forest Lichen Exterior', category: 'paint', price: 40, placement: 'none', plus: true },
+  { id: 'plus-paint-dusk', name: 'Dusk Rose Exterior', category: 'paint', price: 40, placement: 'none', plus: true },
 
   // ── Exterior paint (one-time unlock, applies house-wide) ─
   { id: 'paint-cream', name: 'Cream Exterior', category: 'paint', price: 0, placement: 'none' },

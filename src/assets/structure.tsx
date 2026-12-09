@@ -13,6 +13,9 @@ export const PAINT: Record<string, string> = {
   'paint-mint': '#cdeedd',
   'paint-lav': '#e2d5f6',
   'paint-sky': '#cfe6f3',
+  // StudyLand Plus
+  'plus-paint-forest': '#c9d6c3',
+  'plus-paint-dusk': '#e3cfd3',
 };
 
 export const FLOOR_BASE: Record<string, string> = {

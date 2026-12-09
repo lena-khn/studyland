@@ -15,7 +15,7 @@
  * flicker, sway, string lights) is CSS-animated and stops under
  * prefers-reduced-motion.
  */
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { Box, Cyl, FaceX, FaceY, Shadow, Top, iso, pts, shade, tol } from '@/assets/draw';
 import { CAFE_D, CAFE_W, FURNITURE, WALL_H, type CafeSeat } from './layout';
 
@@ -27,7 +27,7 @@ const FW = CAFE_W + EXT;
 const FD = CAFE_D + EXT;
 
 /* ───────── palette ───────── */
-export const C = {
+export const BASE_C = {
   oak: '#dcae7c',
   oakL: '#e9c497',
   oakD: '#c38d5a',
@@ -59,6 +59,14 @@ export const C = {
   ink: '#3e4a43',
 };
 
+export type CafePalette = typeof BASE_C;
+/** The room's palette. Study places (src/features/studyroom/themes.ts) override parts of it. */
+const PalCtx = createContext<CafePalette>(BASE_C);
+export const CafePaletteProvider = PalCtx.Provider;
+export const usePal = () => useContext(PalCtx);
+/** Kept for older imports: the base café palette. */
+export const C = BASE_C;
+
 const SKY: Record<CafeMood, [string, string, string]> = {
   day: ['#9fd3f0', '#cfeaf6', '#f4f9ef'],
   golden: ['#f4a77e', '#fbcf9b', '#fff0cf'],
@@ -79,6 +87,7 @@ export const MOOD_LIGHT: Record<CafeMood, { wash: string; washOpacity: number; s
 
 /* ───────── defs ───────── */
 export function FloorDefs({ uid }: { uid: string }) {
+  const C = usePal();
   return (
     <defs>
       {/* herringbone oak in top-plane space (32 px per tile): planks 8×16 */}
@@ -166,6 +175,7 @@ export function Floor({ uid }: { uid: string }) {
 
 /** Rugs: a big kilim under the communal table, a round sage rug in the lounge, a runner at the door. */
 export function Rugs({ uid }: { uid: string }) {
+  const C = usePal();
   const { LONG, COFFEE } = FURNITURE;
   const x0 = LONG.x0 - 0.9;
   const y0 = LONG.y0 - 1.35;
@@ -200,12 +210,219 @@ export function Rugs({ uid }: { uid: string }) {
   );
 }
 
+/* ───────── what's outside: one scenery per study place ───────── */
+export interface SceneTheme {
+  view: 'town' | 'city' | 'garden' | 'sea' | 'mountains' | 'sakura' | 'countryside' | 'stars' | 'forest' | 'campus';
+  weather: 'rain' | 'snow' | 'petals' | null;
+  moving?: boolean;
+}
+const SceneCtx = createContext<SceneTheme>({ view: 'town', weather: null });
+export const SceneThemeProvider = SceneCtx.Provider;
+export const useSceneTheme = () => useContext(SceneCtx);
+
+/** Hills / skyline / sea in a window (face px, w×h), drawn for the mood. */
+function Scenery({ w, h, mood, rain }: { w: number; h: number; mood: CafeMood; rain: boolean }) {
+  const C = usePal();
+  const T = useSceneTheme();
+  const night = mood === 'night';
+  const gold = mood === 'golden';
+  const pick = (d: string, g: string, n: string, r: string) => (night ? n : rain ? r : gold ? g : d);
+  const hill = pick('#a9cfa4', '#d9b48a', '#2e3f63', '#8ea39d');
+  const tree = (cx: number, cy: number, r: number, c: string) => <circle cx={cx} cy={cy} r={r} fill={c} />;
+  switch (T.view) {
+    case 'city': {
+      // a Tokyo side street: tall narrow buildings, lit windows, small neon signs
+      const neon = ['#ff8fa3', '#8fd3ff', '#ffd27a', '#b3f0c0'];
+      return (
+        <g>
+          {Array.from({ length: Math.ceil(w / 16) + 1 }).map((_, i) => {
+            const x = i * 16 - 4;
+            const bh = h * (0.45 + ((i * 37) % 30) / 100);
+            const c = pick('#d8d2c8', '#e0c2a8', '#232b45', '#9aa3a8');
+            return (
+              <g key={i}>
+                <rect x={x} y={h - bh} width={15} height={bh} fill={i % 2 ? shade(c, -0.06) : c} />
+                {Array.from({ length: Math.floor(bh / 9) }).map((__, j) => (
+                  <rect key={j} x={x + 3 + (j % 2) * 5} y={h - bh + 4 + j * 9} width={3} height={3.4} fill={night || rain ? '#ffd98a' : '#f6efe2'} opacity={(i * 7 + j * 3) % 5 ? 0.85 : 0.25} />
+                ))}
+                {i % 3 === 1 && (
+                  <g className="cafe-flicker">
+                    <rect x={x + 10} y={h - bh * 0.7} width={4} height={14} rx={1} fill={neon[i % 4]} opacity={night || rain ? 0.95 : 0.55} />
+                    {(night || rain) && <rect x={x + 7} y={h - bh * 0.7 - 3} width={10} height={20} rx={4} fill={neon[i % 4]} opacity={0.18} />}
+                  </g>
+                )}
+              </g>
+            );
+          })}
+          {/* wet street glow */}
+          <rect y={h * 0.92} width={w} height={h * 0.08} fill={night || rain ? '#3a3f58' : '#b9b5ad'} />
+          {(night || rain) && <rect y={h * 0.92} width={w} height={h * 0.08} fill="#ffb37a" opacity={0.12} />}
+        </g>
+      );
+    }
+    case 'garden':
+      // inside glass: big leaves pressed close to the pane
+      return (
+        <g>
+          <path d={`M0 ${h * 0.72} Q${w * 0.4} ${h * 0.6} ${w} ${h * 0.7} V${h} H0Z`} fill={hill} />
+          {Array.from({ length: Math.ceil(w / 14) }).map((_, i) => {
+            const x = i * 14 + 4;
+            const y = h * (0.62 + ((i * 13) % 20) / 100);
+            const c = night ? '#22384a' : i % 2 ? C.leafD : C.leaf;
+            return <path key={i} className="anim-sway" style={{ transformOrigin: `${x}px ${h}px`, animationDelay: `${-i * 0.6}s` }} d={`M${x} ${h} Q${x - 8} ${y + 10} ${x} ${y} Q${x + 8} ${y + 10} ${x} ${h}Z`} fill={c} opacity={0.95} />;
+          })}
+          {!night && [0.25, 0.7].map((f, i) => <circle key={i} cx={w * f} cy={h * 0.68} r={2.2} fill={i ? '#f2c6d2' : '#ffe3a0'} />)}
+        </g>
+      );
+    case 'sea': {
+      const sea = pick('#8fc3d6', '#e7b98d', '#22355a', '#8ea6ad');
+      return (
+        <g>
+          <rect y={h * 0.6} width={w} height={h * 0.4} fill={sea} />
+          <rect y={h * 0.6} width={w} height={1.2} fill="#fff" opacity={night ? 0.15 : 0.5} />
+          {[0.68, 0.76, 0.86].map((f, i) => (
+            <path key={i} d={`M0 ${h * f} q${w / 8} -2 ${w / 4} 0 t${w / 4} 0 t${w / 4} 0 t${w / 4} 0`} stroke="#fff" strokeOpacity={night ? 0.12 : 0.4} strokeWidth={0.8} fill="none" className="anim-sway" style={{ animationDelay: `${-i}s` }} />
+          ))}
+          {/* a sailboat and a far lighthouse */}
+          <g className="cafe-clouds" style={{ ['--cafe-w' as string]: `${w * 0.5}px`, animationDuration: '160s' }}>
+            <path d={`M${w * 0.2} ${h * 0.6} l6 -12 v12Z`} fill="#fffaf0" />
+            <path d={`M${w * 0.2 - 3} ${h * 0.6} h12 l-2 3 h-8Z`} fill={C.walnut} />
+          </g>
+          <rect x={w * 0.82} y={h * 0.44} width={4} height={h * 0.16} fill="#f5efe4" />
+          <rect x={w * 0.82} y={h * 0.5} width={4} height={2.5} fill="#c97f6a" />
+          {night && <circle cx={w * 0.82 + 2} cy={h * 0.44} r={6} fill="#ffe3a0" opacity={0.45} className="cafe-flicker" />}
+          <path d={`M${w * 0.7} ${h * 0.6} q${w * 0.15} -10 ${w * 0.3} -4 V${h * 0.6}Z`} fill={hill} />
+        </g>
+      );
+    }
+    case 'mountains': {
+      const far = pick('#b8c9d6', '#e2b79a', '#2a3757', '#a4b0b5');
+      const near = pick('#8fae94', '#c99a74', '#1f2b45', '#83968f');
+      const snow = T.weather === 'snow';
+      return (
+        <g>
+          <path d={`M0 ${h * 0.62} L${w * 0.22} ${h * 0.3} L${w * 0.42} ${h * 0.55} L${w * 0.62} ${h * 0.22} L${w * 0.85} ${h * 0.5} L${w} ${h * 0.36} V${h} H0Z`} fill={far} />
+          <path d={`M${w * 0.16} ${h * 0.36} L${w * 0.22} ${h * 0.3} L${w * 0.28} ${h * 0.37} L${w * 0.24} ${h * 0.35}Z M${w * 0.55} ${h * 0.3} L${w * 0.62} ${h * 0.22} L${w * 0.69} ${h * 0.31} L${w * 0.64} ${h * 0.29}Z`} fill="#fffaf3" opacity={night ? 0.5 : 0.95} />
+          <path d={`M0 ${h * 0.8} Q${w * 0.3} ${h * 0.66} ${w * 0.6} ${h * 0.76} T${w} ${h * 0.72} V${h} H0Z`} fill={snow ? pick('#eef2f2', '#f2e3d6', '#3a4766', '#d9dfe0') : near} />
+          {Array.from({ length: Math.ceil(w / 12) }).map((_, i) => {
+            const x = i * 12 + 3;
+            const y = h * (0.76 + ((i * 11) % 10) / 100);
+            return <path key={i} d={`M${x} ${y - 14} l6 14 h-12Z`} fill={night ? '#16213a' : '#4f7a5f'} />;
+          })}
+        </g>
+      );
+    }
+    case 'forest':
+      return (
+        <g>
+          <path d={`M0 ${h * 0.7} Q${w * 0.5} ${h * 0.6} ${w} ${h * 0.7} V${h} H0Z`} fill={hill} />
+          {Array.from({ length: Math.ceil(w / 10) }).map((_, i) => {
+            const x = i * 10 + 2;
+            const y = h * (0.5 + ((i * 17) % 22) / 100);
+            return <path key={i} d={`M${x} ${y} l7 ${h - y} h-14Z`} fill={night ? '#17243a' : i % 2 ? '#4f7a5f' : '#5f8a6a'} />;
+          })}
+        </g>
+      );
+    case 'sakura':
+      return (
+        <g>
+          <path d={`M0 ${h * 0.74} Q${w * 0.5} ${h * 0.64} ${w} ${h * 0.74} V${h} H0Z`} fill={pick('#b9d3a8', '#d9b48a', '#2e3f63', '#9fb3a2')} />
+          {[0.15, 0.5, 0.85].map((f, i) => (
+            <g key={i} className="anim-sway-lg" style={{ transformOrigin: `${w * f}px ${h}px`, animationDelay: `${-i * 2}s` }}>
+              <path d={`M${w * f} ${h} V${h * 0.62}`} stroke={night ? '#2a2530' : '#7a5a4a'} strokeWidth={3} />
+              {tree(w * f - 8, h * 0.56, 11, night ? '#5a4a66' : '#f3c6d3')}
+              {tree(w * f + 7, h * 0.52, 12, night ? '#634f70' : '#f7d6df')}
+              {tree(w * f, h * 0.46, 10, night ? '#6b5678' : '#efb7c8')}
+            </g>
+          ))}
+          {/* paper lanterns on a line */}
+          <path d={`M0 ${h * 0.3} Q${w / 2} ${h * 0.38} ${w} ${h * 0.3}`} stroke={night ? '#544' : '#8a6a5a'} strokeWidth={0.6} fill="none" />
+          {[0.2, 0.45, 0.7].map((f, i) => (
+            <ellipse key={i} cx={w * f} cy={h * 0.36} rx={3} ry={4} fill="#f7c27a" opacity={night ? 1 : 0.8} className={night ? 'cafe-flicker' : undefined} />
+          ))}
+        </g>
+      );
+    case 'countryside':
+      // the train: fields and telegraph poles scroll past
+      return (
+        <g>
+          <path d={`M0 ${h * 0.62} Q${w * 0.3} ${h * 0.54} ${w * 0.6} ${h * 0.6} T${w} ${h * 0.56} V${h} H0Z`} fill={pick('#b9cfa0', '#d6b07f', '#25344f', '#97a89a')} />
+          <g className={T.moving ? 'cafe-scroll' : undefined} style={{ ['--cafe-w' as string]: `${w}px` }}>
+            {[0, -w].map((off) => (
+              <g key={off} transform={`translate(${off} 0)`}>
+                <rect y={h * 0.76} width={w} height={h * 0.24} fill={pick('#9cc08a', '#c9a46a', '#1d2a42', '#86998a')} />
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <path key={i} d={`M0 ${h * (0.8 + i * 0.05)} H${w}`} stroke={night ? '#2a3a55' : '#e8d9a6'} strokeOpacity={0.6} strokeWidth={1.4} />
+                ))}
+                {[0.1, 0.6].map((f, i) => (
+                  <g key={i}>
+                    <path d={`M${w * f} ${h * 0.78} V${h * 0.42} M${w * f - 5} ${h * 0.46} h10`} stroke={night ? '#141c2e' : '#6b5a4a'} strokeWidth={1.4} />
+                    {tree(w * f + w * 0.2, h * 0.7, 8, night ? '#1b2840' : C.leafD)}
+                  </g>
+                ))}
+                {night && <rect x={w * 0.42} y={h * 0.66} width={3} height={3} fill="#ffd98a" />}
+              </g>
+            ))}
+          </g>
+        </g>
+      );
+    case 'stars':
+      return (
+        <g>
+          <circle cx={w * 0.3} cy={h * 0.3} r={9} fill="#fdf3c8" opacity={0.95} />
+          <circle cx={w * 0.3 + 4} cy={h * 0.3 - 3} r={8} fill={SKY.night[0]} />
+          {Array.from({ length: Math.round(w / 6) }).map((_, i) => (
+            <circle key={i} cx={(i * 31) % w} cy={4 + ((i * 19) % (h * 0.7))} r={i % 4 ? 0.6 : 1.2} fill="#fff" className="anim-twinkle" style={{ animationDelay: `${-i * 0.5}s` }} />
+          ))}
+          <path d={`M0 ${h * 0.86} Q${w * 0.5} ${h * 0.76} ${w} ${h * 0.86} V${h} H0Z`} fill="#1d2947" />
+        </g>
+      );
+    case 'campus':
+      return (
+        <g>
+          <path d={`M0 ${h * 0.72} Q${w * 0.4} ${h * 0.64} ${w} ${h * 0.7} V${h} H0Z`} fill={hill} />
+          <rect x={w * 0.15} y={h * 0.44} width={w * 0.7} height={h * 0.34} fill={pick('#c98f74', '#d49a74', '#3a3552', '#a48a7e')} />
+          <path d={`M${w * 0.1} ${h * 0.45} L${w * 0.5} ${h * 0.3} L${w * 0.9} ${h * 0.45}Z`} fill={pick('#6f7f8a', '#8a6f5f', '#1d2440', '#6a7378')} />
+          {Array.from({ length: 6 }).map((_, i) => (
+            <rect key={i} x={w * (0.2 + i * 0.1)} y={h * 0.52} width={w * 0.05} height={h * 0.1} rx={w * 0.025} fill={night ? '#ffd98a' : '#f6efe2'} opacity={night ? 0.9 : 0.7} />
+          ))}
+          <rect x={w * 0.47} y={h * 0.2} width={w * 0.06} height={h * 0.12} fill={pick('#c98f74', '#d49a74', '#3a3552', '#a48a7e')} />
+          <circle cx={w * 0.5} cy={h * 0.25} r={w * 0.02} fill="#fffaf0" />
+          {tree(w * 0.08, h * 0.8, 12, night ? '#1c2a42' : C.leafD)}
+          {tree(w * 0.92, h * 0.82, 10, night ? '#22324b' : C.leaf)}
+        </g>
+      );
+    default:
+      return (
+        <g>
+          <path d={`M0 ${h * 0.7} Q${w * 0.3} ${h * 0.56} ${w * 0.55} ${h * 0.66} T${w} ${h * 0.6} V${h} H0Z`} fill={night ? '#2e3f63' : rain ? '#8ea39d' : mood === 'golden' ? '#d9b48a' : '#a9cfa4'} />
+          {Array.from({ length: Math.ceil(w / 20) }).map((_, i) => {
+            const x = 4 + i * 20;
+            const hh = 12 + ((i * 7) % 10);
+            return (
+              <g key={i}>
+                <rect x={x} y={h * 0.8 - hh} width={13} height={hh + 30} fill={night ? '#26355a' : rain ? '#c9ccc4' : '#efdcc4'} />
+                <path d={`M${x - 2} ${h * 0.8 - hh} l8.5 -6 l8.5 6Z`} fill={night ? '#1d2947' : ['#c97f6a', '#7fa88f', '#d9a874'][i % 3]} />
+                <rect x={x + 4} y={h * 0.8 - hh + 5} width={4} height={4} fill={night ? '#ffd98a' : '#fff8ec'} opacity={night ? 0.95 : 0.6} />
+              </g>
+            );
+          })}
+          <g className="anim-sway-lg" style={{ transformOrigin: `${w * 0.15}px ${h}px` }}>
+            <circle cx={w * 0.1} cy={h * 0.84} r={16} fill={night ? '#1c2a42' : C.leafD} />
+            <circle cx={w * 0.2} cy={h * 0.9} r={12} fill={night ? '#22324b' : C.leaf} />
+          </g>
+        </g>
+      );
+  }
+}
+
 /* ───────── windows ───────── */
 function WindowView({ w, h, mood, uid, k }: { w: number; h: number; mood: CafeMood; uid: string; k: string }) {
   const [top, mid, low] = SKY[mood];
   const id = `${uid}-sky-${k}`;
+  const T = useSceneTheme();
   const night = mood === 'night';
-  const rain = mood === 'rain';
+  const rain = mood === 'rain' || T.weather === 'rain';
   return (
     <g>
       <defs>
@@ -238,23 +455,7 @@ function WindowView({ w, h, mood, uid, k }: { w: number; h: number; mood: CafeMo
           ))}
         </g>
       )}
-      {/* far hills, rooftops across the street, a tree in the courtyard */}
-      <path d={`M0 ${h * 0.7} Q${w * 0.3} ${h * 0.56} ${w * 0.55} ${h * 0.66} T${w} ${h * 0.6} V${h} H0Z`} fill={night ? '#2e3f63' : rain ? '#8ea39d' : mood === 'golden' ? '#d9b48a' : '#a9cfa4'} />
-      {Array.from({ length: Math.ceil(w / 20) }).map((_, i) => {
-        const x = 4 + i * 20;
-        const hh = 12 + ((i * 7) % 10);
-        return (
-          <g key={i}>
-            <rect x={x} y={h * 0.8 - hh} width={13} height={hh + 30} fill={night ? '#26355a' : rain ? '#c9ccc4' : '#efdcc4'} />
-            <path d={`M${x - 2} ${h * 0.8 - hh} l8.5 -6 l8.5 6Z`} fill={night ? '#1d2947' : ['#c97f6a', '#7fa88f', '#d9a874'][i % 3]} />
-            <rect x={x + 4} y={h * 0.8 - hh + 5} width={4} height={4} fill={night ? '#ffd98a' : '#fff8ec'} opacity={night ? 0.95 : 0.6} />
-          </g>
-        );
-      })}
-      <g className="anim-sway-lg" style={{ transformOrigin: `${w * 0.15}px ${h}px` }}>
-        <circle cx={w * 0.1} cy={h * 0.84} r={16} fill={night ? '#1c2a42' : C.leafD} />
-        <circle cx={w * 0.2} cy={h * 0.9} r={12} fill={night ? '#22324b' : C.leaf} />
-      </g>
+      <Scenery w={w} h={h} mood={mood} rain={rain} />
       {(mood === 'day' || mood === 'golden') && (
         <g className="cafe-bird" style={{ ['--cafe-w' as string]: `${w + 40}px` }}>
           <path d="M-20 18 q4 -4 8 0 q4 -4 8 0" stroke="#4a5a63" strokeWidth={1.2} fill="none" strokeLinecap="round" className="anim-flap" />
@@ -267,6 +468,20 @@ function WindowView({ w, h, mood, uid, k }: { w: number; h: number; mood: CafeMo
           ))}
           {Array.from({ length: Math.round(w / 3) }).map((_, i) => (
             <path key={`b${i}`} d={`M${(i * 13.7 + 6) % w} ${(i * 31 + 17) % h} l-2.4 9`} />
+          ))}
+        </g>
+      )}
+      {T.weather === 'snow' && (
+        <g className="cafe-snow" fill="#fff" opacity={0.9}>
+          {Array.from({ length: Math.round(w / 4) }).map((_, i) => (
+            <circle key={i} cx={(i * 17.3) % w} cy={((i * 29) % (h * 2)) - h} r={i % 3 ? 0.9 : 1.4} />
+          ))}
+        </g>
+      )}
+      {T.weather === 'petals' && (
+        <g className="cafe-petals" fill="#f3c6d3" opacity={0.95}>
+          {Array.from({ length: Math.round(w / 7) }).map((_, i) => (
+            <ellipse key={i} cx={(i * 23.7) % w} cy={((i * 37) % (h * 2)) - h} rx={1.5} ry={0.8} transform={`rotate(${(i * 47) % 180} ${(i * 23.7) % w} ${((i * 37) % (h * 2)) - h})`} />
           ))}
         </g>
       )}
@@ -288,7 +503,8 @@ function WindowView({ w, h, mood, uid, k }: { w: number; h: number; mood: CafeMo
 }
 
 /** Arched, paned window on a wall face (face-local px; top-left of the opening at 0,0). */
-function ArchedWindow({ w, h, mood, uid, k, cols = 2, sill = true }: { w: number; h: number; mood: CafeMood; uid: string; k: string; cols?: number; sill?: boolean }) {
+export function ArchedWindow({ w, h, mood, uid, k, cols = 2, sill = true }: { w: number; h: number; mood: CafeMood; uid: string; k: string; cols?: number; sill?: boolean }) {
+  const C = usePal();
   const r = w / 2;
   const open = `M0 ${h} V${r} A${r} ${r} 0 0 1 ${w} ${r} V${h}Z`;
   const outer = `M-5 ${h + 2} V${r} A${r + 5} ${r + 5} 0 0 1 ${w + 5} ${r} V${h + 2}Z`;
@@ -320,7 +536,10 @@ function ArchedWindow({ w, h, mood, uid, k, cols = 2, sill = true }: { w: number
 }
 
 /* ───────── wall details ───────── */
-function Frame({ w, h, children, c = C.walnut, mat = C.cream }: { w: number; h: number; children: ReactNode; c?: string; mat?: string }) {
+function Frame({ w, h, children, c: cIn, mat: matIn }: { w: number; h: number; children: ReactNode; c?: string; mat?: string }) {
+  const C = usePal();
+  const c = cIn ?? C.walnut;
+  const mat = matIn ?? C.cream;
   return (
     <g>
       <rect x={1} y={2} width={w + 4} height={h + 4} fill="#3b2a1f" opacity={0.12} transform="translate(-2 -2)" />
@@ -332,7 +551,9 @@ function Frame({ w, h, children, c = C.walnut, mat = C.cream }: { w: number; h: 
 }
 
 /** Botanical print: a single stem with leaves, in a cream mat. */
-function Botanical({ w, h, hue = C.leaf }: { w: number; h: number; hue?: string }) {
+function Botanical({ w, h, hue: hueIn }: { w: number; h: number; hue?: string }) {
+  const C = usePal();
+  const hue = hueIn ?? C.leaf;
   return (
     <Frame w={w} h={h}>
       <path d={`M${w / 2} ${h - 4} C${w / 2 - 2} ${h * 0.6} ${w / 2 + 2} ${h * 0.35} ${w / 2} 5`} stroke={shade(hue, -0.2)} strokeWidth={0.8} fill="none" />
@@ -345,6 +566,7 @@ function Botanical({ w, h, hue = C.leaf }: { w: number; h: number; hue?: string 
 
 /** Small landscape print: hills and a sun. */
 function Landscape({ w, h }: { w: number; h: number }) {
+  const C = usePal();
   return (
     <Frame w={w} h={h} c={C.oakD}>
       <rect width={w} height={h} fill="#f6e3c4" />
@@ -356,6 +578,7 @@ function Landscape({ w, h }: { w: number; h: number }) {
 }
 
 function WallClock() {
+  const C = usePal();
   return (
     <g>
       <circle r={12} fill={C.cream} stroke={C.walnut} strokeWidth={2.6} />
@@ -371,6 +594,7 @@ function WallClock() {
 
 /** Wall sconce: a brass arm and a cream shade. */
 function Sconce({ on }: { on: number }) {
+  const C = usePal();
   return (
     <g>
       <rect x={-2.5} y={0} width={5} height={7} rx={1.2} fill={C.brass} />
@@ -382,6 +606,7 @@ function Sconce({ on }: { on: number }) {
 
 /** Open shelf with cups, jars and a trailing plant. */
 function CupShelf({ w, plant }: { w: number; plant?: boolean }) {
+  const C = usePal();
   const cups = ['#fff8ec', '#f7c7d3', '#cfe7d6', '#ffe3a1', '#fff8ec', '#bfdff0'];
   return (
     <g>
@@ -421,6 +646,7 @@ function CupShelf({ w, plant }: { w: number; plant?: boolean }) {
 
 /** Chalkboard menu above the barista counter. */
 function MenuBoard({ w, h }: { w: number; h: number }) {
+  const C = usePal();
   const items = [0.58, 0.44, 0.66, 0.5];
   return (
     <g>
@@ -471,6 +697,7 @@ function StringLights({ len, glow, sag = 8, step = 20, k }: { len: number; glow:
 
 /** A macramé hanger with a trailing plant, hung from the ceiling (face-local, hook at 0,0). */
 function HangingPlant({ drop = 40 }: { drop?: number }) {
+  const C = usePal();
   return (
     <g className="anim-sway" style={{ transformOrigin: '0px 0px' }}>
       <path d={`M0 0 L-6 ${drop} M0 0 L6 ${drop} M0 0 V${drop}`} stroke="#e6d6b8" strokeWidth={0.7} />
@@ -491,6 +718,7 @@ function HangingPlant({ drop = 40 }: { drop?: number }) {
 
 /** Wainscot panels, chair rail and baseboard across a wall face of length `L` px. */
 function Wainscot({ L, H, tone = 0 }: { L: number; H: number; tone?: number }) {
+  const C = usePal();
   const wh = 62;
   return (
     <g>
@@ -510,6 +738,7 @@ function Wainscot({ L, H, tone = 0 }: { L: number; H: number; tone?: number }) {
 
 /** Crown moulding at the top of a wall face. */
 function Cornice({ L }: { L: number }) {
+  const C = usePal();
   return (
     <g>
       <rect width={L} height={10} fill={C.cream} />
@@ -521,6 +750,7 @@ function Cornice({ L }: { L: number }) {
 
 /** The two walls, running past the screen: windows, the barista wall, a gallery wall and the door. */
 export function Walls({ mood, uid, lamps }: { mood: CafeMood; uid: string; lamps: number }) {
+  const C = usePal();
   const H = WALL_H;
   const v = (z: number) => H - z; // face-local y for a height
   const BL = FW * 32;
@@ -707,6 +937,7 @@ export function SunShafts({ uid, mood }: { uid: string; mood: CafeMood }) {
 /* ───────── furniture ───────── */
 /** The window bar: a slatted walnut front, oak top and a brass foot rail. */
 export function WindowBar() {
+  const C = usePal();
   const { x0, x1, y0, y1, h } = FURNITURE.BAR;
   return (
     <g>
@@ -724,6 +955,7 @@ export function WindowBar() {
 
 /** The communal table: a thick oak top on trestle legs, with a linen runner. */
 export function LongTable() {
+  const C = usePal();
   const { x0, x1, y0, y1, h } = FURNITURE.LONG;
   const my = (y0 + y1) / 2;
   return (
@@ -750,6 +982,7 @@ export function LongTable() {
 
 /** Bistro table: cast-iron pedestal and a marble top. */
 export function RoundTable({ cx, cy, r, h }: { cx: number; cy: number; r: number; h: number }) {
+  const C = usePal();
   return (
     <g>
       <Shadow cx={cx} cy={cy} r={r + 0.12} />
@@ -762,6 +995,7 @@ export function RoundTable({ cx, cy, r, h }: { cx: number; cy: number; r: number
 
 /** Pendant lamp hanging from the ceiling; the cord runs up past the top of the screen. */
 export function Pendant({ x, y, uid, glow, drop = 60 }: { x: number; y: number; uid: string; glow: number; drop?: number }) {
+  const C = usePal();
   const z = WALL_H - drop;
   const [sx, sy] = iso(x, y, z);
   const [, topY] = iso(x, y, WALL_H + 200);
@@ -786,10 +1020,11 @@ export function LightPool({ x, y, z = 0, r, uid, k }: { x: number; y: number; z?
 }
 
 const CHAIR = { w: 0.5, seatZ: 16 };
-const CHAIR_C = C.walnut;
+const CHAIR_C = BASE_C.walnut;
 
 /** Seat + legs of a chair or stool centred at (x, y). (Sofa and armchair are sprites.) */
 export function ChairBase({ seat }: { seat: CafeSeat }) {
+  const C = usePal();
   const { x, y } = seat;
   if (seat.kind === 'stool') {
     return (
@@ -859,6 +1094,7 @@ export function ChairBack({ seat }: { seat: CafeSeat }) {
 
 /* ───────── little things on tables ───────── */
 export function Mug({ x, y, z, c = C.cream, steam = true }: { x: number; y: number; z: number; c?: string; steam?: boolean }) {
+  const C = usePal();
   const [sx, sy] = iso(x, y, z);
   return (
     <g>
@@ -897,6 +1133,7 @@ export function Laptop({ x, y, z, facing, c = '#c9ced6', glow = 0 }: { x: number
 }
 
 export function Notebook({ x, y, z, c = '#f2d3a6' }: { x: number; y: number; z: number; c?: string }) {
+  const C = usePal();
   return (
     <Top x={x - 0.17} y={y - 0.13} z={z + 0.6}>
       <rect x={0.6} y={0.8} width={11} height={8.5} rx={0.8} fill="#3b2a1f" opacity={0.12} />
@@ -920,6 +1157,7 @@ export function BookPile({ x, y, z }: { x: number; y: number; z: number }) {
 
 /** A tiny potted succulent for tables. */
 export function TablePlant({ x, y, z }: { x: number; y: number; z: number }) {
+  const C = usePal();
   const [sx, sy] = iso(x, y, z);
   return (
     <g>
@@ -932,6 +1170,7 @@ export function TablePlant({ x, y, z }: { x: number; y: number; z: number }) {
 }
 
 export function CakePlate({ x, y, z }: { x: number; y: number; z: number }) {
+  const C = usePal();
   const [sx, sy] = iso(x, y, z);
   return (
     <g>
@@ -945,6 +1184,7 @@ export function CakePlate({ x, y, z }: { x: number; y: number; z: number }) {
 
 /** A glass cake dome on the barista counter. */
 export function CakeDome({ x, y, z }: { x: number; y: number; z: number }) {
+  const C = usePal();
   const [sx, sy] = iso(x, y, z);
   return (
     <g>
@@ -960,6 +1200,7 @@ export function CakeDome({ x, y, z }: { x: number; y: number; z: number }) {
 
 /** A ladder leaning on the bookcases. */
 export function Ladder({ x, y }: { x: number; y: number }) {
+  const C = usePal();
   const [ax, ay] = iso(x, y + 0.7, 0);
   const [bx, by] = iso(x - 0.15, y + 0.1, 118);
   return (
@@ -977,6 +1218,7 @@ export function Ladder({ x, y }: { x: number; y: number }) {
 
 /** Umbrella stand by the door (dripping umbrellas on rainy days). */
 export function UmbrellaStand({ x, y, wet }: { x: number; y: number; wet: boolean }) {
+  const C = usePal();
   const [sx, sy] = iso(x, y, 0);
   return (
     <g>
@@ -992,6 +1234,7 @@ export function UmbrellaStand({ x, y, wet }: { x: number; y: number; wet: boolea
 
 /** A-frame chalkboard sign by the entrance. */
 export function ChalkSign({ x, y }: { x: number; y: number }) {
+  const C = usePal();
   const [sx, sy] = iso(x, y, 0);
   return (
     <g>
@@ -1011,6 +1254,11 @@ export const CAFE_CSS = `
 .cafe-bird { animation: cafe-bird 34s linear infinite; }
 @keyframes cafe-rain { from { transform: translateY(0); } to { transform: translateY(100%); } }
 .cafe-rain { animation: cafe-rain .9s linear infinite; transform-box: fill-box; }
+@keyframes cafe-fall { from { transform: translateY(0); } to { transform: translateY(50%); } }
+.cafe-snow { animation: cafe-fall 14s linear infinite; transform-box: fill-box; }
+.cafe-petals { animation: cafe-fall 18s linear infinite; transform-box: fill-box; }
+@keyframes cafe-scroll { from { transform: translateX(0); } to { transform: translateX(var(--cafe-w)); } }
+.cafe-scroll { animation: cafe-scroll 9s linear infinite; }
 @keyframes cafe-drip { 0%, 60% { transform: translateY(0); opacity: .75; } 100% { transform: translateY(22px); opacity: 0; } }
 .cafe-drip { animation: cafe-drip 6s ease-in infinite; transform-box: fill-box; }
 @keyframes cafe-dust { 0% { transform: translate(0, 0); opacity: 0; } 20%, 80% { opacity: .9; } 100% { transform: translate(14px, -22px); opacity: 0; } }
@@ -1032,7 +1280,7 @@ export const CAFE_CSS = `
 @keyframes cafe-page { 0%, 86%, 100% { transform: scaleX(1); } 92% { transform: scaleX(-1); } }
 .cafe-page { animation: cafe-page 9s ease-in-out infinite; transform-box: fill-box; transform-origin: 0% 50%; }
 @media (prefers-reduced-motion: reduce) {
-  .cafe-clouds, .cafe-bird, .cafe-rain, .cafe-drip, .cafe-dust, .cafe-sun > *, .cafe-flicker, .cafe-twinkle, .cafe-walkbob, .cafe-seat-glow, .cafe-tag, .cafe-page, .cafe-react { animation: none !important; }
+  .cafe-snow, .cafe-petals, .cafe-scroll, .cafe-clouds, .cafe-bird, .cafe-rain, .cafe-drip, .cafe-dust, .cafe-sun > *, .cafe-flicker, .cafe-twinkle, .cafe-walkbob, .cafe-seat-glow, .cafe-tag, .cafe-page, .cafe-react { animation: none !important; }
   .cafe-bird, .cafe-dust { opacity: 0; }
 }
 .reduce-motion .cafe-clouds, .reduce-motion .cafe-bird, .reduce-motion .cafe-rain, .reduce-motion .cafe-drip, .reduce-motion .cafe-dust,

@@ -7,6 +7,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { HAIR_COLORS, OUTFIT_COLORS, SKIN_TONES, DEFAULT_AVATAR, type AvatarConfig, type CompanionKind } from '@/assets/characters';
+import { STUDY_PLACES, signatureMood } from '@/features/studyroom/themes';
 import { StudyScene, type ScenePerson, type ScenePhase, type StudyActivity } from '@/features/studyroom/StudyScene';
 import type { CafeMood } from '@/features/studyroom/cafe/CafeArt';
 import type { CameraApi } from '@/features/studyroom/cafe/camera';
@@ -24,6 +25,7 @@ const NAMES = ['You', 'Mina', 'Theo', 'Aiko', 'Sam', 'Noor', 'Lucas', 'Iris', 'J
 
 export default function SceneGallery() {
   const [mood, setMood] = useState<CafeMood>('day');
+  const [place, setPlace] = useState(() => new URLSearchParams(location.search).get('place') ?? 'cafe');
   const [phase, setPhase] = useState<ScenePhase>('focus');
   const [n, setN] = useState(7);
   const [seatOf, setSeatOf] = useState<Record<string, number>>({});
@@ -76,6 +78,7 @@ export default function SceneGallery() {
     <div className="sl-hud fixed inset-0 bg-[#e9d3ad]">
       <StudyScene
         className="absolute inset-0"
+        place={place}
         people={people}
         phase={phase}
         mood={mood}
@@ -94,6 +97,13 @@ export default function SceneGallery() {
       {dev && (
         <div className="absolute left-1/2 top-[calc(100%-7.5rem)] z-30 flex -translate-x-1/2 flex-wrap items-center gap-1 rounded-lg bg-[#c0392b]/90 p-1 text-[11px] font-bold text-white sm:top-auto sm:bottom-[4.6rem]">
           <span className="px-1.5">DEV</span>
+          <select aria-label="Study place" className="rounded bg-white/15 px-1 py-0.5" value={place} onChange={(e) => (setPlace(e.target.value), setMood(signatureMood(e.target.value)))}>
+            {STUDY_PLACES.map((p) => (
+              <option key={p.id} value={p.id} className="text-ink">
+                {p.name}
+              </option>
+            ))}
+          </select>
           {(['day', 'golden', 'night', 'rain'] as CafeMood[]).map((m) => (
             <button key={m} className={`rounded px-1.5 py-0.5 ${mood === m ? 'bg-white text-ink' : 'bg-white/15'}`} onClick={() => setMood(m)}>
               {m}

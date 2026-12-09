@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { idbStorage } from '@/lib/idbStorage';
+import { usePlus } from '@/stores/plus';
 import { uid } from '@/lib/utils';
 import { emptyWallet, grant, spend, type RewardKind, type RewardResult, type Wallet } from '@/game/economy';
 import { ECONOMY, levelFromXp } from '@/game/config';
@@ -46,7 +47,7 @@ export interface HouseSnapshot {
 interface GameState {
   profile: Profile;
   avatar: AvatarConfig;
-  companion: { kind: CompanionKind; name: string; accessory: string };
+  companion: { kind: CompanionKind; name: string; accessory: string; /** StudyLand Plus coat (kept after Plus ends) */ coat?: string };
   companionsOwned: CompanionKind[];
   accessoriesOwned: string[];
   wallet: Wallet;
@@ -117,9 +118,15 @@ const initial = () => ({
   future: [] as HouseLayout[],
 });
 
-export function meetsRequirement(itemId: string, owned: Record<string, number>, xp: number): { ok: boolean; reason?: string } {
+export const PLUS_REASON = 'Part of StudyLand Plus.';
+/**
+ * Can this item be used (bought, or placed beyond what you own)? Plus pieces you
+ * already own always stay usable, with or without Plus.
+ */
+export function meetsRequirement(itemId: string, owned: Record<string, number>, xp: number): { ok: boolean; reason?: string; plus?: boolean } {
   const item = getItem(itemId);
   if (!item) return { ok: false, reason: 'Unknown item.' };
+  if (item.plus && !usePlus.getState().ent.plus && !((owned[itemId] ?? 0) > 0)) return { ok: false, reason: PLUS_REASON, plus: true };
   const req = item.requires;
   if (req?.level && levelFromXp(xp) < req.level) return { ok: false, reason: `Unlocks at level ${req.level}.` };
   if (req?.upgrade && !owned[req.upgrade]) return { ok: false, reason: `Requires ${getItem(req.upgrade)?.name ?? req.upgrade}.` };
@@ -164,6 +171,8 @@ export const useGame = create<GameState>()(
         const s = get();
         const item = CATALOG_BY_ID[itemId];
         if (!item) return { ok: false, reason: 'Unknown item.' };
+        // buying more Plus pieces needs Plus (the server checks this again)
+        if (item.plus && !usePlus.getState().ent.plus) return { ok: false, reason: PLUS_REASON };
         const req = meetsRequirement(itemId, s.owned, s.wallet.xp);
         if (!req.ok) return req;
         if (item.retired) return { ok: false, reason: 'Land now grows block by block — open Build mode → Land.' };
