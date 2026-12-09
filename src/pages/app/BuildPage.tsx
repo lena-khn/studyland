@@ -517,7 +517,7 @@ export default function BuildPage() {
   const pill = 'flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-extrabold transition-colors';
 
   return (
-    <div className="fixed inset-0 z-10 overflow-hidden bg-[#9ddc7f]">
+    <div className="fixed inset-0 z-10 overflow-hidden bg-[#8fc873]">
       <h1 className="sr-only">Build mode</h1>
       <div className="relative h-full" onDragOver={onDragOverStage} onDrop={onDropStage}>
           <HouseScene

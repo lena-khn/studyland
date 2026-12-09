@@ -674,7 +674,7 @@ function MenuBoard({ w, h }: { w: number; h: number }) {
 /** A swag of string lights along a wall face. */
 function StringLights({ len, glow, sag = 8, step = 20, k }: { len: number; glow: number; sag?: number; step?: number; k: string }) {
   const n = Math.floor(len / step);
-  const d = Array.from({ length: n }, (_, i) => `${i === 0 ? 'M' : ''}${i * step} 0 Q${i * step + step / 2} ${sag * 2} ${(i + 1) * step} 0`).join(' ');
+  const d = `M0 0 ${Array.from({ length: n }, (_, i) => `Q${i * step + step / 2} ${sag * 2} ${(i + 1) * step} 0`).join(' ')}`;
   return (
     <g pointerEvents="none">
       <path d={d} stroke="#5b4a3a" strokeWidth={0.7} fill="none" opacity={0.7} />

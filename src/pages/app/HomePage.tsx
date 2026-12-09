@@ -122,7 +122,7 @@ export default function HomePage() {
   const fade = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 8 }, transition: { duration: 0.3, ease: [0.2, 0.8, 0.3, 1] as const } };
 
   return (
-    <div className="fixed inset-0 z-10 overflow-hidden bg-[#9ddc7f]">
+    <div className="fixed inset-0 z-10 overflow-hidden bg-[#8fc873]">
       <HouseScene
         ref={scene}
         house={house}

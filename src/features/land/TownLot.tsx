@@ -23,19 +23,20 @@ import { iso } from '@/engine/iso';
 import type { HouseLayout } from '@/engine/types';
 import { Bush, FlowerPatch, Mailbox, ParkBench, StreetLight, Tree, type TreeKind } from '@/features/town/art';
 import { hash01 } from '@/engine/LandView';
+import { GROUND } from '@/world/palette';
 
 type Land = Pick<HouseLayout, 'land' | 'plots'>;
 
 /** Town palette (TownWorld GroundLayer) — kept identical on purpose. */
 export const LOT = {
-  grass: '#9ddc7f',
-  blade: '#83c96c',
-  dot: '#b6e79c',
-  lawn: '#bdeaa3',
-  lawnAlt: '#b2e596',
-  edge: '#7fc77a',
-  hedge: '#7fc77a',
-  hedgeTop: '#8fd387',
+  grass: GROUND.grass,
+  blade: GROUND.blade,
+  dot: GROUND.dot,
+  lawn: GROUND.lawn,
+  lawnAlt: GROUND.lawnAlt,
+  edge: GROUND.edge,
+  hedge: GROUND.hedge,
+  hedgeTop: GROUND.hedgeTop,
   cobble: '#eadbc3',
   apron: '#e2d1b5',
   paving: '#f1e4cf',

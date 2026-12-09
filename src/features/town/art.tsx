@@ -6,6 +6,7 @@
  * world composes and memoises it in TownWorld. Architectural parts (windows,
  * roofs, signage) live in ./artKit.
  */
+import { GROUND } from '@/world/palette';
 import { memo, type ReactNode } from 'react';
 import { Ball, Box, Cyl, FaceX, FaceY, Shadow, Top, iso, pts, shade, tol } from '@/assets/draw';
 import {
@@ -1173,7 +1174,7 @@ export const Cottage = memo(function Cottage({ x, y, wall, roof, door = '#8fc1a9
 export function PlotGround({ x, y, size, color, mine, owned }: { x: number; y: number; size: number; color: string; mine: boolean; owned: boolean }) {
   return (
     <Top x={x} y={y} z={0.8}>
-      <rect width={size * 32} height={size * 32} rx={10} fill={mine ? '#c3ecb0' : '#b6e49e'} />
+      <rect width={size * 32} height={size * 32} rx={10} fill={mine ? GROUND.lawn : GROUND.lawnAlt} />
       <rect x={3} y={3} width={size * 32 - 6} height={size * 32 - 6} rx={8} fill="none" stroke={color} strokeWidth={mine ? 3 : 2} strokeDasharray={mine || owned ? undefined : '6 5'} opacity={0.9} />
       {/* stepping stones to the front */}
       {[0, 1, 2].map((i) => (
@@ -1191,15 +1192,15 @@ export function PlotHedge({ x, y, size }: { x: number; y: number; size: number }
   const n = Math.round(size * 2.4);
   return (
     <g>
-      <Box x={x + 0.1} y={y} z={0} w={size - 0.2} d={0.2} h={7} c="#7fc77a" />
+      <Box x={x + 0.1} y={y} z={0} w={size - 0.2} d={0.2} h={7} c={GROUND.hedge} />
       {Array.from({ length: n }).map((_, i) => {
         const [sx, sy] = iso(x + 0.2 + ((size - 0.4) * (i + 0.5)) / n, y + 0.1, 8);
-        return <path key={`b${i}`} d={`M${f(sx - 6)} ${f(sy + 1)}a6 4 0 0 1 12 0`} fill="#8fd387" />;
+        return <path key={`b${i}`} d={`M${f(sx - 6)} ${f(sy + 1)}a6 4 0 0 1 12 0`} fill={GROUND.hedgeTop} />;
       })}
-      <Box x={x} y={y + 0.1} z={0} w={0.2} d={size - 0.2} h={7} c="#7fc77a" />
+      <Box x={x} y={y + 0.1} z={0} w={0.2} d={size - 0.2} h={7} c={GROUND.hedge} />
       {Array.from({ length: n }).map((_, i) => {
         const [sx, sy] = iso(x + 0.1, y + 0.2 + ((size - 0.4) * (i + 0.5)) / n, 8);
-        return <path key={`l${i}`} d={`M${f(sx - 6)} ${f(sy + 1)}a6 4 0 0 1 12 0`} fill="#8fd387" />;
+        return <path key={`l${i}`} d={`M${f(sx - 6)} ${f(sy + 1)}a6 4 0 0 1 12 0`} fill={GROUND.hedgeTop} />;
       })}
     </g>
   );

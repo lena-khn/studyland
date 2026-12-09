@@ -8,6 +8,7 @@
  *   LabelLayer   – signs and name tags, always on top
  * Ambient life (NPC walkers, ducks, butterflies, the train, shimmer) is pure CSS animation.
  */
+import { GROUND } from '@/world/palette';
 import { memo, useMemo, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Box, FaceX, Top, iso, shade } from '@/assets/draw';
 import { MaterialDefs } from '@/assets/structure';
@@ -77,7 +78,7 @@ const GRASS_PATCHES = Array.from({ length: 70 }, () => ({
   y: rndGround() * (BEACH_Y - 0.5),
   rx: 1.2 + rndGround() * 2.4,
   ry: 0.9 + rndGround() * 1.6,
-  c: ['#a8e38b', '#94d577', '#b3e799', '#8ccd70'][Math.floor(rndGround() * 4)],
+  c: [GROUND.dot, GROUND.lawnAlt, GROUND.lawn, GROUND.bank][Math.floor(rndGround() * 4)],
   o: 0.35 + rndGround() * 0.3,
 }));
 /** Wildflower meadows (kept off roads, water and rails). */
@@ -120,7 +121,7 @@ function RoadStroke({ road }: { road: Road }) {
   if (road.kind === 'lane')
     return (
       <g>
-        <path d={d} stroke="#86cf6c" strokeOpacity={0.4} strokeWidth={w + 6} {...line} />
+        <path d={d} stroke={GROUND.bank} strokeOpacity={0.4} strokeWidth={w + 6} {...line} />
         <path d={d} stroke="#e6d6bd" strokeWidth={w + 2} {...line} />
         <path d={d} stroke="url(#tw-gravel)" strokeWidth={w} {...line} />
       </g>
@@ -147,10 +148,10 @@ const GroundLayer = memo(function GroundLayer() {
     <g>
       <defs>
         <pattern id="tw-grass" width={48} height={48} patternUnits="userSpaceOnUse">
-          <rect width={48} height={48} fill="#9ddc7f" />
-          <path d="M8 18 l1.6 -4 l1.6 4 M30 40 l1.6 -4 l1.6 4 M38 12 l1.2 -3 l1.2 3" stroke="#83c96c" strokeWidth={1.1} fill="none" strokeLinecap="round" />
-          <circle cx={22} cy={8} r={1.2} fill="#b6e79c" />
-          <circle cx={6} cy={36} r={1} fill="#b6e79c" />
+          <rect width={48} height={48} fill={GROUND.grass} />
+          <path d="M8 18 l1.6 -4 l1.6 4 M30 40 l1.6 -4 l1.6 4 M38 12 l1.2 -3 l1.2 3" stroke={GROUND.blade} strokeWidth={1.1} fill="none" strokeLinecap="round" />
+          <circle cx={22} cy={8} r={1.2} fill={GROUND.dot} />
+          <circle cx={6} cy={36} r={1} fill={GROUND.dot} />
         </pattern>
         <pattern id="tw-cobble" width={16} height={16} patternUnits="userSpaceOnUse">
           <rect width={16} height={16} fill="#eadbc3" />
@@ -182,12 +183,12 @@ const GroundLayer = memo(function GroundLayer() {
       </defs>
       {/* floating land slab + sea */}
       <ellipse cx={iso(TOWN_W / 2, TOWN_D / 2)[0]} cy={iso(TOWN_W / 2, TOWN_D / 2)[1] + 70} rx={(TOWN_W + TOWN_D) * 18} ry={(TOWN_W + TOWN_D) * 7} fill="#2f4a3a" opacity={0.08} />
-      <Box x={0} y={0} z={-28} w={W} d={SEA_Y} h={28} c="#d9a66f" top="#9ddc7f" />
+      <Box x={0} y={0} z={-28} w={W} d={SEA_Y} h={28} c="#d9a66f" top={GROUND.grass} />
       <Box x={0} y={SEA_Y} z={-28} w={W} d={TOWN_D - SEA_Y} h={22} c="#7cc6e6" top="#9fd8f0" />
       {/* soil strata and grass drips on the island's edge */}
       <FaceX x={W} y={SEA_Y} z={0}>
         <path d={`M0 12 H${SEA_Y * 32} M0 20 H${SEA_Y * 32}`} stroke="#c08955" strokeOpacity={0.35} strokeWidth={1.4} strokeDasharray="18 9 6 9" />
-        <path d={`M0 0 H${SEA_Y * 32} V3 ${Array.from({ length: SEA_Y * 2 }, (_, i) => `q-8 ${i % 3 ? 6 : 9} -16 0`).join(' ')} Z`} fill="#86cf6c" />
+        <path d={`M0 0 H${SEA_Y * 32} V3 ${Array.from({ length: SEA_Y * 2 }, (_, i) => `q-8 ${i % 3 ? 6 : 9} -16 0`).join(' ')} Z`} fill={GROUND.bank} />
       </FaceX>
       <Top x={0} y={0} z={0.2}>
         <rect width={W * 32} height={SEA_Y * 32} fill="url(#tw-grass)" />
