@@ -28,6 +28,8 @@ import { ChapterLand } from './landing/ChapterLand';
 import { ChapterStudy } from './landing/ChapterStudy';
 import { ChapterBuild } from './landing/ChapterBuild';
 import { ChapterCustomize } from './landing/ChapterCustomize';
+import { ChapterTimer } from './landing/ChapterTimer';
+import { ChapterPricing } from './landing/ChapterPricing';
 import { ChapterCafe } from './landing/ChapterCafe';
 import { ChapterTown } from './landing/ChapterTown';
 import { Finale } from './landing/Finale';
@@ -108,6 +110,8 @@ export default function LandingPage() {
           <ChapterStudy />
           <ChapterBuild />
           <ChapterCustomize />
+          <ChapterTimer start={start} />
+          <ChapterPricing start={start} />
           <ChapterCafe />
           <ChapterTown />
           <Finale start={start} />

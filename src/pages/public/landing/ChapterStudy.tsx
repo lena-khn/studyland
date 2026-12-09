@@ -170,11 +170,12 @@ export function ChapterStudy() {
             <path d="M-4 -134 L-80 0 H60 Z" fill="#fff1a8" opacity={0.25} />
           </g>
           <g transform="translate(800 612)">
-            {/* book stack + mug with steam */}
+            {/* book stack (left of the kid) and a mug with steam: the mug sits right of the
+                notebook, clear of the kid's head (it used to be drawn over their face) */}
             <rect x={0} y={-16} width={70} height={16} rx={3} fill={PAL.coral} />
             <rect x={6} y={-30} width={62} height={14} rx={3} fill="#7cc46b" />
             <rect x={2} y={-44} width={66} height={14} rx={3} fill={PAL.lavender} />
-            <g transform="translate(110 0)">
+            <g transform="translate(262 0)">
               <path d="M-16 0 V-34 H16 V0 Z" fill="#fff" />
               <path d="M16 -26 a10 10 0 0 1 0 18" stroke="#fff" strokeWidth={6} fill="none" />
               <rect x={-16} y={-34} width={32} height={6} fill="#ffd6e2" />

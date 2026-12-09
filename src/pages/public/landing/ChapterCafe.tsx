@@ -25,6 +25,9 @@ const WIN = { x0: 620, x1: 980, top: 330, bottom: 700 }; // the facade's big win
 const WCX = (WIN.x0 + WIN.x1) / 2;
 const WCY = 520;
 
+/** Pill width for a "Name · demo" tag at 10px/800 Figtree (≈6px per glyph plus padding). */
+const tagW = (name: string) => Math.round(`${name} · demo`.length * 6.1 + 18);
+
 interface Seat { cfg: AvatarConfig; name: string; x: number; seatY: number; pose: Pose; facing: 'left' | 'right'; at: number }
 const SEATS: Seat[] = [
   { cfg: FRIENDS.mina, name: 'Mina', x: 330, seatY: 742, pose: 'study', facing: 'right', at: 0.58 },
@@ -101,7 +104,7 @@ export function ChapterCafe() {
       });
       // light moves across the floor as the session passes
       tl.fromTo(q('[data-sunpatch]'), { x: -240 }, { x: 260, duration: 0.55 }, 0.45);
-      tl.from(q('[data-board]'), { y: -400, ease: EASE.land, duration: 0.06 }, 0.48);
+      tl.from(q('[data-board]'), { y: -400, autoAlpha: 0, ease: EASE.land, duration: 0.06 }, 0.48);
     },
     {
       onUpdate: (p) => {
@@ -221,7 +224,8 @@ export function ChapterCafe() {
               {seated > i ? (
                 <Kid x={s.x} y={s.seatY} s={2.5} cfg={s.cfg} pose={s.pose} facing={s.facing}>
                   <g transform="translate(0 -66)">
-                    <rect x={-26} y={-11} width={52} height={20} rx={10} fill="#fff8ec" />
+                    {/* sized to the text (a fixed 52px pill let "Mina · demo" spill out) */}
+                    <rect x={-tagW(s.name) / 2} y={-11} width={tagW(s.name)} height={20} rx={10} fill="#fff8ec" stroke="#1d2a24" strokeOpacity={0.18} />
                     <text y={4} textAnchor="middle" fontFamily="Figtree Variable, sans-serif" fontWeight={800} fontSize={10} fill="#1d2a24">
                       {s.name} · demo
                     </text>

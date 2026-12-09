@@ -40,7 +40,7 @@ export function ChapterBuild() {
       scrubTitle(tl, q('[data-h]')[0], 0.06, 0.1);
       
       // 1 foundation: fall, squash, settle
-      tl.from(q('[data-found]'), { y: -500, ease: 'power3.in', duration: 0.04 }, AT[0]);
+      tl.from(q('[data-found]'), { y: -500, autoAlpha: 0, ease: 'power3.in', duration: 0.04 }, AT[0]);
       tl.fromTo(q('[data-found]'), { scaleY: 0.55, scaleX: 1.08 }, { scaleY: 1, scaleX: 1, transformOrigin: '50% 100%', ease: EASE.settle, duration: 0.05 }, AT[0] + 0.04);
       tl.from(q('[data-dust]'), { scale: 0, autoAlpha: 0, transformOrigin: '50% 50%', duration: 0.03, stagger: 0.005 }, AT[0] + 0.04);
       tl.to(q('[data-dust]'), { autoAlpha: 0, x: (i) => (i % 2 ? 40 : -40), duration: 0.03 }, AT[0] + 0.07);
@@ -50,8 +50,10 @@ export function ChapterBuild() {
       tl.from(q('[data-wall]'), { scaleY: 0, transformOrigin: '50% 100%', ease: EASE.settle, duration: 0.07, stagger: 0.015 }, AT[2]);
       tl.from(q('[data-beam]'), { scaleX: 0, transformOrigin: '0% 50%', ease: EASE.out, duration: 0.03, stagger: 0.01 }, AT[2] + 0.05);
       // 4 windows slide in from the sides, door rises
-      tl.from(q('[data-win="l"]'), { x: -700, rotate: -25, ease: EASE.land, duration: 0.05 }, AT[3]);
-      tl.from(q('[data-win="r"]'), { x: 700, rotate: 25, ease: EASE.land, duration: 0.05 }, AT[3] + 0.015);
+      // hidden until their step: on wide screens the stage shows past the 1600px art, so an
+      // offset alone left the window hanging in the sky before the walls existed
+      tl.from(q('[data-win="l"]'), { x: -900, rotate: -25, autoAlpha: 0, transformOrigin: '50% 50%', ease: EASE.land, duration: 0.05 }, AT[3]);
+      tl.from(q('[data-win="r"]'), { x: 900, rotate: 25, autoAlpha: 0, transformOrigin: '50% 50%', ease: EASE.land, duration: 0.05 }, AT[3] + 0.015);
       tl.from(q('[data-door]'), { y: 300, autoAlpha: 0, ease: EASE.land, duration: 0.05 }, AT[3] + 0.03);
       // 5 roof tiles land row by row, chimney pops up
       tl.from(q('[data-roofrow]'), { y: -420, autoAlpha: 0, ease: 'bounce.out', duration: 0.045, stagger: 0.018 }, AT[4]);

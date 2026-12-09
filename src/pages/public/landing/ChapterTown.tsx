@@ -30,7 +30,7 @@ import { Eyebrow } from './Eyebrow';
 interface B { name: SpriteName; x: number; y: number; w: number; lights: Array<[number, number]>; smoke?: [number, number] }
 // lights are offsets from the sprite's bottom-centre
 const BUILDINGS: B[] = [
-  { name: 'town/university', x: 1250, y: 470, w: 330, lights: [[-90, -110], [-40, -96], [40, -120], [90, -100]] },
+  { name: 'town/university', x: 1250, y: 452, w: 330, lights: [[-90, -110], [-40, -96], [40, -120], [90, -100]] },
   { name: 'town/library', x: 330, y: 500, w: 280, lights: [[-70, -90], [-20, -80], [50, -100]] },
   { name: 'town/greenhouse', x: 1640, y: 560, w: 220, lights: [[-20, -70], [30, -60]] },
   { name: 'home/cottage-rose', x: 120, y: 640, w: 160, lights: [[-30, -50], [20, -40]], smoke: [-8, -142] },
@@ -133,6 +133,10 @@ export function ChapterTown() {
                 .sort((a, b) => a.y - b.y)
                 .map((b) => (
                   <g key={b.name}>
+                    {/* a lawn pad so every building visibly stands on ground (the university used to
+                        overhang the river bank on narrower screens) */}
+                    <ellipse cx={b.x} cy={b.y - 2} rx={b.w * 0.5} ry={b.w * 0.1} fill={PAL.midHillShade} opacity={0.5} className="lw-noink" />
+                    <ellipse cx={b.x} cy={b.y - 6} rx={b.w * 0.46} ry={b.w * 0.085} fill={PAL.midHill} className="lw-noink" />
                     <Spr name={b.name} x={b.x} y={b.y} w={b.w} />
                     {b.smoke && (
                       <g transform={`translate(${b.x + b.smoke[0]} ${b.y + b.smoke[1]})`}>
@@ -185,10 +189,11 @@ export function ChapterTown() {
                 <rect x={-3} y={-14} width={6} height={24} fill={PAL.gold} />
                 <path d="M0 -14 c-10 -12 -16 -2 0 0 c16 -2 10 -12 0 0z" fill={PAL.gold} />
               </g>
+              {/* inside the stage's safe area (the sides are cropped below 1600px wide) */}
               <g data-story="garden">
-                <Kid x={60} y={720} s={1.5} cfg={FRIENDS.you} pose="garden" facing="right" />
-                <Kid x={170} y={730} s={1.5} cfg={FRIENDS.mina} pose="garden" facing="left" />
-                {[90, 120, 150].map((x, i) => <Flower key={x} x={x} y={735} s={0.9} kind="tulip" color={[PAL.pink, PAL.gold, PAL.coral][i]} />)}
+                <Kid x={225} y={720} s={1.5} cfg={FRIENDS.you} pose="garden" facing="right" />
+                <Kid x={335} y={730} s={1.5} cfg={FRIENDS.mina} pose="garden" facing="left" />
+                {[255, 285, 315].map((x, i) => <Flower key={x} x={x} y={735} s={0.9} kind="tulip" color={[PAL.pink, PAL.gold, PAL.coral][i]} />)}
               </g>
               <g data-story="group">
                 <Kid x={250} y={540} s={1.3} cfg={FRIENDS.kai} pose="read" facing="right" />
@@ -198,7 +203,7 @@ export function ChapterTown() {
               {[
                 ['visit', 520, 650, 'House visit'],
                 ['gift', 1100, 580, 'A gift for Sana'],
-                ['garden', 115, 610, 'Shared garden'],
+                ['garden', 280, 610, 'Shared garden'],
                 ['group', 300, 430, 'Study group'],
               ].map(([k, x, y, t]) => (
                 <g key={k as string} data-tag={k} transform={`translate(${x} ${y})`}>
@@ -245,12 +250,13 @@ export function ChapterTown() {
           </g>
         </Stage>
 
-        <div className="pointer-events-none absolute inset-x-0 top-[10svh] z-10 px-6 text-center md:left-auto md:right-[8vw] md:w-[30rem] md:text-right">
+        {/* centred over the open sky: on the right it sat on top of the university */}
+        <div className="pointer-events-none absolute inset-x-0 top-[9svh] z-10 mx-auto max-w-[34rem] px-6 text-center [&_.lw-eyebrow]:justify-center">
           <Eyebrow n={6} />
           <h2 data-h className="lw-title lw-h2">
             You&apos;re not building <span className="lw-title-gold">alone.</span>
           </h2>
-          <p data-copy className="lw-lede mx-auto mt-4 md:ml-auto md:mr-0">
+          <p data-copy className="lw-lede mx-auto mt-4">
             Visit friends&apos; homes, swap gifts, grow a garden together.
           </p>
         </div>

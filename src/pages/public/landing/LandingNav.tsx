@@ -86,6 +86,12 @@ export function LandingNav({ start }: { start: string }) {
           <a href="#land" className={cn(link, 'hidden sm:inline-block')}>
             chapters
           </a>
+          <a href="#try-focus" className={cn(link, 'hidden md:inline-block')}>
+            try a timer
+          </a>
+          <a href="#pricing" className={cn(link, 'hidden sm:inline-block')}>
+            pricing
+          </a>
           <Link to="/login" className={link}>
             log in
           </Link>
