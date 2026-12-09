@@ -314,7 +314,7 @@ export const FRIENDS: Record<string, AvatarConfig> = {
   kai: { ...DEFAULT_AVATAR, skin: '#9c6a4b', hair: 'curly', hairColor: '#2f2626', outfit: 'cardigan', outfitColor: '#c6b3f2', hat: 'beanie', hatColor: '#f4735d', expression: 'smile' },
 };
 
-/** One of the app's doll-like avatars, placed by its feet. `look` makes it glance at the pointer. */
+/** One of the app's 2D plush avatars, placed by its feet. `look` makes it glance at the pointer. */
 export function Kid({ x, y, s = 2, cfg = FRIENDS.you, pose = 'stand', facing, look = true, className, innerClass, children }: { x: number; y: number; s?: number; cfg?: AvatarConfig; pose?: Pose; facing?: 'left' | 'right'; look?: boolean; className?: string; innerClass?: string; children?: ReactNode }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`} className={className}>

@@ -224,7 +224,7 @@ function Frame({ title, children }: { title: string; children: React.ReactNode }
   return (
     <WorldBackdrop>
       <main className="flex w-full max-w-md flex-col items-center gap-3 py-2">
-        <Link to="/" className="rounded-full border-[2.5px] border-[#1d2a24] bg-[#fff8ec] px-4 py-1.5 shadow-[3px_4px_0_#1d2a24]">
+        <Link to="/" className="sl-light rounded-full border-[2.5px] border-[#1d2a24] bg-[#fff8ec] px-4 py-1.5 shadow-[3px_4px_0_#1d2a24]">
           <Logo />
         </Link>
         <div className="text-center">

@@ -17,6 +17,9 @@ export type Category =
   | 'decor'
   | 'garden'
   | 'paint'
+  | 'facade'
+  | 'roofcolor'
+  | 'exdecor'
   | 'upgrade';
 
 /**
@@ -85,19 +88,26 @@ export const CATALOG: CatalogItem[] = [
   { id: 'wall-railing', name: 'Balcony Railing', category: 'wall', price: 4, placement: 'wall-piece', blurb: 'A pretty balustrade for balconies and stair edges.' },
 
   // ── Openings ────────────────────────────────────────────
-  { id: 'door-wood', name: 'Cottage Door', category: 'opening', price: 12, placement: 'opening', colors: [C.wood, C.sage, C.rose] },
-  { id: 'door-arch', name: 'Arched Garden Door', category: 'opening', price: 18, placement: 'opening', colors: [C.mint, C.lav, C.pink], requires: { level: 2 } },
-  { id: 'window-square', name: 'Four-Pane Window', category: 'opening', price: 10, placement: 'opening', colors: [C.cream, C.sage, C.pink] },
-  { id: 'window-arch', name: 'Arched Window', category: 'opening', price: 14, placement: 'opening', colors: [C.cream, C.lav, C.mint] },
+  { id: 'door-wood', name: 'Cottage Door', category: 'opening', price: 12, placement: 'opening', colors: [C.wood, C.sage, C.rose, '#c8694c', '#5e7a8f'] },
+  { id: 'door-arch', name: 'Arched Garden Door', category: 'opening', price: 18, placement: 'opening', colors: [C.mint, C.lav, C.pink, '#c8694c', '#8f5f3f'], requires: { level: 2 } },
+  { id: 'window-square', name: 'Four-Pane Window', category: 'opening', price: 10, placement: 'opening', colors: [C.cream, C.sage, C.pink, '#b98458', '#4f5d73'] },
+  { id: 'window-arch', name: 'Arched Window', category: 'opening', price: 14, placement: 'opening', colors: [C.cream, C.lav, C.mint, '#b98458'] },
   { id: 'window-round', name: 'Porthole Window', category: 'opening', price: 12, placement: 'opening', colors: [C.cream, C.butter] },
   { id: 'window-curtain', name: 'Curtained Window', category: 'opening', price: 16, placement: 'opening', colors: [C.pink, C.sage, C.lav] },
 
-  // ── Roofs ───────────────────────────────────────────────
-  { id: 'roof-terracotta', name: 'Terracotta Roof Tile', category: 'roof', price: 3, placement: 'roof' },
-  { id: 'roof-pink', name: 'Bubblegum Roof Tile', category: 'roof', price: 3, placement: 'roof' },
-  { id: 'roof-mint', name: 'Mint Roof Tile', category: 'roof', price: 3, placement: 'roof' },
-  { id: 'roof-lav', name: 'Lilac Roof Tile', category: 'roof', price: 3, placement: 'roof' },
-  { id: 'roof-slate', name: 'Blue Slate Roof Tile', category: 'roof', price: 4, placement: 'roof' },
+  // ── Roof styles (per roof tile; see src/assets/roofs.tsx for shape, pitch and material) ─
+  { id: 'roof-terracotta', name: 'Terracotta Barrel Tile', category: 'roof', price: 3, placement: 'roof', blurb: 'Half-round clay tiles, a mortared ridge and a sun-warmed glow.' },
+  { id: 'roof-mint', name: 'Sage Standing Seam', category: 'roof', price: 3, placement: 'roof', blurb: 'Soft sage metal with crisp raised seams. Rain sounds lovely on it.' },
+  { id: 'roof-pink', name: 'Cottage Pink Scallop', category: 'roof', price: 3, placement: 'roof', blurb: 'Rounded shingles on a gently flared cottage roof.' },
+  { id: 'roof-slate', name: 'Charcoal Slate', category: 'roof', price: 4, placement: 'roof', blurb: 'Steep, slim slates with a lead ridge. Quietly elegant.' },
+  { id: 'roof-shake', name: 'Cedar Shake Shingles', category: 'roof', price: 4, placement: 'roof', blurb: 'Hand-split wooden shakes with a timber ridge board.' },
+  { id: 'roof-ceramic', name: 'Blue Glazed Ceramic', category: 'roof', price: 4, placement: 'roof', blurb: 'Glossy glazed tiles that catch the light.' },
+  { id: 'roof-red', name: 'Classic Red Clay', category: 'roof', price: 3, placement: 'roof', blurb: 'Small plain tiles in tidy courses, white bargeboards.' },
+  { id: 'roof-cream', name: 'Cream Pantile', category: 'roof', price: 4, placement: 'roof', blurb: 'Low, sunny S-shaped pantiles with deep eaves.' },
+  { id: 'roof-moss', name: 'Botanical Moss Roof', category: 'roof', price: 5, placement: 'roof', requires: { level: 2 }, blurb: 'A soft living roof with ferns and tiny wildflowers.' },
+  { id: 'plus-roof-kawara', name: 'Kawara Temple Roof', category: 'roof', price: 6, placement: 'roof', plus: true, blurb: 'Swept eaves, rounded kawara tiles and ornamental ridge ends.' },
+  { id: 'plus-roof-victorian', name: 'Victorian Fish-Scale Roof', category: 'roof', price: 6, placement: 'roof', plus: true, blurb: 'A steep roof banded with fish-scale shingles and iron cresting.' },
+  { id: 'roof-lav', name: 'Lilac Scallop Roof', category: 'roof', price: 3, placement: 'roof', retired: true },
   { id: 'roof-flat', name: 'Flat Terrace Roof', category: 'roof', price: 3, placement: 'roof' },
 
   // ── Stairs ──────────────────────────────────────────────
@@ -239,6 +249,37 @@ export const CATALOG: CatalogItem[] = [
   { id: 'paint-lav', name: 'Lilac Exterior', category: 'paint', price: 40, placement: 'none' },
   { id: 'paint-sky', name: 'Sky Exterior', category: 'paint', price: 40, placement: 'none' },
 
+  // ── Wall materials (one-time unlock, applies house-wide; exterior paint colours them) ─
+  { id: 'facade-siding', name: 'Lap Siding', category: 'facade', price: 0, placement: 'none', blurb: 'Painted clapboards with soft shadow lines.' },
+  { id: 'facade-plaster', name: 'Smooth Plaster', category: 'facade', price: 35, placement: 'none', blurb: 'Hand-troweled lime plaster with a faint speckle.' },
+  { id: 'facade-board', name: 'Board & Batten', category: 'facade', price: 35, placement: 'none', blurb: 'Tall boards with neat battens, barn-cottage style.' },
+  { id: 'facade-brick', name: 'Old Brick', category: 'facade', price: 50, placement: 'none', blurb: 'Warm brick; your paint colour becomes the mortar.' },
+  { id: 'facade-stone', name: 'Fieldstone', category: 'facade', price: 60, placement: 'none', requires: { level: 2 }, blurb: 'Rounded river stones set in paint-tinted lime.' },
+  { id: 'facade-timber', name: 'Timber Frame', category: 'facade', price: 60, placement: 'none', requires: { level: 2 }, blurb: 'Dark oak beams over painted plaster panels.' },
+  { id: 'plus-facade-shingle', name: 'Cedar Shingle Siding', category: 'facade', price: 45, placement: 'none', plus: true, blurb: 'Coastal cottage shingles that weather beautifully.' },
+
+  // ── Roof colours (one-time unlock, applies to every roof) ─
+  { id: 'roofc-terracotta', name: 'Terracotta', category: 'roofcolor', price: 30, placement: 'none' },
+  { id: 'roofc-sage', name: 'Sage Green', category: 'roofcolor', price: 30, placement: 'none' },
+  { id: 'roofc-pink', name: 'Cottage Pink', category: 'roofcolor', price: 30, placement: 'none' },
+  { id: 'roofc-charcoal', name: 'Dark Charcoal', category: 'roofcolor', price: 30, placement: 'none' },
+  { id: 'roofc-cedar', name: 'Natural Cedar', category: 'roofcolor', price: 30, placement: 'none' },
+  { id: 'roofc-blue', name: 'Ceramic Blue', category: 'roofcolor', price: 30, placement: 'none' },
+  { id: 'roofc-red', name: 'Classic Red', category: 'roofcolor', price: 30, placement: 'none' },
+  { id: 'roofc-cream', name: 'Cream', category: 'roofcolor', price: 30, placement: 'none' },
+  { id: 'roofc-moss', name: 'Moss', category: 'roofcolor', price: 30, placement: 'none' },
+  { id: 'roofc-indigo', name: 'Ink Indigo', category: 'roofcolor', price: 30, placement: 'none' },
+  { id: 'roofc-plum', name: 'Victorian Plum', category: 'roofcolor', price: 30, placement: 'none' },
+  { id: 'plus-roofc-verdigris', name: 'Copper Verdigris', category: 'roofcolor', price: 40, placement: 'none', plus: true },
+
+  // ── Architectural decorations (one-time unlock, switch on or off) ─
+  { id: 'decor-chimney', name: 'Brick Chimney', category: 'exdecor', price: 30, placement: 'none', blurb: 'A chimney with a little curl of smoke.' },
+  { id: 'decor-shutters', name: 'Window Shutters', category: 'exdecor', price: 30, placement: 'none', blurb: 'Louvred shutters beside every outside window.' },
+  { id: 'decor-ivy', name: 'Climbing Ivy', category: 'exdecor', price: 20, placement: 'none', blurb: 'Ivy that wanders up a few of your walls.' },
+  { id: 'decor-lantern', name: 'Porch Lanterns', category: 'exdecor', price: 20, placement: 'none', blurb: 'A warm lantern beside each front door.' },
+  { id: 'decor-weathervane', name: 'Rooster Weathervane', category: 'exdecor', price: 25, placement: 'none', blurb: 'Points wherever the wind (and your mood) goes.' },
+  { id: 'plus-decor-trim', name: 'Gingerbread Trim', category: 'exdecor', price: 40, placement: 'none', plus: true, blurb: 'Scalloped lace trim along the eaves.' },
+
   // ── Land & construction permits ─────────────────────────
   { id: 'land-10', name: 'Land Expansion · 10×10', category: 'upgrade', price: 120, placement: 'none', retired: true, blurb: 'Legacy square expansion — replaced by land blocks.' },
   { id: 'land-12', name: 'Land Expansion · 12×12', category: 'upgrade', price: 250, placement: 'none', retired: true, requires: { upgrade: 'land-10', level: 3 } },
@@ -261,7 +302,7 @@ export const LAND_UPGRADES: Array<{ id: string; size: number }> = [
 export const CATEGORY_LABEL: Record<Category, string> = {
   floor: 'Floors & paths',
   wall: 'Walls & fences',
-  roof: 'Roofs',
+  roof: 'Roof styles',
   opening: 'Doors & windows',
   stairs: 'Stairs',
   furniture: 'Furniture',
@@ -272,7 +313,15 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   decor: 'Wall decor',
   garden: 'Garden',
   paint: 'Exterior paint',
+  facade: 'Wall materials',
+  roofcolor: 'Roof colours',
+  exdecor: 'Decorations',
   upgrade: 'Land & permits',
 };
 
 export const isConsumable = (i: CatalogItem) => i.placement !== 'none';
+/** Bought once and applied house-wide (paint, wall materials, roof colours, decorations, permits). */
+export const ONE_TIME_CATEGORIES: ReadonlySet<Category> = new Set<Category>(['paint', 'facade', 'roofcolor', 'exdecor', 'upgrade']);
+export const isOneTime = (i: CatalogItem | undefined) => !!i && ONE_TIME_CATEGORIES.has(i.category);
+/** Free exterior defaults every player starts with. */
+export const STARTER_EXTERIOR = ['paint-cream', 'facade-siding'] as const;

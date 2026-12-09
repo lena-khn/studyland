@@ -1,22 +1,14 @@
 /** Construction pieces: floor tiles, walls, fences, doors, windows, roofs and stairs. */
 import { Box, FaceX, FaceY, Top, pts, shade, iso, tol } from './draw';
 import { LEVEL_H, SLAB, WALL_H } from '@/engine/iso';
-import type { Pt } from '@/engine/iso';
-import type { RoofPiece, WallPiece } from '@/engine/types';
+import type { Exterior, WallPiece } from '@/engine/types';
+import { FACADE_PATTERN, FacadePatterns, Ivy, PAINT, PorchLantern, Shutters, TimberFrame, facadeOf, hasDecor } from './facade';
+import { RoofPatterns } from './roofs';
+
+export { PAINT } from './facade';
+export { RoofView, ROOF_STYLES, ROOF_COLORS, roofColorFor, roofStyle } from './roofs';
 
 export const floorTop = (L: number) => L * LEVEL_H + SLAB;
-
-export const PAINT: Record<string, string> = {
-  'paint-cream': '#fff1dc',
-  'paint-pink': '#f8cbd8',
-  'paint-peach': '#ffd5bf',
-  'paint-mint': '#cdeedd',
-  'paint-lav': '#e2d5f6',
-  'paint-sky': '#cfe6f3',
-  // StudyLand Plus
-  'plus-paint-forest': '#c9d6c3',
-  'plus-paint-dusk': '#e3cfd3',
-};
 
 export const FLOOR_BASE: Record<string, string> = {
   'floor-oak': '#f0c99a',
@@ -41,15 +33,6 @@ export const WALL_BASE: Record<string, string> = {
   'wall-fence': '#fffaf3',
   'wall-railing': '#fff6ee',
 };
-export const ROOF_BASE: Record<string, string> = {
-  'roof-terracotta': '#e5896f',
-  'roof-pink': '#ef9db7',
-  'roof-mint': '#8fcdb2',
-  'roof-lav': '#b9a2e3',
-  'roof-slate': '#8eaad0',
-  'roof-flat': '#e8dccd',
-};
-
 const AO = '#5c3e3a';
 
 /** Planks pattern body (32×16, two rows) shared by oak & walnut. */
@@ -203,6 +186,9 @@ export function MaterialDefs({ idPrefix = '' }: { idPrefix?: string }) {
       <pattern id={p('pat-grid')} width={32} height={32} patternUnits="userSpaceOnUse">
         <path d="M0 0 H32 V32" fill="none" stroke="#ffffff" strokeOpacity={0.7} strokeWidth={0.8} strokeDasharray="3 3" />
       </pattern>
+      {/* exterior wall materials (wall-face space) and roof materials (roof space) */}
+      <FacadePatterns />
+      <RoofPatterns />
       <radialGradient id={p('glow')}>
         <stop offset="0" stopColor="#fff6c9" stopOpacity={0.8} />
         <stop offset="1" stopColor="#fff6c9" stopOpacity={0} />
@@ -398,6 +384,15 @@ function SillSprout({ y = 48 }: { y?: number }) {
 }
 
 /* ───────── walls ───────── */
+/** Vertical extent of shutters per window (face space). */
+const SHUTTER_SPAN: Record<string, [number, number]> = {
+  'window-square': [20, 49],
+  'window-arch': [22, 55],
+  'window-round': [25, 47],
+  'window-curtain': [21, 50],
+};
+const shutterColor = (c?: string) => (!c || c === '#fff1dc' ? '#7f9c86' : shade(c, -0.22));
+
 export function WallView({
   L,
   dir,
@@ -407,6 +402,7 @@ export function WallView({
   height,
   interior,
   paint,
+  ext: look,
   openColor,
   ghost,
   children,
@@ -419,6 +415,8 @@ export function WallView({
   height: number;
   interior: boolean;
   paint: string;
+  /** House-wide exterior look (wall material, decorations). */
+  ext?: Partial<Exterior>;
   openColor?: string;
   ghost?: 'ok' | 'bad';
   children?: React.ReactNode; // decor drawn on face
@@ -461,7 +459,10 @@ export function WallView({
     );
   }
 
-  const ext = PAINT[paint] ?? PAINT['paint-cream'];
+  const exterior: Exterior = { paint, ...look };
+  const ext = PAINT[exterior.paint] ?? PAINT['paint-cream'];
+  const fac = facadeOf(exterior);
+  const facPat = FACADE_PATTERN[fac];
   const faceFill = tint ?? (interior ? fillFor(piece.m, WALL_BASE) : ext);
   const solid = tint ?? (interior ? WALL_BASE[piece.m] ?? '#fff3e1' : ext);
   const capColor = tint ?? '#fff8ef';
@@ -471,7 +472,9 @@ export function WallView({
   const faceContent = (
     <>
       <rect width={32} height={height} fill={faceFill} />
-      {!tint && !interior && <rect width={32} height={height} fill="url(#pat-siding)" />}
+      {!tint && !interior && facPat && <rect width={32} height={height} fill={`url(#${facPat})`} />}
+      {!tint && !interior && tall && fac === 'facade-timber' && <TimberFrame height={height} open={!!showOpen} />}
+      {!tint && !interior && tall && hasDecor(exterior, 'decor-ivy') && (x * 7 + y * 13 + L * 5 + (dir === 'h' ? 3 : 0)) % 9 < 3 && <Ivy height={height} seed={Math.abs(x * 3 + y)} />}
       {!tint && <rect width={32} height={3} fill={AO} opacity={0.07} />}
       {!tint && interior && tall && (
         <g>
@@ -481,13 +484,17 @@ export function WallView({
           <rect y={height - 1.6} width={32} height={1.6} fill={AO} opacity={0.12} />
         </g>
       )}
-      {!tint && !interior && tall && L === 0 && (
+      {!tint && !interior && tall && L === 0 && fac !== 'facade-stone' && (
         <g>
           <rect y={height - 6} width={32} height={6} fill={shade(ext, -0.12)} />
           <path d={`M0 ${height - 6} H32 M10 ${height - 6} V${height} M24 ${height - 6} V${height}`} stroke={shade(ext, -0.45)} strokeOpacity={0.3} strokeWidth={0.7} />
         </g>
       )}
+      {showOpen && !interior && !tint && hasDecor(exterior, 'decor-shutters') && SHUTTER_SPAN[piece.open!] && (
+        <Shutters top={SHUTTER_SPAN[piece.open!][0]} bottom={SHUTTER_SPAN[piece.open!][1]} color={shutterColor(openColor)} />
+      )}
       {showOpen && <Opening id={piece.open!} color={openColor ?? '#fff1dc'} H={height} interior={interior} />}
+      {showOpen && !interior && !tint && hasDecor(exterior, 'decor-lantern') && piece.open!.startsWith('door') && <PorchLantern y={height - 58} />}
       {!showOpen && tall && children}
       <rect width={32} height={height} fill="none" {...tol(solid, 0.35)} />
     </>
@@ -529,153 +536,29 @@ export function WallView({
   );
 }
 
-/* ───────── roofs ───────── */
-const sp = (p: Pt) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
-/**
- * Roof tiles that sit side by side across the ridge direction merge into one
- * continuous gable: `span` is the [start, end) run (in tiles) the tile belongs to.
- */
-export function RoofView({
-  L,
-  x,
-  y,
-  piece,
-  paint,
-  openEnd,
-  ghost,
-  span,
-}: {
-  L: number;
-  x: number;
-  y: number;
-  piece: RoofPiece;
-  paint: string;
-  openEnd: boolean; // draw visible gable end
-  ghost?: 'ok' | 'bad';
-  span?: [number, number];
-}) {
-  const ze = floorTop(L) + WALL_H;
-  const base = ghost ? (ghost === 'ok' ? '#9fe0a0' : '#f28b8b') : ROOF_BASE[piece.m] ?? '#e5896f';
-  const ext = PAINT[paint] ?? '#fff1dc';
-  const op = ghost ? 0.7 : 1;
-  if (piece.m === 'roof-flat') {
-    const o = 0.04;
-    return (
-      <g opacity={op}>
-        <Box x={x - o} y={y - o} z={ze} w={1 + 2 * o} d={1 + 2 * o} h={6} c={base} top={shade(base, 0.25)} />
-        {!ghost && (
-          <Top x={x} y={y} z={ze + 6}>
-            <rect x={2.5} y={2.5} width={27} height={27} rx={2} fill={shade(base, 0.32)} {...tol(base, 0.35)} />
-            <path d="M2.5 16 H29.5 M16 2.5 V29.5" stroke={shade(base, -0.4)} strokeOpacity={0.25} strokeWidth={0.7} />
-            <circle cx={26} cy={26} r={1.4} fill={shade(base, -0.3)} />
-          </Top>
-        )}
-      </g>
-    );
-  }
-  const rot = piece.rot ?? 0;
-  const [a0, a1] = span ?? (rot ? [x, x + 1] : [y, y + 1]);
-  const width = a1 - a0;
-  const R = Math.min(20 + 16 * width, 74);
-  const mid = (a0 + a1) / 2;
-  const hAt = (a: number) => ze + R * (1 - Math.abs(2 * (a - mid)) / width);
-  const ov = 0.08; // eave overhang
-  // tile-local coordinate along the slope axis
-  const s0 = rot ? x : y;
-  const s1 = s0 + 1;
-  const cuts = [s0, ...(mid > s0 && mid < s1 ? [mid] : []), s1];
-  const P = (along: number, across: number, z: number) => (rot ? iso(along, across, z) : iso(across, along, z));
-  const c0 = rot ? y : x;
-  const c1 = c0 + 1;
-  const line = shade(base, -0.45);
-  const quads = [] as React.ReactNode[];
-  for (let i = 0; i < cuts.length - 1; i++) {
-    let p = cuts[i];
-    let q = cuts[i + 1];
-    const atA0 = p === a0;
-    const atA1 = q === a1;
-    const zp = hAt(p) - (atA0 ? 4 : 0);
-    const zq = hAt(q) - (atA1 ? 4 : 0);
-    if (atA0) p -= ov;
-    if (atA1) q += ov;
-    const back = (p + q) / 2 < mid; // plane sloping away from the viewer
-    const pts4 = [P(p, c0, zp), P(p, c1, zp), P(q, c1, zq), P(q, c0, zq)];
-    const fill = back ? shade(base, 0.12) : rot ? shade(base, -0.08) : base;
-    quads.push(<polygon key={i} points={pts(pts4)} fill={fill} {...tol(base, 0.45)} />);
-    if (ghost) continue;
-    // scalloped shingle courses, aligned on an absolute 0.2-tile grid so neighbours line up
-    const zAt = (a: number) => zp + ((zq - zp) * (a - p)) / (q - p);
-    const toward = back ? -1 : 1; // eave direction along the slope
-    let d = '';
-    const step = 0.2;
-    for (let a = Math.ceil((p - a0) / step + 1e-6) * step + a0; a < q - 1e-6; a += step) {
-      if (Math.abs(a - mid) < 0.02) continue;
-      for (let j = 0; j < 4; j++) {
-        const ca = c0 + j / 4;
-        const cb = ca + 0.25;
-        const da = 0.07 * toward;
-        if (j === 0) d += `M${sp(P(a, ca, zAt(a)))} `;
-        d += `Q${sp(P(a + da, (ca + cb) / 2, zAt(a + da)))} ${sp(P(a, cb, zAt(a)))} `;
-      }
-    }
-    if (d) quads.push(<path key={`s${i}`} d={d} fill="none" stroke={line} strokeOpacity={0.4} strokeWidth={0.8} />);
-    // highlight along the upper (ridge-side) edge of the lit plane
-    if (!back) {
-      const hp = P(p + 0.03, c0 + 0.08, zAt(p + 0.03));
-      const hq = P(p + 0.03, c1 - 0.08, zAt(p + 0.03));
-      if (!atA0) quads.push(<path key={`h${i}`} d={`M${sp(hp)} L${sp(hq)}`} stroke="#fff" strokeOpacity={0.4} strokeWidth={1} strokeLinecap="round" />);
-    }
-    // fascia board along the front eave
-    if (atA1) {
-      quads.push(<polygon key={`f${i}`} points={pts([P(q, c0, zq), P(q, c1, zq), P(q, c1, zq - 3), P(q, c0, zq - 3)])} fill={shade(base, -0.28)} {...tol(base, 0.45)} />);
-    }
-  }
-  // ridge cap
-  let ridge: React.ReactNode = null;
-  if (!ghost && mid >= s0 && mid < s1) {
-    const r0 = P(mid, c0 - 0.02, hAt(mid) + 1);
-    const r1 = P(mid, c1 + 0.02, hAt(mid) + 1);
-    const d = `M${sp(r0)} L${sp(r1)}`;
-    ridge = (
-      <g>
-        <path d={d} stroke={shade(base, -0.4)} strokeOpacity={0.7} strokeWidth={4.6} strokeLinecap="round" />
-        <path d={d} stroke={shade(base, 0.18)} strokeWidth={2.8} strokeLinecap="round" />
-      </g>
-    );
-  }
-  // visible gable end (only drawn once per column, on the first tile of the run)
-  let gable: React.ReactNode = null;
-  if (openEnd && s1 === a1) {
-    const cEnd = c1;
-    const G = (a: number, z: number) => (rot ? iso(a, cEnd, z) : iso(cEnd, a, z));
-    const tri = [G(a0, ze), G(mid, ze + R - 2), G(a1, ze)];
-    const siding = [0.3, 0.58]
-      .map((t) => {
-        const zz = ze + (R - 2) * t;
-        const da = (width / 2) * t;
-        return `M${sp(G(a0 + da + 0.04, zz))} L${sp(G(a1 - da - 0.04, zz))}`;
-      })
-      .join(' ');
-    const vc = G(mid, ze + (R - 2) * 0.42);
-    gable = (
-      <g>
-        <polygon points={pts(tri)} fill={ext} {...tol(ext)} />
-        {!ghost && (
-          <g>
-            <path d={siding} stroke={AO} strokeOpacity={0.1} strokeWidth={1} />
-            <polyline points={pts(tri)} transform="translate(0 1.6)" fill="none" stroke={TRIM} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" />
-            <circle cx={vc[0]} cy={vc[1]} r={5} fill={GLASS_OUT} {...tol('#c9a46a', 0.7)} strokeWidth={1.6} />
-            <path d={`M${vc[0]} ${vc[1] - 5} v10 M${vc[0] - 5} ${vc[1]} h10`} stroke={TRIM} strokeWidth={1} />
-          </g>
-        )}
-      </g>
-    );
-  }
+/* ───────── ceiling (outside view of a room with no roof yet) ───────── */
+const CEIL = '#e7dccb';
+/** A plain flat top closing an unroofed room in the outside view; edges only where no neighbour continues it. */
+export function CeilingCap({ L, x, y, front, side }: { L: number; x: number; y: number; front: boolean; side: boolean }) {
+  const z = floorTop(L) + WALL_H;
+  const t = 4;
   return (
-    <g opacity={op}>
-      {quads}
-      {ridge}
-      {gable}
+    <g>
+      {front && (
+        <FaceY x={x} y={y + 1} z={z + t}>
+          <rect width={32} height={t} fill={shade(CEIL, -0.1)} {...tol(CEIL, 0.5)} />
+        </FaceY>
+      )}
+      {side && (
+        <FaceX x={x + 1} y={y + 1} z={z + t}>
+          <rect width={32} height={t} fill={shade(CEIL, -0.2)} {...tol(CEIL, 0.5)} />
+        </FaceX>
+      )}
+      <Top x={x} y={y} z={z + t}>
+        <rect width={32} height={32} fill={CEIL} stroke={CEIL} strokeWidth={0.6} />
+        <path d="M0 16 H32 M16 0 V32" stroke={shade(CEIL, -0.3)} strokeOpacity={0.18} strokeWidth={0.6} />
+        <path d="M2 2 H30" stroke="#fff" strokeOpacity={0.45} strokeWidth={0.8} strokeLinecap="round" />
+      </Top>
     </g>
   );
 }

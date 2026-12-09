@@ -132,6 +132,41 @@ world. My Land / Town: only the floating controls change; the isometric scene
 keeps its own lighting. Focus is untouched by this phase (calm by design and
 being reworked separately).
 
+## Brand identity: one logo, one public site (Dec 2026)
+
+**Logo.** There is exactly one: Bao the panda's face in an ink disc, with the
+lowercase **studyland** wordmark in Bricolage (semibold, tight tracking). It is
+the landing page's logo; the old floating-island cottage mark is retired.
+
+| piece | component | notes |
+| --- | --- | --- |
+| full logo | `<Logo />` (`src/components/brand.tsx`) | `size` sm/md/lg, `compact` = icon only, `tone="paper"` for dark surfaces, `face` for the blink/grin |
+| icon only | `<LogoMark />` | ink disc; gets a paper ring on dark surfaces and in dark mode (`.sl-logo-ring`) |
+| site header logo | `<SiteLogoLink />` (`src/components/site/SiteChrome.tsx`) | blinks every ~4 s, grins and tilts on hover |
+| favicon, PWA & Apple icons, social preview | `public/icon.svg`, `icon-192/512.png`, `apple-touch-icon.png`, `og-image.png` | generated from the same art by `node tools/brand/build.mjs` (uses the installed Edge/Chrome) |
+| auth emails | `supabase/templates/*.html` | paste into Supabase → Authentication → Email templates |
+
+Never redraw the panda, recolour the disc, set the wordmark in capitals or
+"StudyLand" camel-case as a logo (the *name* in running text stays
+"StudyLand"), or put the logo in a boxed badge. Clear space: half the disc on
+every side.
+
+**Public site chrome.** Every public page uses `SiteShell` (landing-style
+header with lowercase links and the ink "start" pill, cream paper, the
+panda-and-llama footer). The landing renders the same `SiteFooter` with its own
+`lw-ink` pass. The previous boxed nav with bright `#58cc02` buttons and the
+dark slab footer are gone.
+
+**Legal & info pages** (`src/pages/public/LegalPage.tsx`: privacy, terms,
+subscription & cancellation, refunds, guidelines, about & contact) share one
+editorial layout: `.sl-eyebrow` + `.sl-display` title, a one-line summary, the
+"template" notice as the page's single honey sticky note, a plush panda on a
+little hill, a sticker switcher between documents, a sticky "on this page"
+list, numbered sections with discs in the green scale, a 44rem reading column
+at 17px / 1.75. Policy wording is the operator's and is never edited for
+design; the subscription page reuses paragraphs from the terms and refund
+policy verbatim. `/contact` redirects to `/about#contact`.
+
 ## Motion (`src/lib/motion.ts` ↔ `--sl-dur-*` / `--sl-ease-*`)
 
 | token | value | use |

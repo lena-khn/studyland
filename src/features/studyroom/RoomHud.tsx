@@ -236,7 +236,7 @@ export function PeopleCluster({
   const shown = faces.slice(0, 3);
   return (
     <div className="hud-surface pointer-events-auto flex items-center gap-0.5 p-1">
-      <button type="button" onClick={onPeople} aria-expanded={peopleOpen} aria-label={`People in the room: ${here}`} title="People in the room" className="hud-btn w-auto grid-flow-col gap-2 whitespace-nowrap px-2">
+      <button type="button" onClick={onPeople} aria-expanded={peopleOpen} aria-label={`People in the room: ${here}`} title="People in the room" className="hud-btn hud-btn-wide gap-2 px-2">
         <span className="flex -space-x-2" aria-hidden>
           {shown.map((cfg, i) => (
             <span key={i} className="rounded-full ring-2 ring-[var(--hud-solid)]">
@@ -290,7 +290,7 @@ export function Toolbar({ panel, setPanel, choosing, onChoose, onHide, onLeave }
 export function ChatButton({ open, unread, onToggle }: { open: boolean; unread: boolean; onToggle: () => void }) {
   return (
     <div className="hud-surface pointer-events-auto p-1">
-      <button type="button" onClick={onToggle} aria-expanded={open} aria-label={unread ? 'Room chat, new messages' : 'Room chat'} title="Room chat" className="hud-btn relative w-auto grid-flow-col gap-2 px-3">
+      <button type="button" onClick={onToggle} aria-expanded={open} aria-label={unread ? 'Room chat, new messages' : 'Room chat'} title="Room chat" className="hud-btn hud-btn-wide gap-2 px-3">
         <MessageCircle />
         <span className="hidden text-[13px] font-bold sm:inline">Chat</span>
         {unread && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[var(--hud-break)] ring-2 ring-[var(--hud-solid)]" />}

@@ -10,6 +10,7 @@ import { ChatPanel } from '@/features/community/ChatPanel';
 import { useCommunityBadges } from '@/features/community/CommunityLive';
 import { ReportDialog, type ReportTargetWithLabel } from '@/features/community/ReportDialog';
 import { EmptyArt } from '@/features/community/art';
+import { CommunityEmpty } from '@/features/community/Empty';
 import { AvatarWithStatus, Notice, UserLink } from '@/features/community/bits';
 import { Button, Confirm, EmptyState, Modal, Spinner } from '@/components/ui';
 import { cn } from '@/lib/utils';
@@ -93,7 +94,7 @@ export default function MessagesTab() {
       </section>
       <section className={cn('sl-surface flex min-h-[60vh] flex-col p-3', !id && 'hidden md:flex')}>
         {!id ? (
-          <EmptyState art={<EmptyArt kind="mailbox" />} title="Pick a conversation" body="Or start one with a friend." action={<Button onClick={() => setPicking(true)}>New message</Button>} />
+          <CommunityEmpty kind="messages" title="Pick a conversation" body="Or start a new one with a friend." action={<Button size="sm" onClick={() => setPicking(true)}>New message</Button>} />
         ) : list === null ? (
           <Spinner label="Opening" />
         ) : !current ? (

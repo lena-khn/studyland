@@ -13,7 +13,7 @@
  * chosen activity and the server clock), so all clients show the same thing.
  */
 import { memo, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Avatar, Companion, PlushDefs, type AvatarConfig, type CompanionKind, type Mood, type Pose } from '@/assets/characters';
+import { Avatar, Companion, type AvatarConfig, type CompanionKind, type Mood, type Pose } from '@/assets/characters';
 import { iso } from '@/assets/draw';
 import { Sprite } from '@/assets/sprites';
 import { depthSort, type DepthItem } from '@/features/town/depth';
@@ -54,10 +54,6 @@ import { studyPlace } from './themes';
 import { useCafeCamera, type CameraApi } from './cafe/camera';
 import { CAFE_SEATS, DOOR, FURNITURE, OUTSIDE, STANDING, routeToDoor, routeToSeat, type CafeSeat } from './cafe/layout';
 import { hashString, viewFor, viewForSeat, walkAt, walkDuration } from './motion';
-import { CritterSprite, DOLL_TILE_SCALE, DollSprite, yawFor } from '@/features/doll/sprites';
-import type { CritterMood3D } from '@/features/doll/Critter';
-import type { DollPose } from '@/features/doll/rig';
-import { BODY } from '@/features/doll/parts';
 import { REACTION_ART, type ReactionId } from './reactions';
 
 export type StudyActivity = 'write' | 'type' | 'read' | 'sip' | 'think';
@@ -127,34 +123,6 @@ export function seatedPose(p: ScenePerson, phase: ScenePhase, clockMs: number): 
       return { pose: 'write' };
   }
 }
-
-/** 2D pose names → the 3D doll's poses. */
-const DOLL_POSE: Record<Pose, DollPose> = {
-  stand: 'idle',
-  walk: 'walk',
-  wave: 'wave',
-  cheer: 'cheer',
-  play: 'cheer',
-  read: 'read',
-  study: 'write',
-  write: 'write',
-  type: 'type',
-  eat: 'sip',
-  think: 'think',
-  sit: 'relax',
-  sleep: 'sleep',
-  wake: 'stretch',
-  cook: 'cook',
-  garden: 'garden',
-  build: 'build',
-  paint: 'write',
-};
-const PET_MOOD: Partial<Record<Mood, CritterMood3D>> = { sleep: 'sleep', walk: 'walk', happy: 'happy', cheer: 'happy', play: 'play', read: 'sit', focus: 'sit', break: 'sit' };
-const petMood3D = (m: Mood): CritterMood3D => PET_MOOD[m] ?? 'idle';
-const SEAT_YAW: Record<CafeSeat['facing'], number> = { '+y': 0, '+x': Math.PI / 2, '-y': Math.PI, '-x': -Math.PI / 2 };
-/** hips sit on the seat: lift of the doll's hip joint above its feet, in scene px */
-const HIP_PX = BODY.hipY * DOLL_TILE_SCALE * AVATAR_SCALE * Math.cos(Math.PI / 6) * (32 / Math.SQRT1_2);
-const phaseOf = (id: string) => (hashString(id) % 1000) / 97;
 
 function companionMood(p: ScenePerson, phase: ScenePhase, clockMs: number): Mood {
   const h = hashString(p.id + 'pet');
@@ -272,7 +240,6 @@ function useScenery(uid: string, mood: CafeMood) {
     () => (
       <g aria-hidden>
         <FloorDefs uid={uid} />
-        <PlushDefs />
         <Floor uid={uid} />
         <Walls mood={mood} uid={uid} lamps={lamps} />
         <SunPatches uid={uid} mood={mood} />
@@ -468,25 +435,10 @@ const StudySceneInner = memo(function StudySceneInner({ people, phase, mood, clo
     if (!sitting) return { person: null as ReactNode, pet: null as ReactNode };
     const { pose, snack } = seatedPose(sitting, phase, clock);
     const v = viewForSeat(seat.facing);
-    const [sx, sy] = iso(seat.x, seat.y, seat.z - HIP_PX);
     const [fx, fy] = iso(seat.x, seat.y, seat.z - 9.5);
     const person = (
-      <g transform={`translate(${sx.toFixed(1)} ${sy.toFixed(1)})`}>
-        <DollSprite
-          cfg={sitting.cfg}
-          pose={DOLL_POSE[pose]}
-          seated
-          sofa={seat.kind === 'sofa' || seat.kind === 'armchair'}
-          yaw={SEAT_YAW[seat.facing]}
-          scale={AVATAR_SCALE}
-          prio={sitting.isMe ? 3 : 2}
-          phase={phaseOf(sitting.id)}
-          fallback={
-            <g transform={`translate(${(fx - sx).toFixed(1)} ${(fy - sy).toFixed(1)})`}>
-              <Avatar cfg={sitting.cfg} pose={pose} snack={snack} seated view={v.view} facing={v.facing} scale={AVATAR_SCALE} plush />
-            </g>
-          }
-        />
+      <g transform={`translate(${fx.toFixed(1)} ${fy.toFixed(1)})`}>
+        <Avatar cfg={sitting.cfg} pose={pose} snack={snack} seated view={v.view} facing={v.facing} scale={AVATAR_SCALE} />
       </g>
     );
     let pet: ReactNode = null;
@@ -495,18 +447,9 @@ const StudySceneInner = memo(function StudySceneInner({ people, phase, mood, clo
       const mood = companionMood(sitting, phase, clock);
       pet = (
         <g transform={`translate(${px.toFixed(1)} ${py.toFixed(1)})`}>
-          <CritterSprite
-            kind={sitting.pet.kind}
-            mood={petMood3D(mood)}
-            yaw={hashString(sitting.id) % 2 ? 0 : Math.PI / 2}
-            scale={AVATAR_SCALE}
-            phase={phaseOf(sitting.id + 'pet')}
-            fallback={
-              <g transform="scale(0.5)">
-                <Companion kind={sitting.pet.kind} mood={mood} accessory={sitting.pet.accessory} coat={sitting.pet.coat} />
-              </g>
-            }
-          />
+          <g transform="scale(0.5)">
+            <Companion kind={sitting.pet.kind} mood={mood} accessory={sitting.pet.accessory} coat={sitting.pet.coat} />
+          </g>
         </g>
       );
     }
@@ -635,8 +578,6 @@ const StudySceneInner = memo(function StudySceneInner({ people, phase, mood, clo
     if (!walking && cur.seat != null) return; // drawn in their chair
     const p = cur.person;
     const v = walking ? viewFor(dir) : { view: 'front' as const, facing: (hashString(id) % 2 ? 'left' : 'right') as 'left' | 'right' };
-    // standing still: face the room (towards the camera); walking: face the way they go
-    const yaw = walking ? yawFor(dir[0], dir[1]) : hashString(id) % 2 ? 0 : Math.PI / 2;
     const [sx, sy] = iso(pos[0], pos[1], 0);
     const [ox, oy] = [dir[0] * -0.4, dir[1] * -0.4];
     const [px, py] = iso(pos[0] + ox + 0.25, pos[1] + oy + 0.1, 0);
@@ -651,36 +592,16 @@ const StudySceneInner = memo(function StudySceneInner({ people, phase, mood, clo
         <g>
           {p.pet && (
             <g transform={`translate(${px.toFixed(1)} ${py.toFixed(1)})`}>
-              <CritterSprite
-                kind={p.pet.kind}
-                mood={walking ? 'walk' : 'idle'}
-                yaw={yaw}
-                scale={AVATAR_SCALE}
-                prio={2}
-                phase={phaseOf(id + 'pet')}
-                fallback={
-                  <g transform="scale(0.5)">
-                    <Companion kind={p.pet.kind} mood={walking ? 'walk' : 'idle'} accessory={p.pet.accessory} coat={p.pet.coat} />
-                  </g>
-                }
-              />
+              <g transform="scale(0.5)">
+                <Companion kind={p.pet.kind} mood={walking ? 'walk' : 'idle'} accessory={p.pet.accessory} coat={p.pet.coat} />
+              </g>
             </g>
           )}
           <g transform={`translate(${sx.toFixed(1)} ${sy.toFixed(1)})`}>
             <ellipse cx={0} cy={0} rx={12} ry={5} fill="#3b2a22" opacity={0.12} />
-            <DollSprite
-              cfg={p.cfg}
-              pose={walking ? 'walk' : 'idle'}
-              yaw={yaw}
-              scale={AVATAR_SCALE}
-              prio={3}
-              phase={phaseOf(id)}
-              fallback={
-                <g className={walking ? 'cafe-walkbob' : undefined}>
-                  <Avatar cfg={p.cfg} pose={walking ? 'walk' : 'stand'} view={v.view} facing={v.facing} scale={AVATAR_SCALE} plush />
-                </g>
-              }
-            />
+            <g className={walking ? 'cafe-walkbob' : undefined}>
+              <Avatar cfg={p.cfg} pose={walking ? 'walk' : 'stand'} view={v.view} facing={v.facing} scale={AVATAR_SCALE} />
+            </g>
           </g>
         </g>
       ),

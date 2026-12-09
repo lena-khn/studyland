@@ -52,13 +52,29 @@ export function ChatPanel({
   const listRef = useRef<Message[]>([]);
   listRef.current = list ?? [];
 
-  const markRead = useCallback(() => void messages.markRead(conversationId).then(onActivity).catch(() => undefined), [conversationId, onActivity]);
+  // Callers usually pass an inline `onActivity`; keep it in a ref so a new function on every
+  // parent render never restarts the conversation (that reset the list, dropped the live
+  // channel and showed "Reconnecting…" in a loop).
+  const activity = useRef(onActivity);
+  activity.current = onActivity;
+  const markRead = useCallback(
+    () =>
+      void messages
+        .markRead(conversationId)
+        .then(() => activity.current?.())
+        .catch(() => undefined),
+    [conversationId],
+  );
+  const [attempt, setAttempt] = useState(0);
+  const [loadErr, setLoadErr] = useState(false);
 
-  // first page + realtime
+  // first page + realtime (once per conversation, or when retrying)
   useEffect(() => {
     let dead = false;
     setList(null);
     setMore(true);
+    setLoadErr(false);
+    setLive('connecting');
     messages
       .page(conversationId)
       .then((rows) => {
@@ -67,15 +83,22 @@ export function ChatPanel({
         setMore(rows.length >= MESSAGE_PAGE);
         markRead();
       })
-      .catch((e) => !dead && setErr((e as Error).message));
+      .catch((e) => {
+        if (dead) return;
+        setLoadErr(true);
+        setErr((e as Error).message);
+      });
     let wasLost = false;
     const off = messages.subscribe(
       conversationId,
       (m) => {
+        if (dead) return;
         setList((l) => mergeMessages(l ?? [], [m]));
         if (m.sender !== me) markRead();
       },
       (s) => {
+        // a channel we already closed reports CLOSED: that is not a lost connection
+        if (dead) return;
         setLive(s);
         if (s === 'lost') wasLost = true;
         // back online: fetch anything that arrived while we were away
@@ -90,7 +113,7 @@ export function ChatPanel({
       dead = true;
       off();
     };
-  }, [conversationId, me, markRead]);
+  }, [conversationId, me, markRead, attempt]);
 
   // keep pinned to the bottom unless the reader scrolled up
   useLayoutEffect(() => {
@@ -149,7 +172,21 @@ export function ChatPanel({
         className={cn('flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-1', compact ? 'max-h-72' : 'max-h-[55vh]')}
         aria-live="polite"
       >
-        {list === null ? (
+        {list === null && loadErr ? (
+          <div className="flex flex-col items-center gap-2 py-6 text-center">
+            <p className="text-sm text-muted">The conversation didn’t open.</p>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setErr(null);
+                setAttempt((a) => a + 1);
+              }}
+            >
+              Try again
+            </Button>
+          </div>
+        ) : list === null ? (
           <div className="py-6">
             <Spinner label="Opening the conversation" />
           </div>

@@ -1,0 +1,11 @@
+# Never upload local secrets or bulky local-only folders to Vercel.
+.env
+.env.*
+!.env.example
+node_modules
+dist
+.claude
+e2e
+playwright-report
+test-results
+tsconfig.tsbuildinfo

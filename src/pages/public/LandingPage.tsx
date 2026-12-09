@@ -99,7 +99,7 @@ export default function LandingPage() {
 
   return (
     <LandingCtx.Provider value={ctx}>
-      <div ref={root} className="sl-landing relative isolate">
+      <div ref={root} className="sl-landing sl-light relative isolate">
         {waiting && !ready && <SceneLoader overlay label="Opening the doors to StudyLand" />}
         <SkyCanvas reduced={reduced} />
         <div className="lw-grain" aria-hidden />

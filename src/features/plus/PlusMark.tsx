@@ -25,15 +25,54 @@ export function PlusStar({ size = 16, className, title = 'StudyLand Plus' }: { s
   );
 }
 
-/** The mark on a small paper disc, for the corner of thumbnails and cards. */
-export function PlusBadge({ className, size = 22, label = 'StudyLand Plus' }: { className?: string; size?: number; label?: string }) {
+/** A small hand-drawn padlock in the same ink line as the star. */
+export function LockGlyph({ size = 12, className }: { size?: number; className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" width={size} height={size} className={cn('shrink-0', className)} aria-hidden>
+      <path d="M5 7V5.2a3 3 0 0 1 6 0V7" fill="none" stroke="var(--sl-ink)" strokeWidth={1.7} strokeLinecap="round" />
+      <rect x="3" y="6.6" width="10" height="7.6" rx="2.2" fill="var(--sl-card)" stroke="var(--sl-ink)" strokeWidth={1.6} />
+      <circle cx="8" cy="10.1" r="1.15" fill="var(--sl-ink)" />
+    </svg>
+  );
+}
+
+/**
+ * The mark on a small paper disc, for the corner of thumbnails and cards.
+ * `locked` adds a padlock tag: this is Plus and you can preview it but not use it yet.
+ * Without `locked` it just says "this is from Plus" (owned, or you have Plus).
+ */
+export function PlusBadge({ className, size = 22, label, locked = false }: { className?: string; size?: number; label?: string; locked?: boolean }) {
+  const text = label ?? (locked ? 'StudyLand Plus, locked: preview only' : 'StudyLand Plus');
+  if (locked)
+    return (
+      <span
+        className={cn('pointer-events-none inline-flex items-center gap-0.5 rounded-full bg-card pl-[3px] pr-[5px]', className)}
+        style={{ height: size, boxShadow: '0 0 0 1.5px var(--sl-outline), 1px 1.5px 0 var(--sl-outline)' }}
+        title={text}
+        role="img"
+        aria-label={text}
+      >
+        <PlusStar size={size - 8} title={null} />
+        <LockGlyph size={size - 9} />
+      </span>
+    );
   return (
     <span
       className={cn('pointer-events-none inline-grid place-items-center rounded-full bg-card', className)}
       style={{ width: size, height: size, boxShadow: '0 0 0 1.5px var(--sl-outline), 1px 1.5px 0 var(--sl-outline)' }}
-      title={label}
+      title={text}
     >
-      <PlusStar size={size - 8} title={label} />
+      <PlusStar size={size - 8} title={text} />
+    </span>
+  );
+}
+
+/** Inline "locked" note after a name: star + lock, for lists and rows. */
+export function PlusLockInline({ className }: { className?: string }) {
+  return (
+    <span className={cn('inline-flex items-center gap-0.5 align-[-2px]', className)} role="img" aria-label="StudyLand Plus, locked">
+      <PlusStar size={13} title={null} />
+      <LockGlyph size={11} />
     </span>
   );
 }

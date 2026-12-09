@@ -8,20 +8,19 @@ import { Button, Card, Modal, PageHeader, Pill } from '@/components/ui';
 import { Link } from 'react-router-dom';
 import { PointCoin } from '@/components/brand';
 import { ItemThumb } from '@/assets/registry';
+import { MiniHouse } from '@/assets/miniHouse';
+import { exteriorOf } from '@/engine/types';
 import { levelFromXp } from '@/game/config';
-import { cn } from '@/lib/utils';
 
 export default function UpgradesPage() {
   const house = useGame((s) => s.house);
   const owned = useGame((s) => s.owned);
   const wallet = useGame((s) => s.wallet);
   const buy = useGame((s) => s.buy);
-  const setPaint = useGame((s) => s.setPaint);
   const [confirm, setConfirm] = useState<string | null>(null);
   const [building, setBuilding] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const upgrades = CATALOG.filter((i) => i.category === 'upgrade' && !i.retired);
-  const paints = CATALOG.filter((i) => i.category === 'paint');
   const lvl = levelFromXp(wallet.xp);
   const c = confirm ? getItem(confirm) : undefined;
   const preview = c?.id.startsWith('land-') ? { ...house, land: Number(c.id.split('-')[1]) } : house;
@@ -43,7 +42,7 @@ export default function UpgradesPage() {
         mascot={{ who: 'llama', prop: 'gear' }}
         art={<Hammer size={26} className="text-[#b98458]" />}
         title="Construction Office"
-        subtitle="Unlock new storeys and repaint your house. New land is bought block by block in Build mode."
+        subtitle="Unlock new storeys and restyle the outside of your house. New land is bought block by block in Build mode."
         actions={
           <Link to="/app/build?tool=land">
             <Button variant="secondary" size="sm">
@@ -100,39 +99,18 @@ export default function UpgradesPage() {
         </div>
       </section>
       <section>
-        <h2 className="sl-hud mb-3 flex w-fit items-center gap-2 rounded-full px-4 py-1.5 text-lg"><Paintbrush size={18} /> Exterior paint</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {paints.map((p) => {
-            const have = !!owned[p.id];
-            const current = house.paint === p.id;
-            return (
-              <Card key={p.id} className={cn('flex flex-col items-center gap-2 p-3 text-center', current && 'border-rose')}>
-                <ItemThumb itemId={p.id} size={70} />
-                <span className="text-sm font-bold">{p.name.replace(' Exterior', '')}</span>
-                {current ? (
-                  <Pill tone="pink">Current</Pill>
-                ) : have ? (
-                  <Button size="sm" variant="secondary" onClick={() => setPaint(p.id)}>
-                    Apply
-                  </Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    disabled={wallet.points < p.price}
-                    onClick={() => {
-                      const r = buy(p.id);
-                      if (r.ok) setPaint(p.id);
-                      setMsg(r.ok ? `${p.name} applied!` : r.reason ?? '');
-                    }}
-                  >
-                    <PointCoin size={14} /> {p.price}
-                  </Button>
-                )}
-              </Card>
-            );
-          })}
-        </div>
-        <p className="mt-2 text-xs text-muted">Paint colors the outside faces of your walls. Wallpaper inside is chosen per wall in Build mode.</p>
+        <Link to="/app/exterior" className="group flex flex-col items-stretch overflow-hidden rounded-sheet bg-card shadow-[var(--sl-surface-ring),var(--sl-float)] transition-transform hover:-translate-y-0.5 sm:flex-row">
+          <div className="grid grid-cols-3 gap-1 bg-[linear-gradient(180deg,#e3f1f7,#eaf3e0)] p-2 sm:w-[24rem]">
+            {(['plus-roof-victorian', 'roof-moss', 'roof-ceramic'] as const).map((r, i) => (
+              <MiniHouse key={r} spec={{ exterior: exteriorOf(house), roof: r, door: { id: 'door-wood', color: i + 2 }, window: { id: 'window-square', color: i } }} crop="full" className="h-32 w-full transition-transform duration-300 group-hover:scale-[1.04]" />
+            ))}
+          </div>
+          <div className="flex flex-1 flex-col justify-center gap-1.5 p-5">
+            <h2 className="flex items-center gap-2 font-display text-xl font-semibold"><Paintbrush size={18} /> Exterior Studio</h2>
+            <p className="text-sm text-muted">Paint, wall materials, eleven roof styles, roof colours, doors, windows and decorations. Mix them freely and preview on your own house.</p>
+            <span className="mt-1 text-sm font-extrabold text-accent-ink">Open the studio →</span>
+          </div>
+        </Link>
       </section>
 
       <Modal open={!!c} onClose={() => !building && setConfirm(null)} title={c?.name ?? ''} wide>

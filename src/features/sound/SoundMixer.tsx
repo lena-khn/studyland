@@ -4,7 +4,7 @@ import { SOUNDS, mixer } from '@/lib/audio';
 import { BUILTIN_PRESETS, PLUS_PRESETS, useSound } from '@/stores/sound';
 import { isPlus } from '@/game/plans';
 import { plusGate, useHasPlus } from '@/stores/plus';
-import { PlusStar } from '@/features/plus/PlusMark';
+import { PlusLockInline, PlusStar } from '@/features/plus/PlusMark';
 import { Button, Input, Slider } from '@/components/ui';
 import { cn } from '@/lib/utils';
 
@@ -81,7 +81,7 @@ export function SoundMixer({ compact = false }: { compact?: boolean }) {
               <div className="mb-1 flex items-center gap-2 text-sm font-extrabold">
                 <Waves v={v} />
                 <span className="flex-1 truncate">{snd.name}</span>
-                {isPlus('sound', snd.id) && <PlusStar size={14} />}
+                {isPlus('sound', snd.id) && (hasPlus ? <PlusStar size={14} /> : <PlusLockInline />)}
                 {!(isPlus('sound', snd.id) && !hasPlus) && <span className="text-xs font-bold text-muted tabular-nums">{Math.round(v * 100)}%</span>}
               </div>
               {isPlus('sound', snd.id) && !hasPlus ? (
@@ -123,7 +123,7 @@ export function SoundMixer({ compact = false }: { compact?: boolean }) {
               mixer.apply(p.volumes, s.master, false);
             }}
           >
-            <PlusStar size={13} title={null} /> {p.name}
+            {hasPlus ? <PlusStar size={13} title={null} /> : <PlusLockInline />} {p.name}
           </button>
         ))}
         {[...BUILTIN_PRESETS, ...s.presets].map((p) => (

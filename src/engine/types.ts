@@ -6,6 +6,7 @@ export interface FloorTile {
 export interface WallPiece {
   m: string; // wall material (interior wallpaper / fence / railing)
   open?: string; // door or window catalog id
+  oc?: number; // colour variant of the door or window
 }
 export interface RoofPiece {
   m: string; // roof material
@@ -31,7 +32,22 @@ export interface HouseLayout {
   roofs: Record<string, RoofPiece>; // "L:x,y"
   objects: PlacedObject[];
   paint: string; // exterior paint catalog id
+  /** Exterior wall material (facade-*). Missing = lap siding. */
+  facade?: string;
+  /** House-wide roof colour (roofc-*). Missing = each roof style's own colour. */
+  roofColor?: string;
+  /** Architectural decorations switched on (exdecor ids). */
+  decor?: string[];
 }
+
+/** The house-wide exterior look, passed to walls, roofs and thumbnails. */
+export interface Exterior {
+  paint: string;
+  facade?: string;
+  roofColor?: string;
+  decor?: string[];
+}
+export const exteriorOf = (h: Pick<HouseLayout, 'paint' | 'facade' | 'roofColor' | 'decor'>): Exterior => ({ paint: h.paint, facade: h.facade, roofColor: h.roofColor, decor: h.decor });
 
 export const emptyHouse = (land = 6): HouseLayout => ({
   version: 1,

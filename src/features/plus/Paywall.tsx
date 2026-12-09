@@ -19,22 +19,52 @@ import { useGame } from '@/stores/game';
 import { usePlus } from '@/stores/plus';
 import { useAuth } from '@/stores/auth';
 import { cloudEnabled } from '@/services/supabase';
+import { billing, type LocalPrices } from '@/services/billing';
 import { PLANS, PLUS_HIGHLIGHTS, formatPrice, perMonth, yearlySavingPct, type PlanId } from '@/game/plans';
 import { PlaceVignette } from '@/features/studyroom/PlaceVignette';
 import { PLUS_PLACES } from '@/features/studyroom/themes';
 import { COATS } from './coats';
-import { PlusStar, PlusWordmark } from './PlusMark';
+import { LockGlyph, PlusStar, PlusWordmark } from './PlusMark';
 import { useReducedMotion, SPRING } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 const SHOWCASE = ['tokyo-rain', 'winter-lodge', 'sakura-garden', 'midnight-library'];
 
+/**
+ * Prices as Paddle will charge them here (local currency, tax included where it
+ * applies). Falls back to the configured USD prices until Paddle answers, or
+ * when payments aren't configured on this build.
+ */
+let localCache: LocalPrices | null = null;
+export function useLocalPrices() {
+  const [local, setLocal] = useState<LocalPrices>(localCache ?? {});
+  useEffect(() => {
+    if (localCache) return;
+    let live = true;
+    billing.localPrices().then((l) => {
+      if (Object.keys(l).length) localCache = l;
+      if (live) setLocal(l);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return local;
+}
+
+/** One honest line about tax/currency under a price. */
+export const taxLine = (local: LocalPrices) =>
+  local['plus-monthly'] ? `Prices in ${local['plus-monthly'].currency}, including tax where it applies.` : 'Prices in USD. Your local currency and any tax are shown at checkout.';
+
 /** Plan choice shared by the paywall and the pricing page. */
-export function PlanPicker({ value, onChange, plans = PLANS }: { value: Exclude<PlanId, 'free'>; onChange: (p: Exclude<PlanId, 'free'>) => void; plans?: typeof PLANS }) {
+export function PlanPicker({ value, onChange, plans = PLANS, local = {} }: { value: Exclude<PlanId, 'free'>; onChange: (p: Exclude<PlanId, 'free'>) => void; plans?: typeof PLANS; local?: LocalPrices }) {
   const save = yearlySavingPct(plans);
+  const y = local['plus-yearly'];
+  const m = local['plus-monthly'];
+  const yMonthly = y ? new Intl.NumberFormat(undefined, { style: 'currency', currency: y.currency }).format(y.totalMinor / 12 / 100) : formatPrice(perMonth(plans['plus-yearly']));
   const opts: Array<{ id: Exclude<PlanId, 'free'>; title: string; price: string; note: string }> = [
-    { id: 'plus-yearly', title: 'Yearly', price: `${formatPrice(plans['plus-yearly'].amount)} / year`, note: `about ${formatPrice(perMonth(plans['plus-yearly']))} a month${save ? ` · ${save}% less than monthly` : ''}` },
-    { id: 'plus-monthly', title: 'Monthly', price: `${formatPrice(plans['plus-monthly'].amount)} / month`, note: 'cancel any month' },
+    { id: 'plus-yearly', title: 'Yearly', price: `${y?.total ?? formatPrice(plans['plus-yearly'].amount)} / year`, note: `about ${yMonthly} a month${save ? ` · ${save}% less than paying monthly` : ''}` },
+    { id: 'plus-monthly', title: 'Monthly', price: `${m?.total ?? formatPrice(plans['plus-monthly'].amount)} / month`, note: 'cancel any month' },
   ];
   return (
     <div role="radiogroup" aria-label="Billing period" className="grid gap-2">
@@ -121,41 +151,67 @@ function Highlights() {
 }
 
 /** Who may do what at checkout, as one line of honest copy + the action. */
-export function CheckoutAction({ plan, onStart, compact }: { plan: Exclude<PlanId, 'free'>; onStart?: () => void; compact?: boolean }) {
+export function CheckoutAction({ plan, compact }: { plan: Exclude<PlanId, 'free'>; compact?: boolean }) {
   const nav = useNavigate();
   const user = useAuth((s) => s.user);
   const age = useGame((s) => s.profile.ageGroup);
   const ent = usePlus((s) => s.ent);
   const close = usePlus((s) => s.close);
+  const start = usePlus((s) => s.startCheckout);
+  const phase = usePlus((s) => s.flow.phase);
   if (ent.plus)
     return (
       <Button onClick={() => (close(), nav('/app/settings/subscription'))} variant="secondary" className="w-full">
-        manage your plus
+        manage subscription
       </Button>
     );
-  if (age === 'teen')
+  if (ent.status === 'paused' || ent.status === 'past_due')
+    return (
+      <Button onClick={() => (close(), nav('/app/settings/subscription'))} className="w-full">
+        {ent.status === 'paused' ? 'resume your plus' : 'update your payment'}
+      </Button>
+    );
+  if (age === 'teen' || age === 'child')
     return (
       <p className="rounded-tile bg-[color-mix(in_srgb,var(--sl-sky)_40%,var(--sl-card))] p-3 text-[13.5px] leading-snug">
         Plus is bought by a parent or guardian from their own adult account. Show them this page, or keep enjoying everything that’s free: studying never needs Plus.
       </p>
     );
-  if (!cloudEnabled)
-    return <p className="rounded-tile bg-bg2 p-3 text-[13.5px] text-muted">Plus needs StudyLand Cloud, which isn’t connected on this copy of StudyLand. You can preview everything here.</p>;
+  if (!cloudEnabled || !billing.checkoutReady())
+    return <p className="rounded-tile bg-bg2 p-3 text-[13.5px] text-muted">Payments aren’t switched on for this copy of StudyLand yet. You can preview everything here.</p>;
   if (!user)
     return (
       <Button onClick={() => (close(), nav('/signup', { state: { next: '/app/plus' } }))} className="w-full" size={compact ? 'md' : 'lg'}>
         create a free account first
       </Button>
     );
+  const busy = phase === 'opening' || phase === 'paying' || phase === 'verifying';
   return (
-    <Button onClick={() => (onStart?.(), close(), nav(`/app/plus/checkout?plan=${plan}`))} className="w-full" size={compact ? 'md' : 'lg'}>
-      continue with {plan === 'plus-yearly' ? 'yearly' : 'monthly'}
-    </Button>
+    <div className="flex flex-col gap-1.5">
+      <Button onClick={() => start(plan)} loading={busy} className="w-full" size={compact ? 'md' : 'lg'}>
+        <PlusStar size={16} title={null} /> upgrade to plus · {plan === 'plus-yearly' ? 'yearly' : 'monthly'}
+      </Button>
+      <p className="text-center text-[11.5px] leading-snug text-muted">
+        By continuing you confirm you’re 18 or older and agree to the{' '}
+        <Link to="/terms" onClick={close} className="underline underline-offset-2">
+          Terms
+        </Link>
+        , including automatic renewal. Payment is handled securely by Paddle, our reseller.
+      </p>
+    </div>
   );
 }
 
 const CONTEXT_LINE: Record<string, string> = {
   item: 'is part of a Plus collection.',
+  companion: 'is a Plus companion.',
+  activity: 'is a Plus focus activity.',
+  hair: 'is a Plus hairstyle.',
+  outfit: 'is a Plus outfit.',
+  hat: 'is a Plus accessory.',
+  glasses: 'is a Plus accessory.',
+  bag: 'is a Plus accessory.',
+  expression: 'is a Plus expression.',
   environment: 'is a Plus place.',
   coat: 'is a Plus coat.',
   sound: 'is a Plus sound collection.',
@@ -174,6 +230,7 @@ function PaywallSheet({ onClose }: { onClose: () => void }) {
   const reduced = useReducedMotion();
   const [plan, setPlan] = useState<Exclude<PlanId, 'free'>>('plus-yearly');
   const plans = PLANS;
+  const local = useLocalPrices();
   const contextual = ctx.kind !== 'general' && ctx.title;
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -220,7 +277,7 @@ function PaywallSheet({ onClose }: { onClose: () => void }) {
                     {ctx.preview}
                   </motion.div>
                   <span className="sl-sticker absolute left-3 top-3 rotate-[-2deg] px-2.5 py-0.5 text-[11px]">
-                    <PlusStar size={13} title={null} /> preview
+                    <PlusStar size={13} title={null} /> preview <LockGlyph size={11} />
                   </span>
                 </div>
               ) : undefined
@@ -243,7 +300,7 @@ function PaywallSheet({ onClose }: { onClose: () => void }) {
           </h2>
           <p className="-mt-1 text-[0.95rem] text-muted">Studying stays free, always. Plus adds places, collections and keepsakes for the world you’ve built.</p>
           <Highlights />
-          <PlanPicker value={plan} onChange={setPlan} plans={plans} />
+          <PlanPicker value={plan} onChange={setPlan} plans={plans} local={local} />
           <div className="flex flex-col gap-2">
             <CheckoutAction plan={plan} />
             <button type="button" onClick={onClose} className="sl-label py-1 text-sm text-muted hover:text-text">
@@ -251,7 +308,7 @@ function PaywallSheet({ onClose }: { onClose: () => void }) {
             </button>
           </div>
           <p className="text-[12px] leading-snug text-muted">
-            {renewal} Prices in USD; tax may be added at checkout. When Plus ends you keep everything you made and bought.{' '}
+            {renewal} {taxLine(local)} When Plus ends you keep everything you made and bought.{' '}
             <Link to="/app/plus" onClick={onClose} className="underline underline-offset-2">
               Compare plans
             </Link>{' '}

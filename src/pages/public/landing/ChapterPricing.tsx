@@ -12,7 +12,7 @@ import { PlusStar } from '@/features/plus/PlusMark';
 const FREE = [
   'Unlimited focus sessions and planner',
   'Your own land, house and garden',
-  'Town, friends and study rooms (up to 12)',
+  'Town, friends and study rooms (host up to 6)',
   'Community, achievements and Study Points',
   'Progress for the last 90 days',
 ];
@@ -20,9 +20,10 @@ const PLUS = [
   'Everything in Free',
   '9 more study places, and friends join free',
   'Atelier and Wisteria Garden collections',
-  'Companion coats and Plus sound collections',
+  'Plus wardrobe, companions, coats and sounds',
+  'All 9 animated focus activities',
   'A year of progress and insights',
-  'Study rooms for up to 18 people',
+  'Host study rooms for up to 12 people',
 ];
 
 function List({ items }: { items: string[] }) {
@@ -111,7 +112,10 @@ export function ChapterPricing({ start }: { start: string }) {
         </div>
 
         <p className="mx-auto mt-6 max-w-2xl text-center text-[13px] leading-relaxed text-[#5b6a62]">
-          Prices in USD; tax may be added at checkout. Plus renews automatically until you cancel, and you can cancel any time in Settings. When Plus ends you keep everything you made. Plus is bought by an adult; younger players can enjoy everything free.
+          Prices in USD; your local currency and any tax are shown at checkout. Plus renews automatically until you cancel, and you can cancel any time in Settings. When Plus ends you keep everything you made. Plus is bought by an adult; younger players can enjoy everything free.{' '}
+          <Link to="/pricing" className="underline underline-offset-2">
+            See every feature, side by side
+          </Link>
         </p>
       </div>
     </section>

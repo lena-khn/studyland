@@ -47,6 +47,9 @@ import { FinaleActions, RewardTally } from '@/features/focus/scene/Finale';
 import { FocusWorld, SKY } from '@/features/focus/world/FocusWorld';
 import type { WorldMode } from '@/features/focus/world/acts';
 import { CompanionPortrait } from '@/assets/characters';
+import { isPlus } from '@/game/plans';
+import { plusGate, useHasPlus } from '@/stores/plus';
+import { PlusBadge } from '@/features/plus/PlusMark';
 import { WorldNav } from '@/components/layout/AppLayout';
 import { createField } from '@/pages/public/landing/field';
 import { createAlive } from '@/pages/public/landing/alive';
@@ -113,7 +116,9 @@ export default function FocusPage() {
   const progress = active ? Math.min(1, active.targetMs ? el / active.targetMs : (el % 3600000) / 3600000) : 0;
   const display = shownMode === 'stopwatch' ? formatDuration(el) : formatDuration(rem ?? 0);
   const finished = !active && !!summary && summary.kind === 'focus' && now - summary.endedAt < 90_000;
-  const activity = sceneActivity(settings.focusActivity);
+  const hasPlus = useHasPlus();
+  // a Plus activity only plays with Plus (after Plus ends it falls back to a free one, see DOWNGRADE_POLICY)
+  const activity = sceneActivity(isPlus('activity', settings.focusActivity) && !hasPlus ? 'studying' : settings.focusActivity);
   const reward = finished ? summary!.points : expectedReward(shownMode, targetMin);
   const worldMode: WorldMode = finished ? 'done' : brk && active ? (shownMode === 'long' ? 'long' : 'short') : running ? 'focus' : active ? 'paused' : 'idle';
   // during a break the piece rests where the last focus session left it
@@ -516,24 +521,31 @@ function Popover({ open, onClose, label, width, side = 'right', children }: { op
 /** What should your companion do: little portraits of it, mid-activity. */
 const PICK_MOOD = { studying: 'focus', reading: 'read', gardening: 'garden', cooking: 'cook', baking: 'cook', painting: 'paint', building: 'build', knitting: 'focus', fishing: 'idle' } as const;
 function ActivityPicker({ current, kind, onPick }: { current: string; kind: Parameters<typeof CompanionPortrait>[0]['kind']; onPick: (id: string) => void }) {
+  const hasPlus = useHasPlus();
   return (
     <div role="radiogroup" aria-label="Activities" className="grid grid-cols-3 gap-2.5">
       {SCENE_ACTIVITIES.map((a, i) => {
         const on = current === a.id;
+        const plus = isPlus('activity', a.id);
+        const locked = plus && !hasPlus;
         return (
           <motion.button
             key={a.id}
             role="radio"
             aria-checked={on}
-            aria-label={a.label}
-            onClick={() => onPick(a.id)}
+            aria-label={locked ? `${a.label}, StudyLand Plus, locked` : a.label}
+            onClick={() => {
+              if (locked && !plusGate('activity', a.id, { title: a.label, preview: <CompanionPortrait kind={kind} mood={PICK_MOOD[a.id]} size={200} /> })) return;
+              onPick(a.id);
+            }}
             initial={{ opacity: 0, y: 8, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ delay: i * 0.03, type: 'spring', stiffness: 420, damping: 22 }}
             whileHover={{ y: -2 }}
             whileTap={{ scale: 0.94 }}
-            className={cn('flex flex-col items-center gap-0.5 rounded-2xl pb-2 pt-1 outline-offset-2 transition-colors', on ? 'bg-[var(--sl-honey)] shadow-[inset_0_0_0_1.5px_var(--sl-outline)]' : 'bg-ink/[0.035] hover:bg-ink/[0.07]')}
+            className={cn('relative flex flex-col items-center gap-0.5 rounded-2xl pb-2 pt-1 outline-offset-2 transition-colors', on ? 'bg-[var(--sl-honey)] shadow-[inset_0_0_0_1.5px_var(--sl-outline)]' : 'bg-ink/[0.035] hover:bg-ink/[0.07]')}
           >
+            {plus && <PlusBadge className="absolute right-1 top-1" size={18} locked={locked} />}
             <CompanionPortrait kind={kind} mood={PICK_MOOD[a.id]} size={58} />
             <span className="flex items-center gap-1 text-[13px] font-semibold text-ink">
               <a.icon size={14} strokeWidth={2.6} />

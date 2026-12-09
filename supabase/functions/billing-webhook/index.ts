@@ -1,86 +1,81 @@
-// Provider → StudyLand. The ONLY way a subscription is written.
-// Deploy with `supabase functions deploy billing-webhook --no-verify-jwt` (the provider has no
-// Supabase JWT); authenticity comes from the Stripe signature, checked before anything else.
-import Stripe from 'https://esm.sh/stripe@17.7.0?target=deno';
-import { admin, saveSubscription, stripe, userForCustomer } from '../_shared/billing.ts';
-
-const cryptoProvider = Stripe.createSubtleCryptoProvider();
+// Paddle → StudyLand. Deploy with `supabase functions deploy billing-webhook --no-verify-jwt`
+// (Paddle has no Supabase JWT); authenticity comes from the Paddle-Signature header, checked
+// against the RAW body before anything is parsed or stored.
+//
+// * Each event id is processed once (billing_events). A replay of a processed event is a 200 no-op;
+//   a previously failed one is retried.
+// * Subscription events re-read the subscription from Paddle's API, so delayed and out-of-order
+//   events converge on Paddle's current state; billing_save_subscription also ignores older
+//   versions (Paddle `updated_at`).
+// * Errors return 500 so Paddle retries; billing-reconcile catches anything that never arrives.
+import { admin, ownerOf, paddle, saveTransaction, syncSubscription } from '../_shared/billing.ts';
+import { PADDLE_EVENTS, isHandled, toAdjustmentArgs, verifyPaddleSignature, type PaddleAdjustment, type PaddleEvent, type PaddleTransaction } from '../_shared/paddle-core.ts';
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('method', { status: 405 });
-  const sig = req.headers.get('Stripe-Signature');
-  const secret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
-  if (!sig || !secret) return new Response('unsigned', { status: 400 });
   const raw = await req.text();
-  const db = admin();
-
-  let event: Stripe.Event;
-  let s: Stripe;
-  try {
-    s = (await stripe(db)).client;
-    event = await s.webhooks.constructEventAsync(raw, sig, secret, undefined, cryptoProvider);
-  } catch (e) {
-    console.warn('rejected webhook', (e as Error).message);
+  const check = await verifyPaddleSignature(raw, req.headers.get('Paddle-Signature'), Deno.env.get('PADDLE_WEBHOOK_SECRET'));
+  if (!check.ok) {
+    console.warn('rejected webhook:', check.reason);
     return new Response('bad signature', { status: 400 });
   }
 
-  // idempotency: each event id is processed once
-  const { error: dup } = await db.from('billing_events').insert({ event_id: event.id, type: event.type, livemode: event.livemode });
+  let event: PaddleEvent<Record<string, unknown>>;
+  try {
+    event = JSON.parse(raw);
+  } catch {
+    return new Response('bad body', { status: 400 });
+  }
+  if (!event?.event_id || !event.event_type) return new Response('bad body', { status: 400 });
+  const db = admin();
+  const entity = typeof event.data?.id === 'string' ? (event.data.id as string) : null;
+
+  // idempotency: insert first; a processed duplicate stops here
+  const { error: dup } = await db.from('billing_events').insert({
+    provider: 'paddle',
+    event_id: event.event_id,
+    type: event.event_type,
+    occurred_at: event.occurred_at,
+    entity_id: entity,
+    livemode: Deno.env.get('PADDLE_ENV') === 'production',
+  });
   if (dup) {
-    const { data } = await db.from('billing_events').select('processed_at').eq('event_id', event.id).maybeSingle();
+    const { data } = await db.from('billing_events').select('processed_at').eq('provider', 'paddle').eq('event_id', event.event_id).maybeSingle();
     if (data?.processed_at) return new Response('ok (duplicate)', { status: 200 });
+  }
+  if (!isHandled(event.event_type)) {
+    await db.from('billing_events').update({ processed_at: new Date().toISOString() }).eq('provider', 'paddle').eq('event_id', event.event_id);
+    return new Response('ok (ignored)', { status: 200 });
   }
 
   try {
-    switch (event.type) {
-      case 'checkout.session.completed': {
-        const cs = event.data.object as Stripe.Checkout.Session;
-        if (cs.mode === 'subscription' && cs.subscription) {
-          const sub = await s.subscriptions.retrieve(String(cs.subscription));
-          await saveSubscription(db, sub, event.created);
-        }
-        break;
-      }
-      case 'customer.subscription.created':
-      case 'customer.subscription.updated':
-      case 'customer.subscription.deleted':
-      case 'customer.subscription.paused':
-      case 'customer.subscription.resumed': {
-        // re-read the live object so out-of-order events converge on the current state
-        const sub = await s.subscriptions.retrieve((event.data.object as Stripe.Subscription).id);
-        await saveSubscription(db, sub, event.created);
-        break;
-      }
-      case 'invoice.paid':
-      case 'invoice.payment_failed':
-      case 'invoice.finalized': {
-        const inv = event.data.object as Stripe.Invoice;
-        const userId = await userForCustomer(db, String(inv.customer));
-        if (userId) {
-          await db.from('billing_invoices').upsert({
-            id: inv.id,
-            user_id: userId,
-            provider_subscription_id: typeof inv.subscription === 'string' ? inv.subscription : (inv.subscription?.id ?? null),
-            amount_cents: inv.amount_paid || inv.amount_due,
-            currency: inv.currency,
-            status: event.type === 'invoice.payment_failed' ? 'failed' : (inv.status ?? 'open'),
-            period_start: inv.period_start ? new Date(inv.period_start * 1000).toISOString() : null,
-            period_end: inv.period_end ? new Date(inv.period_end * 1000).toISOString() : null,
-            hosted_url: inv.hosted_invoice_url ?? null,
-            pdf_url: inv.invoice_pdf ?? null,
-          });
-        }
-        break;
-      }
-      default:
-        break;
+    const p = await paddle(db);
+    const kind = PADDLE_EVENTS[event.event_type];
+    if (kind === 'subscription') {
+      await syncSubscription(db, p, entity!);
+    } else if (kind === 'transaction') {
+      const t = event.data as unknown as PaddleTransaction;
+      const failed = event.event_type === 'transaction.payment_failed' || event.event_type === 'transaction.past_due';
+      await saveTransaction(db, t, failed);
+      // a completed payment (first or renewal) moves the subscription period: re-read it
+      if (!failed && t.subscription_id) await syncSubscription(db, p, t.subscription_id).catch((e) => console.warn('sync after txn', e));
+    } else if (kind === 'adjustment') {
+      const a = event.data as unknown as PaddleAdjustment;
+      const user = await ownerOf(db, { customer_id: a.customer_id });
+      const { error } = await db.rpc('billing_save_adjustment', toAdjustmentArgs(a, user));
+      if (error) throw error;
+      // keep Paddle's own subscription state in step too (a refund may come with a cancellation)
+      if (a.subscription_id) await syncSubscription(db, p, a.subscription_id).catch((e) => console.warn('sync after adjustment', e));
     }
-    await db.from('billing_events').update({ processed_at: new Date().toISOString(), error: null }).eq('event_id', event.id);
+    await db.from('billing_events').update({ processed_at: new Date().toISOString(), error: null }).eq('provider', 'paddle').eq('event_id', event.event_id);
     return new Response('ok', { status: 200 });
   } catch (e) {
-    await db.from('billing_events').update({ error: String((e as Error).message).slice(0, 500) }).eq('event_id', event.id);
+    await db
+      .from('billing_events')
+      .update({ error: String((e as Error).message).slice(0, 500) })
+      .eq('provider', 'paddle')
+      .eq('event_id', event.event_id);
     console.error(e);
-    // non-2xx → the provider retries later
     return new Response('retry', { status: 500 });
   }
 });

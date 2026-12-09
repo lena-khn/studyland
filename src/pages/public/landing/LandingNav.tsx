@@ -10,7 +10,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { PandaFace, type Face } from './PandaFace';
+import { LogoMark, type Face } from '@/components/brand';
 
 export const CHAPTERS = [
   ['top', 'Welcome'],
@@ -73,13 +73,7 @@ export function LandingNav({ start }: { start: string }) {
           onMouseLeave={() => setHover(false)}
           className="group pointer-events-auto flex items-center gap-2.5 rounded-full focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#1d2a24]"
         >
-          <span className="grid h-12 w-12 place-items-center rounded-full bg-[#1d2a24] transition-transform duration-500 [transition-timing-function:cubic-bezier(.34,1.8,.5,1)] group-hover:-rotate-12 group-hover:scale-110 md:h-14 md:w-14">
-            <svg viewBox="-50 -50 100 100" className="h-10 w-10 md:h-12 md:w-12" aria-hidden>
-              <g transform="translate(0 6)">
-                <PandaFace face={hover ? 'grin' : face} />
-              </g>
-            </svg>
-          </span>
+          <LogoMark size={48} face={hover ? 'grin' : face} className="h-12 w-12 transition-transform duration-500 [transition-timing-function:cubic-bezier(.34,1.8,.5,1)] group-hover:-rotate-12 group-hover:scale-110 md:h-14 md:w-14" />
           <span className="hidden font-display text-xl font-semibold tracking-tight text-[#1d2a24] [text-shadow:0_0_10px_#fff8ec,0_0_4px_#fff8ec] sm:inline">studyland</span>
         </Link>
         <nav className="pointer-events-auto flex items-center gap-1 md:gap-2" aria-label="Site">

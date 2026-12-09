@@ -158,13 +158,13 @@ export function canPlaceWall(h: HouseLayout, L: number, dir: Dir, x: number, y: 
   return OK;
 }
 
-export function canPlaceOpening(h: HouseLayout, key: string, itemId: string): Check {
+export function canPlaceOpening(h: HouseLayout, key: string, itemId: string, color = 0): Check {
   const item = getItem(itemId);
   if (!item || item.placement !== 'opening') return no('Not a door or window.');
   const w = h.walls[key];
   if (!w) return no('Doors and windows go into walls.');
   if (isLowWall(w)) return no('Fences and railings can’t hold windows.');
-  if (w.open === itemId) return no('Already there.');
+  if (w.open === itemId && (w.oc ?? 0) === color) return no('Already there.');
   if (h.objects.some((o) => o.wall === key)) return no('Remove the wall decor first.');
   return OK;
 }
@@ -281,7 +281,7 @@ export function withoutFloor(h: HouseLayout, L: number, x: number, y: number): H
 export function withWall(h: HouseLayout, L: number, dir: Dir, x: number, y: number, mat: string): HouseLayout {
   const k = wallKey(L, dir, x, y);
   const prev = h.walls[k];
-  const keepOpen = prev?.open && !LOW_WALLS.has(mat) ? { open: prev.open } : {};
+  const keepOpen = prev?.open && !LOW_WALLS.has(mat) ? { open: prev.open, ...(prev.oc ? { oc: prev.oc } : {}) } : {};
   return { ...h, walls: { ...h.walls, [k]: { m: mat, ...keepOpen } } };
 }
 export function withoutWall(h: HouseLayout, key: string): HouseLayout {
@@ -289,11 +289,12 @@ export function withoutWall(h: HouseLayout, key: string): HouseLayout {
   delete walls[key];
   return { ...h, walls, objects: h.objects.filter((o) => o.wall !== key) };
 }
-export function withOpening(h: HouseLayout, key: string, itemId: string | undefined): HouseLayout {
+export function withOpening(h: HouseLayout, key: string, itemId: string | undefined, color = 0): HouseLayout {
   const w = h.walls[key];
   if (!w) return h;
   const nw: WallPiece = { m: w.m };
   if (itemId) nw.open = itemId;
+  if (itemId && color > 0) nw.oc = color;
   return { ...h, walls: { ...h.walls, [key]: nw } };
 }
 export function withRoof(h: HouseLayout, L: number, x: number, y: number, mat: string, rot: 0 | 1 = 0): HouseLayout {
@@ -314,6 +315,16 @@ export function withoutObject(h: HouseLayout, id: string): HouseLayout {
 /** Floors placed on a new upper storey automatically clear the roof below. */
 export function clearRoofBelow(h: HouseLayout, L: number, x: number, y: number): HouseLayout {
   return L > 0 && h.roofs[tileKey(L - 1, x, y)] ? withoutRoof(h, L - 1, x, y) : h;
+}
+
+/** Indoor tiles open to the sky: a building floor with no roof on it and no storey above. */
+export function isUnroofed(h: HouseLayout, L: number, x: number, y: number) {
+  return hasBuildingFloor(h, L, x, y) && !h.roofs[tileKey(L, x, y)] && !floorAt(h, L + 1, x, y);
+}
+export function unroofedTiles(h: HouseLayout) {
+  return Object.keys(h.floors)
+    .map(parseTileKey)
+    .filter((t) => isUnroofed(h, t.L, t.x, t.y));
 }
 
 /* ─────────────── accounting ─────────────── */

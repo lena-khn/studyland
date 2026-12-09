@@ -10,6 +10,7 @@ import { Button, Confirm, EmptyState, Input, Modal, ProgressBar, Select, Spinner
 import { ChatPanel } from '@/features/community/ChatPanel';
 import { EventsCard } from '@/features/community/Events';
 import { ClubEmblemArt, CLUB_TINT, EmptyArt, ProjectArt, PROJECTS } from '@/features/community/art';
+import { CommunityEmpty } from '@/features/community/Empty';
 import { AvatarWithStatus, Notice, Panel, UserLink } from '@/features/community/bits';
 import { projectStage, requestId } from '@/features/community/rules';
 import { cn } from '@/lib/utils';
@@ -53,7 +54,7 @@ export default function ClubsTab() {
         {list === null ? (
           <Spinner label="Finding clubs" />
         ) : mine.length === 0 ? (
-          <EmptyState art={<EmptyArt kind="clubhouse" />} title="No clubs yet" body="Start one or join one below." />
+          <CommunityEmpty kind="clubs" body="Clubs are small groups that study, build and plan together. Start one, or join one below." action={null} />
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {mine.map((c) => (

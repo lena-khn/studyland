@@ -16,7 +16,8 @@ import { HouseScene, type SceneHandle } from '@/engine/HouseScene';
 import { renderCard } from '@/lib/exportImage';
 import { getItem } from '@/engine/catalog';
 import { InsightsTab } from '@/features/stats/Insights';
-import { PlusStar } from '@/features/plus/PlusMark';
+import { PlusLockInline, PlusStar } from '@/features/plus/PlusMark';
+import { useHasPlus } from '@/stores/plus';
 
 type Range = 7 | 30 | 90;
 
@@ -32,6 +33,7 @@ const HEAT = ['color-mix(in srgb, var(--sl-text) 7%, transparent)', 'var(--sl-mi
 const tooltipStyle = { background: 'var(--sl-card)', border: 'none', borderRadius: 16, color: 'var(--sl-text)', boxShadow: 'var(--sl-shadow-lift)', fontWeight: 700, padding: '8px 12px' };
 
 export default function StatsPage() {
+  const hasPlus = useHasPlus();
   const [params] = useSearchParams();
   const [tab, setTab] = useState<'focus' | 'insights' | 'points'>(params.get('tab') === 'points' ? 'points' : params.get('tab') === 'insights' ? 'insights' : 'focus');
   return (
@@ -41,7 +43,7 @@ export default function StatsPage() {
         art={<NavIcon name="stats" size={40} />}
         title="Progress"
         subtitle="Private to you. Rest days are welcome."
-        actions={<Tabs label="Progress section" value={tab} onChange={setTab} tabs={[{ id: 'focus', label: 'Focus & tasks' }, { id: 'insights', label: <span className="inline-flex items-center gap-1">Insights <PlusStar size={13} /></span> }, { id: 'points', label: 'Points history' }]} className="bg-card shadow-soft" />}
+        actions={<Tabs label="Progress section" value={tab} onChange={setTab} tabs={[{ id: 'focus', label: 'Focus & tasks' }, { id: 'insights', label: <span className="inline-flex items-center gap-1">Insights {hasPlus ? <PlusStar size={13} /> : <PlusLockInline />}</span> }, { id: 'points', label: 'Points history' }]} className="bg-card shadow-soft" />}
       />
       {tab === 'focus' ? <FocusStats /> : tab === 'insights' ? <InsightsTab /> : <PointsHistory />}
     </div>

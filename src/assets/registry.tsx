@@ -6,7 +6,8 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import { getItem } from '@/engine/catalog';
 import { FURNITURE, WALL_DECOR } from './furniture';
-import { FloorTileView, MaterialDefs, PAINT, RoofView, StairsArt, WallView } from './structure';
+import { FloorTileView, MaterialDefs, StairsArt, WallView } from './structure';
+import { DEFAULT_MINI, MiniHouse, type MiniHouseSpec } from './miniHouse';
 import { Box, Top, iso } from './draw';
 
 export interface ImageOverride {
@@ -60,7 +61,27 @@ function fitBox(bb: { x: number; y: number; width: number; height: number }) {
 }
 
 /** Standalone thumbnail used in shop cards, inventory and Build Mode palette. */
-export const ItemThumb = memo(function ItemThumb({ itemId, color = 0, size = 88, className }: { itemId: string; color?: number; size?: number; className?: string }) {
+export function miniSpecFor(itemId: string, base: MiniHouseSpec = DEFAULT_MINI): MiniHouseSpec | null {
+  const item = getItem(itemId);
+  if (!item) return null;
+  const ex = base.exterior;
+  switch (item.category) {
+    case 'roof':
+      return item.id === 'roof-flat' ? null : { ...base, roof: itemId };
+    case 'paint':
+      return { ...base, exterior: { ...ex, paint: itemId } };
+    case 'facade':
+      return { ...base, exterior: { ...ex, facade: itemId } };
+    case 'roofcolor':
+      return { ...base, exterior: { ...ex, roofColor: itemId } };
+    case 'exdecor':
+      return { ...base, exterior: { ...ex, decor: Array.from(new Set([...(ex.decor ?? []), itemId])) } };
+    default:
+      return null;
+  }
+}
+
+export const ItemThumb = memo(function ItemThumb({ itemId, color = 0, size = 88, className, context }: { itemId: string; color?: number; size?: number; className?: string; context?: MiniHouseSpec }) {
   const item = getItem(itemId);
   const fitKey = `${itemId}:${color}`;
   const artRef = useRef<SVGGElement>(null);
@@ -82,6 +103,15 @@ export const ItemThumb = memo(function ItemThumb({ itemId, color = 0, size = 88,
     }
   }, [fitKey]);
   if (!item) return null;
+  const mini = miniSpecFor(itemId, context);
+  if (mini) {
+    const crop = item.category === 'roof' || item.category === 'roofcolor' ? 'roof' : item.category === 'facade' ? 'wall' : 'full';
+    return (
+      <span className={className} style={{ display: 'inline-block', width: size, height: size }}>
+        <MiniHouse spec={mini} crop={crop} title={item.name} className="h-full w-full" />
+      </span>
+    );
+  }
   let vb = '-40 -110 80 130';
   let fit = false;
   let content: React.ReactNode = null;
@@ -105,29 +135,15 @@ export const ItemThumb = memo(function ItemThumb({ itemId, color = 0, size = 88,
       content = <WallView L={0} dir="h" x={0} y={0} piece={{ m: 'wall-cream', open: itemId }} height={96} interior paint="paint-cream" openColor={variantColor(itemId, color)} />;
       break;
     case 'roof':
-      vb = '-40 -150 80 170';
-      content = (
-        <g>
-          <Box x={0} y={0} z={0} w={1} d={1} h={106} c="#fff1dc" />
-          <RoofView L={0} x={0} y={0} piece={{ m: itemId }} paint="paint-cream" openEnd />
-        </g>
-      );
+      vb = '-40 -60 80 80';
+      content = <Box x={0} y={0} z={0} w={1} d={1} h={8} c="#e8dccd" />;
       break;
     case 'wall-decor':
       vb = '0 8 32 56';
       content = <WallDecorArt itemId={itemId} color={color} />;
       break;
     case 'none':
-      if (item.category === 'paint') {
-        vb = '-50 -96 100 120';
-        content = (
-          <g>
-            <Box x={0} y={0} z={0} w={1.2} d={1.2} h={56} c={PAINT[itemId]} />
-            <polygon points={[iso(0, 0, 56), iso(1.2, 0, 56), iso(1.2, 0.6, 86), iso(0, 0.6, 86)].map((p) => p.join(',')).join(' ')} fill="#ef9db7" stroke="#7a5a4f" strokeOpacity={0.6} />
-            <polygon points={[iso(0, 0.6, 86), iso(1.2, 0.6, 86), iso(1.2, 1.2, 56), iso(0, 1.2, 56)].map((p) => p.join(',')).join(' ')} fill="#e98aa9" stroke="#7a5a4f" strokeOpacity={0.6} />
-          </g>
-        );
-      } else if (item.id.startsWith('land')) {
+      if (item.id.startsWith('land')) {
         vb = '-70 -30 140 90';
         content = (
           <g>

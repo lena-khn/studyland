@@ -14,6 +14,7 @@ import { BookHeart, Coffee, ShieldCheck, SlidersHorizontal } from 'lucide-react'
 import { CloudGate } from '@/features/social/CloudGate';
 import { PrivacyPanel } from '@/features/community/PrivacyPanel';
 import { useCommunityBadges } from '@/features/community/CommunityLive';
+import { demoRequested } from '@/features/community/demo';
 import { EmptyArt } from '@/features/community/art';
 import { CommonsScene, RisingTitle } from '@/features/community/Commons';
 import { friends } from '@/services/social';
@@ -38,7 +39,10 @@ export default function CommunityHub() {
   const role = useAuth((s) => s.role);
   const signedIn = useAuth((s) => !!s.user);
   const [privacy, setPrivacy] = useState(false);
-  const home = useLocation().pathname.replace(/\/$/, '') === '/app/community';
+  const path = useLocation().pathname.replace(/\/$/, '');
+  const home = path === '/app/community';
+  // dev/preview only: Discussions can be reviewed with labelled examples and no account
+  const preview = demoRequested(signedIn) && (path === '/app/community/posts' || path.startsWith('/app/community/c/'));
 
   return (
     // one warm paper sheet for the whole commons: the town's sky shows only around its edges
@@ -81,6 +85,12 @@ export default function CommunityHub() {
         </div>
       </header>
 
+      {preview ? (
+        <>
+          <TabBar />
+          <Outlet />
+        </>
+      ) : (
       <CloudGate feature="The community">
         {ageGroup === 'child' ? (
           <EmptyState art={<EmptyArt kind="friends" />} title="The community is for ages 13 and up" body="Your house, focus timer, planner and achievements are all yours to enjoy." />
@@ -92,6 +102,7 @@ export default function CommunityHub() {
           </>
         )}
       </CloudGate>
+      )}
     </div>
   );
 }

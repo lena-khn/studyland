@@ -23,8 +23,13 @@ import {
 } from '@/assets/characters';
 import { Button, Tabs } from '@/components/ui';
 import { cn } from '@/lib/utils';
-import { DollStage, DollThumb, DollThumbProvider, type ThumbFrame } from '@/features/doll/DollStage';
-import type { DollPose } from '@/features/doll/rig';
+import { isPlus } from '@/game/plans';
+import { plusGate, useHasPlus } from '@/stores/plus';
+import { PlusBadge } from '@/features/plus/PlusMark';
+
+/** Avatar fields with Plus pieces (see PLUS_CONTENT / AVATAR_GATES in game/plans). */
+type WardrobeKind = 'hair' | 'outfit' | 'hat' | 'glasses' | 'bag' | 'expression';
+import { AVATAR_MOODS, Avatar, AvatarPortrait, type AvatarFrame, type Pose } from '@/assets/characters';
 
 /* ───────── Illustrated stage (shared with the companions page) ───────── */
 
@@ -145,42 +150,42 @@ export function OptionTile({ selected, onClick, label, children, badge }: { sele
   );
 }
 
-function Thumb({ cfg, frame }: { cfg: AvatarConfig; frame: ThumbFrame }) {
+function Thumb({ cfg, frame }: { cfg: AvatarConfig; frame: AvatarFrame }) {
   return (
     <span className="block h-16 w-16 overflow-hidden rounded-2xl bg-card" aria-hidden>
-      <DollThumb cfg={cfg} frame={frame} />
+      <AvatarPortrait cfg={cfg} frame={frame} className="block h-full w-full" />
     </span>
   );
 }
 
-/** Preview poses for the 3D doll (seated ones get a little cushion). */
-const PREVIEW_POSES: Array<{ id: DollPose; label: string; seated?: boolean }> = [
-  { id: 'wave', label: 'Wave' },
-  { id: 'idle', label: 'Stand' },
-  { id: 'walk', label: 'Walk' },
-  { id: 'cheer', label: 'Cheer' },
-  { id: 'type', label: 'Study', seated: true },
-  { id: 'read', label: 'Read', seated: true },
-  { id: 'sip', label: 'Cocoa', seated: true },
-  { id: 'think', label: 'Think', seated: true },
-  { id: 'garden', label: 'Garden' },
-  { id: 'cook', label: 'Cook' },
-  { id: 'build', label: 'Build' },
-  { id: 'stretch', label: 'Stretch' },
-  { id: 'sleep', label: 'Doze', seated: true },
+/** Preview moods and activities for the live plush preview. */
+const PREVIEW_POSES: Array<{ id: string; label: string; pose: Pose }> = [
+  ...AVATAR_MOODS,
+  { id: 'garden', label: 'Gardening', pose: 'garden' },
+  { id: 'cook', label: 'Cooking', pose: 'cook' },
+  { id: 'build', label: 'Building', pose: 'build' },
 ];
+
+/** The live preview: the avatar on its little garden island. */
+function PreviewStage({ cfg, pose, className }: { cfg: AvatarConfig; pose: Pose; className?: string }) {
+  return (
+    <CharacterStage night={pose === 'sleep'} className={className} viewBox="-36 -67 72 79" label="Your avatar">
+      <Avatar cfg={cfg} pose={pose} />
+    </CharacterStage>
+  );
+}
 
 const NICE: Record<string, string> = { auto: 'Matching', maryjanes: 'Mary Janes', sunhat: 'Sun hat', none: 'None' };
 const nice = (v: string) => NICE[v] ?? v;
 
 /** A labelled grid of illustrated option tiles. */
-function Choices<T extends string>({ label, values, value, onPick, thumb }: { label: string; values: readonly T[]; value: T; onPick: (v: T) => void; thumb: (v: T) => ReactNode }) {
+function Choices<T extends string>({ label, values, value, onPick, thumb, badge }: { label: string; values: readonly T[]; value: T; onPick: (v: T) => void; thumb: (v: T) => ReactNode; badge?: (v: T) => ReactNode }) {
   return (
     <fieldset>
       <legend className="mb-2 text-sm font-extrabold text-muted">{label}</legend>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2.5">
         {values.map((v) => (
-          <OptionTile key={v} label={nice(v)} selected={value === v} onClick={() => onPick(v)}>
+          <OptionTile key={v} label={nice(v)} selected={value === v} onClick={() => onPick(v)} badge={badge?.(v)}>
             {thumb(v)}
           </OptionTile>
         ))}
@@ -196,24 +201,41 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
   const set = (p: Partial<AvatarConfig>) => onChange({ ...value, ...p });
   const [tab, setTab] = useState<Section>('hair');
   const [pose, setPose] = useState(PREVIEW_POSES[0]);
+  // Plus wardrobe: what you were wearing when you opened the editor stays yours (fair downgrade);
+  // choosing a different Plus piece needs Plus. The server enforces the same rule on save.
+  const hasPlus = useHasPlus();
+  const [orig] = useState(value);
+  const origOf = (k: WardrobeKind): string | undefined => (k === 'hat' ? wornHat(orig) : k === 'glasses' ? wornGlasses(orig) : (orig[k] as string | undefined));
+  const locked = (k: WardrobeKind, v: string) => isPlus(k, v) && !hasPlus && origOf(k) !== v;
+  const badge = (k: WardrobeKind) => (v: string) => (isPlus(k, v) ? <PlusBadge className="absolute left-1 top-1" size={20} locked={locked(k, v)} /> : undefined);
+  const choose = (k: WardrobeKind, v: string, apply: () => void) => {
+    if (locked(k, v)) {
+      const preview = { ...value, [k]: v, ...(k === 'hat' || k === 'glasses' ? { accessory: 'none' as const } : {}) } as AvatarConfig;
+      const label = nice(v);
+      plusGate(k, v, { title: `${label.charAt(0).toUpperCase()}${label.slice(1)} ${k === 'expression' ? 'face' : k === 'hair' ? 'hairstyle' : k}`, preview: <PreviewStage cfg={preview} pose="wave" className="h-72 w-56" /> });
+      return;
+    }
+    apply();
+  };
+  const freeOnly = <T extends string>(k: WardrobeKind, xs: readonly T[]) => (hasPlus ? xs : xs.filter((x) => !isPlus(k, x)));
 
   const shuffle = () =>
     onChange({
       skin: pick(SKIN_TONES),
-      hair: pick(HAIR_STYLES),
+      hair: pick(freeOnly('hair', HAIR_STYLES)),
       hairColor: pick(HAIR_COLORS),
-      outfit: pick(OUTFITS),
+      outfit: pick(freeOnly('outfit', OUTFITS)),
       outfitColor: pick(OUTFIT_COLORS),
       accessory: pick(ACCESSORIES.filter((a) => a !== 'glasses' && a !== 'beanie')),
-      expression: pick(EXPRESSIONS),
+      expression: pick(freeOnly('expression', EXPRESSIONS)),
       bottom: pick(BOTTOMS),
       bottomColor: pick(BOTTOM_COLORS),
       shoes: pick(SHOE_STYLES),
       shoeColor: pick(ACCENT_COLORS),
-      hat: Math.random() < 0.5 ? 'none' : pick(HATS),
+      hat: Math.random() < 0.5 ? 'none' : pick(freeOnly('hat', HATS)),
       hatColor: pick(ACCENT_COLORS),
-      glasses: Math.random() < 0.6 ? 'none' : pick(GLASSES),
-      bag: Math.random() < 0.5 ? 'none' : pick(BAGS),
+      glasses: Math.random() < 0.6 ? 'none' : pick(freeOnly('glasses', GLASSES)),
+      bag: Math.random() < 0.5 ? 'none' : pick(freeOnly('bag', BAGS)),
       bagColor: pick(ACCENT_COLORS),
       eyes: pick(EYE_STYLES),
       eyeColor: pick(EYE_COLORS),
@@ -224,11 +246,10 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
   const legacyClear = (kind: 'beanie' | 'glasses') => (value.accessory === kind ? { accessory: 'none' as const } : {});
 
   return (
-    <DollThumbProvider>
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(240px,320px)_1fr]">
       {/* live preview */}
       <div className="flex flex-col gap-3 lg:sticky lg:top-4">
-        <DollStage cfg={value} pose={pose.id} seated={!!pose.seated} night={pose.id === 'sleep'} className="aspect-[4/5] w-full shadow-soft" />
+        <PreviewStage cfg={value} pose={pose.pose} className="aspect-[4/5] w-full shadow-soft" />
         <div role="group" aria-label="Preview pose" className="flex flex-wrap justify-center gap-1.5">
           {PREVIEW_POSES.map((p) => (
             <button
@@ -268,7 +289,7 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
               <legend className="mb-2 text-sm font-extrabold text-muted">Hairstyle</legend>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2.5">
                 {HAIR_STYLES.map((h) => (
-                  <OptionTile key={h} label={h} selected={value.hair === h} onClick={() => set({ hair: h })}>
+                  <OptionTile key={h} label={h} selected={value.hair === h} onClick={() => choose('hair', h, () => set({ hair: h }))} badge={badge('hair')(h)}>
                     <Thumb cfg={{ ...value, hair: h, accessory: 'none', hat: 'none' }} frame="head" />
                   </OptionTile>
                 ))}
@@ -284,7 +305,7 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
               <legend className="mb-2 text-sm font-extrabold text-muted">Expression</legend>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2.5">
                 {EXPRESSIONS.map((e) => (
-                  <OptionTile key={e} label={e} selected={value.expression === e} onClick={() => set({ expression: e })}>
+                  <OptionTile key={e} label={e} selected={value.expression === e} onClick={() => choose('expression', e, () => set({ expression: e }))} badge={badge('expression')(e)}>
                     <Thumb cfg={{ ...value, expression: e }} frame="face" />
                   </OptionTile>
                 ))}
@@ -302,7 +323,7 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
               <legend className="mb-2 text-sm font-extrabold text-muted">Outfit</legend>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2.5">
                 {OUTFITS.map((o) => (
-                  <OptionTile key={o} label={o} selected={value.outfit === o} onClick={() => set({ outfit: o })}>
+                  <OptionTile key={o} label={o} selected={value.outfit === o} onClick={() => choose('outfit', o, () => set({ outfit: o }))} badge={badge('outfit')(o)}>
                     <Thumb cfg={{ ...value, outfit: o, accessory: value.accessory === 'scarf' ? 'none' : value.accessory }} frame="body" />
                   </OptionTile>
                 ))}
@@ -329,10 +350,10 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
 
         {tab === 'extras' && (
           <>
-            <Choices label="Hat" values={HATS} value={hat} onPick={(v) => set({ hat: v, ...legacyClear('beanie') })} thumb={(v) => <Thumb cfg={{ ...value, hat: v, accessory: 'none' }} frame="head" />} />
+            <Choices label="Hat" values={HATS} value={hat} badge={badge('hat')} onPick={(v) => choose('hat', v, () => set({ hat: v, ...legacyClear('beanie') }))} thumb={(v) => <Thumb cfg={{ ...value, hat: v, accessory: 'none' }} frame="head" />} />
             {hat !== 'none' && <Swatches label="Hat color" values={ACCENT_COLORS} value={value.hatColor ?? ''} onChange={(hatColor) => set({ hatColor })} />}
-            <Choices label="Glasses" values={GLASSES} value={glasses} onPick={(v) => set({ glasses: v, ...legacyClear('glasses') })} thumb={(v) => <Thumb cfg={{ ...value, glasses: v, hat: 'none', accessory: 'none' }} frame="face" />} />
-            <Choices label="Bag" values={BAGS} value={value.bag ?? 'none'} onPick={(bag) => set({ bag })} thumb={(v) => <Thumb cfg={{ ...value, bag: v }} frame="full" />} />
+            <Choices label="Glasses" values={GLASSES} value={glasses} badge={badge('glasses')} onPick={(v) => choose('glasses', v, () => set({ glasses: v, ...legacyClear('glasses') }))} thumb={(v) => <Thumb cfg={{ ...value, glasses: v, hat: 'none', accessory: 'none' }} frame="face" />} />
+            <Choices label="Bag" values={BAGS} value={value.bag ?? 'none'} badge={badge('bag')} onPick={(bag) => choose('bag', bag, () => set({ bag }))} thumb={(v) => <Thumb cfg={{ ...value, bag: v }} frame="full" />} />
             {(value.bag ?? 'none') !== 'none' && <Swatches label="Bag color" values={ACCENT_COLORS} value={value.bagColor ?? ''} onChange={(bagColor) => set({ bagColor })} />}
             <Choices
               label="Little extras"
@@ -343,9 +364,8 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
             />
           </>
         )}
-        <p className="text-xs text-muted">Every style is free — mix and match as often as you like.</p>
+        <p className="text-xs text-muted">Mix and match as often as you like. Pieces with a little star and lock are StudyLand Plus: you can preview them any time.</p>
       </div>
     </div>
-    </DollThumbProvider>
   );
 }

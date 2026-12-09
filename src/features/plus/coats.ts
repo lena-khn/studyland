@@ -1,6 +1,6 @@
 /**
  * Companion coats: StudyLand Plus editions of your companion. A coat is a fur
- * colour drawn by the same companion art (2D and 3D), so every companion can
+ * colour drawn by the same 2D plush companion art, so every companion can
  * wear any coat and nothing new has to be learnt about them.
  */
 export interface Coat {

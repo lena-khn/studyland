@@ -30,7 +30,7 @@ import { BootSettled, SceneLoader, sceneFor } from '@/features/loading';
  * inside My Land; Study Rooms and Messages live inside Community.
  */
 export const NAV: Array<{ to: string; label: string; icon: NavIconName; glyph: LucideIcon; end?: boolean; group: 'primary' | 'secondary' | 'settings'; tint: string; match?: string[] }> = [
-  { to: '/app', label: 'My Land', icon: 'home', glyph: House, end: true, group: 'primary', tint: '#dfe7d9', match: ['/app/build', '/app/upgrades', '/app/companions', '/app/avatar'] },
+  { to: '/app', label: 'My Land', icon: 'home', glyph: House, end: true, group: 'primary', tint: '#dfe7d9', match: ['/app/build', '/app/upgrades', '/app/exterior', '/app/companions', '/app/avatar'] },
   { to: '/app/focus', label: 'Focus', icon: 'focus', glyph: Timer, group: 'primary', tint: '#f2e4bb' },
   { to: '/app/town', label: 'Town', icon: 'town', glyph: MapIcon, group: 'primary', tint: '#d5e3e6' },
   { to: '/app/community', label: 'Together', icon: 'community', glyph: Users, group: 'primary', tint: '#ecd6d2', match: ['/app/study'] },
@@ -49,6 +49,7 @@ const THEME_ZONE: Record<LandTheme, ZoneId> = { meadow: 'meadow', blossom: 'gard
 const ROUTE_ZONE: Array<[prefix: string, zone: ZoneId]> = [
   ['/app/build', 'plot'],
   ['/app/upgrades', 'plot'],
+  ['/app/exterior', 'plot'],
   ['/app/town', 'village'],
   ['/app/showcase', 'village'],
   ['/app/community', 'village'],
@@ -332,7 +333,7 @@ function TopBar() {
           {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-terra px-1 text-[10px] font-bold text-white ring-2 ring-card">{unread > 9 ? '9+' : unread}</span>}
         </Link>
         <Link to="/app/profile" className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-sky ring-[1.5px] ring-[var(--sl-outline)] transition-opacity hover:opacity-90" aria-label={`Profile${name ? ` of ${name}` : ''}`}>
-          <svg viewBox="-16 -62 32 40" width={36} height={36} aria-hidden>
+          <svg viewBox="-19 -57 38 48" width={36} height={36} aria-hidden>
             <Avatar cfg={avatar} />
           </svg>
         </Link>
@@ -521,7 +522,7 @@ export function WorldStatus({ className }: { className?: string }) {
         {unread > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-terra ring-2 ring-card" aria-hidden />}
       </Link>
       <Link to="/app/profile" className="grid h-10 w-10 place-items-center overflow-hidden rounded-[0.7rem] bg-sky/70 transition-opacity hover:opacity-90" aria-label={`Profile${name ? ` of ${name}` : ''}`}>
-        <svg viewBox="-16 -62 32 40" width={38} height={38} aria-hidden>
+        <svg viewBox="-19 -57 38 48" width={38} height={38} aria-hidden>
           <Avatar cfg={avatar} />
         </svg>
       </Link>

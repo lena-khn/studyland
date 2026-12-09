@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { CheckCheck, Settings, Trash2 } from 'lucide-react';
 import { useGame, type NotifType } from '@/stores/game';
-import { Button, EmptyState, PageHeader } from '@/components/ui';
+import { Button, PageHeader } from '@/components/ui';
+import { CommunityEmpty } from '@/features/community/Empty';
 import { NavIcon, type NavIconName } from '@/components/illustrations';
 import { cn } from '@/lib/utils';
 
@@ -44,7 +45,7 @@ export default function NotificationsPage() {
         }
       />
       {list.length === 0 ? (
-        <EmptyState title="All quiet in the garden" body="Nothing new right now. Enjoy the calm — we’ll tap you on the shoulder when something blooms." />
+        <CommunityEmpty kind="notifications" />
       ) : (
         <ul className="flex flex-col gap-3">
           {list.map((n) => {

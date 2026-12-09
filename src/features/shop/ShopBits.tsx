@@ -23,6 +23,9 @@ export const CATEGORY_TINT: Record<Category, string> = {
   roof: '#fde9d9',
   stairs: '#f6ecdc',
   paint: '#ece5fb',
+  facade: '#f6ecdc',
+  roofcolor: '#fde9d9',
+  exdecor: '#e3f4dd',
   upgrade: '#e1f2fa',
 };
 

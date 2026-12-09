@@ -5,12 +5,13 @@ import { usePlus } from '@/stores/plus';
 import { uid } from '@/lib/utils';
 import { emptyWallet, grant, spend, type RewardKind, type RewardResult, type Wallet } from '@/game/economy';
 import { ECONOMY, levelFromXp } from '@/game/config';
-import { CATALOG_BY_ID, LAND_UPGRADES, getItem } from '@/engine/catalog';
+import { CATALOG_BY_ID, LAND_UPGRADES, getItem, isOneTime } from '@/engine/catalog';
 import { placedCounts } from '@/engine/layout';
 import { emptyHouse, starterPlots, type HouseLayout } from '@/engine/types';
 import { canBuyBlocks, quote, withBlocks, type BlockKey } from '@/engine/land';
 import { DEFAULT_AVATAR, type AvatarConfig, type CompanionKind } from '@/assets/characters';
 import { cloud } from '@/services/cloud';
+import { isPlus } from '@/game/plans';
 
 export type NotifType = 'session' | 'break' | 'deadline' | 'exam' | 'achievement' | 'friend' | 'unlock' | 'weekly' | 'system';
 export interface Notif {
@@ -78,6 +79,8 @@ interface GameState {
   undo: () => void;
   redo: () => void;
   setPaint: (paintId: string) => { ok: boolean; reason?: string };
+  /** Apply house-wide exterior choices (paint, wall material, roof colour, decorations). Everything must be owned. */
+  setExterior: (patch: { paint?: string; facade?: string; roofColor?: string | null; decor?: string[] }) => { ok: boolean; reason?: string };
   unlockAchievement: (id: string, title: string, points: number) => void;
   notify: (n: Omit<Notif, 'id' | 'at' | 'read'>) => void;
   markAllRead: () => void;
@@ -107,7 +110,7 @@ const initial = () => ({
   companionsOwned: [] as CompanionKind[],
   accessoriesOwned: [] as string[],
   wallet: emptyWallet(),
-  owned: { 'paint-cream': 1 } as Record<string, number>,
+  owned: { 'paint-cream': 1, 'facade-siding': 1 } as Record<string, number>,
   house: emptyHouse(6),
   freshLand: [] as BlockKey[],
   snapshots: [] as HouseSnapshot[],
@@ -176,8 +179,8 @@ export const useGame = create<GameState>()(
         const req = meetsRequirement(itemId, s.owned, s.wallet.xp);
         if (!req.ok) return req;
         if (item.retired) return { ok: false, reason: 'Land now grows block by block — open Build mode → Land.' };
-        if ((item.category === 'upgrade' || item.category === 'paint') && s.owned[itemId]) return { ok: false, reason: 'Already unlocked.' };
-        const q = item.category === 'upgrade' || item.category === 'paint' ? 1 : Math.max(1, Math.min(50, Math.floor(qty)));
+        if (isOneTime(item) && s.owned[itemId]) return { ok: false, reason: 'Already unlocked.' };
+        const q = isOneTime(item) ? 1 : Math.max(1, Math.min(50, Math.floor(qty)));
         const cost = item.price * q;
         const r = spend(s.wallet, cost, `${item.name}${q > 1 ? ` ×${q}` : ''}`, uid('txn'), uid('buy'));
         if (!r.ok) return r;
@@ -212,6 +215,8 @@ export const useGame = create<GameState>()(
       buyCompanion: (kind, price) => {
         const s = get();
         if (s.companionsOwned.includes(kind)) return { ok: false, reason: 'Already adopted.' };
+        // Plus species need Plus to adopt (the server checks this again in purchase_item)
+        if (isPlus('companion', kind) && !usePlus.getState().ent.plus) return { ok: false, reason: PLUS_REASON };
         const r = spend(s.wallet, price, `Adopted ${COMPANION_NAMES[kind]}`, uid('txn'), `companion:${kind}`);
         if (!r.ok) return r;
         set({ wallet: r.wallet, companionsOwned: [...s.companionsOwned, kind] });
@@ -297,6 +302,21 @@ export const useGame = create<GameState>()(
         return { ok: true };
       },
 
+      setExterior: (patch) => {
+        const s = get();
+        const free = (id: string) => getItem(id)?.price === 0;
+        const ids = [patch.paint, patch.facade, patch.roofColor ?? undefined, ...(patch.decor ?? [])].filter((v): v is string => !!v);
+        for (const id of ids) if (!s.owned[id] && !free(id)) return { ok: false, reason: `Unlock ${getItem(id)?.name ?? id} first.` };
+        const next = { ...s.house };
+        if (patch.paint) next.paint = patch.paint;
+        if (patch.facade) next.facade = patch.facade === 'facade-siding' ? undefined : patch.facade;
+        if (patch.roofColor !== undefined) next.roofColor = patch.roofColor ?? undefined;
+        if (patch.decor) next.decor = patch.decor.length ? [...patch.decor] : undefined;
+        set({ house: next, past: [...s.past.slice(-49), s.house], future: [] });
+        cloud.saveHouse(next);
+        return { ok: true };
+      },
+
       unlockAchievement: (id, title, points) => {
         if (get().achievements[id]) return;
         set({ achievements: { ...get().achievements, [id]: Date.now() } });
@@ -316,11 +336,13 @@ export const useGame = create<GameState>()(
     }),
     {
       name: 'sl-game',
-      version: 2,
+      version: 3,
       // v2: land became block-based. Existing square plots keep every tile they had.
       migrate: (persisted, version) => {
         const p = (persisted ?? {}) as Partial<GameState>;
         if (version < 2 && p.house && !p.house.plots) p.house = { ...p.house, plots: starterPlots(p.house.land || 8) };
+        // v3: separate exterior categories; everyone starts with lap siding
+        if (version < 3 && p.owned && !p.owned['facade-siding']) p.owned = { ...p.owned, 'facade-siding': 1 };
         return p as GameState;
       },
       storage: createJSONStorage(() => idbStorage),

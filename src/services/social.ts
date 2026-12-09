@@ -422,6 +422,9 @@ export interface Channel {
   description: string;
   read_only: boolean;
   min_age_group: string | null;
+  /** false for older corners kept readable outside the main list (migration 0022) */
+  featured?: boolean;
+  sort?: number;
 }
 export interface Post {
   id: string;
@@ -434,7 +437,7 @@ export interface Post {
   author_avatar: unknown;
   body: string;
   kind: 'post' | 'showcase' | 'achievement';
-  attachment: { house?: HouseLayout; achievement?: string } | null;
+  attachment: { house?: HouseLayout; achievement?: string; prompt?: string } | null;
   pinned: boolean;
   created_at: string;
   reply_count: number;
@@ -484,6 +487,35 @@ export const community = {
     return () => {
       void supabase?.removeChannel(ch);
     };
+  },
+};
+
+/**
+ * Official StudyLand starters: welcome notes, guides, announcements, prompts and polls,
+ * published by the team (never under a user account). Counts are real: answers are posts
+ * that reference the prompt, poll results are real votes, both from the reader's age group.
+ */
+export interface Starter {
+  id: string;
+  channel_slug: string;
+  kind: 'welcome' | 'announcement' | 'guide' | 'prompt' | 'poll';
+  title: string;
+  body: string;
+  poll_options: string[] | null;
+  pinned: boolean;
+  sort: number;
+  answers: number;
+  poll_counts: Record<string, number> | null;
+  my_vote: number | null;
+}
+export const starters = {
+  async list(): Promise<Starter[]> {
+    const { client } = sb();
+    return check(await client.rpc('community_starters_feed')) as Starter[];
+  },
+  async vote(id: string, option: number) {
+    const { client } = sb();
+    check(await client.rpc('vote_starter_poll', { p_starter: id, p_option: option }));
   },
 };
 

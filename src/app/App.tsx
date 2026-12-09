@@ -27,6 +27,7 @@ const Onboarding = lazy(() => import('@/pages/app/OnboardingPage'));
 const Home = lazy(() => import('@/pages/app/HomePage'));
 const Build = lazy(() => import('@/pages/app/BuildPage'));
 const Upgrades = lazy(() => import('@/pages/app/UpgradesPage'));
+const Exterior = lazy(() => import('@/pages/app/ExteriorPage'));
 const Town = lazy(() => import('@/pages/app/TownPage'));
 const Focus = lazy(() => import('@/pages/app/FocusPage'));
 const StudyRoom = lazy(() => import('@/pages/app/StudyRoomPage'));
@@ -55,12 +56,14 @@ const PlusPage = lazy(() => import('@/pages/app/PlusPages').then((m) => ({ defau
 const PlusCheckout = lazy(() => import('@/pages/app/PlusPages').then((m) => ({ default: m.CheckoutPage })));
 const PlusSuccess = lazy(() => import('@/pages/app/PlusPages').then((m) => ({ default: m.PaymentSuccessPage })));
 const PlusNotCompleted = lazy(() => import('@/pages/app/PlusPages').then((m) => ({ default: m.PaymentNotCompletedPage })));
+const PublicPricing = lazy(() => import('@/pages/public/PricingPage'));
 const Subscription = lazy(() => import('@/pages/app/PlusPages').then((m) => ({ default: m.SubscriptionPage })));
 // development-only art check for the study café; tree-shaken from production builds
 const SceneGallery = import.meta.env.DEV ? lazy(() => import('@/pages/dev/SceneGallery')) : null;
-const DollLab = import.meta.env.DEV ? lazy(() => import('@/pages/dev/DollLab')) : null;
+const PlushLab = import.meta.env.DEV ? lazy(() => import('@/pages/dev/PlushLab')) : null;
 const UiGallery = import.meta.env.DEV ? lazy(() => import('@/pages/dev/UiGallery')) : null;
 const LoaderLab = import.meta.env.DEV ? lazy(() => import('@/pages/dev/LoaderLab')) : null;
+const RoofLab = import.meta.env.DEV ? lazy(() => import('@/pages/dev/RoofLab')) : null;
 
 const STORES = [useGame, useTimer, usePlan, useSettings, useSound];
 
@@ -145,6 +148,10 @@ function Routed() {
             <Route path="/terms" element={<Legal doc="terms" />} />
             <Route path="/guidelines" element={<Legal doc="guidelines" />} />
             <Route path="/about" element={<Legal doc="about" />} />
+            <Route path="/pricing" element={<PublicPricing />} />
+            <Route path="/refunds" element={<Legal doc="refunds" />} />
+            <Route path="/subscription" element={<Legal doc="subscription" />} />
+            <Route path="/contact" element={<Navigate to="/about#contact" replace />} />
             <Route path="/visit" element={<Visit />} />
             <Route path="/maintenance" element={<Maintenance />} />
             <Route path="/login" element={<Auth mode="login" />} />
@@ -155,9 +162,10 @@ function Routed() {
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/join/:token" element={<JoinInvite />} />
             {SceneGallery && <Route path="/dev/study-scene" element={<SceneGallery />} />}
-            {DollLab && <Route path="/dev/dolls" element={<DollLab />} />}
+            {PlushLab && <Route path="/dev/plush" element={<PlushLab />} />}
             {UiGallery && <Route path="/dev/ui" element={<UiGallery />} />}
             {LoaderLab && <Route path="/dev/loaders" element={<LoaderLab />} />}
+            {RoofLab && <Route path="/dev/roofs" element={<RoofLab />} />}
             <Route
               path="/app"
               element={
@@ -169,6 +177,7 @@ function Routed() {
               <Route index element={<Home />} />
               <Route path="build" element={<Build />} />
               <Route path="upgrades" element={<Upgrades />} />
+              <Route path="exterior" element={<Exterior />} />
               <Route path="town" element={<Town />} />
               <Route path="focus" element={<Focus />} />
               <Route path="study/:id" element={<StudyRoom />} />

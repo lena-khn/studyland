@@ -65,7 +65,7 @@ export default function ProfilePage() {
         <div className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-[70%] rounded-[50%] bg-mint/70" aria-hidden />
         <div className="relative flex flex-wrap items-center gap-6">
           <div className="grid h-32 w-32 shrink-0 place-items-center rounded-full bg-peach shadow-[inset_0_-6px_0_rgba(57,71,62,.06)] ring-4 ring-white">
-            <svg viewBox="-20 -64 40 66" width={104} height={160} aria-hidden className="anim-breathe">
+            <svg viewBox="-23 -61 46 64" width={104} height={160} aria-hidden className="anim-breathe">
               <Avatar cfg={avatar} />
             </svg>
           </div>

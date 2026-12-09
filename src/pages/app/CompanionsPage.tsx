@@ -12,6 +12,7 @@ import { CritterArt } from '@/assets/critters';
 import { COATS } from '@/features/plus/coats';
 import { PlusBadge, PlusStar } from '@/features/plus/PlusMark';
 import { plusGate, useHasPlus } from '@/stores/plus';
+import { isPlus } from '@/game/plans';
 
 const ACCESSORIES = [
   { id: 'none', name: 'None', price: 0 },
@@ -165,7 +166,7 @@ export default function CompanionsPage() {
                     setCompanion({ coat: c.id });
                     setMsg(null);
                   }}
-                  badge={!hasPlus ? <PlusBadge size={20} /> : undefined}
+                  badge={!hasPlus ? <PlusBadge size={20} locked={companion.coat !== c.id} /> : <PlusBadge size={20} />}
                 >
                   <svg viewBox="-17 -33 34 34" className="h-16 w-16 rounded-2xl bg-card" aria-hidden>
                     <Companion kind={companion.kind} mood="idle" accessory={companion.accessory} coat={c.id} />
@@ -189,6 +190,10 @@ export default function CompanionsPage() {
           {COMPANIONS.map((c) => {
             const has = ownedList.includes(c.kind);
             const active = companion.kind === c.kind;
+            const plusKind = isPlus('companion', c.kind);
+            // Plus species: adopting, or switching back to one you adopted while on Plus, needs Plus
+            const plusLocked = plusKind && !hasPlus && !active;
+            const gate = () => plusGate('companion', c.kind, { title: c.name, preview: <CritterArt kind={c.kind as CompanionKind} mood="happy" size={220} /> });
             return (
               <li key={c.kind}>
                 <Card className={cn('flex h-full flex-col items-center gap-2 p-4 text-center transition-transform hover:-translate-y-0.5', active && 'ring-2 ring-[var(--sl-green-deep)]')}>
@@ -197,16 +202,24 @@ export default function CompanionsPage() {
                       <ellipse cx={0} cy={1.5} rx={18} ry={4.5} fill="#9ddc7f" opacity={0.55} />
                       <Companion kind={c.kind as CompanionKind} mood={active ? 'happy' : has ? 'idle' : 'sleep'} accessory={active ? companion.accessory : undefined} />
                     </svg>
-                    {!has && (
-                      <span className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-card text-muted shadow-soft" aria-label="Not adopted yet">
-                        <Lock size={14} />
-                      </span>
+                    {plusKind ? (
+                      <PlusBadge className="absolute right-2 top-2" size={24} locked={plusLocked} />
+                    ) : (
+                      !has && (
+                        <span className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-card text-muted shadow-soft" aria-label="Not adopted yet">
+                          <Lock size={14} />
+                        </span>
+                      )
                     )}
                   </div>
                   <h3 className="text-base">{c.name}</h3>
                   <p className="flex-1 text-xs text-muted">{c.blurb}</p>
                   {active ? (
                     <Pill tone="sage">With you now</Pill>
+                  ) : plusLocked ? (
+                    <Button size="sm" variant="secondary" onClick={gate}>
+                      <PlusStar size={14} title={null} /> {has ? 'choose with plus' : 'unlock with plus'}
+                    </Button>
                   ) : has ? (
                     <Button size="sm" variant="secondary" onClick={() => setCompanion({ kind: c.kind, name: c.name.split(' ')[0] })}>
                       Choose

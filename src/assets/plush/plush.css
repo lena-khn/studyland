@@ -1,0 +1,30 @@
+/* Plush characters: subtle idle life. Every class here pauses for reduced motion. */
+.pl-blink { animation: pl-blink 5.2s infinite; transform-box: fill-box; transform-origin: center; }
+.pl-blink-b { animation-delay: -2.3s; animation-duration: 6.1s; }
+@keyframes pl-blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(0.12); } }
+
+.pl-idle { animation: pl-idle 3.8s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes pl-idle { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-0.6px) scale(1.006, 0.994); } }
+
+.pl-bounce { animation: pl-bounce 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes pl-bounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-1.6px); } 55% { transform: translateY(-1.2px); } }
+
+.pl-fidget { animation: pl-fidget 4.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0%; }
+.pl-fidget-b { animation-delay: -2.1s; }
+@keyframes pl-fidget { 0%, 70%, 100% { transform: rotate(0); } 80% { transform: rotate(-7deg); } 90% { transform: rotate(4deg); } }
+
+.pl-tilt { animation: pl-tilt 7s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 90%; }
+@keyframes pl-tilt { 0%, 60%, 100% { transform: rotate(0); } 70%, 85% { transform: rotate(-3deg); } }
+
+/* expression swap: the second face shows for a moment every ~11 s */
+.pl-face-a { animation: pl-face-a 11s infinite; }
+.pl-face-b { animation: pl-face-b 11s infinite; opacity: 0; }
+@keyframes pl-face-a { 0%, 78%, 92%, 100% { opacity: 1; } 80%, 90% { opacity: 0; } }
+@keyframes pl-face-b { 0%, 78%, 92%, 100% { opacity: 0; } 80%, 90% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-blink, .pl-idle, .pl-bounce, .pl-fidget, .pl-tilt, .pl-face-a { animation: none !important; }
+  .pl-face-b { animation: none !important; opacity: 0; }
+}
+.reduce-motion .pl-blink, .reduce-motion .pl-idle, .reduce-motion .pl-bounce, .reduce-motion .pl-fidget, .reduce-motion .pl-tilt, .reduce-motion .pl-face-a { animation: none !important; }
+.reduce-motion .pl-face-b { animation: none !important; opacity: 0; }

@@ -300,21 +300,21 @@ export function ChapterCustomize() {
             <Group title="Hair">
               {HAIR.map(([h, c], i) => (
                 <Chip key={h} on={hair === i} label={`${h} hair`} onClick={() => { setHair(i); react('toy'); }}>
-                  <svg viewBox="-18 -66 36 30" className="h-full w-full"><Avatar cfg={{ ...DEFAULT_AVATAR, hair: h, hairColor: c }} /></svg>
+                  <svg viewBox="-22 -62 44 36" className="h-full w-full"><Avatar cfg={{ ...DEFAULT_AVATAR, hair: h, hairColor: c }} /></svg>
                 </Chip>
               ))}
             </Group>
             <Group title="Outfit">
               {OUTFIT.map(([o, c], i) => (
                 <Chip key={o} on={outfit === i} label={o} onClick={() => { setOutfit(i); react('toy'); }}>
-                  <svg viewBox="-18 -42 36 36" className="h-full w-full"><Avatar cfg={{ ...DEFAULT_AVATAR, outfit: o, outfitColor: c }} /></svg>
+                  <svg viewBox="-17 -35 34 34" className="h-full w-full"><Avatar cfg={{ ...DEFAULT_AVATAR, outfit: o, outfitColor: c }} /></svg>
                 </Chip>
               ))}
             </Group>
             <Group title="Accessory">
               {EXTRA.map(([n, x], i) => (
                 <Chip key={n} on={extra === i} label={n === 'none' ? 'No accessory' : n} onClick={() => { setExtra(i); react('toy'); }}>
-                  {n === 'none' ? <span className="text-2xl font-extrabold text-[#1d2a24]/40">–</span> : <svg viewBox="-18 -70 36 32" className="h-full w-full"><Avatar cfg={{ ...DEFAULT_AVATAR, ...x }} /></svg>}
+                  {n === 'none' ? <span className="text-2xl font-extrabold text-[#1d2a24]/40">–</span> : <svg viewBox="-22 -67 44 38" className="h-full w-full"><Avatar cfg={{ ...DEFAULT_AVATAR, ...x }} /></svg>}
                 </Chip>
               ))}
             </Group>

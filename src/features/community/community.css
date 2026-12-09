@@ -1,0 +1,59 @@
+/*
+ * Community motion: one short, purposeful move per interaction. Everything here stops with
+ * prefers-reduced-motion and with the in-app reduced-motion setting (.reduce-motion).
+ */
+
+/* corner marks: a soft wiggle when their button is hovered or selected */
+.cm-figure { transform-box: fill-box; transform-origin: 50% 90%; transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+:is(button, a):hover > * > .cm-mark .cm-figure,
+:is(button, a):hover .cm-mark .cm-figure { transform: rotate(-6deg) scale(1.06); }
+[aria-current='true'] .cm-mark .cm-figure { animation: cm-hello 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes cm-hello { 0% { transform: scale(0.85, 1.12); } 55% { transform: scale(1.08, 0.94); } 100% { transform: none; } }
+
+/* sticker burst: the sticker hops off the post, drifts up and fades */
+.cs-burst { position: absolute; left: 50%; bottom: 100%; pointer-events: none; translate: -50% 0; }
+.cs-burst > svg { display: block; animation: cs-hop 0.9s cubic-bezier(0.25, 1.4, 0.5, 1) both; }
+@keyframes cs-hop {
+  0% { transform: translateY(10px) scale(0.3, 0.5); opacity: 0; }
+  25% { transform: translateY(-14px) scale(1.15, 0.9); opacity: 1; }
+  45% { transform: translateY(-22px) scale(0.95, 1.06) rotate(-6deg); }
+  100% { transform: translateY(-40px) scale(0.9) rotate(4deg); opacity: 0; }
+}
+.cs-spark { position: absolute; left: 50%; top: 40%; width: 5px; height: 5px; border-radius: 50%; background: var(--sl-honey); animation: cs-spark 0.6s ease-out both; }
+@keyframes cs-spark { from { transform: translate(0, 0) scale(0.4); opacity: 1; } to { transform: translate(var(--dx), -22px) scale(1); opacity: 0; } }
+
+/* a sticker pill pops when you add yours */
+.cs-pill[aria-pressed='true'] > svg { animation: cs-press 0.45s cubic-bezier(0.3, 1.7, 0.5, 1); }
+@keyframes cs-press { 0% { transform: scale(0.6); } 60% { transform: scale(1.2) rotate(-8deg); } 100% { transform: none; } }
+
+/* the sticker drawer slides open from the footer */
+.cs-drawer { animation: cs-drawer 0.28s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes cs-drawer { from { opacity: 0; transform: translateY(4px) scale(0.97); } }
+
+/* win bloom: stem grows, leaf unfurls, the flower opens */
+.cs-bloom .cs-bloom-stem { stroke-dasharray: 14; stroke-dashoffset: 14; transition: stroke-dashoffset 0.45s ease-out 0.1s; }
+.cs-bloom .cs-bloom-leaf { transform-box: fill-box; transform-origin: 100% 100%; transform: scale(0); transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) 0.35s; }
+.cs-bloom .cs-bloom-head > * { transform-box: fill-box; }
+.cs-bloom .cs-bloom-head { transform-box: fill-box; transform-origin: 50% 50%; scale: 0; transition: scale 0.55s cubic-bezier(0.3, 1.7, 0.5, 1) 0.5s; }
+.cs-bloom.is-on .cs-bloom-stem { stroke-dashoffset: 0; }
+.cs-bloom.is-on .cs-bloom-leaf { transform: none; }
+.cs-bloom.is-on .cs-bloom-head { scale: 1; }
+
+/* mascots in the prompt band: a slow breath and a blink, nothing more */
+.cc-breathe { transform-box: fill-box; transform-origin: 50% 100%; animation: cc-breathe 4.2s ease-in-out infinite; }
+@keyframes cc-breathe { 50% { transform: scale(1.02, 0.985); } }
+
+/* poll bars grow to their real share */
+.cp-bar { transform-origin: 0 50%; animation: cp-grow 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes cp-grow { from { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-figure, .cs-bloom *, .cp-bar, .cc-breathe, .cs-drawer, .cs-pill > svg, [aria-current='true'] .cm-mark .cm-figure { animation: none !important; transition: none !important; }
+  .cs-bloom .cs-bloom-stem { stroke-dashoffset: 0; }
+  .cs-bloom .cs-bloom-leaf { transform: none; }
+  .cs-bloom .cs-bloom-head { scale: 1; }
+}
+.reduce-motion :is(.cm-figure, .cs-bloom *, .cp-bar, .cc-breathe, .cs-drawer, .cs-pill > svg) { animation: none !important; transition: none !important; }
+.reduce-motion .cs-bloom .cs-bloom-stem { stroke-dashoffset: 0; }
+.reduce-motion .cs-bloom .cs-bloom-leaf { transform: none; }
+.reduce-motion .cs-bloom .cs-bloom-head { scale: 1; }

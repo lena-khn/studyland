@@ -9,6 +9,10 @@
  *    and never runs ahead of what has actually loaded
  *  · ambient life is non-repeating: blinks and looks on random timers, the
  *    pour cycle varies, wind comes from the visitor's own pointer
+ *  · two companions share the work: the panda waters the tree while the llama
+ *    carries one piece of the StudyLand signpost across per real milestone
+ *    (SIGN_PIECES), and the name is painted on as the last stretch loads
+ *  · a butterfly drifts around the island and follows the cursor once it rests
  *
  * Exits
  *  · `clouds`: the tree blooms, the panda cheers, the camera pushes into the
@@ -17,7 +21,7 @@
  *  · `iris`: the same bloom, then the whole island folds into the centre of
  *    the screen, exactly where the landing hero's window irises open
  */
-import { C, CAN_GRIP, FLOWERS, HEART, LEAF_PATH, LEAVES, PANDA_AT, PETAL, PLANT_AT, PLANT_H, SPOUT_TIP } from './art';
+import { C, CAN_GRIP, FLOWERS, HEART, LEAF_PATH, LEAVES, LLAMA_AT, PANDA_AT, PETAL, PLANK_FROM, PLANT_AT, PLANT_H, SIGN_AT, SIGN_PAINT, SIGN_PIECES, SPOUT_TIP } from './art';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -100,7 +104,17 @@ export function createEngine(root: HTMLElement, opts: { reduced: () => boolean; 
     hang: q('vine-hang'),
     puffs: q<SVGSVGElement>('puffs'),
     msg: q<HTMLElement>('msg'),
+    llama: q('llama'),
+    llamaBody: q('llamaBody'),
+    llamaPlank: q('llamaPlank'),
+    signSway: q('signSway'),
+    fly: q('fly'),
+    flyTilt: q('flyTilt'),
+    wingL: q('wingL'),
+    wingR: q('wingR'),
   };
+  const pieces = [...root.querySelectorAll<SVGGElement>('[data-piece]')].sort((a, b) => Number(a.dataset.piece) - Number(b.dataset.piece));
+  const letters = [...root.querySelectorAll<SVGTSpanElement>('[data-letter]')];
   const leaves = [...root.querySelectorAll<SVGGElement>('[data-leaf]')];
   const blossoms = [...root.querySelectorAll<SVGGElement>('[data-blossom]')];
   const flowers = [...root.querySelectorAll<SVGGElement>('[data-flower]')];
@@ -164,6 +178,18 @@ export function createEngine(root: HTMLElement, opts: { reduced: () => boolean; 
   let wanderY = 0.3;
   const pour = { phase: 'rest' as 'rest' | 'tilt' | 'pour' | 'back', until: 1.2, nextDrop: 0 };
   let pandaClicks = 0;
+  // the llama builder and its signpost
+  const lsq = { x: new Spring(1, 300, 12), y: new Spring(1, 300, 12) };
+  const lhop = new Spring(0, 160, 13);
+  const signWob = new Spring(0, 120, 5);
+  const pieceS = SIGN_PIECES.map(() => new Spring(0, 240, 11));
+  const built = SIGN_PIECES.map(() => false);
+  const queued = SIGN_PIECES.map(() => false);
+  let nextFlight = 0;
+  let painted = 0;
+  const planks: Array<{ el: SVGGElement; i: number; age: number; dur: number }> = [];
+  // the butterfly
+  const fly = { x: new Spring(-150, 7, 3.4), y: new Spring(-120, 7, 3.4), wx: -150, wy: -120, nextAt: 0, seen: 0 };
   let puffRing: Array<{ a: number; r: number; d: number; c1: SVGCircleElement; c2: SVGCircleElement }> = [];
 
   const tween = (tw: Omit<Tween, 'age'>) => tweens.push({ ...tw, age: 0 });
@@ -180,7 +206,8 @@ export function createEngine(root: HTMLElement, opts: { reduced: () => boolean; 
   /* ── coordinates ── */
   function toStage(clientX: number, clientY: number) {
     const m = svg.getScreenCTM();
-    if (!m) return { x: 0, y: 0 };
+    // the exit folds the stage to scale 0, where the matrix has no inverse
+    if (!m || Math.abs(m.a * m.d - m.b * m.c) < 1e-9) return null;
     const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
     return { x: p.x, y: p.y };
   }
@@ -256,6 +283,41 @@ export function createEngine(root: HTMLElement, opts: { reduced: () => boolean; 
     extraFlowers.push({ node: g, x, y, s, phase: rand(0, 6) });
     for (let i = 0; i < 4; i++) spawn('spark', x, y - 16, { fill: C.gold, vx: rand(-70, 70), vy: rand(-110, -50), g: 200, life: 0.6, s: 0.5, vr: rand(-300, 300) });
   }
+  function pokeLlama() {
+    lsq.y.x = 0.8;
+    lsq.x.x = 1.16;
+    window.setTimeout(() => lhop.kick(-480), 80);
+    spawn('heart', LLAMA_AT.x - 14, LLAMA_AT.y - 76, { fill: C.pink, vy: -60, vx: rand(-14, 10), life: 1.1, s: 0.1, vr: rand(-30, 30) });
+  }
+  function pokeSign() {
+    signWob.kick(rand(0, 1) > 0.5 ? 140 : -140);
+    if (painted >= letters.length) for (let i = 0; i < 3; i++) spawn('spark', SIGN_AT.x + rand(-24, 24), SIGN_AT.y - 48, { fill: C.gold, vx: rand(-50, 50), vy: rand(-90, -40), g: 200, life: 0.6, s: 0.4, vr: rand(-300, 300) });
+  }
+  /** Carry piece `i` across: the llama hops and a plank arcs from its back onto the sign. */
+  function launchPiece(i: number) {
+    queued[i] = true;
+    if (reduced) {
+      built[i] = true;
+      pieceS[i].x = pieceS[i].t = 1;
+      return;
+    }
+    lsq.y.x = 0.84;
+    lsq.x.x = 1.12;
+    window.setTimeout(() => lhop.kick(-360), 60);
+    const node = document.createElementNS(SVGNS, 'g');
+    node.innerHTML = `<rect x="-14" y="-4" width="28" height="8" rx="3" fill="${C.plank}"/><rect x="-14" y="1.5" width="28" height="2.5" rx="1.2" fill="${C.plankShade}"/>`;
+    el.fx.appendChild(node);
+    planks.push({ el: node, i, age: 0, dur: 0.62 });
+  }
+  function landPiece(i: number) {
+    built[i] = true;
+    pieceS[i].t = 1;
+    pieceS[i].x = 0.35;
+    signWob.kick(i % 2 ? 60 : -60);
+    const y = SIGN_AT.y - (i === 0 ? 4 : i === 1 ? 40 : 54);
+    for (let k = 0; k < 5; k++) spawn('dot', SIGN_AT.x + rand(-20, 20), y, { fill: k % 2 ? '#fff' : C.stone, vx: rand(-60, 60), vy: rand(-70, -20), g: 260, life: 0.5, s: 0.4 });
+    if (i === SIGN_PIECES.length - 1) for (let k = 0; k < 6; k++) spawn(k % 2 ? 'petal' : 'spark', SIGN_AT.x + 22, SIGN_AT.y - 70, { fill: k % 2 ? C.pink : C.gold, vx: rand(-70, 70), vy: rand(-120, -50), g: 160, drag: 1.2, life: 1, s: k % 2 ? 1 : 0.4, vr: rand(-240, 240), flutter: k % 2 ? 2 : undefined });
+  }
   function pokeCloud(i: number) {
     const c = clouds[i];
     c.sy.x = 0.78;
@@ -280,9 +342,11 @@ export function createEngine(root: HTMLElement, opts: { reduced: () => boolean; 
     const kind = hit.dataset.hit;
     if (kind === 'panda') pokePanda();
     else if (kind === 'plant') pokePlant();
+    else if (kind === 'llama') pokeLlama();
+    else if (kind === 'sign') pokeSign();
     else if (kind === 'grass') {
       const p = toStage(e.clientX, e.clientY);
-      plantFlower(p.x - par.x.x * 10, p.y - (Math.sin(t * 1.1) * 5 + par.y.x * 6));
+      if (p) plantFlower(p.x - par.x.x * 10, p.y - (Math.sin(t * 1.1) * 5 + par.y.x * 6));
     } else if (kind === 'cloud') pokeCloud(Number(hit.dataset.i));
   };
   window.addEventListener('pointermove', onMove, { passive: true });
@@ -480,6 +544,91 @@ export function createEngine(root: HTMLElement, opts: { reduced: () => boolean; 
     });
     if (!reduced) el.hang.setAttribute('transform', `rotate(${(Math.sin(t * 1.2) * 3 + wind.x * 6).toFixed(2)} 128 98)`);
 
+    // the llama builder: one piece of the sign per real milestone, never ahead of progress
+    lsq.x.step(dt);
+    lsq.y.step(dt);
+    lhop.t = 0;
+    const lUp = lhop.x < -2;
+    lhop.step(dt);
+    if (lhop.x > 0) {
+      if (lUp && lhop.v > 200) {
+        lsq.y.x = 0.88;
+        lsq.x.x = 1.08;
+      }
+      lhop.x = 0;
+      lhop.v = Math.min(0, lhop.v);
+    }
+    if (started && intro.panda && status !== 'error') {
+      const due = SIGN_PIECES.findIndex((at, i) => !queued[i] && g >= at);
+      if (due >= 0 && (reduced || t >= nextFlight)) {
+        launchPiece(due);
+        nextFlight = t + 0.45;
+      }
+    }
+    for (let i = planks.length - 1; i >= 0; i--) {
+      const f = planks[i];
+      f.age += dt;
+      const u = clamp(f.age / f.dur);
+      const tx = SIGN_AT.x;
+      const ty = SIGN_AT.y - (f.i === 0 ? 30 : f.i === 1 ? 40 : 54);
+      const x = lerp(PLANK_FROM.x, tx, ease.inOutCubic(u));
+      const y = lerp(PLANK_FROM.y, ty, u) - Math.sin(u * Math.PI) * 46;
+      f.el.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(-u * 360 * (f.i === 0 ? 0.25 : 1)).toFixed(1)}) scale(${(1 - u * 0.3).toFixed(3)})`);
+      if (u >= 1) {
+        f.el.remove();
+        planks.splice(i, 1);
+        landPiece(f.i);
+      }
+    }
+    el.llamaPlank.style.opacity = queued.every(Boolean) && !planks.length ? '0' : '1';
+    el.llamaBody.setAttribute('transform', `translate(0 ${(lhop.x / LLAMA_AT.s).toFixed(2)}) scale(${lsq.x.x.toFixed(4)} ${lsq.y.x.toFixed(4)})`);
+    el.llama.style.opacity = String(intro.panda > 0 ? 1 : 0);
+    pieces.forEach((n, i) => {
+      const s = pieceS[i];
+      s.step(dt);
+      const v = Math.max(0, s.x);
+      n.style.opacity = built[i] ? '1' : '0';
+      n.setAttribute('transform', `${i === 3 ? 'translate(22 -56) ' : ''}scale(${(1 + (1 - Math.min(1, v)) * 0.3).toFixed(3)} ${v.toFixed(3)})`);
+    });
+    // the name is painted on letter by letter over the last stretch of loading
+    const want = built[1] ? Math.floor(letters.length * seg(g, SIGN_PAINT[0], SIGN_PAINT[1]) + 1e-6) : 0;
+    while (painted < want) {
+      letters[painted].style.opacity = '1';
+      if (!reduced) spawn('dot', SIGN_AT.x - 22 + painted * 5.4, SIGN_AT.y - 38, { fill: C.gold, vx: rand(-20, 20), vy: rand(-50, -20), g: 120, life: 0.4, s: 0.3 });
+      painted++;
+    }
+    signWob.step(dt);
+    el.signSway.setAttribute('transform', `rotate(${(signWob.x * 0.05 + (reduced ? 0 : wind.x * 2)).toFixed(2)} 0 0)`);
+
+    // the butterfly: wanders the island; follows a resting cursor
+    if (reduced) el.fly.style.opacity = '0';
+    else {
+      const sp = exitAt < 0 && pointer.active && t - pointer.lastMove < 4 ? toStage((pointer.x + 1) * 0.5 * innerWidth, (pointer.y + 1) * 0.5 * innerHeight) : null;
+      const near = !!sp;
+      if (sp) {
+        fly.x.t = clamp(sp.x + 18, -280, 280);
+        fly.y.t = clamp(sp.y - 16, -280, 200);
+      } else {
+        if (t > fly.nextAt) {
+          fly.nextAt = t + rand(1.8, 3.4);
+          fly.wx = rand(-160, 150);
+          fly.wy = rand(-170, 20);
+        }
+        fly.x.t = fly.wx;
+        fly.y.t = fly.wy;
+      }
+      fly.x.step(dt);
+      fly.y.step(dt);
+      const flap = Math.abs(Math.sin(t * (near ? 15 : 11)));
+      const fx = fly.x.x + Math.sin(t * 2.3) * 6;
+      const fy = fly.y.x + Math.sin(t * 3.1) * 8;
+      el.fly.setAttribute('transform', `translate(${fx.toFixed(2)} ${fy.toFixed(2)})`);
+      el.flyTilt.setAttribute('transform', `rotate(${clamp(fly.x.v * 0.25, -30, 30).toFixed(1)})`);
+      el.wingL.setAttribute('transform', `scale(${(0.25 + flap * 0.75).toFixed(3)} 1)`);
+      el.wingR.setAttribute('transform', `scale(${(0.25 + flap * 0.75).toFixed(3)} 1)`);
+      el.fly.style.opacity = String(clamp(intro.clouds) * (1 - cam.fold) * (cam.zoom > 0 ? 1 - cam.zoom : 1));
+    }
+
     // water drops (each lands on the soil and the plant takes a sip)
     for (let i = drops.length - 1; i >= 0; i--) {
       const d = drops[i];
@@ -599,6 +748,9 @@ export function createEngine(root: HTMLElement, opts: { reduced: () => boolean; 
     sq.y.x = 0.8;
     sq.x.x = 1.16;
     window.setTimeout(() => hop.kick(-620), 100);
+    lsq.y.x = 0.8;
+    lsq.x.x = 1.16;
+    window.setTimeout(() => lhop.kick(-560), 220);
     bloomS.forEach((s, i) => {
       s.t = 1;
       window.setTimeout(() => s.kick(9), i * 26);

@@ -1,10 +1,11 @@
 /**
  * StudyLand companions — one family, one skeleton.
  *
- * Art direction (matches the llama & panda guides in src/world/mascots.tsx):
- * flat soft fills with ONE step of shading (a darker copy of each shape sits a
- * few units down-right), no dark outlines, pink cheeks, small glossy eyes with
- * two catch-lights, chibi proportions (head ≈ 1.3× body width). Every species
+ * Art direction: the shared plush line (./plush/kit.tsx, same as the avatar
+ * and the llama & panda guides): soft fills with one step of shading (a darker
+ * copy of each shape sits a few units down-right), clean warm outlines in a
+ * deep tone of each fill, a felt sheen, a stitched belly seam, pink cheeks,
+ * glossy eyes with two catch-lights, chibi proportions. Every species
  * shares the same body, feet, arms and face layout — only ears, markings,
  * snout, tail and one signature item change — so the whole cast reads as one
  * illustrated universe.
@@ -15,6 +16,11 @@
  * motion.
  */
 import { useId, type CSSProperties, type ReactNode } from 'react';
+import { GlossEye, NOINK, Stitch, line, outline, useSheen } from './plush/kit';
+
+/** Line scale: companions are drawn ≈ 6.3× the avatar frame. */
+const K = 6.3;
+const ol = (c: string, op = 1) => outline(c, op, K);
 
 export type CritterKind =
   | 'cat' | 'bunny' | 'panda' | 'llama' | 'capybara' | 'duckling' | 'bear' | 'fox' | 'frog' | 'hamster'
@@ -166,14 +172,15 @@ function Eye({ x, y, style, r = 1, light = false }: { x: number; y: number; styl
     default:
       return (
         <g className="m-blink">
-          <ellipse cx={x} cy={y} rx={6.4 * r} ry={7.6 * r} fill={light ? '#fff' : INK} />
-          {!light && (
+          {light ? (
             <>
-              <circle cx={x + 2.2 * r} cy={y - 2.8 * r} r={2.5 * r} fill="#fff" />
-              <circle cx={x - 2.4 * r} cy={y + 3 * r} r={1.1 * r} fill="#fff" opacity={0.8} />
+              <ellipse cx={x} cy={y} rx={6.4 * r} ry={7.6 * r} fill="#fff" />
+              <circle cx={x + 1 * r} cy={y + 0.5 * r} r={3.6 * r} fill="#2d2b2e" />
+              <circle cx={x + 2.2 * r} cy={y - 1 * r} r={1.2 * r} fill="#fff" />
             </>
+          ) : (
+            <GlossEye x={x} y={y} s={2.9 * r} ry={2.62} iris="#2b2023" />
           )}
-          {light && <circle cx={x + 1 * r} cy={y + 0.5 * r} r={3.6 * r} fill="#2d2b2e" />}
         </g>
       );
   }
@@ -243,9 +250,13 @@ function Mouth({ x, y, style, s = 1 }: { x: number; y: number; style: MouthStyle
 
 function Cheeks({ y, dx = 40, x = -2, r = 1 }: { y: number; dx?: number; x?: number; r?: number }) {
   return (
-    <g fill={CHEEK} opacity={0.82}>
-      <ellipse cx={x - dx} cy={y} rx={9 * r} ry={5.6 * r} />
-      <ellipse cx={x + dx} cy={y} rx={9 * r} ry={5.6 * r} />
+    <g>
+      <g fill={CHEEK} opacity={0.82}>
+        <ellipse cx={x - dx} cy={y} rx={9 * r} ry={5.6 * r} />
+        <ellipse cx={x + dx} cy={y} rx={9 * r} ry={5.6 * r} />
+      </g>
+      <circle cx={x - dx - 3 * r} cy={y - 1.6 * r} r={1.6 * r} fill="#fff" opacity={0.6} />
+      <circle cx={x + dx - 3 * r} cy={y - 1.6 * r} r={1.6 * r} fill="#fff" opacity={0.6} />
     </g>
   );
 }
@@ -515,33 +526,34 @@ function BackParts({ kind, s, mood }: { kind: CritterKind; s: Spec; mood: Critte
     case 'cat':
       return (
         <g className={tailCls} style={{ transformOrigin: '0% 100%' } as CSSProperties}>
-          <path d="M34 -24 C66 -22 74 -56 58 -78 C52 -86 44 -80 50 -72 C60 -58 54 -38 34 -38 Z" fill={s.shade} />
+          <path d="M34 -24 C66 -22 74 -56 58 -78 C52 -86 44 -80 50 -72 C60 -58 54 -38 34 -38 Z" fill={s.shade} {...ol(s.base)} />
           <path d="M52 -76 C48 -82 54 -88 60 -80" stroke={tone(s.shade, -0.12)} strokeWidth={5} fill="none" strokeLinecap="round" />
         </g>
       );
     case 'fox':
       return (
         <g className={tailCls} style={{ transformOrigin: '0% 100%' } as CSSProperties}>
-          <path d="M30 -22 C70 -12 92 -46 80 -86 C76 -98 64 -100 60 -88 C70 -64 58 -42 30 -40 Z" fill={s.shade} />
+          <path d="M30 -22 C70 -12 92 -46 80 -86 C76 -98 64 -100 60 -88 C70 -64 58 -42 30 -40 Z" fill={s.shade} {...ol(s.base)} />
           <path d="M78 -86 C76 -98 64 -100 60 -88 C62 -82 66 -76 68 -70 C74 -72 80 -78 78 -86Z" fill={WHITE} />
         </g>
       );
     case 'dog':
       return (
         <g className={wag ? 'c-wag' : 'm-tail'} style={{ transformOrigin: '0% 100%' } as CSSProperties}>
+          <path d="M36 -30 Q58 -36 60 -60" stroke={line(s.base)} strokeWidth={13 + 9} fill="none" strokeLinecap="round" />
           <path d="M36 -30 Q58 -36 60 -60" stroke={s.shade} strokeWidth={13} fill="none" strokeLinecap="round" />
         </g>
       );
     case 'bunny':
-      return <circle cx={40} cy={-26} r={13} fill={WHITE} />;
+      return <circle cx={40} cy={-26} r={13} fill={WHITE} {...ol(s.base)} />;
     case 'bear':
     case 'panda':
     case 'hamster':
-      return <circle cx={40} cy={-24} r={9} fill={kind === 'panda' ? '#2d2b2e' : s.shade} />;
+      return <circle cx={40} cy={-24} r={9} fill={kind === 'panda' ? '#2d2b2e' : s.shade} {...ol(kind === 'panda' ? '#2d2b2e' : s.base)} />;
     case 'llama':
-      return <path d={fluffPath(42, -40, 13, 15, 6, 0.7)} fill={s.shade} className="m-tail" />;
+      return <path d={fluffPath(42, -40, 13, 15, 6, 0.7)} fill={s.shade} className="m-tail" {...ol(s.base)} />;
     case 'duckling':
-      return <path d="M36 -40 L56 -50 L50 -30 Z" fill={s.shade} />;
+      return <path d="M36 -40 L56 -50 L50 -30 Z" fill={s.shade} {...ol(s.base)} />;
     default:
       return null;
   }
@@ -554,11 +566,11 @@ function Ears({ kind, s, top }: { kind: CritterKind; s: Spec; top: number }) {
       return (
         <>
           <g className="m-ear m-ear-far">
-            <path d={`M-58 ${top + 30} L-50 ${top - 18} Q-46 ${top - 24} -40 ${top - 18} L-12 ${top + 6} Z`} fill={s.shade} />
+            <path d={`M-58 ${top + 30} L-50 ${top - 18} Q-46 ${top - 24} -40 ${top - 18} L-12 ${top + 6} Z`} fill={s.shade} {...ol(s.base)} />
             <path d={`M-48 ${top + 20} L-46 ${top - 6} L-26 ${top + 8} Z`} fill={s.inner} />
           </g>
           <g className="m-ear">
-            <path d={`M54 ${top + 30} L46 ${top - 18} Q42 ${top - 24} 36 ${top - 18} L8 ${top + 6} Z`} fill={s.base} />
+            <path d={`M54 ${top + 30} L46 ${top - 18} Q42 ${top - 24} 36 ${top - 18} L8 ${top + 6} Z`} fill={s.base} {...ol(s.base)} />
             <path d={`M44 ${top + 20} L42 ${top - 6} L22 ${top + 8} Z`} fill={s.inner} />
           </g>
         </>
@@ -567,12 +579,12 @@ function Ears({ kind, s, top }: { kind: CritterKind; s: Spec; top: number }) {
       return (
         <>
           <g className="m-ear m-ear-far">
-            <path d={`M-60 ${top + 32} L-52 ${top - 26} Q-48 ${top - 32} -42 ${top - 24} L-10 ${top + 8} Z`} fill={s.shade} />
+            <path d={`M-60 ${top + 32} L-52 ${top - 26} Q-48 ${top - 32} -42 ${top - 24} L-10 ${top + 8} Z`} fill={s.shade} {...ol(s.base)} />
             <path d={`M-52 ${top - 26} Q-48 ${top - 32} -42 ${top - 24} L-36 ${top - 14} Q-46 ${top - 14} -53 ${top - 12}Z`} fill="#5b3a33" />
             <path d={`M-50 ${top + 20} L-47 ${top - 6} L-26 ${top + 10} Z`} fill={s.inner} />
           </g>
           <g className="m-ear">
-            <path d={`M56 ${top + 32} L48 ${top - 26} Q44 ${top - 32} 38 ${top - 24} L6 ${top + 8} Z`} fill={s.base} />
+            <path d={`M56 ${top + 32} L48 ${top - 26} Q44 ${top - 32} 38 ${top - 24} L6 ${top + 8} Z`} fill={s.base} {...ol(s.base)} />
             <path d={`M48 ${top - 26} Q44 ${top - 32} 38 ${top - 24} L32 ${top - 14} Q42 ${top - 14} 49 ${top - 12}Z`} fill="#5b3a33" />
             <path d={`M46 ${top + 20} L43 ${top - 6} L22 ${top + 10} Z`} fill={s.inner} />
           </g>
@@ -582,11 +594,11 @@ function Ears({ kind, s, top }: { kind: CritterKind; s: Spec; top: number }) {
       return (
         <>
           <g className="m-ear m-ear-far">
-            <ellipse cx={-26} cy={top - 22} rx={14} ry={38} fill={s.shade} transform={`rotate(-12 -26 ${top - 22})`} />
+            <ellipse cx={-26} cy={top - 22} rx={14} ry={38} fill={s.shade} transform={`rotate(-12 -26 ${top - 22})`} {...ol(s.base)} />
             <ellipse cx={-26} cy={top - 20} rx={7} ry={28} fill={s.inner} transform={`rotate(-12 -26 ${top - 20})`} />
           </g>
           <g className="m-ear">
-            <path d={`M14 ${top + 8} C8 ${top - 30} 20 ${top - 60} 36 ${top - 56} C50 ${top - 52} 50 ${top - 30} 44 ${top - 22} C40 ${top - 14} 34 ${top} 30 ${top + 10} Z`} fill={s.base} />
+            <path d={`M14 ${top + 8} C8 ${top - 30} 20 ${top - 60} 36 ${top - 56} C50 ${top - 52} 50 ${top - 30} 44 ${top - 22} C40 ${top - 14} 34 ${top} 30 ${top + 10} Z`} fill={s.base} {...ol(s.base)} />
             <path d={`M22 ${top + 2} C18 ${top - 26} 26 ${top - 48} 35 ${top - 46} C42 ${top - 44} 42 ${top - 30} 38 ${top - 24} C34 ${top - 16} 30 ${top - 6} 28 ${top + 4} Z`} fill={s.inner} />
           </g>
         </>
@@ -595,11 +607,11 @@ function Ears({ kind, s, top }: { kind: CritterKind; s: Spec; top: number }) {
       return (
         <>
           <g className="m-ear m-ear-far">
-            <ellipse cx={-36} cy={top - 8} rx={11} ry={26} fill={s.shade} transform={`rotate(-20 -36 ${top - 8})`} />
+            <ellipse cx={-36} cy={top - 8} rx={11} ry={26} fill={s.shade} transform={`rotate(-20 -36 ${top - 8})`} {...ol(s.base)} />
             <ellipse cx={-35} cy={top - 6} rx={5.5} ry={16} fill={s.inner} transform={`rotate(-20 -35 ${top - 6})`} />
           </g>
           <g className="m-ear">
-            <ellipse cx={32} cy={top - 10} rx={11} ry={26} fill={s.base} transform={`rotate(18 32 ${top - 10})`} />
+            <ellipse cx={32} cy={top - 10} rx={11} ry={26} fill={s.base} transform={`rotate(18 32 ${top - 10})`} {...ol(s.base)} />
             <ellipse cx={31} cy={top - 8} rx={5.5} ry={16} fill={s.inner} transform={`rotate(18 31 ${top - 8})`} />
           </g>
         </>
@@ -614,11 +626,11 @@ function Ears({ kind, s, top }: { kind: CritterKind; s: Spec; top: number }) {
       return (
         <>
           <g className="m-ear m-ear-far">
-            <circle cx={-ox - 2} cy={top + 10} r={r} fill={c} />
+            <circle cx={-ox - 2} cy={top + 10} r={r} fill={c} {...ol(kind === 'panda' ? c : s.base)} />
             <circle cx={-ox - 2} cy={top + 11} r={r * 0.5} fill={inner} />
           </g>
           <g className="m-ear">
-            <circle cx={ox - 2} cy={top + 10} r={r} fill={kind === 'panda' ? c : s.base} />
+            <circle cx={ox - 2} cy={top + 10} r={r} fill={kind === 'panda' ? c : s.base} {...ol(kind === 'panda' ? c : s.base)} />
             <circle cx={ox - 2} cy={top + 11} r={r * 0.5} fill={inner} />
           </g>
         </>
@@ -627,8 +639,8 @@ function Ears({ kind, s, top }: { kind: CritterKind; s: Spec; top: number }) {
     case 'capybara':
       return (
         <>
-          <ellipse cx={-46} cy={top + 8} rx={11} ry={9} fill={s.shade} />
-          <ellipse cx={42} cy={top + 8} rx={11} ry={9} fill={s.shade} />
+          <ellipse cx={-46} cy={top + 8} rx={11} ry={9} fill={s.shade} {...ol(s.base)} />
+          <ellipse cx={42} cy={top + 8} rx={11} ry={9} fill={s.shade} {...ol(s.base)} />
           <ellipse cx={42} cy={top + 9} rx={5} ry={4} fill="#8f6847" />
           <ellipse cx={-46} cy={top + 9} rx={5} ry={4} fill="#8f6847" />
         </>
@@ -795,6 +807,7 @@ function armPose(mood: CritterMood): ArmPose {
 function Limb({ from, to, c, w }: { from: [number, number]; to: [number, number]; c: string; w: number }) {
   return (
     <g>
+      <path d={`M${from[0]} ${from[1]} L${to[0]} ${to[1]}`} stroke={line(c)} strokeWidth={w + 9} strokeLinecap="round" />
       <path d={`M${from[0]} ${from[1]} L${to[0]} ${to[1]}`} stroke={c} strokeWidth={w} strokeLinecap="round" />
       <circle cx={to[0]} cy={to[1]} r={w * 0.36} fill="#fff" opacity={0.18} />
     </g>
@@ -837,7 +850,7 @@ function Arms({ pose, c, cFar, kind }: { pose: ArmPose; c: string; cFar: string;
   if (pose === 'wave') {
     return (
       <g>
-        <ellipse cx={-45} cy={-54} rx={rx} ry={ry} fill={cFar} transform="rotate(22 -45 -54)" />
+        <ellipse cx={-45} cy={-54} rx={rx} ry={ry} fill={cFar} transform="rotate(22 -45 -54)" {...ol(c)} />
         <g className="m-wave-r">
           <Limb from={[32, -70]} to={[66, -104]} c={c} w={w} />
         </g>
@@ -848,10 +861,10 @@ function Arms({ pose, c, cFar, kind }: { pose: ArmPose; c: string; cFar: string;
   return (
     <g>
       <g className={cls} style={{ animationDelay: '-0.35s' }}>
-        <ellipse cx={-45} cy={-54} rx={rx} ry={ry} fill={cFar} transform="rotate(22 -45 -54)" />
+        <ellipse cx={-45} cy={-54} rx={rx} ry={ry} fill={cFar} transform="rotate(22 -45 -54)" {...ol(c)} />
       </g>
       <g className={cls}>
-        <ellipse cx={41} cy={-54} rx={rx} ry={ry} fill={c} transform="rotate(-22 41 -54)" />
+        <ellipse cx={41} cy={-54} rx={rx} ry={ry} fill={c} transform="rotate(-22 41 -54)" {...ol(c)} />
       </g>
     </g>
   );
@@ -865,6 +878,7 @@ export function Critter({ kind, mood = 'idle', color, accessory }: { kind: Critt
   if (kind === 'star' || kind === 'cloud') return <Floaty kind={kind} s={s} mood={mood} accessory={accessory} />;
 
   const clip = `cr${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const sheen = useSheen();
   const walking = mood === 'walk';
   const pose = armPose(mood);
   const eyes = eyeStyle(mood, kind);
@@ -890,7 +904,8 @@ export function Critter({ kind, mood = 'idle', color, accessory }: { kind: Critt
   const headCls = mood === 'sleep' ? 'c-nod' : mood === 'focus' || mood === 'read' || mood === 'build' || mood === 'paint' ? 'm-read-head' : mood === 'eat' ? 'c-munch' : 'm-head';
 
   return (
-    <g>
+    <g className={NOINK}>
+      {sheen.defs}
       <ellipse cx={0} cy={2} rx={58} ry={9} fill="#2f4a3a" opacity={0.13} />
       {mood === 'play' && <Ball />}
       <g className={mover}>
@@ -898,25 +913,28 @@ export function Critter({ kind, mood = 'idle', color, accessory }: { kind: Critt
           <BackParts kind={kind} s={s} mood={mood} />
           {/* feet */}
           <g className={walking ? 'm-leg' : undefined} style={{ animationDelay: '-0.35s' }}>
-            <ellipse cx={-24} cy={-9} rx={kind === 'frog' ? 21 : 17} ry={11} fill={tone(s.feet, -0.06)} />
+            <ellipse cx={-24} cy={-9} rx={kind === 'frog' ? 21 : 17} ry={11} fill={tone(s.feet, -0.06)} {...ol(s.feet)} />
           </g>
           <g className={walking ? 'm-leg' : undefined}>
-            <ellipse cx={22} cy={-9} rx={kind === 'frog' ? 21 : 17} ry={11} fill={s.feet} />
+            <ellipse cx={22} cy={-9} rx={kind === 'frog' ? 21 : 17} ry={11} fill={s.feet} {...ol(s.feet)} />
             <ellipse cx={18} cy={-13} rx={7} ry={3} fill="#fff" opacity={0.3} />
           </g>
           {/* body */}
           {s.fluffy ? (
             <>
-              <path d={LLAMA_BODY} fill={s.shade} />
+              <path d={LLAMA_BODY} fill={s.shade} {...ol(s.base)} />
               <path d={LLAMA_BODY_HI} fill={s.base} />
+              <path d={LLAMA_BODY} fill={sheen.body} pointerEvents="none" />
             </>
           ) : (
             <>
-              <ellipse cx={0} cy={-50} rx={48} ry={46} fill={s.shade} />
+              <ellipse cx={0} cy={-50} rx={48} ry={46} fill={s.shade} {...ol(s.base)} />
               <ellipse cx={-3} cy={-53} rx={45} ry={44} fill={s.base} />
+              <ellipse cx={0} cy={-50} rx={48} ry={46} fill={sheen.body} pointerEvents="none" />
             </>
           )}
           <ellipse cx={-3} cy={-42} rx={kind === 'penguin' ? 32 : 27} ry={kind === 'penguin' ? 32 : 25} fill={s.belly} />
+          <Stitch d={kind === 'penguin' ? 'M-31 -42 a28 28 0 1 0 56 0 a28 28 0 1 0 -56 0' : 'M-27 -42 a24 22 0 1 0 48 0 a24 22 0 1 0 -48 0'} c={s.belly === '#ffffff' || s.belly === WHITE ? s.shade : s.belly} k={K} opacity={0.55} />
           <Arms pose={pose} c={armC} cFar={armFar} kind={kind} />
 
           {/* head */}
@@ -924,21 +942,23 @@ export function Critter({ kind, mood = 'idle', color, accessory }: { kind: Critt
             <Ears kind={kind} s={s} top={top} />
             {kind === 'frog' && (
               <g>
-                <circle cx={hcx - eyeDx + 3} cy={top + 2} r={22} fill={s.shade} />
-                <circle cx={hcx + eyeDx + 3} cy={top + 2} r={22} fill={s.shade} />
+                <circle cx={hcx - eyeDx + 3} cy={top + 2} r={22} fill={s.shade} {...ol(s.base)} />
+                <circle cx={hcx + eyeDx + 3} cy={top + 2} r={22} fill={s.shade} {...ol(s.base)} />
                 <circle cx={hcx - eyeDx} cy={top} r={21} fill={s.base} />
                 <circle cx={hcx + eyeDx} cy={top} r={21} fill={s.base} />
               </g>
             )}
             {kind === 'capybara' ? (
               <>
-                <rect x={hcx - hrx + 4} y={top + 3} width={hrx * 2} height={hry * 2} rx={hry * 0.86} fill={s.shade} />
+                <rect x={hcx - hrx + 4} y={top + 3} width={hrx * 2} height={hry * 2} rx={hry * 0.86} fill={s.shade} {...ol(s.base)} />
                 <rect x={hcx - hrx} y={top} width={hrx * 2} height={hry * 2 - 2} rx={hry * 0.86} fill={s.base} />
+                <rect x={hcx - hrx} y={top} width={hrx * 2 + 4} height={hry * 2 + 3} rx={hry * 0.86} fill={sheen.head} pointerEvents="none" />
               </>
             ) : (
               <>
-                <ellipse cx={hcx + 3} cy={hcy + 3} rx={hrx} ry={hry} fill={s.shade} />
+                <ellipse cx={hcx + 3} cy={hcy + 3} rx={hrx} ry={hry} fill={s.shade} {...ol(s.base)} />
                 <ellipse cx={hcx} cy={hcy} rx={hrx - 1} ry={hry - 2} fill={s.base} />
+                <ellipse cx={hcx + 1.5} cy={hcy + 1.5} rx={hrx} ry={hry} fill={sheen.head} pointerEvents="none" />
               </>
             )}
             {/* soft top highlight */}
@@ -960,10 +980,10 @@ export function Critter({ kind, mood = 'idle', color, accessory }: { kind: Critt
             {kind === 'dog' && (
               <g>
                 <g className="m-ear m-ear-far">
-                  <path d={`M-48 ${top + 14} C-74 ${top + 16} -78 ${top + 66} -60 ${top + 78} C-50 ${top + 84} -40 ${top + 60} -36 ${top + 30} Z`} fill={s.inner} />
+                  <path d={`M-48 ${top + 14} C-74 ${top + 16} -78 ${top + 66} -60 ${top + 78} C-50 ${top + 84} -40 ${top + 60} -36 ${top + 30} Z`} fill={s.inner} {...ol(s.inner!)} />
                 </g>
                 <g className="m-ear">
-                  <path d={`M44 ${top + 14} C70 ${top + 16} 74 ${top + 66} 56 ${top + 78} C46 ${top + 84} 36 ${top + 60} 32 ${top + 30} Z`} fill={s.inner} />
+                  <path d={`M44 ${top + 14} C70 ${top + 16} 74 ${top + 66} 56 ${top + 78} C46 ${top + 84} 36 ${top + 60} 32 ${top + 30} Z`} fill={s.inner} {...ol(s.inner!)} />
                 </g>
               </g>
             )}
@@ -1002,11 +1022,11 @@ export function Critter({ kind, mood = 'idle', color, accessory }: { kind: Critt
           {mood === 'paint' && <PaintKit />}
           {pose === 'hold' && (
             <g>
-              <ellipse cx={-26} cy={-62} rx={9} ry={8} fill={armFar} />
-              <ellipse cx={22} cy={-62} rx={9} ry={8} fill={armC} />
+              <ellipse cx={-26} cy={-62} rx={9} ry={8} fill={armFar} {...ol(armC)} />
+              <ellipse cx={22} cy={-62} rx={9} ry={8} fill={armC} {...ol(armC)} />
             </g>
           )}
-          {pose === 'tool' && <ellipse cx={-26} cy={-62} rx={9} ry={8} fill={armFar} />}
+          {pose === 'tool' && <ellipse cx={-26} cy={-62} rx={9} ry={8} fill={armFar} {...ol(armC)} />}
         </g>
       </g>
       {mood === 'sleep' && <Zzz />}
@@ -1032,21 +1052,25 @@ function Floaty({ kind, s, mood, accessory }: { kind: 'star' | 'cloud'; s: Spec;
   const eyes = eyeStyle(mood, kind);
   const mouth = mouthFor(mood);
   const cy = -88;
+  const sheen = useSheen();
   return (
-    <g>
+    <g className={NOINK}>
+      {sheen.defs}
       <ellipse cx={0} cy={2} rx={36} ry={6} fill="#2f4a3a" opacity={0.09} />
       <g className={mood === 'cheer' || mood === 'play' ? 'c-bounce' : 'c-float'}>
         <g className={mood === 'sleep' ? 'c-snooze' : 'm-breathe'}>
           {kind === 'star' ? (
             <>
-              <path d={STAR_SH} fill={s.shade} />
+              <path d={STAR_SH} fill={s.shade} {...ol(s.base)} />
               <path d={STAR} fill={s.base} />
+              <path d={STAR_SH} fill={sheen.body} pointerEvents="none" />
               <path d="M-30 -132 Q-12 -150 6 -146" stroke="#fff" strokeOpacity={0.5} strokeWidth={7} strokeLinecap="round" fill="none" />
             </>
           ) : (
             <>
-              <path d={CLOUD_SH} fill={s.shade} />
+              <path d={CLOUD_SH} fill={s.shade} {...ol(s.shade)} />
               <path d={CLOUD} fill={s.base} />
+              <path d={CLOUD_SH} fill={sheen.body} pointerEvents="none" />
               <path d="M-40 -126 Q-20 -140 0 -136" stroke="#fff" strokeWidth={7} strokeLinecap="round" fill="none" />
             </>
           )}

@@ -4,7 +4,7 @@
  * second tab.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { formatDistanceToNowStrict } from 'date-fns';
 import { Ban, Check, Flag, Gift, Heart, Home, MessageCircle, MoreHorizontal, Search, UserMinus, UserPlus, Volume2, VolumeX, X } from 'lucide-react';
 import { friends, type FriendEntry, type SearchResult } from '@/services/social';
@@ -19,6 +19,7 @@ import type { HouseLayout } from '@/engine/types';
 import { ReportDialog, type ReportTargetWithLabel } from '@/features/community/ReportDialog';
 import { GiftDialog, isGiftableItem } from '@/features/community/GiftDialog';
 import { EmptyArt } from '@/features/community/art';
+import { CommunityEmpty } from '@/features/community/Empty';
 import { AvatarWithStatus, Notice, Panel, STATUS_CHIP, STATUS_LABEL, UserLink } from '@/features/community/bits';
 import { cn } from '@/lib/utils';
 
@@ -113,7 +114,7 @@ function FriendsInner() {
           {list === null ? (
             <Spinner label="Gathering your friends" />
           ) : list.length === 0 ? (
-            <EmptyState art={<EmptyArt kind="friends" />} title="No friends yet" body="Search a username, or share a study room link with someone you know." />
+            <CommunityEmpty kind="friends" />
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2">
               {list.map((f) => (
@@ -367,7 +368,7 @@ function GiftsInner() {
         {history === null ? (
           <Spinner label="Loading" />
         ) : history.length === 0 ? (
-          <EmptyState art={<EmptyArt kind="gift" />} title="No gifts yet" body={<>Send one from the <Link to="/app/community/friends" className="font-bold underline">Friends</Link> list.</>} />
+          <CommunityEmpty kind="gifts" action={null} />
         ) : (
           <ul className="flex flex-col gap-1.5">
             {history.map((g) => (

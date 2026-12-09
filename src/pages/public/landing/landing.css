@@ -139,8 +139,8 @@
  * Shapes that already define their own stroke, highlights (opacity attr),
  * open lines (fill=none) and gradient light layers are left alone.
  * non-scaling-stroke keeps the line weight identical at every scale. */
-.sl-landing svg.lw-ink :is(path, circle, ellipse, rect, polygon):not([stroke]):not([opacity]):not([fill='none']):not([fill^='url']),
-.sl-landing svg.lw-ink g[opacity] > :is(path, circle, ellipse, rect):not([stroke]):not([opacity]):not([fill='none']) {
+.sl-landing svg.lw-ink :is(path, circle, ellipse, rect, polygon):not([stroke]):not([opacity]):not([fill='none']):not([fill^='url']):not(.lw-noink *),
+.sl-landing svg.lw-ink g[opacity] > :is(path, circle, ellipse, rect):not([stroke]):not([opacity]):not([fill='none']):not(.lw-noink *) {
   stroke: var(--lw-ink-line, #1d2a24);
   stroke-width: var(--lw-ink-w, 2.6px);
   stroke-linejoin: round;
@@ -148,7 +148,7 @@
   paint-order: stroke fill;
   vector-effect: non-scaling-stroke;
 }
-.sl-landing svg.lw-ink .lw-noink :is(path, circle, ellipse, rect) { stroke: none !important; }
+/* Characters (.lw-noink) draw their own plush outlines: the ink pass skips them entirely. */
 @media (max-width: 640px) { .sl-landing { --lw-ink-w: 1.8px; } }
 
 /* printed-paper grain over the whole world (plain alpha, no blend mode: cheap to composite) */

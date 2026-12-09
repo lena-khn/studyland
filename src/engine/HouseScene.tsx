@@ -1,9 +1,10 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getItem } from './catalog';
 import { HALF_W, LEVEL_H, WALL_H, STUB_H, iso, unIso } from './iso';
-import { edgeTiles, footprint, hasBuildingFloor, floorAt, objectTiles, parseTileKey, parseWallKey, tileKey, isOutdoorFloor, type Dir } from './layout';
-import type { HouseLayout, PlacedObject } from './types';
-import { FloorTileView, MaterialDefs, RoofView, WallView, floorTop } from '@/assets/structure';
+import { edgeTiles, footprint, hasBuildingFloor, floorAt, isUnroofed, objectTiles, parseTileKey, parseWallKey, tileKey, wallKey, isOutdoorFloor, type Dir } from './layout';
+import { exteriorOf, type HouseLayout, type PlacedObject } from './types';
+import { CeilingCap, FloorTileView, MaterialDefs, RoofView, WallView, floorTop } from '@/assets/structure';
+import { Chimney, Weathervane, gableGeom } from '@/assets/roofs';
 import { ItemArt, WallDecorArt, variantColor } from '@/assets/registry';
 import { Avatar, Companion, type AvatarConfig, type CompanionKind, type Mood, type Pose } from '@/assets/characters';
 import { Top } from '@/assets/draw';
@@ -321,6 +322,8 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
   }, [pieces]);
 
   /* ───── build drawables ───── */
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const ext = useMemo(() => exteriorOf(house), [house.paint, house.facade, house.roofColor, house.decor]);
   const layers = useMemo(() => {
     const out: Array<{ L: number; floors: ReactNode[]; rugs: ReactNode[]; items: Drawable[]; roofs: Drawable[] }> = [];
     for (let L = 0; L <= maxVisible; L++) out.push({ L, floors: [], rugs: [], items: [], roofs: [] });
@@ -369,7 +372,7 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
         key,
         id: k,
         node: (
-          <WallView key={k} L={L} dir={dir} x={x} y={y} piece={w} height={height} interior={interior} paint={house.paint} openColor={w.open ? variantColor(w.open, 0) : undefined}>
+          <WallView key={k} L={L} dir={dir} x={x} y={y} piece={w} height={height} interior={interior} paint={house.paint} ext={ext} openColor={w.open ? variantColor(w.open, w.oc ?? 0) : undefined}>
             {decor && (
               <g opacity={selectedId === decor.id ? 0.75 : 1}>
                 <WallDecorArt itemId={decor.item} color={decor.color} />
@@ -400,12 +403,17 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
     if (view === 'exterior') {
       const roofAt = (L: number, x: number, y: number) => house.roofs[tileKey(L, x, y)];
       const sameGable = (a: { m: string; rot?: 0 | 1 } | undefined, rot: number) => !!a && a.m !== 'roof-flat' && (a.rot ?? 0) === rot;
+      /** Ridge tiles that could carry a chimney or weathervane: [L, rot, span, runM, across, along-key]. */
+      const ridgeSpots: Array<{ L: number; rot: 0 | 1; span: [number, number]; runM: string; c: number; key: number; width: number }> = [];
       for (const [k, r] of Object.entries(house.roofs)) {
         const { L, x, y } = parseTileKey(k);
         if (L > maxVisible) continue;
-        const rot = r.rot ?? 0;
+        const rot = (r.rot ?? 0) as 0 | 1;
         let span: [number, number] | undefined;
+        let runM: string | undefined;
         let openEnd = true;
+        let startOpen = true;
+        let eaveWall = false;
         if (r.m !== 'roof-flat') {
           if (rot === 0) {
             let y0 = y;
@@ -413,26 +421,72 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
             let y1 = y + 1;
             while (sameGable(roofAt(L, x, y1), 0)) y1++;
             span = [y0, y1];
+            runM = roofAt(L, x, y0)!.m;
             // gable end visible unless the next column continues the same run
             let nb = true;
-            for (let yy = y0; yy < y1; yy++) if (!sameGable(roofAt(L, x + 1, yy), 0)) nb = false;
+            let pb = true;
+            for (let yy = y0; yy < y1; yy++) {
+              if (!sameGable(roofAt(L, x + 1, yy), 0)) nb = false;
+              if (!sameGable(roofAt(L, x - 1, yy), 0)) pb = false;
+            }
             openEnd = !nb;
+            startOpen = !pb;
+            eaveWall = y + 1 === y1 && !!house.walls[wallKey(L, 'h', x, y1)];
           } else {
             let x0 = x;
             while (sameGable(roofAt(L, x0 - 1, y), 1)) x0--;
             let x1 = x + 1;
             while (sameGable(roofAt(L, x1, y), 1)) x1++;
             span = [x0, x1];
+            runM = roofAt(L, x0, y)!.m;
             let nb = true;
-            for (let xx = x0; xx < x1; xx++) if (!sameGable(roofAt(L, xx, y + 1), 1)) nb = false;
+            let pb = true;
+            for (let xx = x0; xx < x1; xx++) {
+              if (!sameGable(roofAt(L, xx, y + 1), 1)) nb = false;
+              if (!sameGable(roofAt(L, xx, y - 1), 1)) pb = false;
+            }
             openEnd = !nb;
+            startOpen = !pb;
+            eaveWall = x + 1 === x1 && !!house.walls[wallKey(L, 'v', x1, y)];
           }
+          const along0 = rot ? x : y;
+          const mid = (span[0] + span[1]) / 2;
+          if (mid >= along0 && mid < along0 + 1) ridgeSpots.push({ L, rot, span, runM, c: (rot ? y : x) + 0.5, key: x + y, width: span[1] - span[0] });
         }
-        out[L].roofs.push({ key: x + y, id: k, node: <RoofView key={k} L={L} x={x} y={y} piece={r} paint={house.paint} openEnd={openEnd} span={span} /> });
+        out[L].roofs.push({
+          key: x + y,
+          id: k,
+          node: <RoofView key={k} L={L} x={x} y={y} piece={r} paint={house.paint} ext={ext} openEnd={openEnd} startOpen={startOpen} span={span} runM={runM} eaveWall={eaveWall} />,
+        });
+      }
+      // rooms with no roof yet get a plain ceiling, so Outside never looks down into them
+      for (const k of Object.keys(house.floors)) {
+        const { L, x, y } = parseTileKey(k);
+        if (L > maxVisible || !isUnroofed(house, L, x, y)) continue;
+        out[L].roofs.push({
+          key: x + y,
+          id: `ceil:${k}`,
+          node: <CeilingCap L={L} x={x} y={y} front={!isUnroofed(house, L, x, y + 1)} side={!isUnroofed(house, L, x + 1, y)} />,
+        });
+      }
+      // chimney on the highest, widest roof; weathervane on a different ridge tile when there is one
+      if (ridgeSpots.length && (ext.decor?.includes('decor-chimney') || ext.decor?.includes('decor-weathervane'))) {
+        const ranked = [...ridgeSpots].sort((a, b) => b.L - a.L || b.width - a.width || a.key - b.key);
+        const chim = ranked[0];
+        if (ext.decor?.includes('decor-chimney')) {
+          const g = gableGeom(chim.L, chim.rot, chim.span, chim.runM);
+          out[chim.L].roofs.push({ key: chim.key + 0.02, id: 'deco-chimney', node: <Chimney g={g} c={chim.c} /> });
+        }
+        if (ext.decor?.includes('decor-weathervane')) {
+          const vane = ext.decor?.includes('decor-chimney') ? ranked.filter((r) => r.L === chim.L).at(-1) ?? chim : chim;
+          const g = gableGeom(vane.L, vane.rot, vane.span, vane.runM);
+          const c = vane === chim && ext.decor?.includes('decor-chimney') ? vane.c + 0.3 : vane.c;
+          out[vane.L].roofs.push({ key: vane.key + 0.03, id: 'deco-vane', node: <Weathervane g={g} c={c} /> });
+        }
       }
     }
     return out;
-  }, [house, maxVisible, view, wallMode, selectedId, fresh]);
+  }, [house, ext, maxVisible, view, wallMode, selectedId, fresh]);
 
   /* ───── characters ───── */
   const characterNodes = useMemo(() => {
@@ -520,7 +574,7 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
         const piece = ghost.opening ? { m: base.m, open: ghost.opening.item } : base;
         parts.push(
           <g key="gd">
-            <WallView L={L} dir={dir} x={x} y={y} piece={piece} height={WALL_H} interior={hasBuildingFloor(house, L, ...edgeTiles(dir, x, y)[1])} paint={house.paint} openColor={ghost.opening ? variantColor(ghost.opening.item, ghost.opening.color) : undefined}>
+            <WallView L={L} dir={dir} x={x} y={y} piece={piece} height={WALL_H} interior={hasBuildingFloor(house, L, ...edgeTiles(dir, x, y)[1])} paint={house.paint} ext={ext} openColor={ghost.opening ? variantColor(ghost.opening.item, ghost.opening.color) : undefined}>
               {ghost.decor && <WallDecorArt itemId={ghost.decor.item} color={ghost.decor.color} />}
             </WallView>
             <WallView L={L} dir={dir} x={x} y={y} piece={{ m: 'wall-cream' }} height={WALL_H} interior paint={house.paint} ghost={g.ok ? 'ok' : 'bad'} />

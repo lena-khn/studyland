@@ -9,7 +9,7 @@
  * server credits only continuous presence during focus, so Study Points can't
  * be claimed by the client. Leaving, resting or taking breaks never costs anything.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Copy, Flag, Gift, Link2, ShieldOff, UserMinus, X } from 'lucide-react';
 import { friends, rooms, type FriendEntry, type RoomAccess, type RoomLighting, type StudyRoom } from '@/services/social';
@@ -81,6 +81,12 @@ function Room() {
   const [settings, setSettings] = useState(false);
   const [chatId, setChatId] = useState<string | null>(null);
   const [unread, setUnread] = useState(false);
+  // stable across renders so the chat panel never restarts its connection
+  const chatOpenRef = useRef(chatOpen);
+  chatOpenRef.current = chatOpen;
+  const onChatActivity = useCallback(() => {
+    if (!chatOpenRef.current) setUnread(true);
+  }, []);
   const [gift, setGift] = useState<{ id: string; name: string } | null>(null);
   const [report, setReport] = useState<ReportTargetWithLabel | null>(null);
   const [mood, setMood] = useState<CafeMood>('day');
@@ -339,7 +345,7 @@ function Room() {
                     people={Object.fromEntries(r.people.map((p) => [p.user_id, { name: p.display_name }]))}
                     placeholder={scenePhase === 'focus' ? 'Quiet focus time. Save it for the break?' : 'Say something kind'}
                     emptyHint="Chat stays in this room."
-                    onActivity={() => !chatOpen && setUnread(true)}
+                    onActivity={onChatActivity}
                   />
                 ) : (
                   <SayLog log={r.sayLog} me={r.me} nameOf={(u) => r.people.find((p) => p.user_id === u)?.display_name ?? null} />

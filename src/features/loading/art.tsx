@@ -9,6 +9,7 @@
  * the island's grass sits around y = 60.
  */
 import type { CSSProperties } from 'react';
+import { Llama } from '@/world/mascots';
 
 export const C = {
   ink: '#1d2a24',
@@ -42,9 +43,16 @@ export const C = {
   gold: '#ffc93c',
   lavender: '#b49cf6',
   water: '#7fd3f7',
+  plank: '#e9b77f',
+  plankShade: '#d09658',
 };
 
 export const PANDA_AT = { x: -64, y: 64, s: 0.5 };
+/** The llama builder stands at the right edge, facing left (mirrored), next to the signpost it builds. */
+export const LLAMA_AT = { x: 152, y: 74, s: 0.26 };
+export const SIGN_AT = { x: 92, y: 66 };
+/** Where a plank rides on the llama's back, in stage units (flights start here). */
+export const PLANK_FROM = { x: LLAMA_AT.x + 36 * LLAMA_AT.s, y: LLAMA_AT.y - 136 * LLAMA_AT.s };
 export const PLANT_AT = { x: 46, y: 60 };
 export const PLANT_H = 168;
 /** Grip of the watering can in panda units, and its spout tip in can units. */
@@ -289,13 +297,13 @@ export function Plant() {
 
 export const FLOWERS: Array<{ x: number; y: number; c: string; at: number; s?: number }> = [
   { x: -146, y: 72, c: C.pink, at: 0.14 },
-  { x: 116, y: 86, c: '#fff', at: 0.24 },
+  { x: 116, y: 92, c: '#fff', at: 0.24, s: 0.85 },
   { x: -112, y: 96, c: C.gold, at: 0.34, s: 0.9 },
-  { x: 140, y: 64, c: C.coral, at: 0.44 },
+  { x: -30, y: 102, c: C.coral, at: 0.44, s: 0.85 },
   { x: -158, y: 88, c: C.lavender, at: 0.54, s: 0.85 },
   { x: 92, y: 106, c: C.pink, at: 0.64, s: 0.95 },
   { x: -88, y: 52, c: '#fff', at: 0.74, s: 0.8 },
-  { x: 160, y: 84, c: C.gold, at: 0.84, s: 0.85 },
+  { x: 26, y: 104, c: C.gold, at: 0.84, s: 0.8 },
 ];
 
 export function Flower({ c, s = 1, i }: { c: string; s?: number; i: number | string }) {
@@ -307,6 +315,99 @@ export function Flower({ c, s = 1, i }: { c: string; s?: number; i: number | str
         <g transform="translate(0 -22)">
           <Bloom color={c} r={9} />
         </g>
+      </g>
+    </g>
+  );
+}
+
+/* ───────── the llama builder and its signpost ───────── */
+
+/**
+ * The second companion. It stands at the island's edge with a plank on its back
+ * and carries one piece of the StudyLand signpost across for every real loading
+ * milestone (see SIGN_PIECES and the engine's `build` queue).
+ */
+export function LlamaBuilder() {
+  return (
+    <g data-k="llama" transform={`translate(${LLAMA_AT.x} ${LLAMA_AT.y}) scale(${-LLAMA_AT.s} ${LLAMA_AT.s})`}>
+      <g data-k="llamaBody">
+        <Llama mood="idle" sparks={false} />
+        {/* the next plank, strapped across the saddle */}
+        <g data-k="llamaPlank">
+          <rect x={-84} y={-146} width={96} height={20} rx={6} fill={C.plank} transform="rotate(-6 -36 -136)" />
+          <rect x={-84} y={-132} width={96} height={6} rx={3} fill={C.plankShade} transform="rotate(-6 -36 -136)" />
+        </g>
+        <ellipse data-hit="llama" cx={0} cy={-130} rx={110} ry={150} fill="transparent" />
+      </g>
+    </g>
+  );
+}
+
+/** Thresholds (share of real progress) at which each piece of the sign is set in place. */
+export const SIGN_PIECES = [0.1, 0.28, 0.44, 0.97];
+/** The lettering is painted on between these two points of progress. */
+export const SIGN_PAINT = [0.52, 0.93] as const;
+const SIGN_WORD = 'StudyLand';
+
+export function Signpost() {
+  return (
+    <g data-k="sign" transform={`translate(${SIGN_AT.x} ${SIGN_AT.y})`}>
+      <ellipse cx={0} cy={3} rx={24} ry={4.5} fill="#1d3a20" opacity={0.12} />
+      <g data-k="signSway">
+        {/* 0: the post */}
+        <g data-piece={0} style={{ opacity: 0 }}>
+          <rect x={-4} y={-54} width={8} height={56} rx={3} fill={C.trunk} />
+          <rect x={-4} y={-54} width={3} height={56} rx={1.5} fill="#b37b55" />
+        </g>
+        {/* 1: the board */}
+        <g data-piece={1} style={{ opacity: 0 }}>
+          <rect x={-29} y={-50} width={58} height={22} rx={5} fill={C.plank} />
+          <rect x={-29} y={-33} width={58} height={5} rx={2.5} fill={C.plankShade} />
+          <circle cx={-24} cy={-45} r={1.3} fill={C.earthDeep} />
+          <circle cx={24} cy={-45} r={1.3} fill={C.earthDeep} />
+        </g>
+        {/* 2: the little roof plank */}
+        <g data-piece={2} style={{ opacity: 0 }}>
+          <rect x={-33} y={-56} width={66} height={7} rx={3.5} fill={C.trunk} />
+          <rect x={-33} y={-56} width={66} height={2.6} rx={1.3} fill="#b37b55" />
+        </g>
+        {/* the name, painted on letter by letter */}
+        <text x={0} y={-35} textAnchor="middle" fontFamily="Bricolage Grotesque Variable, system-ui, sans-serif" fontWeight={800} fontSize={10.5} letterSpacing={-0.2} fill="#5b3a26">
+          {[...SIGN_WORD].map((ch, i) => (
+            <tspan key={i} data-letter={i} style={{ opacity: 0 }}>
+              {ch}
+            </tspan>
+          ))}
+        </text>
+        {/* 3: a sprig of blossom on the roof when it's done */}
+        <g data-piece={3} style={{ opacity: 0 }} transform="translate(22 -56)">
+          <path d="M0 0 q-1 -7 2 -12" stroke={C.leafDark} strokeWidth={2} fill="none" strokeLinecap="round" />
+          <ellipse cx={-3} cy={-6} rx={3.6} ry={2} fill={C.leaf} transform="rotate(-30 -3 -6)" />
+          <g transform="translate(2 -13)">
+            <Bloom color={C.pink} r={5} />
+          </g>
+        </g>
+        <rect data-hit="sign" x={-36} y={-64} width={72} height={68} fill="transparent" />
+      </g>
+    </g>
+  );
+}
+
+/** A butterfly that drifts around the island and, given a moment, follows the cursor. */
+export function Butterfly() {
+  return (
+    <g data-k="fly" style={{ opacity: 0 }} pointerEvents="none">
+      <g data-k="flyTilt">
+        <g data-k="wingL">
+          <path d="M0 0 C-4 -12 -15 -14 -15 -5 C-15 1 -7 3 0 0Z" fill={C.gold} />
+          <path d="M0 1 C-3 7 -10 9 -11 4 C-11 1 -6 0 0 1Z" fill={C.coral} />
+        </g>
+        <g data-k="wingR">
+          <path d="M0 0 C4 -12 15 -14 15 -5 C15 1 7 3 0 0Z" fill={C.gold} />
+          <path d="M0 1 C3 7 10 9 11 4 C11 1 6 0 0 1Z" fill={C.coral} />
+        </g>
+        <ellipse cx={0} cy={0} rx={1.6} ry={5} fill={C.ink} />
+        <path d="M0 -4 q-2 -5 -5 -6 M0 -4 q2 -5 5 -6" stroke={C.ink} strokeWidth={0.9} fill="none" strokeLinecap="round" />
       </g>
     </g>
   );

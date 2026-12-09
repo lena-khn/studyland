@@ -86,7 +86,20 @@ export const PURCHASE_RULES = {
 
 /* ───────────────────────── what Plus includes ───────────────────────── */
 
-export type PlusKind = 'item' | 'environment' | 'coat' | 'sound' | 'feature';
+export type PlusKind =
+  | 'item'
+  | 'environment'
+  | 'coat'
+  | 'sound'
+  | 'feature'
+  | 'companion'
+  | 'activity'
+  | 'hair'
+  | 'outfit'
+  | 'hat'
+  | 'glasses'
+  | 'bag'
+  | 'expression';
 
 /**
  * Everything that is Plus-only, by kind. Free content is everything else, and
@@ -98,6 +111,8 @@ export const PLUS_CONTENT: Record<PlusKind, readonly string[]> = {
     'plus-writing-desk', 'plus-velvet-sofa', 'plus-reading-chair', 'plus-arched-bookcase', 'plus-glass-lamp', 'plus-terrarium',
     'plus-tea-cart', 'plus-globe', 'plus-garden-arbor', 'plus-koi-pond', 'plus-topiary', 'plus-garden-lanterns',
     'plus-paint-forest', 'plus-paint-dusk',
+    // Exterior Studio
+    'plus-roof-kawara', 'plus-roof-victorian', 'plus-facade-shingle', 'plus-roofc-verdigris', 'plus-decor-trim',
   ],
   /** premium study rooms (full café room in a different place and light) */
   environment: ['tokyo-rain', 'botanical', 'midnight-library', 'mountain-cabin', 'sakura-garden', 'bookstore', 'seaside-cafe', 'winter-lodge', 'night-train'],
@@ -111,6 +126,33 @@ export const PLUS_CONTENT: Record<PlusKind, readonly string[]> = {
   ],
   /** features, not content */
   feature: ['advanced-stats', 'large-rooms'],
+  /** companion species beyond the starters (still adopted with Study Points) */
+  companion: ['fox', 'llama', 'capybara', 'cloud'],
+  /** animated focus activities: three stay free (studying, reading, baking) */
+  activity: ['gardening', 'cooking', 'painting', 'building', 'knitting', 'fishing'],
+  /** avatar wardrobe */
+  hair: ['braids', 'puffs'],
+  outfit: ['cardigan', 'pajamas'],
+  hat: ['beret', 'bucket'],
+  glasses: ['heart'],
+  bag: ['satchel'],
+  expression: ['wink', 'shy'],
+};
+
+/** Avatar fields that are gated, mapped to their registry kind (server trigger mirrors this). */
+export const AVATAR_GATES = { hair: 'hair', outfit: 'outfit', hat: 'hat', glasses: 'glasses', bag: 'bag', expression: 'expression' } as const;
+
+/**
+ * Fair-downgrade policy for things a member already chose while on Plus:
+ * - Persistent things (owned/placed furniture, house paint, a room's place, a
+ *   companion's coat or species, avatar pieces) are KEPT exactly as they are.
+ *   Changing them away and back needs Plus again.
+ * - Per-session choices (focus activity, Plus sounds in the mixer) quietly fall
+ *   back to a free choice at the next session.
+ */
+export const DOWNGRADE_POLICY = {
+  keep: ['item', 'environment', 'coat', 'companion', 'hair', 'outfit', 'hat', 'glasses', 'bag', 'expression'] as PlusKind[],
+  resetNextSession: ['activity', 'sound'] as PlusKind[],
 };
 
 const SETS = Object.fromEntries(Object.entries(PLUS_CONTENT).map(([k, v]) => [k, new Set(v)])) as Record<PlusKind, Set<string>>;
@@ -123,18 +165,23 @@ export const isPlus = (kind: PlusKind, id: string | null | undefined) => !!id &&
 export const LIMITS = {
   free: {
     /** people in a private study room you host */
-    roomCapacity: 12,
+    roomCapacity: 6,
     statsDays: 90,
   },
   plus: {
-    roomCapacity: 18,
+    roomCapacity: 12,
     statsDays: 365,
   },
 } as const;
 
 /* ───────────────────────── entitlements (from the server) ───────────────────────── */
 
-export type SubStatus = 'none' | 'trialing' | 'active' | 'past_due' | 'canceled' | 'expired' | 'incomplete';
+/**
+ * What the account's subscription is doing, as the server reports it:
+ * none · checkout_pending · trialing · active · scheduled_cancel · past_due ·
+ * paused · canceled (ended, kept history) · expired · refunded.
+ */
+export type SubStatus = 'none' | 'checkout_pending' | 'trialing' | 'active' | 'scheduled_cancel' | 'past_due' | 'paused' | 'canceled' | 'expired' | 'refunded' | 'incomplete';
 
 export interface Entitlements {
   plus: boolean;
@@ -147,6 +194,10 @@ export interface Entitlements {
   lapsed: boolean;
   /** where the numbers came from */
   source: 'server' | 'guest' | 'offline';
+  /** billing interval of the current subscription */
+  interval?: BillingInterval | null;
+  /** past_due: Plus stays on until this moment (ms) while the card is retried */
+  graceUntil?: number | null;
 }
 
 export const FREE_ENTITLEMENTS: Entitlements = {
@@ -194,10 +245,12 @@ export interface CompareRow {
 export const COMPARE: CompareRow[] = [
   { label: 'Focus sessions, planner & Study Points', free: 'Unlimited', plus: 'Unlimited' },
   { label: 'Your land, house & Town', free: true, plus: true },
-  { label: 'Study rooms with friends', free: 'Up to 12 people', plus: 'Up to 18 people' },
+  { label: 'Study rooms you host', free: 'Up to 6 people', plus: 'Up to 12 people' },
+  { label: 'Focus activities', free: '3 animated activities', plus: 'All 9 activities' },
+  { label: 'Avatar wardrobe', free: 'Essential styles', plus: '+ Plus hair, outfits & accessories' },
   { label: 'Community, messages & achievements', free: true, plus: true },
   { label: 'Furniture, houses & garden', free: 'Essential collection', plus: '+ Plus collections' },
-  { label: 'Companions', free: 'Starter friends', plus: '+ Plus coats' },
+  { label: 'Companions', free: '10 friends to adopt', plus: '+ 4 Plus species & coats' },
   { label: 'Study room places', free: '13 places', plus: '+ 9 Plus places' },
   { label: 'Ambient sounds', free: 'Essential mixes', plus: '+ Plus collections' },
   { label: 'Progress', free: 'Last 90 days', plus: 'A full year + insights' },
@@ -207,6 +260,6 @@ export const COMPARE: CompareRow[] = [
 export const PLUS_HIGHLIGHTS = [
   { id: 'rooms', title: 'Nine more places to study', body: 'Rainy Tokyo, a midnight library, a winter lodge and more. Friends you invite come in free.' },
   { id: 'home', title: 'Plus collections', body: 'A writing bureau, a velvet sofa, a koi pond, a wisteria arbour and more, bought with Study Points.' },
-  { id: 'friends', title: 'Plus coats for companions', body: 'Midnight, snow, sakura and moss editions of your little friend.' },
-  { id: 'insight', title: 'A year of progress', body: 'Your best focus hours, subject trends and a full-year garden.' },
+  { id: 'friends', title: 'More companions, coats & wardrobe', body: 'A fox, llama, capybara and cloud friend, six coats, and new hair, outfits and accessories.' },
+  { id: 'insight', title: 'Every focus activity, a year of progress', body: 'All nine animated activities, Plus sounds, your best focus hours and subject trends.' },
 ] as const;

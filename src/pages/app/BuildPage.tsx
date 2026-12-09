@@ -164,8 +164,8 @@ export default function BuildPage() {
   const scene = useRef<SceneHandle>(null);
   const reduced = usePrefersReducedMotion(useSettings((s) => s.reducedMotion));
   const [params, setParams] = useSearchParams();
-  const [cat, setCatId] = useState<CatId>(() => (params.get('tool') === 'land' ? 'land' : Object.keys(house.floors).length ? 'furniture' : 'foundations'));
-  const [tool, setTool] = useState<Tool>(() => (params.get('tool') === 'land' ? 'land' : Object.keys(house.floors).length ? 'object' : 'floor'));
+  const [cat, setCatId] = useState<CatId>(() => (params.get('tool') === 'land' ? 'land' : params.get('tool') === 'roof' ? 'roofs' : Object.keys(house.floors).length ? 'furniture' : 'foundations'));
+  const [tool, setTool] = useState<Tool>(() => (params.get('tool') === 'land' ? 'land' : params.get('tool') === 'roof' ? 'roof' : Object.keys(house.floors).length ? 'object' : 'floor'));
   const [sub, setSub] = useState<string>('all');
   const [landSel, setLandSel] = useState<string[]>([]);
   const [hoverBlock, setHoverBlock] = useState<string | null>(null);
@@ -257,8 +257,8 @@ export default function BuildPage() {
         if (!itemId) return none;
         const e = nearestEdge(hover);
         const key = wallKey(L, e.dir, e.x, e.y);
-        const c = canPlaceOpening(house, key, itemId);
-        return { next: c.ok ? withOpening(house, key, itemId) : null, ghost: { opening: { wall: key, item: itemId, color, ok: c.ok } }, check: c, label: item?.name ?? '' };
+        const c = canPlaceOpening(house, key, itemId, color);
+        return { next: c.ok ? withOpening(house, key, itemId, color) : null, ghost: { opening: { wall: key, item: itemId, color, ok: c.ok } }, check: c, label: item?.name ?? '' };
       }
       case 'object': {
         if (!itemId || !item) return none;
@@ -907,7 +907,7 @@ function ItemCard({
             <span className={cn('relative transition-transform duration-300 ease-[var(--ease-spring)]', active ? '-translate-y-1.5 scale-105' : 'group-hover:-translate-y-1 group-active:scale-95')}>
               <ItemThumb itemId={item.id} color={color} size={68} />
             </span>
-            {item.plus && <PlusBadge className="absolute left-1.5 top-0" size={20} />}
+            {item.plus && <PlusBadge className="absolute left-1.5 top-0" size={20} locked={plusLocked} />}
             {!lockReason && available > 0 && (
               <span className="absolute right-1.5 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-black text-white" title={`${available} in storage — free to place`}>
                 {available}

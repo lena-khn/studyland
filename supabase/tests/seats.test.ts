@@ -140,7 +140,7 @@ describe('room settings and open rooms', () => {
     const host = await db.user();
     const room = await db.rpc<string>(host, 'create_study_room', ['Bio', 'cafe', 50, 10, 'Biology', 'friends', 20, 'rain']);
     const r = (await db.admin<{ subject: string; access: string; max_members: number; ambience: string }>(`select * from study_rooms where id = $1`, [room]))[0];
-    expect(r).toMatchObject({ subject: 'Biology', access: 'friends', max_members: 12, ambience: 'rain' });
+    expect(r).toMatchObject({ subject: 'Biology', access: 'friends', max_members: 6, ambience: 'rain' });
     await rejects(db.rpc(host, 'update_room', [room, null, null, null, null, null, 'call me 555-123-4567', null, null, null]), /content not allowed/);
     await rejects(db.rpc(host, 'update_room', [room, null, null, null, null, null, null, 'everyone', null, null]), /access/);
   });

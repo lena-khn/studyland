@@ -8,3 +8,7 @@ playwright-report
 .claude/backup-original/
 .claude/tmp/
 .claude/settings.local.json
+
+.vercel
+.env*
+.claude/archive/

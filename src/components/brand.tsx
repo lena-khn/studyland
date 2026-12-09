@@ -1,32 +1,98 @@
 import { cn } from '@/lib/utils';
 
-/** Logo mark: a tiny floating island with a sprouting cottage. */
-export function LogoMark({ size = 38 }: { size?: number }) {
-  const o = { stroke: '#39473e', strokeOpacity: 0.85, strokeWidth: 1.5, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
+/* ═════════════════════════ The StudyLand logo ═════════════════════════
+ * One mark everywhere: Bao the panda's face in an ink disc (the landing
+ * page's logo), with the lowercase "studyland" wordmark in Bricolage. The
+ * icon-only version is the disc alone. Same art, proportions and colours as
+ * public/icon.svg (favicon) and public/og-image.png (social previews).
+ */
+
+export const BRAND_INK = '#1d2a24';
+export const BRAND_PAPER = '#fff8ec';
+
+export type Face = 'look' | 'blink' | 'grin' | 'cool' | 'wink' | 'lookL';
+
+/** The panda face, drawn in a 100×100 box centred on (0,0). */
+export function PandaFace({ face }: { face: Face }) {
+  const ink = BRAND_INK;
+  const lx = face === 'lookL' ? -3 : face === 'look' ? 2 : 0;
+  const eye = (cx: number, closed: boolean) =>
+    closed ? (
+      <path d={`M${cx - 5} 2 q5 4 10 0`} stroke="#fff" strokeWidth={2.6} fill="none" strokeLinecap="round" />
+    ) : (
+      <>
+        <circle cx={cx + lx} cy={1} r={3.6} fill="#fff" />
+        <circle cx={cx + lx + 1} cy={0} r={1.2} fill={ink} />
+      </>
+    );
   return (
-    <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden>
-      <path d="M24 33 L43 22.5 L24 12 L5 22.5 Z" fill="#a8dc9c" {...o} />
-      <path d="M5 22.5 v3.5 L24 37.5 L43 26 v-3.5 L24 33 Z" fill="#e2b17f" {...o} />
-      <path d="M14 38 q10 8 20 0 l-10 4z" fill="#c98f5f" {...o} />
-      <path d="M15 25 V17.5 L24 22 V30 Z" fill="#fff6e6" {...o} />
-      <path d="M24 30 V22 L33 17.5 V25 Z" fill="#ffe1cf" {...o} />
-      <path d="M13 18.5 L22 8.5 L35 16.5 L24 22.5 Z" fill="#f7a7bf" {...o} />
-      <path d="M17.5 14.8 L22 9.8 L27 12.8" stroke="#fff" strokeOpacity={0.7} strokeWidth={1.3} fill="none" strokeLinecap="round" />
-      <path d="M27.4 24.4 l3 -1.6 v3.2 l-3 1.6z" fill="#bce7f5" stroke="#39473e" strokeOpacity={0.6} strokeWidth={1} />
-      <path d="M38 19 v-5" stroke="#57ad82" strokeWidth={1.6} strokeLinecap="round" />
-      <path d="M38 15.5 c-3 -1 -4 -4 -3 -5 c2 0 3.5 2 3 5z M38 14 c2.5 -1.5 5 -1 5 0 c-1 1.5 -3 2 -5 0z" fill="#79c99e" {...o} strokeWidth={1.1} />
-      <circle cx={8.5} cy={12} r={2.2} fill="#ffe49a" {...o} strokeWidth={1.1} />
+    <g>
+      {/* ears */}
+      <circle cx={-27} cy={-27} r={13} fill={ink} />
+      <circle cx={27} cy={-27} r={13} fill={ink} />
+      <circle cx={-27} cy={-27} r={13} fill="none" stroke={BRAND_PAPER} strokeWidth={2.5} />
+      <circle cx={27} cy={-27} r={13} fill="none" stroke={BRAND_PAPER} strokeWidth={2.5} />
+      {/* head */}
+      <ellipse cx={0} cy={0} rx={40} ry={36} fill={BRAND_PAPER} />
+      {/* eye patches */}
+      <ellipse cx={-15} cy={0} rx={10} ry={12} transform="rotate(-25 -15 0)" fill={ink} />
+      <ellipse cx={15} cy={0} rx={10} ry={12} transform="rotate(25 15 0)" fill={ink} />
+      {face === 'cool' ? (
+        <g>
+          <path d="M-30 -6 h60 v4 h-4 q0 14 -12 14 q-10 0 -12 -12 h-4 q-2 12 -12 12 q-12 0 -12 -14 h-4z" fill={ink} />
+          <path d="M-22 -2 l6 0 M8 -2 l6 0" stroke="#fff" strokeWidth={2} strokeLinecap="round" opacity={0.7} />
+        </g>
+      ) : (
+        <>
+          {eye(-15, face === 'blink' || face === 'grin')}
+          {eye(15, face === 'blink' || face === 'wink' || face === 'grin')}
+        </>
+      )}
+      {/* cheeks */}
+      <ellipse cx={-27} cy={14} rx={5} ry={3} fill="#f79f9c" opacity={0.8} />
+      <ellipse cx={27} cy={14} rx={5} ry={3} fill="#f79f9c" opacity={0.8} />
+      {/* nose + mouth */}
+      <ellipse cx={0} cy={12} rx={4} ry={2.8} fill={ink} />
+      {face === 'grin' || face === 'cool' ? (
+        <path d="M-7 17 q7 9 14 0 z" fill={ink} />
+      ) : (
+        <path d="M-6 17 q3 3 6 0 q3 3 6 0" stroke={ink} strokeWidth={2} fill="none" strokeLinecap="round" />
+      )}
+    </g>
+  );
+}
+
+/**
+ * Icon-only logo: the panda in its ink disc. `size` is the disc diameter in
+ * px. On dark surfaces the disc keeps a paper edge (`ring`, automatic in dark mode).
+ */
+export function LogoMark({ size = 38, face = 'look', ring = false, className }: { size?: number; face?: Face; ring?: boolean; className?: string }) {
+  return (
+    <svg viewBox="-50 -50 100 100" width={size} height={size} className={cn('shrink-0', className)} aria-hidden>
+      {/* the paper ring shows on dark surfaces (tone="paper", or dark mode via .sl-logo-ring) */}
+      <circle r={47} fill={BRAND_INK} className={ring ? undefined : 'sl-logo-ring'} stroke={ring ? BRAND_PAPER : 'none'} strokeWidth={6} />
+      <g transform="translate(0 6) scale(0.86)">
+        <PandaFace face={face} />
+      </g>
     </svg>
   );
 }
 
-export function Logo({ className, compact }: { className?: string; compact?: boolean }) {
+const SIZES = { sm: { mark: 30, text: 'text-lg', gap: 'gap-2' }, md: { mark: 40, text: 'text-xl', gap: 'gap-2.5' }, lg: { mark: 56, text: 'text-[1.7rem]', gap: 'gap-3' } } as const;
+
+/**
+ * Full logo: mark + lowercase "studyland" wordmark. `compact` drops the
+ * wordmark (icon-only). `tone="paper"` sets the wordmark in cream for dark
+ * surfaces; the mark itself never changes colour.
+ */
+export function Logo({ className, compact, size = 'md', tone = 'ink', face, markClassName, wordClassName }: { className?: string; compact?: boolean; size?: keyof typeof SIZES; tone?: 'ink' | 'paper'; face?: Face; markClassName?: string; wordClassName?: string }) {
+  const z = SIZES[size];
   return (
-    <span className={cn('inline-flex items-center gap-2', className)}>
-      <LogoMark />
+    <span className={cn('inline-flex items-center', z.gap, className)}>
+      <LogoMark size={z.mark} face={face} ring={tone === 'paper'} className={markClassName} />
       {!compact && (
-        <span className="font-display text-title font-semibold tracking-tight">
-          Study<span className="text-leaf">Land</span>
+        <span className={cn('font-display font-semibold leading-none tracking-tight', z.text, tone === 'paper' ? 'text-[#fff8ec]' : 'text-[#1d2a24] dark:text-[#f6efe2]', wordClassName)}>
+          studyland
         </span>
       )}
     </span>

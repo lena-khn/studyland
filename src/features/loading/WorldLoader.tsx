@@ -5,9 +5,13 @@
  * the hand-off is invisible). If the app turns out to be ready almost at once,
  * that frame simply fades away: no forced waiting. Otherwise the island floats
  * up, the panda hops on with its watering can, and the seed grows into a
- * blossoming tree in step with *real* boot progress (see ./boot.ts). Clicking
- * things does things: the panda hops (and sometimes puts on sunglasses), the
- * tree shakes off a leaf, clouds squish, and tapping the grass plants a flower.
+ * blossoming tree in step with *real* boot progress (see ./boot.ts). Beside it
+ * the llama carries planks across and builds the StudyLand signpost, one piece
+ * per real milestone, and the name is painted on as the last part loads. A
+ * butterfly drifts about and follows a resting cursor. Clicking things does
+ * things: the panda hops (and sometimes puts on sunglasses), the llama hops and
+ * sends a heart, the sign wobbles, the tree shakes off a leaf, clouds squish,
+ * and tapping the grass plants a flower.
  *
  * When everything is ready the tree blooms, the panda cheers, and the camera
  * either pushes through the crown as the clouds part (app routes), or the
@@ -15,7 +19,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createEngine, type Engine, type ExitMode } from './engine';
-import { CloudSvg, Flower, FLOWERS, Island, PandaGardener, Plant, C } from './art';
+import { Butterfly, CloudSvg, Flower, FLOWERS, Island, LlamaBuilder, PandaGardener, Plant, Signpost, C } from './art';
 import { markRevealed, onBoot } from './boot';
 import { useSettings } from '@/stores/settings';
 import './loading.css';
@@ -148,9 +152,12 @@ export function WorldLoader({ exit, first, onDone }: { exit: ExitMode; first: st
                 ))}
               </g>
               <Plant />
+              <Signpost />
               <PandaGardener />
+              <LlamaBuilder />
               <g data-k="fx" />
             </g>
+            <Butterfly />
           </svg>
           <div data-k="msg" className="wl-msg">
             {status === 'error' ? (

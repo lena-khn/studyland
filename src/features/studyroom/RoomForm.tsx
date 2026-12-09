@@ -68,13 +68,13 @@ export function RoomForm(p: {
                     p.setAmbience(e.ambience);
                   }}
                   aria-pressed={p.env === e.id}
-                  aria-label={`${e.name}${plus ? ', StudyLand Plus' : ''}`}
+                  aria-label={`${e.name}${plus ? (locked ? ', StudyLand Plus, locked' : ', StudyLand Plus') : ''}`}
                   className={cn('relative flex w-full flex-col overflow-hidden rounded-control text-left text-xs font-bold transition', p.env === e.id ? 'ring-2 ring-[var(--sl-outline)] shadow-[0_0_0_6px_var(--sl-honey)]' : 'ring-1 ring-line hover:-translate-y-0.5')}
                 >
                   <span className="block h-20">
                     <PlaceVignette place={e.id} />
                   </span>
-                  {plus && <PlusBadge className="absolute right-1.5 top-1.5" size={20} />}
+                  {plus && <PlusBadge className="absolute right-1.5 top-1.5" size={20} locked={locked} />}
                   <span className="flex items-center justify-between gap-1 bg-card px-2 py-1">
                     <span className="truncate">{e.name}</span>
                   </span>
@@ -108,10 +108,22 @@ export function RoomForm(p: {
         </label>
         <label className="flex flex-col gap-1 text-sm font-bold">
           People
-          <Select value={Math.min(p.capacity, max)} onChange={(e) => p.setCapacity(Number(e.target.value))}>
-            {Array.from({ length: max - 1 }, (_, i) => i + 2).map((n) => (
+          <Select
+            value={Math.min(p.capacity, max)}
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              // bigger rooms are a Plus feature: the server caps Free hosts at LIMITS.free too
+              if (n > max) {
+                plusGate('feature', 'large-rooms', { title: `Rooms for up to ${LIMITS.plus.roomCapacity}` });
+                return;
+              }
+              p.setCapacity(n);
+            }}
+          >
+            {Array.from({ length: LIMITS.plus.roomCapacity - 1 }, (_, i) => i + 2).map((n) => (
               <option key={n} value={n}>
                 up to {n}
+                {n > max ? ' · Plus (locked)' : ''}
               </option>
             ))}
           </Select>

@@ -5,7 +5,7 @@ import { CheckCircle2, ChevronDown, Circle, CloudRain, Eye, EyeOff, Home, Locate
 import { useGame } from '@/stores/game';
 import { useSettings } from '@/stores/settings';
 import { HouseScene, type SceneHandle, type ViewMode, type WallMode } from '@/engine/HouseScene';
-import { parseTileKey } from '@/engine/layout';
+import { parseTileKey, unroofedTiles } from '@/engine/layout';
 import { DayNightButton } from '@/features/house/HouseStage';
 import { ShareDialog } from '@/features/house/ShareDialog';
 import { useCharacters } from '@/features/house/useCharacters';
@@ -91,6 +91,7 @@ export default function HomePage() {
   const showTut = !tut.dismissed && tut.current >= 0;
   const stats = houseStats(house);
   const empty = Object.keys(house.floors).length === 0;
+  const roofless = useMemo(() => unroofedTiles(house).length > 0, [house]);
   const goal = nextGoal(house, owned, wallet.points, wallet.xp);
   const area = landArea(house);
 
@@ -216,7 +217,7 @@ export default function HomePage() {
                 </Button>
               </Link>
               <ToolLink to="/app/build?tool=land" icon="land" label="Grow land" />
-              <ToolLink to="/app/upgrades" icon="settings" label="Paint" />
+              <ToolLink to="/app/exterior" icon="settings" label="Exterior" />
               {!empty && (
                 <>
                   <span className="mx-0.5 h-6 w-px bg-ink/10 sm:mx-1" aria-hidden />
@@ -224,6 +225,11 @@ export default function HomePage() {
                     <ViewBtn on={view === 'interior'} onClick={() => setView('interior')} icon={<Eye size={15} />} label="Inside" />
                     <ViewBtn on={view === 'exterior'} onClick={() => setView('exterior')} icon={<Home size={15} />} label="Outside" />
                   </div>
+                  {view === 'exterior' && roofless && (
+                    <Link to="/app/build?tool=roof" title="Your house has no roof yet" className="flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-[0.7rem] bg-[color-mix(in_srgb,var(--sl-honey)_30%,var(--sl-card))] px-3 text-[13px] font-bold text-ink transition-colors hover:bg-[color-mix(in_srgb,var(--sl-honey)_45%,var(--sl-card))]">
+                      Add a roof →
+                    </Link>
+                  )}
                   {view === 'interior' && maxLevel > 0 && (
                     <div className="flex items-center rounded-[0.7rem] bg-ink/[0.05] p-0.5 max-sm:hidden" role="group" aria-label="Visible floors">
                       {Array.from({ length: maxLevel + 1 }).map((_, l) => (

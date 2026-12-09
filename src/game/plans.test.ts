@@ -4,12 +4,17 @@ import { ALWAYS_FREE, FREE_ENTITLEMENTS, LIMITS, PLANS, PLUS_CONTENT, canUse, is
 import { CATALOG } from '@/engine/catalog';
 import { FURNITURE } from '@/assets/furniture';
 import { PAINT } from '@/assets/structure';
+import { ROOF_COLORS, ROOF_STYLES } from '@/assets/roofs';
+import { FACADE_PATTERN } from '@/assets/facade';
 import { STUDY_PLACES } from '@/features/studyroom/themes';
 import { COATS } from '@/features/plus/coats';
 import { PLUS_PRESETS } from '@/stores/sound';
 import { SOUNDS } from '@/lib/audio';
 
-const migration = readFileSync('supabase/migrations/0020_subscriptions.sql', 'utf8');
+import { BAGS, COMPANIONS, EXPRESSIONS, GLASSES, HAIR_STYLES, HATS, OUTFITS } from '@/assets/characters';
+import { SCENE_ACTIVITIES } from '@/features/focus/scene/activities';
+
+const migration = readFileSync('supabase/migrations/0020_subscriptions.sql', 'utf8') + readFileSync('supabase/migrations/0021_paddle_billing.sql', 'utf8') + readFileSync('supabase/migrations/0023_exterior_studio.sql', 'utf8');
 
 describe('plans', () => {
   it('prices are the configured proposals and the yearly saving is computed, not invented', () => {
@@ -32,7 +37,10 @@ describe('plans', () => {
   });
   it('safety, privacy, studying and accessibility are never gated', () => {
     for (const f of ALWAYS_FREE) expect(isPlus('feature', f), f).toBe(false);
-    expect(LIMITS.free.roomCapacity).toBeGreaterThanOrEqual(12);
+    // hosting limits as specified: 6 on Free, 12 with Plus (joining a friend's room is never limited by plan)
+    expect(LIMITS.free.roomCapacity).toBe(6);
+    expect(LIMITS.plus.roomCapacity).toBe(12);
+    expect(migration).toMatch(/case when has_plus\(u\) then 12 else 6 end/);
   });
 });
 
@@ -43,6 +51,10 @@ describe('Plus content is real and in sync', () => {
       expect(it, id).toBeTruthy();
       expect(it!.plus, id).toBe(true);
       if (it!.category === 'paint') expect(PAINT[id], id).toBeTruthy();
+      else if (it!.category === 'roof') expect(ROOF_STYLES[id], id).toBeTruthy();
+      else if (it!.category === 'roofcolor') expect(ROOF_COLORS[id], id).toBeTruthy();
+      else if (it!.category === 'facade') expect(FACADE_PATTERN[id], id).toBeTruthy();
+      else if (it!.category === 'exdecor') expect(id).toBe('plus-decor-trim');
       else expect(FURNITURE[id], id).toBeTypeOf('function');
     }
     // and nothing that was free before Plus became Plus
@@ -53,6 +65,27 @@ describe('Plus content is real and in sync', () => {
     for (const id of PLUS_CONTENT.environment) expect(STUDY_PLACES.some((p) => p.id === id), id).toBe(true);
     for (const id of PLUS_CONTENT.coat) expect(COATS.some((c) => c.id === id), id).toBe(true);
     for (const id of PLUS_CONTENT.sound) expect(PLUS_PRESETS.some((p) => p.id === id) || SOUNDS.some((s) => s.id === id), id).toBe(true);
+  });
+  it('every gated companion, activity and wardrobe piece exists, and Free keeps a real choice', () => {
+    const exists: Record<string, readonly string[]> = {
+      companion: COMPANIONS.map((c) => c.kind),
+      activity: SCENE_ACTIVITIES.map((a) => a.id),
+      hair: HAIR_STYLES,
+      outfit: OUTFITS,
+      hat: HATS,
+      glasses: GLASSES,
+      bag: BAGS,
+      expression: EXPRESSIONS,
+    };
+    for (const [kind, all] of Object.entries(exists)) {
+      const gated = PLUS_CONTENT[kind as keyof typeof PLUS_CONTENT];
+      for (const id of gated) expect(all, `${kind}:${id}`).toContain(id);
+      // at least about half of every list stays free (focus activities: exactly three, checked below)
+      if (kind !== 'activity') expect(all.filter((x) => !gated.includes(x)).length, kind).toBeGreaterThanOrEqual(Math.ceil(all.length / 2) - 1);
+    }
+    // the specified free set: three focus activities, the free starter companions
+    expect(SCENE_ACTIVITIES.filter((a) => !isPlus('activity', a.id)).map((a) => a.id).sort()).toEqual(['baking', 'reading', 'studying']);
+    for (const k of ['cat', 'bunny', 'panda']) expect(isPlus('companion', k)).toBe(false);
   });
   it('the 13 free places are still free', () => {
     const free = STUDY_PLACES.filter((p) => !isPlus('environment', p.id)).map((p) => p.id);

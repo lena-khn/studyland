@@ -61,7 +61,7 @@ function SubscriptionGroup() {
         <PlusStar size={24} title={null} />
       </span>
       <div className="min-w-[12rem] flex-1">
-        <p className="font-display text-lg font-bold">{ent.plus ? 'StudyLand Plus' : 'Subscription'}</p>
+        <p className="font-display text-lg font-bold">{ent.plus ? 'StudyLand Plus' : 'Billing & subscription'}</p>
         <p className="text-muted">
           {ent.plus
             ? ent.cancelAtPeriodEnd

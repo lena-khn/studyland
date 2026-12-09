@@ -16,6 +16,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
+import { SiteLogoLink } from '@/components/site/SiteChrome';
 import { PointCoin } from '@/components/brand';
 import { AvatarEditor } from '@/features/avatar/AvatarEditor';
 import { COMPANIONS, Companion, DEFAULT_AVATAR, type AvatarConfig, type CompanionKind } from '@/assets/characters';
@@ -153,6 +154,12 @@ export default function OnboardingPage() {
       stage={<Mascots step={step} dir={dir} settled={settled} hero={hero} llamaMood={llamaMood} cheer={cheer} reduced={reduced} reveal={cur.id === 'reveal'} />}
     >
       <div className="sl-scroll absolute inset-0 overflow-y-auto">
+        {/* the site logo greets you where the landing's header left off; the back button takes its place later */}
+        {step < 2 && (
+          <div className="fixed left-4 top-4 z-20 md:left-7 md:top-5">
+            <SiteLogoLink />
+          </div>
+        )}
         {/* back + progress rail */}
         {step >= 2 && step <= 6 && (
           <button
