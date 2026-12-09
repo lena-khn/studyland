@@ -151,7 +151,7 @@ export function TimerPanel({ compact = false, minimal = false }: { compact?: boo
   const settings = useSettings();
   const subjects = usePlan((s) => s.subjects);
   const tasks = usePlan(useShallow((s) => s.tasks.filter((t) => !t.completedAt && !t.archived)));
-  const chars = useCharacters();
+  const chars = useCharacters('local');
   const [mode, setMode] = useState<TimerMode>('focus');
   const now = useNow(active?.running ? 250 : null);
   // The minimal (focus page) ring grows up to 330px but never wider than its column.

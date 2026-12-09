@@ -100,7 +100,7 @@ A study room is one shared, illustrated place (`/app/study/:id`). The café (`ca
 - **Neighbourhoods** (`0007`, `0008`): the community is split into neighbourhoods of 12 homes. Joining prefers one where friends live; teens and adults never share one; under-13s get a solo town. Homes show only as their owners' house-visibility setting allows. Private homes appear as an anonymous cottage, and blocked users never appear.
 - **Realtime** (`src/features/town/multiplayer.ts`): one private `town:<id>` channel per neighbourhood. Presence holds who is here: only people with *Show online status* on ever appear, capped at 24 walkers per neighbourhood. Broadcast carries a walk path (sent once per click and animated locally by every client), emotes, and "my house changed" pings. No movement is written to the database. Incoming payloads are validated (`multiplayer.test.ts`).
 - **Walking** (`pathing.ts`): A* over a walkability grid built from the town layout, with string-pulling. `pathing.test.ts` checks that every home can reach every public building.
-- **Day & night**: shared towns use one virtual clock (`src/world/daynight.ts`), and your land follows local time. `lighting.tsx` draws the light sources: lamp pools, window glow, the lighthouse beam, moonlight, fireflies, morning mist and birds.
+- **Day & night**: the whole world (Town, My Land, Build and the backdrop behind app pages) runs on one shared virtual clock (`src/world/daynight.ts`); only the Focus room follows local time. `lighting.tsx` draws the light sources: lamp pools, window glow, the lighthouse beam, moonlight, fireflies, morning mist and birds.
 - NPC townsfolk never have name tags, while real players always do.
 
 ## Security & privacy summary

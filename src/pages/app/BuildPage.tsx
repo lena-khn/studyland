@@ -427,7 +427,7 @@ export default function BuildPage() {
   const recolor = (i: number) => sel && commitHouse(withObject(house, { ...sel, color: i }), { label: 'Recolor' });
 
   const counts = useMemo(() => placedCounts(house), [house]);
-  const phase = useDayPhase('local');
+  const phase = useDayPhase('town');
   const timerActive = useTimer((st) => !!st.active);
   const catDef = CATS.find((c) => c.id === cat)!;
   const palette = useMemo(() => {

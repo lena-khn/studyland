@@ -74,7 +74,7 @@ function routeZone(path: string, theme: LandTheme): ZoneId {
 function AppWorld({ path, theme }: { path: string; theme: LandTheme }) {
   const reducedSetting = useSettings((s) => s.reducedMotion);
   const reduced = usePrefersReducedMotion(reducedSetting);
-  const phase: SkyPhase = SKY_FOR[useDayPhase('local')];
+  const phase: SkyPhase = SKY_FOR[useDayPhase('town')];
   if (path === '/app' || path === '/app/') return null;
   if (path.startsWith('/app/focus'))
     // The Focus room: deliberately empty. Warm cream by day; at night the lamp is the only light.
@@ -137,7 +137,7 @@ export function AppLayout() {
   const online = useOnline();
   const theme = useGame((s) => (s.profile.landTheme ?? 'meadow') as LandTheme);
   const reduceMotion = usePrefersReducedMotion(useSettings((s) => s.reducedMotion));
-  const sky: SkyPhase = SKY_FOR[useDayPhase('local')];
+  const sky: SkyPhase = SKY_FOR[useDayPhase('town')];
   const fullBleed = loc.pathname === '/app' || loc.pathname === '/app/' || loc.pathname.startsWith('/app/build') || loc.pathname.startsWith('/app/town');
 
   return (

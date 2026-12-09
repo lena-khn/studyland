@@ -36,7 +36,11 @@ export function townHour(now = Date.now()) {
 
 export const SKY_FOR: Record<DayPhase, SkyPhase> = { morning: 'morning', afternoon: 'day', sunset: 'sunset', night: 'night' };
 
-/** Current phase for your land ('local') or the shared town ('town'), honouring the manual setting. */
+/**
+ * Current phase, honouring the manual setting. The world (Town, My Land, Build, the
+ * backdrop behind app pages) runs on the shared 'town' clock so it is one place at one
+ * hour; only the Focus room uses 'local' time.
+ */
 export function useDayPhase(source: 'local' | 'town' = 'local'): DayPhase {
   const mode = useSettings((s) => s.environment ?? 'auto');
   const [now, setNow] = useState(() => Date.now());

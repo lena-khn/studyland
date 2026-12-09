@@ -11,7 +11,7 @@ import { usePrefersReducedMotion } from '@/lib/hooks';
 
 export function WorldBackdrop({ zone = 'meadow', children }: { zone?: ZoneId; children: ReactNode }) {
   const reduced = usePrefersReducedMotion(useSettings((s) => s.reducedMotion));
-  const phase = SKY_FOR[useDayPhase('local')];
+  const phase = SKY_FOR[useDayPhase('town')];
   return (
     <div className="relative min-h-dvh">
       <WorldScene zone={zoneIndex(zone)} phase={phase} land={0.5} reduced={reduced} className="fixed inset-0" />

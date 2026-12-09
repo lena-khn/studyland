@@ -18,7 +18,7 @@ export type Weather = 'clear' | 'rain' | 'snow';
 /** The StudyLand world behind every house scene (time of day, sun/moon, clouds, hills, weather). */
 const THEME_ZONE: Record<LandTheme, ZoneId> = { meadow: 'meadow', blossom: 'garden', forest: 'forest', riverside: 'riverside', countryside: 'orchard' };
 export function Sky({ weather, children, className, zone }: { tod?: 'day' | 'sunset' | 'night'; weather: Weather; children?: ReactNode; className?: string; zone?: ZoneId }) {
-  const dayPhase = useDayPhase('local');
+  const dayPhase = useDayPhase('town');
   const theme = useGame((s) => (s.profile.landTheme ?? 'meadow') as LandTheme);
   const reducedSetting = useSettings((s) => s.reducedMotion);
   const reduced = usePrefersReducedMotion(reducedSetting);
@@ -90,7 +90,7 @@ export function HouseStage({ house, avatar, companion, onShare, extraControls, t
   const maxLevel = useMemo(() => Object.keys(house.floors).reduce((m, k) => Math.max(m, parseTileKey(k).L), 0), [house.floors]);
   const [level, setLevel] = useState(2);
   const tod = timeOfDay();
-  const dayPhase = useDayPhase('local');
+  const dayPhase = useDayPhase('town');
 
   const toggleFull = async () => {
     if (!document.fullscreenElement) {

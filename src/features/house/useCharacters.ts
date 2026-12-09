@@ -6,13 +6,14 @@ import { useNow } from '@/lib/hooks';
 import { useDayPhase, useIdle } from '@/world/daynight';
 
 /** Derives avatar pose and companion mood from what the user is doing. Never sad. */
-export function useCharacters() {
+/** `clock`: 'town' on My Land (the world's hour), 'local' in the Focus room. */
+export function useCharacters(clock: 'town' | 'local' = 'town') {
   const avatar = useGame((s) => s.avatar);
   const companion = useGame((s) => s.companion);
   const active = useTimer((s) => s.active);
   const summary = useTimer((s) => s.summary);
   const now = useNow(30_000);
-  const phase = useDayPhase('local');
+  const phase = useDayPhase(clock);
   const idle = useIdle(3 * 60_000);
   // Night + nobody around for a few minutes → avatar and pet doze off (awake again on any touch).
   const night = phase === 'night' && idle;

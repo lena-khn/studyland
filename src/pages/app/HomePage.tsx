@@ -71,7 +71,7 @@ export default function HomePage() {
   const companionName = useGame((s) => s.companion.name);
   const updateProfile = useGame((s) => s.updateProfile);
   const chars = useCharacters();
-  const phase = useDayPhase('local');
+  const phase = useDayPhase('town');
   const reduced = usePrefersReducedMotion(useSettings((s) => s.reducedMotion));
   const light = useSettings((s) => s.lightScenes);
   const still = reduced || light;
