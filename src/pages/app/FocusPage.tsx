@@ -689,8 +689,10 @@ function ModeVeil({ mode, phase, reduced, label }: { mode: 'focus' | 'break'; ph
           exit={{ opacity: 0 }}
           transition={{ opacity: { duration: 0.3 }, ['--r' as string]: { duration: 1.6, times: [0, 0.45, 1], ease: [0.65, 0, 0.35, 1] as [number, number, number, number] } }}
         >
-          <div className="absolute inset-0" style={{ background: SKY[phase], WebkitMaskImage: 'radial-gradient(circle at 50% 70%, transparent var(--r), #000 calc(var(--r) + 12%))', maskImage: 'radial-gradient(circle at 50% 70%, transparent var(--r), #000 calc(var(--r) + 12%))' }} />
-          <motion.span className="lw-title fw-clock relative text-[clamp(3.4rem,9vw,7rem)]" initial={{ scale: 0.5, rotate: -6 }} animate={{ scale: [0.5, 1.08, 1, 1], rotate: -2, opacity: [1, 1, 1, 0] }} transition={{ duration: 1.15, times: [0, 0.3, 0.6, 1] }}>
+          {/* a crisp iris (a 12% feather made a blurry blob of the scene) with the landing's ink rim */}
+          <div className="absolute inset-0" style={{ background: SKY[phase], WebkitMaskImage: 'radial-gradient(circle at 50% 70%, transparent var(--r), #000 calc(var(--r) + 0.4%))', maskImage: 'radial-gradient(circle at 50% 70%, transparent var(--r), #000 calc(var(--r) + 0.4%))' }} />
+          <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 50% 70%, transparent var(--r), #1d2a24 calc(var(--r) + 0.1%), #1d2a24 calc(var(--r) + 0.55%), transparent calc(var(--r) + 0.65%))' }} />
+          <motion.span className="lw-title fw-clock relative text-[clamp(3.4rem,9vw,7rem)]" initial={{ scale: 0.5, rotate: -6 }} animate={{ scale: [0.5, 1.08, 1, 1], rotate: -2, opacity: [1, 1, 1, 0] }} transition={{ duration: 1.5, times: [0, 0.25, 0.7, 1] }}>
             {show.label}
           </motion.span>
         </motion.div>

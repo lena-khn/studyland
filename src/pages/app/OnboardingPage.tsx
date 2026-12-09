@@ -375,7 +375,8 @@ function Mascots({ step, dir, settled, hero, llamaMood, cheer, reduced, reveal }
         style={{ aspectRatio: '240 / 304' }}
       >
         <div key={cheer} className={cn('relative h-full w-full', cheer > 0 && 'm-hop')}>
-          <LlamaArt mood={cheer > 0 && settled ? 'happy' : llamaMood} className="sl-inked h-full w-full" />
+          {/* in front of the scenery bush: its own bush, so the llama stands behind the leaves, not on top of them */}
+          <LlamaArt mood={cheer > 0 && settled ? 'happy' : llamaMood} bush className="sl-inked h-full w-full" />
           {cheer > 0 && <SparkBurst className="left-[62%] top-[14%]" />}
         </div>
       </motion.div>
@@ -427,6 +428,8 @@ function Reveal({ name, avatar, companion, reduced, ready, night, onExplore }: {
             reducedMotion={reduced}
             scenery={false}
             fit="land"
+            // the same lawn, hedges and street as My Land (it used to show the old floating island)
+            setting="lot"
             className="h-full w-full"
             ariaLabel="Your new empty land with your character and companion"
           />

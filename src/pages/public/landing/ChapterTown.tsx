@@ -31,7 +31,7 @@ interface B { name: SpriteName; x: number; y: number; w: number; lights: Array<[
 // lights are offsets from the sprite's bottom-centre
 const BUILDINGS: B[] = [
   { name: 'town/university', x: 1250, y: 452, w: 330, lights: [[-90, -110], [-40, -96], [40, -120], [90, -100]] },
-  { name: 'town/library', x: 330, y: 500, w: 280, lights: [[-70, -90], [-20, -80], [50, -100]] },
+  { name: 'town/library', x: 330, y: 516, w: 280, lights: [[-70, -90], [-20, -80], [50, -100]] },
   { name: 'town/greenhouse', x: 1640, y: 560, w: 220, lights: [[-20, -70], [30, -60]] },
   { name: 'home/cottage-rose', x: 120, y: 640, w: 160, lights: [[-30, -50], [20, -40]], smoke: [-8, -142] },
   { name: 'town/cafe', x: 760, y: 590, w: 240, lights: [[-60, -70], [-10, -60], [50, -80]] },
@@ -135,8 +135,10 @@ export function ChapterTown() {
                   <g key={b.name}>
                     {/* a lawn pad so every building visibly stands on ground (the university used to
                         overhang the river bank on narrower screens) */}
-                    <ellipse cx={b.x} cy={b.y - 2} rx={b.w * 0.5} ry={b.w * 0.1} fill={PAL.midHillShade} opacity={0.5} className="lw-noink" />
-                    <ellipse cx={b.x} cy={b.y - 6} rx={b.w * 0.46} ry={b.w * 0.085} fill={PAL.midHill} className="lw-noink" />
+                    {/* soft, un-inked (the ink pass only skips shapes *inside* .lw-noink; an outlined pad read as a floating disc) */}
+                    <g className="lw-noink">
+                      <ellipse cx={b.x} cy={b.y - 4} rx={b.w * 0.46} ry={b.w * 0.08} fill={PAL.midHillShade} opacity={0.45} />
+                    </g>
                     <Spr name={b.name} x={b.x} y={b.y} w={b.w} />
                     {b.smoke && (
                       <g transform={`translate(${b.x + b.smoke[0]} ${b.y + b.smoke[1]})`}>

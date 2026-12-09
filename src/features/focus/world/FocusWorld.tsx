@@ -96,6 +96,28 @@ function Plane({
   );
 }
 
+/**
+ * Where a building of width w at x stands on a hill: the lowest point of the ridge
+ * under its footprint, so no corner hangs over the sky on a slope.
+ */
+function footY(base: number, waves: Parameters<typeof ridgeY>[1], x: number, w: number) {
+  let y = -Infinity;
+  for (let k = -0.42; k <= 0.42001; k += 0.14) y = Math.max(y, ridgeY(base, waves, x + k * w));
+  return y;
+}
+
+/** A building on a little lawn pad of the hill's own green. */
+function Home({ name, x, y, w, fill }: { name: Parameters<typeof Spr>[0]['name']; x: number; y: number; w: number; fill: string }) {
+  return (
+    <g>
+      <g className="lw-noink">
+        <ellipse cx={x} cy={y - 3} rx={w * 0.48} ry={w * 0.085} fill={fill} />
+      </g>
+      <Spr name={name} x={x} y={y} w={w} />
+    </g>
+  );
+}
+
 export function FocusWorld({
   activity,
   mode,
@@ -167,18 +189,8 @@ export function FocusWorld({
               fill={PAL.farHill}
               shade={PAL.farHillShade}
             />
-            <Spr
-              name="landmark/windmill"
-              x={290}
-              y={ridgeY(FAR_Y, FAR, 290) + 12}
-              w={112}
-            />
-            <Spr
-              name="town/library"
-              x={1340}
-              y={ridgeY(FAR_Y, FAR, 1340) + 14}
-              w={190}
-            />
+            <Home name="landmark/windmill" x={290} y={footY(FAR_Y, FAR, 290, 112) + 8} w={112} fill={PAL.farHill} />
+            <Home name="town/library" x={1340} y={footY(FAR_Y, FAR, 1340, 190) + 10} w={190} fill={PAL.farHill} />
             {[150, 470, 580, 1060, 1170, 1520].map((x, i) => (
               <Tree
                 key={x}
@@ -205,42 +217,33 @@ export function FocusWorld({
               shade={PAL.midHillShade}
               lip={PAL.grassLight}
             />
-            <Spr
-              name="home/cottage-rose"
-              x={narrow ? 540 : 380}
-              y={ridgeY(MID_Y, MID, 380) + 10}
-              w={120}
-            />
-            <Spr
-              name="home/cabin-sage"
-              x={narrow ? 1080 : 1230}
-              y={ridgeY(MID_Y, MID, 1230) + 10}
-              w={118}
-            />
+            {/* height from the house's real x (narrow screens move it), across its whole footprint */}
+            <Home name="home/cottage-rose" x={narrow ? 540 : 380} y={footY(MID_Y, MID, narrow ? 540 : 380, 120) + 8} w={120} fill={PAL.midHill} />
+            <Home name="home/cabin-sage" x={narrow ? 1080 : 1230} y={footY(MID_Y, MID, narrow ? 1080 : 1230, 118) + 8} w={118} fill={PAL.midHill} />
             <Tree
               x={narrow ? 470 : 200}
-              y={ridgeY(MID_Y, MID, 200) + 6}
+              y={ridgeY(MID_Y, MID, narrow ? 470 : 200) + 6}
               s={0.66}
               kind="round"
               delay={3}
             />
             <Tree
               x={narrow ? 1150 : 1430}
-              y={ridgeY(MID_Y, MID, 1430) + 6}
+              y={ridgeY(MID_Y, MID, narrow ? 1150 : 1430) + 6}
               s={0.62}
               kind="tall"
               delay={4}
             />
             <Tree
               x={narrow ? 620 : 520}
-              y={ridgeY(MID_Y, MID, 520) + 6}
+              y={ridgeY(MID_Y, MID, narrow ? 620 : 520) + 6}
               s={0.5}
               kind="blossom"
               delay={1}
             />
             <Tree
               x={narrow ? 1000 : 1090}
-              y={ridgeY(MID_Y, MID, 1090) + 6}
+              y={ridgeY(MID_Y, MID, narrow ? 1000 : 1090) + 6}
               s={0.48}
               kind="fruit"
               delay={2}

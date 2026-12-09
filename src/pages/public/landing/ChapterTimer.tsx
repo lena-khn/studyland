@@ -7,10 +7,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CritterArt } from '@/assets/critters';
+import { Vine } from '@/features/focus/scene/Vine';
+import '@/features/focus/world/world.css';
 
 const PRESETS = [15, 25, 50];
-const R = 118;
-const CIRC = 2 * Math.PI * R;
 
 function chime() {
   try {
@@ -118,19 +118,24 @@ export function ChapterTimer({ start }: { start: string }) {
             ))}
           </div>
 
-          <div className="relative grid place-items-center">
-            <svg viewBox="-150 -150 300 300" className="h-[17rem] w-[17rem]" aria-hidden>
-              <circle r={R + 18} fill="#fffaf0" stroke="#1d2a24" strokeWidth={3} />
-              <circle r={R} fill="none" stroke="#e7f3df" strokeWidth={18} />
-              <circle r={R} fill="none" stroke="#46a83a" strokeWidth={18} strokeLinecap="round" strokeDasharray={CIRC} strokeDashoffset={CIRC * (1 - pct)} transform="rotate(-90)" style={{ transition: 'stroke-dashoffset .3s linear' }} />
-            </svg>
-            <div className="absolute flex flex-col items-center">
-              <CritterArt kind="cat" mood={mood} size={70} />
-              <p className="font-display text-[3.2rem] font-bold leading-none tabular-nums text-[#1d2a24]" role="timer" aria-live="off">
-                {state === 'done' ? 'done!' : fmt(state === 'idle' ? total : left)}
-              </p>
-              <p className="mt-1 text-[13px] font-semibold text-[#5b6a62]">{state === 'running' ? 'focusing…' : state === 'paused' ? 'paused' : state === 'done' ? 'that was lovely' : 'ready when you are'}</p>
+          {/* the same clock as the Focus page: cream digits, ink contour and drop, each digit springs */}
+          <div className="flex flex-col items-center gap-2 py-2">
+            <CritterArt kind="cat" mood={mood} size={64} />
+            <div className="lw-title fw-clock text-[clamp(4.2rem,8vw,5.6rem)]" role="timer" aria-live="off">
+              {(state === 'done' ? 'done!' : fmt(state === 'idle' ? total : left)).split('').map((c, i) =>
+                c === ':' ? (
+                  <span key={`c${i}`} className="fw-colon">
+                    :
+                  </span>
+                ) : (
+                  <span key={`${i}-${c}`} className="fw-d">
+                    {c}
+                  </span>
+                ),
+              )}
             </div>
+            <Vine p={pct} bloom={state === 'done'} reduced={false} className="w-[min(60vw,15rem)]" />
+            <p className="text-[13px] font-semibold text-[#5b6a62]">{state === 'running' ? 'focusing…' : state === 'paused' ? 'paused' : state === 'done' ? 'that was lovely' : 'ready when you are'}</p>
           </div>
 
           <div className="flex gap-3">

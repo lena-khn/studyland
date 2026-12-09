@@ -415,16 +415,45 @@ function Baking({ p, done }: ActProps) {
           ))}
         </g>
       </g>
-      {/* little table with the mixing bowl, later the finished cake */}
-      <g transform="translate(-120 0)">
-        <Table w={170} h={80}>
+      {/* the baking table: flour, eggs and a rolling pin around the mixing bowl, later the cake */}
+      <g transform="translate(-130 0)">
+        <Table w={230} h={88}>
+          {/* a tea towel hanging over the front edge */}
+          <path d="M-96 0 H-58 V26 Q-77 32 -96 26 Z" fill="#f5e6c8" />
+          <path d="M-96 8 H-58 M-96 16 H-58" stroke={PAL.coral} strokeWidth={2.5} opacity={0.7} />
+          {/* flour sack */}
+          <g transform="translate(-84 0)">
+            <path d="M-18 0 C-22 -18 -18 -40 -10 -46 L10 -46 C18 -40 22 -18 18 0 Z" fill="#f3ead8" />
+            <path d="M-12 -46 Q0 -54 12 -46 L8 -40 Q0 -44 -8 -40 Z" fill="#e2d3b6" />
+            <path d="M-8 -22 h16" stroke="#c9b38a" strokeWidth={3} strokeLinecap="round" />
+            <ellipse cx={14} cy={-2} rx={9} ry={3} fill="#fffaf0" />
+          </g>
           <Pop on={!done}>
             <g>
-              <path d="M-40 -34 H40 C38 -10 24 0 0 0 C-24 0 -38 -10 -40 -34 Z" fill="#b9e3f7" />
-              <ellipse cx={0} cy={-34} rx={40} ry={7} fill={p > 0.3 ? '#dfe8ee' : '#f6e2b3'} />
-              <g className={mixing ? 'fw-whisk' : undefined}>
-                <path d="M8 -34 L22 -78" stroke="#8a9aa3" strokeWidth={4} strokeLinecap="round" />
-                <ellipse cx={6} cy={-36} rx={7} ry={11} fill="none" stroke="#8a9aa3" strokeWidth={3} />
+              {/* two eggs and a rolling pin */}
+              <ellipse cx={62} cy={-7} rx={6} ry={7.5} fill="#fff5e4" />
+              <ellipse cx={75} cy={-6} rx={5.5} ry={7} fill="#f6dfc0" />
+              <g transform="translate(70 -4) rotate(-6)">
+                <rect x={-34} y={-5} width={68} height={10} rx={5} fill="#e8c493" />
+                <rect x={-46} y={-3} width={14} height={6} rx={3} fill={PAL.woodDeep} />
+                <rect x={32} y={-3} width={14} height={6} rx={3} fill={PAL.woodDeep} />
+              </g>
+              {/* the bowl: batter swirling, a balloon whisk working in it */}
+              <g transform="translate(-6 0)">
+                <path d="M-44 -38 H44 C42 -12 26 0 0 0 C-26 0 -42 -12 -44 -38 Z" fill="#b9e3f7" />
+                <path d="M-36 -26 C-24 -10 24 -10 36 -26" stroke="#fff" strokeWidth={4} strokeLinecap="round" fill="none" opacity={0.55} />
+                <ellipse cx={0} cy={-38} rx={44} ry={8} fill="#9fd2ea" />
+                <ellipse cx={0} cy={-37} rx={38} ry={6} fill={p > 0.3 ? '#efe6dc' : '#f6e2b3'} />
+                <path className={mixing ? 'fw-whisk' : undefined} d="M-18 -37 q10 -5 20 0 q8 4 14 -1" stroke="#e7c98d" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+                <g className={mixing ? 'fw-whisk' : undefined}>
+                  {/* handle */}
+                  <path d="M10 -44 L30 -96" stroke="#c98f5a" strokeWidth={6} strokeLinecap="round" />
+                  {/* wire loops meeting at the handle */}
+                  {[-7, 0, 7].map((o) => (
+                    <path key={o} d={`M10 -44 C${2 + o} -40 ${o - 2} -30 ${2 + o * 0.4} -28 C${8 + o * 0.6} -27 ${14 + o} -36 10 -44`} stroke="#9fb0b8" strokeWidth={2} fill="none" />
+                  ))}
+                </g>
+                {mixing && [0, 1].map((i) => <circle key={i} className="fw-bubble" style={{ animationDelay: `${-i * 0.7}s` }} cx={-14 + i * 22} cy={-46} r={2.2} fill="#fffaf0" />)}
               </g>
             </g>
           </Pop>
@@ -679,7 +708,7 @@ export const ACTS: Record<SceneActivity, ActDef> = {
   cooking: { Piece: Cooking, mood: 'cook', dx: -270 },
   studying: { Piece: Studying, mood: 'focus', dx: -250 },
   reading: { Piece: Reading, mood: 'read', dx: -40 },
-  baking: { Piece: Baking, mood: 'cook', dx: -290 },
+  baking: { Piece: Baking, mood: 'cook', dx: -300 },
   painting: { Piece: Painting, mood: 'paint', dx: -150 },
   building: { Piece: Building, mood: 'build', dx: -200 },
   knitting: { Piece: Knitting, mood: 'focus', dx: -250 },

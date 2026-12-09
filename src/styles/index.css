@@ -980,3 +980,8 @@ button:hover > .sl-room-frame, .sl-room-frame:is(button):hover { box-shadow: 0 0
 .sl-range:active::-webkit-slider-thumb { transform: scale(.92, 1.08); }
 .sl-range:focus-visible { outline: none; }
 .sl-range:focus-visible::-webkit-slider-thumb { outline: 2.5px solid var(--sl-ink); outline-offset: 3px; }
+
+/* Sign in / sign up: inputs inked like the rest of the world UI */
+.sl-authcard input:not([type='checkbox']) { background: #fffdf7; border: 2px solid #1d2a24; box-shadow: 2px 3px 0 rgba(29, 42, 36, 0.9); border-radius: 0.9rem; }
+.sl-authcard input:not([type='checkbox']):focus { outline: none; box-shadow: 0 0 0 3px #ffd23f, 2px 3px 0 #1d2a24; }
+.sl-authcard label { font-family: var(--font-display); }

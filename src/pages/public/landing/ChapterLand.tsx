@@ -54,7 +54,9 @@ export function ChapterLand() {
       tl.fromTo(q('[data-path]'), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.18, ease: 'power1.inOut' }, 0.44);
       tl.from(q('[data-stone]'), { scale: 0, transformOrigin: '50% 50%', ease: EASE.pop, duration: 0.05, stagger: 0.03 }, 0.47);
       // trees: anticipation (squash down) then spring up
+      // hidden until each tree's turn: squashed to scaleY .05 they read as stray streaks over the plot
       tl.from(q('[data-tree]'), { scaleY: 0.05, scaleX: 1.6, transformOrigin: '50% 100%', ease: EASE.settle, duration: 0.14, stagger: 0.05 }, 0.56);
+      tl.from(q('[data-tree]'), { autoAlpha: 0, duration: 0.02, stagger: 0.05 }, 0.56);
       // the llama walks onto its land
       tl.fromTo(q('[data-walker]'), { x: -420 }, { x: 0, ease: 'power1.inOut', duration: 0.18 }, 0.66);
       // flag: falls, lands, squashes, springs back

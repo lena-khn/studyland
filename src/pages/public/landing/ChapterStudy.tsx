@@ -18,8 +18,9 @@ import { Chapter, Stage, useChapterTimeline, useStageBox } from './stage';
 import { Coin, Defs, FRIENDS, Kid, PAL, Sparkle, Tree } from './art';
 import { Eyebrow } from './Eyebrow';
 
-const R = 100;
-const CIRC = 2 * Math.PI * R;
+/** the Focus page's progress vine, shortened for the wall */
+const VINE = 'M-100 0 C-70 -10 -40 10 0 0 S70 -10 100 0';
+const VINE_LEN = 210;
 // desktop: low on the right wall, clear of the headline; phones: above the desk, in view
 const TIMER_WIDE = { x: 1345, y: 480 };
 const TIMER_NARROW = { x: 1000, y: 330 };
@@ -35,6 +36,7 @@ const coinPaths = (T: { x: number; y: number }) => [
 export function ChapterStudy() {
   const ref = useRef<HTMLElement>(null);
   const clock = useRef<SVGTextElement>(null);
+  const clockDrop = useRef<SVGTSpanElement>(null);
   const done = useRef<SVGGElement>(null);
   const TIMER = useStageBox().w < 1000 ? TIMER_NARROW : TIMER_WIDE;
   const COIN_PATHS = coinPaths(TIMER);
@@ -47,7 +49,7 @@ export function ChapterStudy() {
       scrubTitle(tl, q('[data-h]')[0], 0.1, 0.12);
       scrubCopy(tl, q('[data-copy]'), 0.18);
       // the session: the ring empties as you scroll
-      tl.fromTo(q('[data-ring]'), { strokeDashoffset: 0 }, { strokeDashoffset: CIRC, duration: 0.5 }, 0.16);
+      tl.fromTo(q('[data-ring]'), { strokeDashoffset: VINE_LEN }, { strokeDashoffset: 0, duration: 0.5 }, 0.16);
       tl.to(q('[data-sun]'), { x: 260, skewX: -12, duration: 0.6 }, 0.1);
       // completion: the ring flashes, coins burst out with anticipation
       tl.fromTo(q('[data-timer]'), { scale: 1 }, { keyframes: [{ scale: 0.9, duration: 0.02 }, { scale: 1.12, duration: 0.02 }, { scale: 1, duration: 0.03 }], transformOrigin: '50% 50%' }, 0.66);
@@ -67,6 +69,7 @@ export function ChapterStudy() {
         const left = Math.round(25 * 60 * (1 - Math.min(1, Math.max(0, (p - 0.16) / 0.5))));
         const t = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
         if (clock.current && clock.current.textContent !== t) clock.current.textContent = t;
+        if (clockDrop.current && clockDrop.current.textContent !== t) clockDrop.current.textContent = t;
       },
     },
   );
@@ -170,12 +173,11 @@ export function ChapterStudy() {
             <path d="M-4 -134 L-80 0 H60 Z" fill="#fff1a8" opacity={0.25} />
           </g>
           <g transform="translate(800 612)">
-            {/* book stack (left of the kid) and a mug with steam: the mug sits right of the
-                notebook, clear of the kid's head (it used to be drawn over their face) */}
+            {/* book stack (left of the kid) with a steaming mug resting on top, clear of the kid's head */}
             <rect x={0} y={-16} width={70} height={16} rx={3} fill={PAL.coral} />
             <rect x={6} y={-30} width={62} height={14} rx={3} fill="#7cc46b" />
             <rect x={2} y={-44} width={66} height={14} rx={3} fill={PAL.lavender} />
-            <g transform="translate(262 0)">
+            <g transform="translate(34 -44)">
               <path d="M-16 0 V-34 H16 V0 Z" fill="#fff" />
               <path d="M16 -26 a10 10 0 0 1 0 18" stroke="#fff" strokeWidth={6} fill="none" />
               <rect x={-16} y={-34} width={32} height={6} fill="#ffd6e2" />
@@ -184,8 +186,8 @@ export function ChapterStudy() {
               ))}
             </g>
           </g>
-          {/* notebook with a pencil that keeps writing */}
-          <g transform="translate(1000 600)">
+          {/* notebook with a pencil that keeps writing, on the desk past the kid's head */}
+          <g transform="translate(1082 600)">
             <path d="M-34 4 L30 4 L36 -6 L-28 -6 Z" fill="#fffaf0" />
             {[0, 1, 2].map((i) => <path key={i} d={`M${-22 + i * 2} ${-1 - i * 1.5} h40`} stroke="#9ec7e3" strokeWidth={1.5} />)}
             <g className="lw-write">
@@ -196,14 +198,20 @@ export function ChapterStudy() {
 
           {/* the focus timer on the wall */}
           <g data-timer transform={`translate(${TIMER.x} ${TIMER.y})`}>
-            <circle r={R + 30} fill="#fffaf0" />
-            <circle r={R + 30} fill="none" stroke="#f1dcb5" strokeWidth={6} />
-            <circle r={R} fill="none" stroke="#e7f3df" strokeWidth={20} />
-            <circle data-ring r={R} fill="none" stroke="#46a83a" strokeWidth={20} strokeLinecap="round" strokeDasharray={CIRC} transform="rotate(-90)" />
-            <text ref={clock} y={18} textAnchor="middle" fontFamily="Bricolage Grotesque Variable, Figtree Variable, sans-serif" fontWeight={600} fontSize={64} fill="#1f3a2a">
+            {/* the same clock as the Focus page: cream digits, ink contour, hard ink drop, a vine that grows */}
+            <text x={5} y={26} textAnchor="middle" fontFamily="Bricolage Grotesque Variable, Figtree Variable, sans-serif" fontWeight={650} fontSize={86} letterSpacing={-2} fill="#1d2a24" aria-hidden>
+              <tspan ref={clockDrop}>25:00</tspan>
+            </text>
+            <text ref={clock} y={20} textAnchor="middle" fontFamily="Bricolage Grotesque Variable, Figtree Variable, sans-serif" fontWeight={650} fontSize={86} letterSpacing={-2} fill="#fff8ec" stroke="#1d2a24" strokeWidth={4} paintOrder="stroke fill" style={{ fontVariantNumeric: 'tabular-nums' }}>
               25:00
             </text>
-            <text y={58} textAnchor="middle" fontFamily="Figtree Variable, sans-serif" fontWeight={800} fontSize={18} fill="#5d6b62">
+            {/* vine: a dashed guide, the green stem growing along it, a leaf at the tip */}
+            <path d={VINE} transform="translate(0 62)" fill="none" stroke="#1d2a24" strokeOpacity={0.35} strokeWidth={3} strokeDasharray="2 9" strokeLinecap="round" />
+            <path data-ring d={VINE} transform="translate(0 62)" fill="none" stroke="#3f9e3a" strokeWidth={6} strokeLinecap="round" strokeDasharray={VINE_LEN} />
+            {[0, 1, 2, 3].map((i) => (
+              <circle key={i} cx={118 + i * 16} cy={62} r={5} fill="#fff8ec" stroke="#1d2a24" strokeWidth={2} />
+            ))}
+            <text y={102} textAnchor="middle" fontFamily="Figtree Variable, sans-serif" fontWeight={700} fontSize={18} fill="#1d2a24" stroke="#fff8ec" strokeWidth={5} paintOrder="stroke fill">
               demo session
             </text>
             <g ref={done} transform="translate(0 -158)">

@@ -12,7 +12,7 @@
  * and type to one shared demo timer on the chalkboard. Steam rises, the sun
  * patches slide across the floor with the scroll, clouds pass the windows,
  * pendant lamps swing from the pointer and the cat naps in the armchair.
- * Every character is labelled as a demo; none of this is live data.
+ * The chalkboard says this is a demo room with illustrated friends; none of it is live data.
  */
 import { useRef, useState } from 'react';
 import type { AvatarConfig, Pose } from '@/assets/characters';
@@ -25,8 +25,8 @@ const WIN = { x0: 620, x1: 980, top: 330, bottom: 700 }; // the facade's big win
 const WCX = (WIN.x0 + WIN.x1) / 2;
 const WCY = 520;
 
-/** Pill width for a "Name · demo" tag at 10px/800 Figtree (≈6px per glyph plus padding). */
-const tagW = (name: string) => Math.round(`${name} · demo`.length * 6.1 + 18);
+/** Pill width for a name tag at 10px/800 Figtree (≈6px per glyph plus padding). */
+const tagW = (name: string) => Math.round(name.length * 6.1 + 22);
 
 interface Seat { cfg: AvatarConfig; name: string; x: number; seatY: number; pose: Pose; facing: 'left' | 'right'; at: number }
 const SEATS: Seat[] = [
@@ -227,7 +227,7 @@ export function ChapterCafe() {
                     {/* sized to the text (a fixed 52px pill let "Mina · demo" spill out) */}
                     <rect x={-tagW(s.name) / 2} y={-11} width={tagW(s.name)} height={20} rx={10} fill="#fff8ec" stroke="#1d2a24" strokeOpacity={0.18} />
                     <text y={4} textAnchor="middle" fontFamily="Figtree Variable, sans-serif" fontWeight={800} fontSize={10} fill="#1d2a24">
-                      {s.name} · demo
+                      {s.name}
                     </text>
                   </g>
                 </Kid>

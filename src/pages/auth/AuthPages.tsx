@@ -1,11 +1,13 @@
 import { WorldBackdrop } from '@/world/WorldBackdrop';
+import { WorldBody, WorldButton, WorldTitle } from '@/world/WorldUI';
+import { PandaArt } from '@/world/mascots';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CloudOff, MailCheck } from 'lucide-react';
 import { supabase, cloudEnabled, SITE_URL } from '@/services/supabase';
 import { useAuth } from '@/stores/auth';
 import { useGame } from '@/stores/game';
-import { Button, Card, Field, Input, Spinner } from '@/components/ui';
+import { Button, Field, Input, Spinner } from '@/components/ui';
 import { Logo } from '@/components/brand';
 import { isValidUsername } from '@/lib/sanitize';
 
@@ -66,7 +68,7 @@ export default function AuthPages({ mode }: { mode: Mode }) {
         <div className="flex flex-col items-center gap-3 text-center">
           <MailCheck size={40} className="text-leaf" />
           <p className="text-muted">{done}</p>
-          <Link to="/login" className="font-bold text-rose">
+          <Link to="/login" className="font-bold text-[#2f7d24] underline decoration-2 underline-offset-2">
             Back to sign in
           </Link>
         </div>
@@ -80,14 +82,14 @@ export default function AuthPages({ mode }: { mode: Mode }) {
           <Field label="Email">{(id) => <Input id={id} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />}</Field>
           <Field label="Password">{(id) => <Input id={id} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />}</Field>
           {err && <p className="text-sm font-bold text-danger" role="alert">{err}</p>}
-          <Button type="submit" disabled={busy}>
+          <WorldButton type="submit" size="md" disabled={busy} className="mt-1 h-12 w-full text-[1.05rem] disabled:opacity-60">
             {busy ? 'Signing in…' : 'Sign in'}
-          </Button>
+          </WorldButton>
           <div className="flex justify-between text-sm font-bold">
-            <Link to="/forgot" className="text-rose">
+            <Link to="/forgot" className="text-[#2f7d24] underline decoration-2 underline-offset-2">
               Forgot password?
             </Link>
-            <Link to="/signup" className="text-rose">
+            <Link to="/signup" className="text-[#2f7d24] underline decoration-2 underline-offset-2">
               Create account
             </Link>
           </div>
@@ -136,18 +138,18 @@ export default function AuthPages({ mode }: { mode: Mode }) {
             {(id) => <Input id={id} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} required />}
           </Field>
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} className="mt-1" />
+            <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[#3f9a34]" />
             <span>
               I’m 13 or older and agree to the <Link to="/terms" className="font-bold underline">terms</Link> and <Link to="/privacy" className="font-bold underline">privacy policy</Link>.
             </span>
           </label>
           {err && <p className="text-sm font-bold text-danger" role="alert">{err}</p>}
-          <Button type="submit" disabled={busy}>
+          <WorldButton type="submit" size="md" disabled={busy} className="mt-1 h-12 w-full text-[1.05rem] disabled:opacity-60">
             {busy ? 'Creating…' : 'Create account'}
-          </Button>
+          </WorldButton>
           <p className="text-center text-sm">
             Already have one?{' '}
-            <Link to="/login" className="font-bold text-rose">
+            <Link to="/login" className="font-bold text-[#2f7d24] underline decoration-2 underline-offset-2">
               Sign in
             </Link>
           </p>
@@ -161,9 +163,9 @@ export default function AuthPages({ mode }: { mode: Mode }) {
         <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), run(() => supabase!.auth.resetPasswordForEmail(email, { redirectTo: `${SITE_URL}/reset` }), 'If an account exists for that email, a reset link is on its way.'))}>
           <Field label="Email">{(id) => <Input id={id} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />}</Field>
           {err && <p className="text-sm font-bold text-danger" role="alert">{err}</p>}
-          <Button type="submit" disabled={busy}>
+          <WorldButton type="submit" size="md" disabled={busy} className="mt-1 h-12 w-full text-[1.05rem] disabled:opacity-60">
             Send reset link
-          </Button>
+          </WorldButton>
         </form>
       </Frame>
     );
@@ -186,9 +188,9 @@ export default function AuthPages({ mode }: { mode: Mode }) {
         {!user && <p className="text-sm text-muted">Open this page from the link in your reset email.</p>}
         <Field label="New password">{(id) => <Input id={id} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} required />}</Field>
         {err && <p className="text-sm font-bold text-danger" role="alert">{err}</p>}
-        <Button type="submit" disabled={busy || !user}>
+        <WorldButton type="submit" size="md" disabled={busy || !user} className="mt-1 h-12 w-full text-[1.05rem] disabled:opacity-60">
           Save password
-        </Button>
+        </WorldButton>
       </form>
     </Frame>
   );
@@ -207,22 +209,35 @@ function Callback() {
   }, [user, onboarded, nav]);
   return (
     <Frame title={user ? 'Email verified!' : 'Verifying…'}>
-      <div className="flex justify-center">{user ? <p className="text-muted">Taking you home…</p> : ready ? <p className="text-muted">This link has expired or was already used. <Link to="/login" className="font-bold text-rose">Sign in</Link></p> : <Spinner />}</div>
+      <div className="flex justify-center">{user ? <p className="text-muted">Taking you home…</p> : ready ? <p className="text-muted">This link has expired or was already used. <Link to="/login" className="font-bold text-[#2f7d24] underline decoration-2 underline-offset-2">Sign in</Link></p> : <Spinner />}</div>
     </Frame>
   );
 }
 
+const SUBTITLE: Record<string, string> = {
+  'Welcome back': 'Your little world missed you.',
+  'Create your StudyLand account': 'Save your world and study with friends.',
+};
+
+/** The auth screens wear onboarding's clothes: a world title, an inked paper card, a peeking panda. */
 function Frame({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <WorldBackdrop>
-      <main className="w-full max-w-md">
-        <Card className="anim-rise rounded-sheet p-7 sm:p-8">
-          <Link to="/" className="mb-5 flex justify-center">
-            <Logo />
-          </Link>
-          <h1 className="mb-5 text-center text-2xl">{title}</h1>
-          {children}
-        </Card>
+      <main className="flex w-full max-w-md flex-col items-center gap-3 py-2">
+        <Link to="/" className="rounded-full border-[2.5px] border-[#1d2a24] bg-[#fff8ec] px-4 py-1.5 shadow-[3px_4px_0_#1d2a24]">
+          <Logo />
+        </Link>
+        <div className="text-center">
+          <WorldTitle className="!text-[2rem] sm:!text-[2.4rem]">{title}</WorldTitle>
+          {SUBTITLE[title] && <WorldBody className="mt-2">{SUBTITLE[title]}</WorldBody>}
+        </div>
+        <div className="relative mt-10 w-full">
+          {/* the panda peeks over the card's top edge (its paws rest on the rim) */}
+          <div aria-hidden className="pointer-events-none absolute -top-[4.6rem] right-5 h-[5rem] w-[7rem] overflow-hidden">
+            <PandaArt mood="wave" bush={false} className="sl-inked h-[8.2rem] w-[7rem]" />
+          </div>
+          <div className="sl-authcard anim-rise relative w-full rounded-[2rem] border-[3px] border-[#1d2a24] bg-[#fff8ec] p-6 shadow-[5px_7px_0_#1d2a24] sm:px-7 sm:py-6">{children}</div>
+        </div>
       </main>
     </WorldBackdrop>
   );

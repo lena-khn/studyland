@@ -267,9 +267,11 @@ export function Panda({ mood = 'wave', bush = true, sparks = true }: { mood?: Pa
           <ellipse cx={-22} cy={-153} rx={14} ry={17} fill={C.pandaBlack} transform="rotate(28 -22 -153)" />
           <ellipse cx={22} cy={-153} rx={14} ry={17} fill={C.pandaBlack} transform="rotate(-28 22 -153)" />
           {happy ? (
-            <g fill="none" stroke="#fff" strokeWidth={3.4} strokeLinecap="round">
-              <path d="M-28 -152 q6 -7 12 0" />
-              <path d="M16 -152 q6 -7 12 0" />
+            // stroke on each path: the ink pass (svg.sl-inked) repaints paths that don't set their own,
+            // which turned these white arcs dark on the black patches (the eyes looked missing)
+            <g>
+              <path d="M-28 -152 q6 -7 12 0" fill="none" stroke="#fff" strokeWidth={3.8} strokeLinecap="round" />
+              <path d="M16 -152 q6 -7 12 0" fill="none" stroke="#fff" strokeWidth={3.8} strokeLinecap="round" />
             </g>
           ) : (
             <g className="m-blink">
@@ -412,10 +414,11 @@ export function LlamaTea() {
 
 /* ───────── Standalone wrappers ───────── */
 
-export function LlamaArt({ mood = 'idle', className, style, sparks }: { mood?: LlamaMood; className?: string; style?: CSSProperties; sparks?: boolean }) {
+export function LlamaArt({ mood = 'idle', className, style, sparks, bush = false }: { mood?: LlamaMood; className?: string; style?: CSSProperties; sparks?: boolean; /** stand behind a bush (its legs tuck into the leaves) */ bush?: boolean }) {
   return (
     <svg viewBox="-110 -290 240 304" className={className} style={style} aria-hidden overflow="visible">
       <Llama mood={mood} sparks={sparks} />
+      {bush && <Bush x={4} y={30} s={0.92} />}
     </svg>
   );
 }
