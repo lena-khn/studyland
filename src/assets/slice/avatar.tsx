@@ -27,25 +27,19 @@ const LW = 1.35;
 const SHADE = 0.16;
 
 const H = 100 / 3.8; // head height
-const B = 100 - H;
 const Y0 = -100;
 const CHIN = Y0 + H;
 const W = (0.84 * H) / 2; // half head width
-const SHY = CHIN + 0.05 * B + 0.04 * H; // shoulder line
-const HIPY = CHIN + 0.43 * B;
-const SW = 0.6 * H; // half shoulder width
-const HW = 0.43 * H; // half hip width
-const ANKLE = -3.6;
+const SHY = -69.5; // top of the shoulders, at the base of the neck
+const HIPY = -43; // waistband
+const SW = 11.2; // half shoulder width (outer deltoid)
 /** shoulder joint (right side; the left arm is the mirror image) */
-const SJ: [number, number] = [SW - 0.14 * H, SHY + 0.1 * H];
-const UPPER = 14.5;
-const FORE = 13.5;
-const HIPJ = 0.2 * H; // hip joint x
-const THIGH = 20;
-const SHIN = 18.4;
-/** seated: lap at −9.6 in frame units */
+const SJ: [number, number] = [8.4, SHY + 4.4];
+const UPPER = 13.4;
+const FORE = 12.4;
+/** seated: lap at −9.6 in frame units; the waist settles just above it */
 const LAP = -9.6 / K;
-const SIT_DY = LAP - 1.5 - HIPY;
+const SIT_DY = LAP - 3.4 - HIPY;
 
 /* ═════════════════════════ drawing primitives ═════════════════════════ */
 
@@ -188,7 +182,7 @@ interface PoseDef {
   face?: 'down' | 'joy' | 'closed' | 'up';
   body?: 'hop' | 'bounce' | 'sway' | 'slow';
 }
-const DOWN: ArmPose = { a1: 7, a2: 3 };
+const DOWN: ArmPose = { a1: 9, a2: 3 };
 const LAPA: ArmPose = { a1: 12, a2: -26 };
 const POSES: Record<Pose, PoseDef> = {
   stand: { sit: false, tilt: 0, l: DOWN, r: { ...DOWN, anim: { fore: [0, -3, 0], dur: 6.5 } } },
@@ -244,7 +238,7 @@ export function Avatar({ cfg, pose = 'stand', scale = 1, snack = 'cookie', facin
   else body = <Front L={L} P={P} pose={pose} sitting={sitting} motion={motion} seed={seed} snack={snack} />;
   const flip = facing === 'left' ? ' scale(-1 1)' : '';
   return (
-    <g transform={`scale(${(K * scale).toFixed(4)})${flip}`} data-avatar="slice">
+    <g transform={`scale(${(K * scale).toFixed(4)})${flip}`} data-avatar="slice" className="sl-noink">
       {body}
     </g>
   );
@@ -255,47 +249,50 @@ export function Avatar({ cfg, pose = 'stand', scale = 1, snack = 'cookie', facin
 function Front({ L, P, pose, sitting, motion, seed, snack }: { L: Look; P: PoseDef; pose: Pose; sitting: boolean; motion: boolean; seed: number; snack: 'cookie' | 'mug' }) {
   const dy = sitting ? SIT_DY : 0;
   const tilt = P.tilt;
-  const breathe = P.body === 'slow' ? 5.2 : 3.8;
-  const bodyAnim =
-    !motion ? null : P.body === 'hop' ? (
-      <Move v={['0 0', '0 -4', '0 0', '0 0']} kt={[0, 0.35, 0.7, 1]} dur={0.8} />
-    ) : P.body === 'bounce' ? (
-      <Move v={['0 0', '0 -1.6', '0 0']} dur={1.2} />
-    ) : P.body === 'sway' ? (
-      <Rot v={[0, -2.5, 0, 2.5, 0]} dur={4} />
-    ) : pose === 'walk' ? (
-      <Move v={['0 0', '0 -1.2', '0 0', '0 -1.2', '0 0']} dur={1.1} />
-    ) : null;
+  const breathe = P.body === 'slow' ? 5.2 : 3.9;
+  const walking = pose === 'walk' && motion;
+  const idle = motion && !sitting && !P.body && (pose === 'stand' || pose === 'proud' || pose === 'wave' || pose === 'play' || pose === 'garden');
+  const bodyAnim = !motion ? null : P.body === 'hop' ? (
+    <Move v={['0 0', '0 -4.4', '0 0', '0 0']} kt={[0, 0.35, 0.7, 1]} dur={0.8} />
+  ) : P.body === 'bounce' ? (
+    <Move v={['0 0', '0 -1.8', '0 0']} dur={1.2} />
+  ) : P.body === 'sway' ? (
+    <Rot v={[0, -2.2, 0, 2.2, 0]} dur={4} />
+  ) : walking ? (
+    <Move v={['0 0', '0 -1', '0 0', '0 -1', '0 0']} dur={1.05} />
+  ) : null;
+  const totePre = L.bag === 'tote' || L.bag === 'satchel';
   return (
     <g>
-      <ellipse cx={0} cy={0.4} rx={0.66 * H} ry={2} fill="#2a1f1a" opacity={0.12} />
+      <ellipse cx={0} cy={0.4} rx={0.6 * H} ry={1.9} fill="#2a1f1a" opacity={0.12} />
       <GroundProp pose={pose} />
       <g>
         {bodyAnim}
-        <LegsFront L={L} sitting={sitting} walking={pose === 'walk' && motion} />
+        {/* a slow weight shift over the planted feet keeps a standing figure alive */}
+        {idle && <Rot v={[0, 0.7, 0, -0.5, 0]} dur={8.4} begin={-(seed % 53) / 10} />}
+        <LegsFront L={L} sitting={sitting} walking={walking} />
         <g>
-          {motion && <Move v={['0 0', '0 -0.55', '0 0']} dur={breathe} begin={-(seed % 37) / 10} />}
+          {motion && <Move v={['0 0', '0 -0.5', '0 0']} dur={breathe} begin={-(seed % 37) / 10} />}
           <g transform={`translate(0 ${dy})`}>
             <g transform={`rotate(${tilt} 0 ${CHIN})`}>
               <HairBack L={L} />
             </g>
             {L.bag === 'backpack' && <BackpackBehind L={L} />}
-            {L.outfit === 'hoodie' && F(sm([[-0.34 * H, SHY + 0.1 * H], [-0.32 * H, SHY - 0.08 * H], [0, SHY - 0.13 * H], [0.32 * H, SHY - 0.08 * H], [0.34 * H, SHY + 0.1 * H], [0.12 * H, SHY + 0.18 * H], [0, SHY + 0.1 * H], [-0.12 * H, SHY + 0.18 * H]]), dark(L.top, 0.06))}
+            <Hood L={L} />
+            <Neck L={L} />
             <TopFront L={L} sitting={sitting} />
             {L.acc === 'scarf' && <Scarf />}
             <BagStraps L={L} />
+            {totePre && <BagFront L={L} sitting={sitting} />}
           </g>
           <ArmsFront L={L} P={P} pose={pose} dy={dy} motion={motion} snack={snack} />
           <g transform={`translate(0 ${dy})`}>
-            {F(sm([[-0.1 * H, CHIN - 0.12 * H, 1], [0.1 * H, CHIN - 0.12 * H, 1], [0.11 * H, SHY + 0.06 * H, 1], [-0.11 * H, SHY + 0.06 * H, 1]]), L.skin)}
-            {Sh(sm([[-0.1 * H, CHIN - 0.04 * H], [0.1 * H, CHIN - 0.04 * H], [0.1 * H, CHIN + 0.06 * H], [0, CHIN + 0.1 * H], [-0.1 * H, CHIN + 0.06 * H]]), 1.1)}
-            {(L.outfit === 'sweater' || L.outfit === 'varsity') && Ln(sm([[-0.16 * H, SHY - 0.02 * H], [0, SHY + 0.09 * H], [0.16 * H, SHY - 0.02 * H]], false), 0.6)}
             <g transform={`rotate(${tilt} 0 ${CHIN})`}>
+              {idle && <Rot v={[0, -0.8, 0, 0.6, 0]} dur={8.4} begin={-(seed % 53) / 10} />}
               <HeadFront L={L} P={P} pose={pose} motion={motion} seed={seed} />
               <HairFront L={L} />
               <HeadWear L={L} />
             </g>
-            <BagFront L={L} sitting={sitting} />
           </g>
         </g>
       </g>
@@ -614,89 +611,118 @@ function HatFront({ hat, c }: { hat: Hat; c: string }) {
 
 /* ───────── torso ───────── */
 
-function topOutline(hem: number): P[] {
-  return sym([
-    [-0.15 * H, SHY - 0.03 * H, 1],
-    [-SW + 0.08 * H, SHY + 0.02 * H],
-    [-SW, SHY + 0.16 * H],
-    [-SW + 0.02 * H, SHY + 0.5 * H],
-    [-HW - 0.07 * H, hem - 0.12 * H],
-    [-HW - 0.08 * H, hem, 1],
-  ]);
+/** Torso silhouette: neck → sloped trapezius → round shoulder → slight waist → hem, mirrored, with a scooped neckline. */
+function torsoPts(hem: number, flare = 0, neck = 1.6): P[] {
+  return [
+    ...sym([
+      [-3.7, SHY - 0.5, 1],
+      [-7.6, SHY + 0.8],
+      [-10.3, SHY + 2.7],
+      [-11.0, SHY + 5.8],
+      [-10.2, SHY + 10.8],
+      [-9.4, SHY + 17.2],
+      [-9.8 - flare, hem - 2.6],
+      [-10.0 - flare, hem, 1],
+    ]),
+    [0, SHY + neck],
+  ];
 }
 
-function TopFront({ L, sitting }: { L: Look; sitting: boolean }) {
+function topHem(o: Outfit) {
+  return o === 'dress' ? HIPY - 2.5 : o === 'overalls' ? HIPY + 1 : o === 'tee' ? HIPY + 3 : o === 'denim' ? HIPY + 2.6 : HIPY + 4.4;
+}
+
+/** The hood lying behind the neck (drawn before the neck and torso). */
+function Hood({ L }: { L: Look }) {
+  if (L.outfit !== 'hoodie') return null;
+  return F(sm([[-7.4, SHY + 1.6], [-6.8, SHY - 2.4], [-3, SHY - 3.9], [3, SHY - 3.9], [6.8, SHY - 2.4], [7.4, SHY + 1.6], [3.4, SHY + 2.6], [0, SHY + 1.2], [-3.4, SHY + 2.6]]), dark(L.top, 0.1));
+}
+
+function Neck({ L, back = false }: { L: Look; back?: boolean }) {
+  const c = back ? dark(L.skin, 0.06) : L.skin;
+  return (
+    <g>
+      {F(sm([[-2.75, CHIN - 3, 1], [2.75, CHIN - 3, 1], [3.0, SHY + 1.8, 1], [-3.0, SHY + 1.8, 1]]), c)}
+      {!back && Sh(sm([[-2.75, CHIN - 1], [2.75, CHIN - 1], [2.8, CHIN + 1.6], [0, CHIN + 2.6], [-2.8, CHIN + 1.6]]), 1.2)}
+    </g>
+  );
+}
+
+function TopFront({ L, sitting = false }: { L: Look; sitting?: boolean }) {
   const o = L.outfit;
-  const longJacket = o === 'denim';
-  const hem = o === 'dress' ? HIPY - 0.1 * H : longJacket ? HIPY - 0.04 * H : o === 'overalls' ? HIPY : HIPY + (o === 'tee' ? 0.04 : 0.1) * H;
-  const body = sm(topOutline(hem));
-  const parts: ReactNode[] = [];
+  // seated, the hem settles on the lap instead of hanging over it
+  const hem = topHem(o) - (sitting && o !== 'dress' && o !== 'overalls' ? 3.2 : 0);
   const base = o === 'overalls' ? L.inner : L.top;
-  parts.push(F(body, base, { k: 'torso' }));
-  parts.push(Sh(sm([[0.18 * H, SHY + 0.1 * H], [SW - 0.04 * H, SHY + 0.14 * H], [SW - 0.02 * H, SHY + 0.5 * H], [HW + 0.06 * H, hem - 0.02 * H, 1], [0.3 * H, hem - 0.02 * H, 1], [0.34 * H, SHY + 0.5 * H]]), 1, 'ts'));
-  const rib = hem - 0.11 * H;
-  const hemLine = (k: string) => Ln(sm([[-HW - 0.07 * H, rib], [0, rib + 0.02 * H], [HW + 0.07 * H, rib]], false), 0.45, k);
+  const parts: ReactNode[] = [];
+  parts.push(F(sm(torsoPts(hem, o === 'denim' || o === 'cardigan' ? 0.4 : 0, o === 'tee' || o === 'overalls' ? 2.2 : 1.6)), base, { k: 'torso' }));
+  // one cel shadow down the right side, and the shade the head casts under the collar
+  parts.push(Sh(sm([[5.6, SHY + 7], [10.7, SHY + 5.6], [10.2, SHY + 10.8], [9.4, SHY + 17.2], [9.8, hem - 2.6], [10, hem - 0.4, 1], [6.4, hem - 0.4, 1], [6.2, SHY + 15]]), 1, 'ts'));
+  parts.push(<ellipse key="cs" cx={0} cy={SHY + 2.2} rx={4.6} ry={1.3} fill="#2a1f1a" opacity={SHADE * 0.8} />);
+  const rib = hem - 2.6;
+  const hemLine = (k: string) => Ln(sm([[-9.8, rib], [0, rib + 0.4], [9.8, rib]], false), 0.45, k);
   switch (o) {
     case 'hoodie':
       parts.push(hemLine('hem'));
-      parts.push(F(sm([[-0.26 * H, rib - 0.04 * H, 1], [-0.2 * H, rib - 0.34 * H], [0.2 * H, rib - 0.34 * H], [0.26 * H, rib - 0.04 * H, 1]]), L.top, { k: 'pocket', sw: 0.95 }));
-      parts.push(Ln(`M${-0.05 * H} ${SHY + 0.08 * H} l${-0.01 * H} ${0.3 * H} M${0.05 * H} ${SHY + 0.08 * H} l${0.01 * H} ${0.28 * H}`, 0.6, 'str'));
-      parts.push(<circle key="t1" cx={-0.06 * H} cy={SHY + 0.4 * H} r={0.02 * H} fill={L.inner} />, <circle key="t2" cx={0.06 * H} cy={SHY + 0.38 * H} r={0.02 * H} fill={L.inner} />);
+      parts.push(F(sm([[-6.4, rib - 0.6, 1], [-4.8, rib - 7.4], [4.8, rib - 7.4], [6.4, rib - 0.6, 1]]), L.top, { k: 'pocket', sw: 1 }));
+      parts.push(Ln(`M-1.5 ${SHY + 2.2} l-0.3 7.2 M1.5 ${SHY + 2.2} l0.3 6.6`, 0.6, 'str'));
+      parts.push(<circle key="t1" cx={-1.8} cy={SHY + 9.6} r={0.55} fill={L.inner} />, <circle key="t2" cx={1.8} cy={SHY + 9} r={0.55} fill={L.inner} />);
       break;
     case 'sweater':
       parts.push(hemLine('hem'));
-      for (let i = -5; i <= 5; i++) parts.push(Ln(`M${i * 0.07 * H} ${rib + 0.03 * H} l0 ${0.07 * H}`, 0.28, `rib${i}`, 0.6));
-      parts.push(Ln(sm([[-0.08 * H, SHY + 0.14 * H], [-0.04 * H, SHY + 0.3 * H], [-0.08 * H, SHY + 0.46 * H], [-0.04 * H, SHY + 0.62 * H], [-0.08 * H, rib]], false), 0.32, 'c1'));
-      parts.push(Ln(sm([[0.08 * H, SHY + 0.14 * H], [0.04 * H, SHY + 0.3 * H], [0.08 * H, SHY + 0.46 * H], [0.04 * H, SHY + 0.62 * H], [0.08 * H, rib]], false), 0.32, 'c2'));
+      for (let i = -6; i <= 6; i++) parts.push(Ln(`M${i * 1.5} ${rib + 0.7} l0 1.6`, 0.26, `rib${i}`, 0.6));
+      parts.push(Ln(sm([[-3.7, SHY - 0.3], [0, SHY + 2.8], [3.7, SHY - 0.3]], false), 0.5, 'nk'));
+      for (const x of [-2.2, 2.2]) parts.push(Ln(sm([[x, SHY + 4], [x + 0.8, SHY + 7.5], [x, SHY + 11], [x + 0.8, SHY + 14.5], [x, rib - 0.5]], false), 0.3, `c${x}`));
       break;
     case 'tee':
-      parts.push(Ln(sm([[-0.14 * H, SHY - 0.02 * H], [0, SHY + 0.08 * H], [0.14 * H, SHY - 0.02 * H]], false), 0.55, 'neck'));
-      parts.push(Ln(sm([[-0.2 * H, SHY + 0.5 * H], [-0.16 * H, SHY + 0.8 * H]], false), 0.25, 'fold'));
+      parts.push(Ln(sm([[-3.5, SHY - 0.2], [0, SHY + 3.6], [3.5, SHY - 0.2]], false), 0.5, 'neck'));
+      parts.push(Ln(sm([[-5, SHY + 13], [-4.2, SHY + 20]], false), 0.22, 'fold'));
       break;
     case 'cardigan':
-      parts.push(F(sm([[-0.15 * H, SHY - 0.02 * H, 1], [0.15 * H, SHY - 0.02 * H, 1], [0.07 * H, hem - 0.02 * H, 1], [-0.07 * H, hem - 0.02 * H, 1]]), L.inner, { k: 'tee' }));
-      parts.push(Ln(sm([[-0.13 * H, SHY], [0, SHY + 0.07 * H], [0.13 * H, SHY]], false), 0.45, 'teeneck'));
-      for (let i = 0; i < 4; i++) parts.push(<circle key={`b${i}`} cx={-0.1 * H + i * 0.008 * H} cy={SHY + 0.22 * H + i * 0.18 * H} r={0.022 * H} fill={dark(L.top, 0.45)} />);
+      parts.push(F(sm([[-3.5, SHY - 0.2, 1], [3.5, SHY - 0.2, 1], [1.6, hem - 0.4, 1], [-1.6, hem - 0.4, 1]]), L.inner, { k: 'tee' }));
+      parts.push(Ln(sm([[-3.3, SHY + 0.2], [0, SHY + 2.4], [3.3, SHY + 0.2]], false), 0.45, 'teeneck'));
+      for (let i = 0; i < 4; i++) parts.push(<circle key={`b${i}`} cx={-2.6 + i * 0.25} cy={SHY + 6 + i * 4.6} r={0.55} fill={dark(L.top, 0.45)} />);
       parts.push(hemLine('hem'));
       break;
     case 'denim':
-      parts.push(F(sm([[-0.13 * H, SHY - 0.02 * H, 1], [0.13 * H, SHY - 0.02 * H, 1], [0.11 * H, hem, 1], [-0.11 * H, hem, 1]]), L.inner, { k: 'inner' }));
-      parts.push(F(sm([[-0.17 * H, SHY - 0.04 * H, 1], [-0.06 * H, SHY + 0.16 * H, 1], [-0.24 * H, SHY + 0.12 * H, 1]]), L.top, { k: 'cl' }));
-      parts.push(F(sm([[0.17 * H, SHY - 0.04 * H, 1], [0.06 * H, SHY + 0.16 * H, 1], [0.24 * H, SHY + 0.12 * H, 1]]), L.top, { k: 'cr' }));
+      parts.push(F(sm([[-3.2, SHY - 0.2, 1], [3.2, SHY - 0.2, 1], [2.6, hem - 0.4, 1], [-2.6, hem - 0.4, 1]]), L.inner, { k: 'inner' }));
+      parts.push(F(sm([[-4, SHY - 0.9, 1], [-1.4, SHY + 4, 1], [-6.6, SHY + 2.8, 1]]), L.top, { k: 'cl', sw: 1 }));
+      parts.push(F(sm([[4, SHY - 0.9, 1], [1.4, SHY + 4, 1], [6.6, SHY + 2.8, 1]]), L.top, { k: 'cr', sw: 1 }));
       for (const s of [-1, 1]) {
-        parts.push(F(sm([[s * 0.2 * H, SHY + 0.3 * H, 1], [s * 0.38 * H, SHY + 0.3 * H, 1], [s * 0.37 * H, SHY + 0.46 * H, 1], [s * 0.21 * H, SHY + 0.46 * H, 1]]), L.top, { k: `pk${s}`, sw: 0.8 }));
-        parts.push(<circle key={`pb${s}`} cx={s * 0.29 * H} cy={SHY + 0.35 * H} r={0.016 * H} fill="#c9a46a" />);
+        parts.push(F(sm([[s * 4.4, SHY + 7.4, 1], [s * 8.2, SHY + 7.4, 1], [s * 8.0, SHY + 11.4, 1], [s * 4.6, SHY + 11.4, 1]]), L.top, { k: `pk${s}`, sw: 0.8 }));
+        parts.push(<circle key={`pb${s}`} cx={s * 6.3} cy={SHY + 8.8} r={0.42} fill="#c9a46a" />);
       }
-      parts.push(Ln(`M${-HW - 0.07 * H} ${hem - 0.08 * H} L${-0.11 * H} ${hem - 0.08 * H} M${0.11 * H} ${hem - 0.08 * H} L${HW + 0.07 * H} ${hem - 0.08 * H}`, 0.4, 'w'));
+      parts.push(Ln(`M-9.8 ${hem - 2.2} L-2.6 ${hem - 2.2} M2.6 ${hem - 2.2} L9.8 ${hem - 2.2}`, 0.4, 'w'));
+      parts.push(Ln(`M-2.6 ${SHY + 4} L-2.6 ${hem} M2.6 ${SHY + 4} L2.6 ${hem}`, 0.35, 'pl'));
       break;
     case 'varsity':
-      parts.push(F(sm([[-0.12 * H, SHY - 0.02 * H, 1], [0.12 * H, SHY - 0.02 * H, 1], [0.04 * H, hem, 1], [-0.04 * H, hem, 1]]), L.inner, { k: 'inner', sw: 0.8 }));
-      parts.push(hemLine('hem'));
-      parts.push(Ln(`M${-HW - 0.07 * H} ${rib + 0.04 * H} L${HW + 0.07 * H} ${rib + 0.04 * H}`, 0.3, 'st'));
-      for (let i = 0; i < 4; i++) parts.push(<circle key={`vb${i}`} cx={-0.07 * H} cy={SHY + 0.2 * H + i * 0.17 * H} r={0.02 * H} fill={L.inner} />);
-      parts.push(<text key="lt" x={-0.3 * H} y={SHY + 0.42 * H} fontSize={0.24 * H} fontFamily="Georgia, serif" fontWeight={700} fill={L.inner} stroke={LINE} strokeWidth={0.4}>S</text>);
+      parts.push(F(sm([[-3, SHY - 0.2, 1], [3, SHY - 0.2, 1], [1, hem - 0.4, 1], [-1, hem - 0.4, 1]]), L.inner, { k: 'inner', sw: 0.8 }));
+      parts.push(F(sm([[-9.8, rib, 1], [9.8, rib, 1], [10, hem, 1], [-10, hem, 1]]), dark(L.top, 0.12), { k: 'band', sw: 0.9 }));
+      for (let i = 0; i < 4; i++) parts.push(<circle key={`vb${i}`} cx={-1.9} cy={SHY + 5 + i * 4.3} r={0.5} fill={L.inner} />);
+      parts.push(<text key="lt" x={-8.6} y={SHY + 11.4} fontSize={6.2} fontFamily="Georgia, serif" fontWeight={700} fill={L.inner} stroke={LINE} strokeWidth={0.4}>S</text>);
       break;
     case 'pajamas':
-      parts.push(Ln(sm([[-0.16 * H, SHY - 0.02 * H], [0, SHY + 0.22 * H], [0.16 * H, SHY - 0.02 * H]], false), 0.55, 'v'));
-      parts.push(Ln(`M0 ${SHY + 0.22 * H} L0 ${hem}`, 0.45, 'pl'));
-      for (let i = 0; i < 3; i++) parts.push(<circle key={`pb${i}`} cx={0.04 * H} cy={SHY + 0.34 * H + i * 0.2 * H} r={0.018 * H} fill={L.inner} />);
-      parts.push(F(sm([[-0.36 * H, SHY + 0.32 * H, 1], [-0.18 * H, SHY + 0.32 * H, 1], [-0.18 * H, SHY + 0.48 * H, 1], [-0.36 * H, SHY + 0.48 * H, 1]]), L.top, { k: 'pp', sw: 0.8 }));
+      parts.push(F(sm([[-4, SHY - 0.8, 1], [0, SHY + 5.4, 1], [-6.8, SHY + 2.6, 1]]), mix(L.top, '#ffffff', 0.25), { k: 'cl', sw: 0.9 }));
+      parts.push(F(sm([[4, SHY - 0.8, 1], [0, SHY + 5.4, 1], [6.8, SHY + 2.6, 1]]), mix(L.top, '#ffffff', 0.25), { k: 'cr', sw: 0.9 }));
+      parts.push(Ln(`M0.6 ${SHY + 5.4} L0.6 ${hem}`, 0.45, 'pl'));
+      for (let i = 0; i < 3; i++) parts.push(<circle key={`pb${i}`} cx={1.6} cy={SHY + 9 + i * 5} r={0.5} fill={L.inner} />);
+      parts.push(F(sm([[-8.2, SHY + 8.4, 1], [-4.2, SHY + 8.4, 1], [-4.3, SHY + 12.4, 1], [-8.0, SHY + 12.4, 1]]), L.top, { k: 'pp', sw: 0.8 }));
       break;
     case 'dress':
-      parts.push(Ln(sm([[-0.15 * H, SHY - 0.02 * H], [0, SHY + 0.1 * H], [0.15 * H, SHY - 0.02 * H]], false), 0.55, 'neck'));
-      for (let i = 0; i < 3; i++) parts.push(<circle key={`db${i}`} cx={0} cy={SHY + 0.18 * H + i * 0.16 * H} r={0.016 * H} fill={dark(L.top, 0.4)} />);
+      parts.push(Ln(sm([[-3.6, SHY - 0.2], [0, SHY + 3], [3.6, SHY - 0.2]], false), 0.5, 'neck'));
+      for (let i = 0; i < 3; i++) parts.push(<circle key={`db${i}`} cx={0} cy={SHY + 5 + i * 4.2} r={0.45} fill={dark(L.top, 0.4)} />);
       break;
     case 'overalls': {
-      const bib = sm([[-0.3 * H, SHY + 0.38 * H, 1], [0.3 * H, SHY + 0.38 * H, 1], [HW + 0.04 * H, hem, 1], [-HW - 0.04 * H, hem, 1]]);
+      const bib = sm([[-6.2, SHY + 9.5, 1], [6.2, SHY + 9.5, 1], [7.6, hem, 1], [-7.6, hem, 1]]);
+      parts.push(Ln(sm([[-3.4, SHY + 0.1], [0, SHY + 2.8], [3.4, SHY + 0.1]], false), 0.45, 'nk'));
       parts.push(F(bib, L.bottomC, { k: 'bib' }));
-      parts.push(F(sm([[-0.36 * H, SHY + 0.0 * H, 1], [-0.27 * H, SHY + 0.0 * H, 1], [-0.24 * H, SHY + 0.42 * H, 1], [-0.33 * H, SHY + 0.42 * H, 1]]), L.bottomC, { k: 'sl' }));
-      parts.push(F(sm([[0.27 * H, SHY + 0.0 * H, 1], [0.36 * H, SHY + 0.0 * H, 1], [0.33 * H, SHY + 0.42 * H, 1], [0.24 * H, SHY + 0.42 * H, 1]]), L.bottomC, { k: 'sr' }));
-      parts.push(<circle key="ob1" cx={-0.27 * H} cy={SHY + 0.44 * H} r={0.025 * H} fill="#c9a46a" />, <circle key="ob2" cx={0.27 * H} cy={SHY + 0.44 * H} r={0.025 * H} fill="#c9a46a" />);
-      parts.push(F(sm([[-0.12 * H, SHY + 0.5 * H, 1], [0.12 * H, SHY + 0.5 * H, 1], [0.12 * H, SHY + 0.66 * H, 1], [-0.12 * H, SHY + 0.66 * H, 1]]), L.bottomC, { k: 'op', sw: 0.8 }));
+      parts.push(F(sm([[-7.6, SHY + 0.9, 1], [-5.6, SHY + 0.3, 1], [-4.6, SHY + 10, 1], [-6.6, SHY + 10, 1]]), L.bottomC, { k: 'sl' }));
+      parts.push(F(sm([[5.6, SHY + 0.3, 1], [7.6, SHY + 0.9, 1], [6.6, SHY + 10, 1], [4.6, SHY + 10, 1]]), L.bottomC, { k: 'sr' }));
+      parts.push(<circle key="ob1" cx={-5.4} cy={SHY + 10.6} r={0.65} fill="#c9a46a" />, <circle key="ob2" cx={5.4} cy={SHY + 10.6} r={0.65} fill="#c9a46a" />);
+      parts.push(F(sm([[-3, SHY + 12.4, 1], [3, SHY + 12.4, 1], [3, SHY + 16.4, 1], [-3, SHY + 16.4, 1]]), L.bottomC, { k: 'op', sw: 0.8 }));
+      parts.push(Sh(sm([[3.4, SHY + 9.5, 1], [6.2, SHY + 9.5, 1], [7.6, hem, 1], [4.4, hem, 1]]), 0.9, 'bs'));
       break;
     }
   }
-  if (sitting) parts.push(<g key="lap" />);
   return <g>{parts}</g>;
 }
 
@@ -704,75 +730,91 @@ function Scarf() {
   const c = '#b98a7a';
   return (
     <g>
-      {F(sm([[-0.3 * H, SHY - 0.06 * H], [0, SHY + 0.06 * H], [0.3 * H, SHY - 0.06 * H], [0.32 * H, SHY + 0.08 * H], [0, SHY + 0.2 * H], [-0.32 * H, SHY + 0.08 * H]]), c)}
-      {F(sm([[0.08 * H, SHY + 0.1 * H, 1], [0.22 * H, SHY + 0.1 * H, 1], [0.24 * H, SHY + 0.62 * H, 1], [0.1 * H, SHY + 0.6 * H, 1]]), dark(c, 0.06))}
-      {Ln(`M${0.1 * H} ${SHY + 0.5 * H} L${0.23 * H} ${SHY + 0.5 * H}`, 0.35)}
+      {F(sm([[-7.4, SHY - 1.4], [0, SHY + 1.8], [7.4, SHY - 1.4], [7.8, SHY + 2.2], [0, SHY + 5.4], [-7.8, SHY + 2.2]]), c)}
+      {F(sm([[1.8, SHY + 2.8, 1], [5.6, SHY + 2.4, 1], [6.2, SHY + 16, 1], [2.6, SHY + 16.2, 1]]), dark(c, 0.06))}
+      {Ln(`M2.5 ${SHY + 13.4} L6 ${SHY + 13.2}`, 0.35)}
+      {Ln(`M3 ${SHY + 16.2} v1.4 M4.4 ${SHY + 16.1} v1.5 M5.8 ${SHY + 16} v1.3`, 0.6, 'fr', 0.8)}
     </g>
   );
 }
 
-/* ───────── arms (skeletal) ───────── */
+/* ───────── arms (skeletal, drawn as one continuous limb) ─────────
+ * Every arm is rendered twice with identical joints: first a "line" pass (a
+ * stroke a little wider than the limb, in the outline colour), then a "fill"
+ * pass (the limb's colour). Upper arm and forearm therefore share a single
+ * clean silhouette with a round elbow — no seams, no stacked capsules — and
+ * the SMIL joint animations stay in lock-step because both passes carry the
+ * same keyframes. */
 
-function sleeveKind(o: Outfit): 'long' | 'short' {
-  return o === 'tee' ? 'short' : 'long';
-}
+const AW = 5.9; // sleeve width
+const SKW = 3.7; // bare arm width
 
 /** Hand, drawn pointing down from the wrist at (0,0): a palm, a thumb and finger creases. */
 function Hand({ skin, rot = 0 }: { skin: string; rot?: number }) {
-  const u = H * 0.072;
+  const u = 2.15;
   return (
     <g transform={rot ? `rotate(${rot})` : undefined}>
-      {F(sm([[-0.45 * u, 0.6 * u], [-1.3 * u, 1.0 * u], [-1.25 * u, 1.6 * u], [-0.55 * u, 1.35 * u]]), skin, { sw: 1 })}
-      {F(sm([[-0.9 * u, 0.0], [0.85 * u, 0.0], [0.95 * u, 1.2 * u], [0.6 * u, 2.15 * u], [-0.1 * u, 2.35 * u], [-0.75 * u, 1.95 * u], [-0.95 * u, 1.0 * u]]), skin, { sw: 1 })}
-      {Ln(`M${0.1 * u} ${1.45 * u} l${0.05 * u} ${0.6 * u} M${0.45 * u} ${1.3 * u} l${0.05 * u} ${0.55 * u}`, 0.35, undefined, 0.6)}
+      {F(sm([[-0.4 * u, 0.5 * u], [-1.25 * u, 0.95 * u], [-1.2 * u, 1.55 * u], [-0.5 * u, 1.3 * u]]), skin, { sw: 1 })}
+      {F(sm([[-0.85 * u, 0.0], [0.85 * u, 0.0], [0.95 * u, 1.15 * u], [0.6 * u, 2.05 * u], [-0.1 * u, 2.25 * u], [-0.72 * u, 1.9 * u], [-0.92 * u, 1.0 * u]]), skin, { sw: 1 })}
+      {Ln(`M${0.1 * u} ${1.4 * u} l${0.05 * u} ${0.55 * u} M${0.45 * u} ${1.25 * u} l${0.05 * u} ${0.5 * u}`, 0.3, undefined, 0.55)}
     </g>
   );
 }
 
-/** Tapered limb segment hanging down from (0,0) to (0,len). */
-function seg(len: number, w0: number, w1: number): string {
-  return sm([[-w0 / 2, 0], [w0 / 2, 0], [w1 / 2 + 0.2, len * 0.6], [w1 / 2, len], [0, len + w1 * 0.18], [-w1 / 2, len], [-w1 / 2 - 0.2, len * 0.6]]);
+function limb(len: number, width: number, colour: string, line: boolean, k: string) {
+  return <path key={k} d={`M0 0 L0 ${len.toFixed(2)}`} stroke={line ? LINE : colour} strokeWidth={line ? width + 2 * LW : width} strokeLinecap="round" fill="none" />;
+}
+function limbShade(len: number, width: number, side: number, k: string) {
+  const x = side * width * 0.27;
+  return <path key={k} d={`M${x.toFixed(2)} ${(width * 0.1).toFixed(2)} L${x.toFixed(2)} ${len.toFixed(2)}`} stroke="#2a1f1a" strokeOpacity={SHADE} strokeWidth={width * 0.34} fill="none" />;
 }
 
-function Arm({ a, L, motion, hold }: { a: ArmPose; L: Look; motion: boolean; hold?: ReactNode }) {
-  const kind = sleeveKind(L.outfit);
-  const sleeve = L.outfit === 'varsity' ? L.inner : L.outfit === 'overalls' ? L.inner : L.top;
+function ArmRig({ a, L, motion, hold, pass, shadeSide, noHand }: { a: ArmPose; L: Look; motion: boolean; hold?: ReactNode; pass: 'line' | 'fill'; shadeSide: number; noHand?: boolean }) {
+  const short = L.outfit === 'tee';
+  const sleeve = L.outfit === 'varsity' || L.outfit === 'overalls' ? L.inner : L.top;
   const U = UPPER * (a.u ?? 1);
   const Fo = FORE * (a.f ?? 1);
-  const cuff = L.outfit === 'pajamas' ? '#f2ede4' : dark(sleeve, 0.05);
+  const line = pass === 'line';
+  const w = short ? SKW : AW;
+  const wf = short ? SKW * 0.94 : AW * 0.93;
+  const col = short ? L.skin : sleeve;
+  const cuff = L.outfit === 'pajamas' ? mix(L.top, '#ffffff', 0.3) : L.outfit === 'varsity' ? dark(L.top, 0.12) : dark(sleeve, 0.05);
   return (
     <g transform={`translate(${SJ[0]} ${SJ[1]}) rotate(${-a.a1})`}>
       {motion && a.anim?.up && <Rot v={a.anim.up.map((v) => -v)} dur={a.anim.dur} begin={a.anim.begin} kt={a.anim.kt} />}
-      {/* forearm (drawn first: the upper sleeve overlaps the elbow) */}
-      <g transform={`translate(0 ${U}) rotate(${-(a.a2 - a.a1)})`}>
-        {motion && a.anim?.fore && <Rot v={a.anim.fore.map((v) => -v)} dur={a.anim.dur} begin={a.anim.begin} kt={a.anim.kt} />}
-        <g transform={`translate(0 ${Fo + (kind === 'long' ? 1.3 : 0.4)})`}>
-          <Hand skin={L.skin} rot={a.hr} />
-          {hold}
+      {limb(U, w, col, line, 'u')}
+      {!line && limbShade(U, w, shadeSide, 'us')}
+      {!line && short && F(sm([[-3.3, 0.4], [-2.3, -2.6], [0, -3.3], [2.3, -2.6], [3.3, 0.4], [3.55, U * 0.5, 1], [-3.55, U * 0.5, 1]]), L.top, { k: 'sl' })}
+      {!line && short && limbShade(U * 0.5, 7, shadeSide, 'sls')}
+      {!line && !short && Ln(`M${-w * 0.2} ${U - 0.6} q${w * 0.2} 0.8 ${w * 0.4} 0`, 0.3, 'crease', 0.7)}
+      {!noHand && (
+        <g transform={`translate(0 ${U.toFixed(2)}) rotate(${-(a.a2 - a.a1)})`}>
+          {motion && a.anim?.fore && <Rot v={a.anim.fore.map((v) => -v)} dur={a.anim.dur} begin={a.anim.begin} kt={a.anim.kt} />}
+          {limb(Fo, wf, col, line, 'f')}
+          {!line && limbShade(Fo, wf, shadeSide, 'fs')}
+          {!line && (
+            <g transform={`translate(0 ${(Fo + (short ? 0.4 : 1.1)).toFixed(2)})`}>
+              <Hand skin={L.skin} rot={a.hr} />
+              {hold}
+            </g>
+          )}
+          {!line && !short && F(sm([[-wf / 2 - 0.35, Fo - 1.6, 1], [wf / 2 + 0.35, Fo - 1.6, 1], [wf / 2 + 0.45, Fo + 1.3, 1], [-wf / 2 - 0.45, Fo + 1.3, 1]]), cuff, { k: 'cuff', sw: 1 })}
         </g>
-        {kind === 'long' ? (
-          <>
-            {F(seg(Fo + 0.6, 0.29 * H, 0.33 * H), sleeve)}
-            {F(sm([[-0.165 * H, Fo - 1.6, 1], [0.165 * H, Fo - 1.6, 1], [0.17 * H, Fo + 0.9, 1], [-0.17 * H, Fo + 0.9, 1]]), cuff, { sw: 1 })}
-          </>
-        ) : (
-          F(seg(Fo + 0.4, 0.2 * H, 0.17 * H), L.skin)
-        )}
-      </g>
-      {kind === 'long' ? (
-        <>
-          {F(seg(U + 1, 0.33 * H, 0.3 * H), sleeve)}
-          {Sh(sm([[0.04 * H, 2], [0.15 * H, 2], [0.14 * H, U], [0.06 * H, U]]), 0.9)}
-          {Ln(sm([[0.05 * H, U * 0.55], [-0.04 * H, U * 0.62]], false), 0.3)}
-        </>
-      ) : (
-        <>
-          {F(seg(U + 0.6, 0.21 * H, 0.2 * H), L.skin)}
-          {F(seg(U * 0.5, 0.36 * H, 0.33 * H), sleeve)}
-        </>
       )}
     </g>
   );
+}
+
+/** One arm, both passes. The left arm is the mirror image of the right. */
+function ArmPair({ a, L, motion, hold, side, noHand }: { a: ArmPose; L: Look; motion: boolean; hold?: ReactNode; side: 'l' | 'r'; noHand?: boolean }) {
+  const shadeSide = side === 'r' ? 1 : -1;
+  const body = (
+    <>
+      <ArmRig a={a} L={L} motion={motion} pass="line" shadeSide={shadeSide} noHand={noHand} />
+      <ArmRig a={a} L={L} motion={motion} pass="fill" shadeSide={shadeSide} hold={hold} noHand={noHand} />
+    </>
+  );
+  return side === 'l' ? <g transform="scale(-1 1)">{body}</g> : <g>{body}</g>;
 }
 
 function Held({ pose, side, snack }: { pose: Pose; side: 'l' | 'r'; snack: 'cookie' | 'mug' }) {
@@ -848,10 +890,8 @@ function ArmsFront({ L, P, pose, dy, motion, snack }: { L: Look; P: PoseDef; pos
   if (pose === 'paint') centre.push(<g key="pal" transform={`translate(${-0.4 * H} ${shY + 0.56 * H})`}>{F(sm(bumpy(0, 0, 0.26 * H, 0.17 * H, 10, 0.02)), '#e8d6b2')}{['#9fb39a', '#aec7d4', '#e9b9a3', '#f3d889'].map((c, i) => <circle key={c} cx={(i - 1.5) * 0.11 * H} cy={-0.03 * H + (i % 2) * 0.05 * H} r={0.035 * H} fill={c} />)}</g>);
   const both = (
     <g>
-      <g transform="scale(-1 1)">
-        <Arm a={P.l} L={L} motion={motion} hold={<Held pose={pose} side="l" snack={snack} />} />
-      </g>
-      <Arm a={P.r} L={L} motion={motion} hold={<Held pose={pose} side="r" snack={snack} />} />
+      <ArmPair a={P.l} L={L} motion={motion} side="l" hold={<Held pose={pose} side="l" snack={snack} />} />
+      <ArmPair a={P.r} L={L} motion={motion} side="r" hold={<Held pose={pose} side="r" snack={snack} />} />
     </g>
   );
   // arms holding things in front draw over the prop's far edge; the prop sits between the hands
@@ -880,137 +920,171 @@ function ArmsFront({ L, P, pose, dy, motion, snack }: { L: Look; P: PoseDef; pos
 
 /* ───────── legs ───────── */
 
-function Shoe({ kind, c, x, side = false }: { kind: ShoeKind; c: string; x: number; side?: boolean }) {
+/** Front-view shoe at ankle x, sole on y = 0; toes turn out a touch. */
+function Shoe({ kind, c, x, back = false }: { kind: ShoeKind; c: string; x: number; back?: boolean }) {
   const s = Math.sign(x) || 1;
-  if (side) {
-    const d = sm([[-0.13 * H, -0.3, 1], [-0.13 * H, -3.8], [0.06 * H, -4.2], [0.3 * H, -1.8], [0.31 * H, -0.3, 1]]);
-    return (
-      <g transform={`translate(${x} 0)`}>
-        {kind === 'boots' && F(sm([[-0.13 * H, -6.5, 1], [0.05 * H, -6.5, 1], [0.06 * H, -3, 1], [-0.13 * H, -3, 1]]), c)}
-        {F(d, c)}
-        {kind === 'sneakers' && Ln(`M${-0.13 * H} -1.2 L${0.31 * H} -1.2`, 0.5)}
-      </g>
-    );
-  }
-  const d = sm([[x - 0.12 * H, -0.3, 1], [x - 0.12 * H, -3.6], [x, -4.4], [x + 0.12 * H, -3.6], [x + 0.13 * H + s * 0.02 * H, -0.3, 1]]);
+  const t = s * 0.35;
+  const body = sm([[x - 3.9 + t, -0.15, 1], [x - 4.15 + t, -2.4], [x - 2.7, -4.7], [x + 2.7, -4.7], [x + 4.15 + t, -2.4], [x + 3.9 + t, -0.15, 1]]);
+  const sole = sm([[x - 4.0 + t, -1.5, 1], [x + 4.0 + t, -1.5, 1], [x + 3.9 + t, -0.15, 1], [x - 3.9 + t, -0.15, 1]]);
   return (
     <g>
-      {kind === 'boots' && F(sm([[x - 0.11 * H, -7, 1], [x + 0.11 * H, -7, 1], [x + 0.12 * H, -3, 1], [x - 0.12 * H, -3, 1]]), c)}
-      {F(d, c)}
-      {kind === 'sneakers' && Ln(`M${x - 0.12 * H} -1.3 L${x + 0.13 * H} -1.3`, 0.5)}
-      {kind === 'sneakers' && <circle cx={x} cy={-3.2} r={0.35} fill={LINE} opacity={0.5} />}
-      {(kind === 'loafers' || kind === 'maryjanes') && <path d={`M${x - 0.06 * H} -3 q${0.06 * H} 0.8 ${0.12 * H} 0`} stroke="#fff" strokeWidth={0.7} opacity={0.25} fill="none" />}
-      {kind === 'maryjanes' && Ln(`M${x - 0.1 * H} -3.4 L${x + 0.1 * H} -3.4`, 0.9, 'strap', 1)}
+      {kind === 'boots' && F(sm([[x - 3.3, -9.5, 1], [x + 3.3, -9.5, 1], [x + 3.6, -3.5, 1], [x - 3.6, -3.5, 1]]), c)}
+      {F(body, c)}
+      {kind === 'sneakers' && F(sole, mix(c, '#ffffff', 0.5), { sw: 0.9 })}
+      {kind === 'sneakers' && !back && Ln(`M${x - 1.4} -4.1 l2.8 0 M${x - 1.2} -3.1 l2.4 0`, 0.45, 'lace', 0.7)}
+      {(kind === 'loafers' || kind === 'boots') && F(sole, dark(c, 0.25), { sw: 0.9 })}
+      {kind === 'loafers' && !back && Ln(`M${x - 2.2} -3.6 q2.2 1 4.4 0`, 0.5, 'vamp', 0.7)}
+      {kind === 'maryjanes' && !back && Ln(`M${x - 3.2} -3.4 L${x + 3.2} -3.4`, 0.9, 'strap', 1.1)}
+      {kind === 'slippers' && Ln(`M${x - 3} -3.6 q3 -1.4 6 0`, 0.4, 'fl', 0.7)}
+      {!back && <path d={`M${x - 2.4} -4 q1.4 -0.7 2.6 -0.6`} stroke="#ffffff" strokeOpacity={0.35} strokeWidth={0.8} fill="none" strokeLinecap="round" />}
     </g>
   );
 }
 
-function LegsFront({ L, sitting, walking }: { L: Look; sitting: boolean; walking: boolean }) {
+const ANK = 5.3; // ankle x when standing
+
+/** One trouser leg (front view), s = −1 left / +1 right. */
+function trouserLeg(s: number, hemO: number, hemI: number, hemY: number) {
+  return sm([[0, HIPY - 1, 1], [s * 9.7, HIPY - 1, 1], [s * 10.2, HIPY + 6], [s * 9.3, -27], [s * 8.5, -16], [s * hemO, hemY, 1], [s * hemI, hemY, 1], [s * 1.8, -16], [s * 1.1, -29], [0, -34.5, 1]]);
+}
+function skinLeg(s: number, top: number) {
+  const x = s * ANK;
+  return sm([[x - 3.1, top, 1], [x + 3.1, top, 1], [x + 2.5, -16], [x + 2.0, -4.2, 1], [x - 2.0, -4.2, 1], [x - 2.4, -16]]);
+}
+
+function LegsFront({ L, sitting, walking, back = false }: { L: Look; sitting: boolean; walking: boolean; back?: boolean }) {
+  const shoeC = back ? dark(L.shoeC, 0.08) : L.shoeC;
+  const bc = back ? dark(L.bottomC, 0.04) : L.bottomC;
+  const skin = back ? dark(L.skin, 0.05) : L.skin;
+  const skirtish = L.bottom === 'skirt' || L.bottom === 'dress';
   const parts: ReactNode[] = [];
-  const skinLeg = (s: number, y1: number, k: string) => F(sm([[s * 0.09 * H - 0.055 * H, y1, 1], [s * 0.09 * H + 0.055 * H, y1, 1], [s * 0.09 * H + 0.048 * H, ANKLE, 1], [s * 0.09 * H - 0.048 * H, ANKLE, 1]]), L.skin, { k });
-  const shoes = (
-    <g key="shoes">
-      <Shoe kind={L.shoe} c={L.shoeC} x={-0.13 * H} />
-      <Shoe kind={L.shoe} c={L.shoeC} x={0.13 * H} />
+  if (sitting) {
+    // hips on the seat, thighs coming toward us (the lap), shins hanging to the floor
+    const W0 = HIPY + SIT_DY;
+    const kx = 5.4;
+    const shoes = [<Shoe key="sl" kind={L.shoe} c={shoeC} x={-kx - 0.2} back={back} />, <Shoe key="sr" kind={L.shoe} c={shoeC} x={kx + 0.2} back={back} />];
+    if (skirtish) {
+      for (const s of [-1, 1]) parts.push(F(sm([[s * kx - 2.5, -13, 1], [s * kx + 2.5, -13, 1], [s * kx + 2.0, -4.2, 1], [s * kx - 2.0, -4.2, 1]]), skin, { k: `sk${s}` }));
+      parts.push(...shoes);
+      parts.push(F(sm([[-10, W0 - 1, 1], [10, W0 - 1, 1], [11.4, W0 + 5], [12.6, -8.4, 1], [6, -7.6], [0, -8.2], [-6, -7.6], [-12.6, -8.4, 1], [-11.4, W0 + 5]]), bc, { k: 'skirt' }));
+      parts.push(Sh(sm([[-11.8, -12.4], [0, -13.2], [11.8, -12.4], [12.6, -8.4, 1], [6, -7.6], [0, -8.2], [-6, -7.6], [-12.6, -8.4, 1]]), 0.9, 'ks'));
+      parts.push(Ln(sm([[-5, W0 + 4], [-6, -9]], false), 0.28, 'f1'), Ln(sm([[0.5, W0 + 6], [0, -8.6]], false), 0.28, 'f2'), Ln(sm([[5.4, W0 + 4], [6.2, -9]], false), 0.28, 'f3'));
+      return <g>{parts}</g>;
+    }
+    const shorts = L.bottom === 'shorts';
+    const wide = L.bottom === 'wide' || L.bottom === 'pajamas' ? 1.1 : 0;
+    for (const s of [-1, 1]) {
+      const x = s * kx;
+      if (shorts) parts.push(F(sm([[x - 2.7, -13.6, 1], [x + 2.7, -13.6, 1], [x + 2.1, -4.2, 1], [x - 2.1, -4.2, 1]]), skin, { k: `sh${s}` }));
+      else {
+        parts.push(F(sm([[x - 3.5, -14.6, 1], [x + 3.5, -14.6, 1], [x + 3.4 + wide, -4.0, 1], [x - 3.4 - wide, -4.0, 1]]), bc, { k: `shin${s}` }));
+        parts.push(Sh(sm([[x + 1.2, -14, 1], [x + 3.5, -14, 1], [x + 3.4 + wide, -4.2, 1], [x + 1.4, -4.2, 1]]), 0.9, `ss${s}`));
+      }
+    }
+    parts.push(...shoes);
+    if (!shorts) for (const s of [-1, 1]) parts.push(Ln(`M${s * kx - 3.3 - wide} -5.6 L${s * kx + 3.3 + wide} -5.6`, 0.3, `hb${s}`, 0.7));
+    const lapBottom = shorts ? -15.2 : -12.2;
+    parts.push(F(sm([[-10.2, W0 - 1.2, 1], [10.2, W0 - 1.2, 1], [11.2, W0 + 3.4], [10.4, lapBottom - 1.2], [7.6, lapBottom + 0.2], [3.4, lapBottom], [0.8, lapBottom - 1.2], [0, lapBottom - 1.8, 1], [-0.8, lapBottom - 1.2], [-3.4, lapBottom], [-7.6, lapBottom + 0.2], [-10.4, lapBottom - 1.2], [-11.2, W0 + 3.4]]), bc, { k: 'lap' }));
+    parts.push(Sh(sm([[-10.8, lapBottom - 3.4], [-5.4, lapBottom - 2.4], [0, lapBottom - 3.4], [5.4, lapBottom - 2.4], [10.8, lapBottom - 3.4], [10.4, lapBottom - 1.2], [7.6, lapBottom + 0.2], [3.4, lapBottom], [0.8, lapBottom - 1.2], [0, lapBottom - 1.8, 1], [-0.8, lapBottom - 1.2], [-3.4, lapBottom], [-7.6, lapBottom + 0.2], [-10.4, lapBottom - 1.2]]), 1, 'lps'));
+    parts.push(Ln(`M0 ${W0 + 1} L0 ${lapBottom - 1.8}`, 0.4, 'crease'));
+    return <g>{parts}</g>;
+  }
+
+  const shoes = (s: number) => <Shoe key={`shoe${s}`} kind={L.shoe} c={shoeC} x={s * ANK} back={back} />;
+  const lift = (s: number, child: ReactNode) => (
+    <g key={`lg${s}`}>
+      {walking && <Move v={s < 0 ? ['0 0', '0 -1.8', '0 0', '0 0', '0 0'] : ['0 0', '0 0', '0 0', '0 -1.8', '0 0']} kt={[0, 0.25, 0.5, 0.75, 1]} dur={1.05} />}
+      {child}
     </g>
   );
-  const top = HIPY - 0.12 * H;
-  if (sitting) {
-    const hip = LAP - 1.5;
-    const knee = LAP + 2.6;
-    const skirtish = L.bottom === 'skirt' || L.bottom === 'dress';
-    if (skirtish) {
-      parts.push(skinLeg(-1, knee, 'sl'), skinLeg(1, knee, 'sr'), shoes);
-      parts.push(F(sm([[-HW - 0.06 * H, hip, 1], [HW + 0.06 * H, hip, 1], [HW + 0.18 * H, knee + 0.4 * H], [0, knee + 0.44 * H], [-HW - 0.18 * H, knee + 0.4 * H]]), L.bottomC, { k: 'sk' }));
-      parts.push(Ln(sm([[-0.12 * H, knee], [-0.16 * H, knee + 0.36 * H]], false), 0.32, 'f1'), Ln(sm([[0.14 * H, knee], [0.18 * H, knee + 0.36 * H]], false), 0.32, 'f2'));
-    } else {
-      const shortsy = L.bottom === 'shorts';
-      for (const s of [-1, 1]) {
-        if (shortsy) parts.push(skinLeg(s, knee, `sk${s}`));
-        else {
-          const wide = L.bottom === 'wide' || L.bottom === 'pajamas' ? 0.06 * H : 0;
-          parts.push(F(sm([[s * 0.03 * H, knee - 0.02 * H, 1], [s * (HW - 0.02 * H), knee - 0.02 * H, 1], [s * (HW - 0.02 * H + wide), ANKLE, 1], [s * (0.04 * H - wide * 0.3), ANKLE, 1]]), L.bottomC, { k: `shin${s}` }));
-        }
-      }
-      parts.push(shoes);
-      parts.push(F(sm([[-HW - 0.05 * H, hip, 1], [HW + 0.05 * H, hip, 1], [HW + 0.03 * H, knee + 0.04 * H], [0.24 * H, knee + 0.1 * H], [0, knee + 0.03 * H], [-0.24 * H, knee + 0.1 * H], [-HW - 0.03 * H, knee + 0.04 * H]]), L.bottomC, { k: 'thigh' }));
-      parts.push(Sh(sm([[-HW, knee - 0.02 * H], [HW, knee - 0.02 * H], [HW, knee + 0.1 * H], [-HW, knee + 0.1 * H]]), 0.8, 'ks'));
-    }
+
+  if (skirtish) {
+    const hem = L.bottom === 'dress' ? -10 : -9;
+    for (const s of [-1, 1]) parts.push(lift(s, <>{F(skinLeg(s, hem - 3), skin)}{shoes(s)}</>));
+    const top = L.bottom === 'dress' ? HIPY - 3.5 : HIPY - 1.5;
+    parts.push(
+      <g key="skirt">
+        {walking && <Rot v={[0, 1.6, 0, -1.6, 0]} dur={1.05} />}
+        {F(sm([[-9.5, top, 1], [9.5, top, 1], [10.6, HIPY + 6], [13.4, hem, 1], [6.4, hem + 0.7], [0, hem + 0.2], [-6.4, hem + 0.7], [-13.4, hem, 1], [-10.6, HIPY + 6]]), bc)}
+        {Sh(sm([[3.6, top + 1, 1], [9.5, top, 1], [10.6, HIPY + 6], [13.4, hem, 1], [6.4, hem + 0.7], [5.2, HIPY + 14]]), 1)}
+        {Ln(sm([[-4.2, HIPY + 6], [-6.4, hem + 0.5]], false), 0.28, 'f1')}
+        {Ln(sm([[1, HIPY + 8], [0.6, hem]], false), 0.28, 'f2')}
+        {Ln(sm([[5.4, HIPY + 6], [7.4, hem + 0.4]], false), 0.28, 'f3')}
+        {L.bottom === 'dress' ? Ln(sm([[-9.5, top + 0.4], [0, top + 1], [9.5, top + 0.4]], false), 0.45, 'waist') : Ln(sm([[-9.5, top + 2.2], [0, top + 2.6], [9.5, top + 2.2]], false), 0.4, 'band')}
+      </g>,
+    );
     return <g>{parts}</g>;
   }
-  if (L.bottom === 'skirt' || L.bottom === 'dress') {
-    const hem = L.bottom === 'dress' ? -0.34 * H : -0.2 * H - 6;
-    parts.push(skinLeg(-1, hem - 2, 'sl'), skinLeg(1, hem - 2, 'sr'), shoes);
-    const t = L.bottom === 'dress' ? HIPY - 0.3 * H : top;
-    parts.push(F(sm([[-HW, t, 1], [HW, t, 1], [HW + 0.24 * H, hem], [0, hem + 0.5], [-HW - 0.24 * H, hem]]), L.bottomC, { k: 'skirt' }));
-    parts.push(Ln(sm([[-0.18 * H, HIPY + 0.2 * H], [-0.26 * H, hem]], false), 0.32, 'f1'), Ln(sm([[0.1 * H, HIPY + 0.25 * H], [0.16 * H, hem]], false), 0.32, 'f2'));
-    parts.push(Sh(sm([[0.2 * H, t, 1], [HW, t, 1], [HW + 0.24 * H, hem, 1], [0.3 * H, hem, 1]]), 1, 'ss'));
-    if (L.bottom === 'dress') parts.push(Ln(`M${-HW} ${HIPY - 0.24 * H} Q0 ${HIPY - 0.18 * H} ${HW} ${HIPY - 0.24 * H}`, 0.45, 'waist'));
-    return <g>{parts}</g>;
-  }
-  // trousers / shorts: each leg is its own jointed piece so it can walk
+
+  const shorts = L.bottom === 'shorts';
   const wide = L.bottom === 'wide' || L.bottom === 'pajamas';
   const cargo = L.bottom === 'cargo';
-  const shorts = L.bottom === 'shorts';
-  const legLen = ANKLE - (HIPY + 0.02 * H);
-  const leg = (s: number) => {
-    const w0 = 0.46 * H;
-    const w1 = wide ? 0.5 * H : cargo ? 0.4 * H : 0.38 * H;
-    const shortLen = 0.44 * legLen;
-    return (
-      <g key={`leg${s}`} transform={`translate(${s * HIPJ} ${HIPY + 0.02 * H}) rotate(${-s * 1.5})`}>
-        {walking && <Move v={s < 0 ? ['0 0', '0 -1.4', '0 0', '0 0', '0 0'] : ['0 0', '0 0', '0 0', '0 -1.4', '0 0']} dur={1.1} />}
-        {shorts && F(sm([[-0.08 * H, 0, 1], [0.08 * H, 0, 1], [0.075 * H, legLen, 1], [-0.075 * H, legLen, 1]]), L.skin)}
-        {F(seg(shorts ? shortLen : legLen, w0, shorts ? 0.44 * H : w1), L.bottomC)}
-        {Sh(sm([[s * 0.04 * H, 2], [s * 0.2 * H, 2], [s * (w1 / 2 - 0.02 * H), shorts ? shortLen : legLen], [s * 0.06 * H, shorts ? shortLen : legLen]]), 0.8)}
-        {!shorts && Ln(sm([[s * 0.02 * H, legLen * 0.35], [s * 0.03 * H, legLen * 0.95]], false), 0.22)}
-        {cargo && F(sm([[s * 0.08 * H, legLen * 0.42, 1], [s * 0.24 * H, legLen * 0.42, 1], [s * 0.25 * H, legLen * 0.62, 1], [s * 0.09 * H, legLen * 0.62, 1]]), L.bottomC, { sw: 0.8 })}
-        {cargo && Ln(`M${-0.18 * H} ${legLen - 0.12 * H} q${0.18 * H} ${0.04 * H} ${0.36 * H} 0`, 0.4)}
-        {L.bottom === 'pajamas' && Ln(`M${-0.24 * H} ${legLen - 0.06 * H} L${0.24 * H} ${legLen - 0.06 * H}`, 0.4)}
-      </g>
+  for (const s of [-1, 1]) {
+    const hemO = wide ? 10.4 : cargo ? 9.0 : 8.4;
+    const hemI = wide ? 0.9 : cargo ? 1.3 : 1.8;
+    const hemY = shorts ? -27 : -3.9;
+    parts.push(
+      lift(
+        s,
+        <>
+          {shorts && F(skinLeg(s, -30), skin)}
+          {shoes(s)}
+          {F(trouserLeg(s, shorts ? 9.4 : hemO, shorts ? 1.0 : hemI, hemY), bc)}
+          {Sh(
+            s > 0
+              ? sm([[6.6, HIPY, 1], [9.7, HIPY - 1, 1], [10.2, HIPY + 6], [9.3, -27], [8.5, -16], [shorts ? 9.4 : hemO, hemY, 1], [shorts ? 6.4 : hemO - 3, hemY, 1], [6, -16], [6.4, -27]])
+              : sm([[-1.1, -29], [-1.8, -16], [-(shorts ? 1 : hemI), hemY, 1], [-(shorts ? 3.6 : hemI + 2.6), hemY, 1], [-4.4, -16], [-3.9, -29], [-3.2, -33]]),
+            0.85,
+          )}
+          {!shorts && Ln(sm([[s * 5.4, -21], [s * 5.2, -17.6]], false), 0.25, 'knee', 0.8)}
+          {!shorts && Ln(`M${s * hemI} ${hemY - 1.6} L${s * hemO} ${hemY - 1.6}`, wide ? 0 : 0.28, 'hem', 0.7)}
+          {cargo && F(sm([[s * 6, -28, 1], [s * 9.4, -28, 1], [s * 9.2, -22, 1], [s * 6.2, -22, 1]]), bc, { sw: 0.8 })}
+          {cargo && Ln(`M${s * 6} -26.4 L${s * 9.4} -26.4`, 0.4, 'flap', 0.7)}
+          {L.bottom === 'pajamas' && Ln(sm([[s * 9.9, HIPY + 4], [s * 9.4, -18], [s * 10.2, -4.6]], false), 0.35, 'pipe', 0.7)}
+        </>,
+      ),
     );
-  };
-  parts.push(leg(-1), leg(1));
-  parts.push(F(sm([[-HW, top, 1], [HW, top, 1], [HW + 0.02 * H, HIPY + 0.12 * H], [0.06 * H, HIPY + 0.24 * H, 1], [-0.06 * H, HIPY + 0.24 * H, 1], [-HW - 0.02 * H, HIPY + 0.12 * H]]), L.bottomC, { k: 'seat' }));
-  parts.push(shoes);
+  }
+  // waistband and fly, over both legs
+  parts.push(Ln(`M-9.7 ${HIPY + 1.6} L9.7 ${HIPY + 1.6}`, 0.35, 'wb', 0.8));
+  if (!shorts) parts.push(Ln(sm([[0.4, HIPY + 1.6], [0.6, -36.5], [-0.6, -34.8]], false), 0.35, 'fly', 0.7));
   return <g>{parts}</g>;
 }
 
 /* ───────── bags ───────── */
 
 function BackpackBehind({ L }: { L: Look }) {
-  return F(sm([[-SW + 0.06 * H, SHY + 0.06 * H], [-SW + 0.1 * H, SHY - 0.1 * H], [SW - 0.1 * H, SHY - 0.1 * H], [SW - 0.06 * H, SHY + 0.06 * H], [SW, SHY + 0.9 * H], [-SW, SHY + 0.9 * H]]), L.bagC);
+  return F(sm([[-9.4, SHY + 3], [-8.4, SHY - 1.8], [-4, SHY - 3], [4, SHY - 3], [8.4, SHY - 1.8], [9.4, SHY + 3], [10.6, SHY + 20, 1], [-10.6, SHY + 20, 1]]), L.bagC);
 }
 function BagStraps({ L }: { L: Look }) {
   if (L.bag === 'backpack') {
     return (
       <g>
-        {[-1, 1].map((s) => F(sm([[s * 0.2 * H, SHY - 0.02 * H, 1], [s * 0.3 * H, SHY - 0.02 * H, 1], [s * 0.34 * H, SHY + 0.62 * H, 1], [s * 0.25 * H, SHY + 0.62 * H, 1]]), dark(L.bagC, 0.06), { k: s }))}
+        {[-1, 1].map((s) => F(sm([[s * 4.4, SHY - 0.1, 1], [s * 6.9, SHY + 0.4, 1], [s * 7.9, SHY + 16, 1], [s * 5.7, SHY + 16, 1]]), dark(L.bagC, 0.06), { k: s, sw: 1 }))}
       </g>
     );
   }
-  if (L.bag === 'satchel') return Ln(sm([[-0.26 * H, SHY - 0.02 * H], [0.1 * H, SHY + 0.4 * H], [HW + 0.06 * H, HIPY - 0.1 * H]], false), 0.95, 'sat', 1.6);
-  if (L.bag === 'tote') return Ln(sm([[-(SW - 0.12 * H), SHY + 0.02 * H], [-(HW + 0.18 * H), HIPY - 0.12 * H]], false), 0.9, 'tote', 1.2);
+  if (L.bag === 'satchel') return Ln(sm([[-6.2, SHY + 0.4], [1.5, SHY + 10], [8.4, HIPY - 3]], false), 0.95, 'sat', 1.9);
+  if (L.bag === 'tote') return <g>{Ln(sm([[-6.2, SHY + 0.4], [-8.8, SHY + 10], [-10.6, HIPY - 4]], false), 0.95, 'tote', 1.6)}</g>;
   return null;
 }
 function BagFront({ L, sitting }: { L: Look; sitting: boolean }) {
   if (sitting) return null;
   if (L.bag === 'tote') {
-    const bx = -(HW + 0.06 * H);
     return (
       <g>
-        {F(sm([[bx - 0.02 * H, HIPY - 0.12 * H, 1], [bx - 0.42 * H, HIPY - 0.12 * H, 1], [bx - 0.46 * H, HIPY + 0.42 * H, 1], [bx + 0.02 * H, HIPY + 0.42 * H, 1]]), L.bagC)}
-        {Ln(sm([[bx - 0.12 * H, HIPY + 0.06 * H], [bx - 0.3 * H, HIPY + 0.06 * H]], false), 0.35)}
+        {F(sm([[-8.4, HIPY - 4.4, 1], [-16.2, HIPY - 4.4, 1], [-17.2, HIPY + 10.6, 1], [-7.6, HIPY + 10.6, 1]]), L.bagC)}
+        {Sh(sm([[-11, HIPY - 4.4, 1], [-8.4, HIPY - 4.4, 1], [-7.6, HIPY + 10.6, 1], [-10.4, HIPY + 10.6, 1]]), 0.8)}
+        {Ln(sm([[-14, HIPY + 1.4], [-10.6, HIPY + 1.4]], false), 0.35)}
       </g>
     );
   }
   if (L.bag === 'satchel') {
-    const bx = HW + 0.02 * H;
     return (
       <g>
-        {F(sm([[bx - 0.06 * H, HIPY - 0.14 * H, 1], [bx + 0.3 * H, HIPY - 0.14 * H, 1], [bx + 0.3 * H, HIPY + 0.18 * H, 1], [bx - 0.06 * H, HIPY + 0.18 * H, 1]]), L.bagC)}
-        {F(sm([[bx - 0.06 * H, HIPY - 0.14 * H, 1], [bx + 0.3 * H, HIPY - 0.14 * H, 1], [bx + 0.3 * H, HIPY + 0.02 * H, 1], [bx - 0.06 * H, HIPY + 0.02 * H, 1]]), dark(L.bagC, 0.06))}
-        <circle cx={bx + 0.12 * H} cy={HIPY + 0.01 * H} r={0.02 * H} fill="#c9a46a" />
+        {F(sm([[5.6, HIPY - 4.6, 1], [13.6, HIPY - 4.6, 1], [13.6, HIPY + 3.8, 1], [5.6, HIPY + 3.8, 1]]), L.bagC)}
+        {F(sm([[5.6, HIPY - 4.6, 1], [13.6, HIPY - 4.6, 1], [13.6, HIPY - 0.6, 1], [9.6, HIPY + 0.4, 1], [5.6, HIPY - 0.6, 1]]), dark(L.bagC, 0.06), { sw: 1 })}
+        <circle cx={9.6} cy={HIPY - 0.2} r={0.55} fill="#c9a46a" />
       </g>
     );
   }
@@ -1078,45 +1152,54 @@ function Effects({ pose, motion }: { pose: Pose; motion: boolean }) {
 function Back({ L, P, pose, sitting, motion }: { L: Look; P: PoseDef; pose: Pose; sitting: boolean; motion: boolean }) {
   const dy = sitting ? SIT_DY : 0;
   const reach = sitting && pose !== 'sit' && pose !== 'relax';
-  const hem = HIPY + 0.1 * H;
-  const sleeve = L.outfit === 'varsity' || L.outfit === 'overalls' ? L.inner : L.top;
-  const upperOnly = (s: number) => (
-    <g key={`ua${s}`} transform={`scale(${s} 1) translate(${SJ[0]} ${SJ[1] + dy}) rotate(${reach ? 14 : -8})`}>
-      {F(seg(UPPER, 0.33 * H, 0.3 * H), dark(sleeve, 0.04))}
+  const hem = sitting ? HIPY + 2 : topHem(L.outfit);
+  const tilt = -P.tilt * 0.6;
+  const arms = reach ? (
+    <g transform={`translate(0 ${dy})`}>
+      <ArmPair a={{ a1: 16, a2: 16, u: 0.82 }} L={L} motion={false} side="l" noHand />
+      <ArmPair a={{ a1: 16, a2: 16, u: 0.82 }} L={L} motion={false} side="r" noHand />
+    </g>
+  ) : (
+    <g transform={`translate(0 ${dy})`}>
+      <ArmPair a={P.r} L={L} motion={motion} side="l" />
+      <ArmPair a={P.l} L={L} motion={motion} side="r" />
     </g>
   );
   return (
     <g>
-      <ellipse cx={0} cy={0.4} rx={0.66 * H} ry={2} fill="#2a1f1a" opacity={0.12} />
+      <ellipse cx={0} cy={0.4} rx={0.6 * H} ry={1.9} fill="#2a1f1a" opacity={0.12} />
       {sitting ? (
-        <g transform="translate(0 -0.6)">
-          <Shoe kind={L.shoe} c={dark(L.shoeC, 0.1)} x={-0.13 * H} />
-          <Shoe kind={L.shoe} c={dark(L.shoeC, 0.1)} x={0.13 * H} />
+        <g>
+          <Shoe kind={L.shoe} c={dark(L.shoeC, 0.1)} x={-5.6} back />
+          <Shoe kind={L.shoe} c={dark(L.shoeC, 0.1)} x={5.6} back />
         </g>
       ) : (
-        <LegsFront L={L} sitting={false} walking={pose === 'walk' && motion} />
+        <LegsFront L={L} sitting={false} walking={pose === 'walk' && motion} back />
       )}
       <g>
-        {motion && <Move v={['0 0', '0 -0.55', '0 0']} dur={4} />}
-        {reach ? (
-          [upperOnly(-1), upperOnly(1)]
-        ) : (
-          <g transform={`translate(0 ${dy})`}>
-            <g transform="scale(-1 1)">
-              <Arm a={{ ...P.r }} L={L} motion={motion} />
-            </g>
-            <Arm a={{ ...P.l }} L={L} motion={motion} />
-          </g>
-        )}
+        {motion && <Move v={['0 0', '0 -0.5', '0 0']} dur={4} />}
         <g transform={`translate(0 ${dy})`}>
-          {F(sm(topOutline(sitting ? HIPY + 0.04 * H : hem)), dark(L.top, 0.04))}
-          {Sh(sm([[0.18 * H, SHY + 0.1 * H], [SW - 0.04 * H, SHY + 0.14 * H], [SW - 0.02 * H, SHY + 0.5 * H], [HW + 0.06 * H, hem - 0.02 * H, 1], [0.3 * H, hem - 0.02 * H, 1]]), 0.8)}
-          {L.outfit === 'hoodie' && F(sm([[-0.3 * H, SHY - 0.04 * H], [0.3 * H, SHY - 0.04 * H], [0.24 * H, SHY + 0.36 * H], [0, SHY + 0.44 * H], [-0.24 * H, SHY + 0.36 * H]]), dark(L.top, 0.1))}
-          {L.outfit === 'varsity' && <text x={-0.2 * H} y={SHY + 0.5 * H} fontSize={0.3 * H} fontFamily="Georgia, serif" fontWeight={700} fill={L.inner} stroke={LINE} strokeWidth={0.4}>SL</text>}
-          {L.bag === 'backpack' && F(sm([[-0.46 * H, SHY + 0.04 * H], [0.46 * H, SHY + 0.04 * H], [0.5 * H, SHY + 0.86 * H, 1], [-0.5 * H, SHY + 0.86 * H, 1]]), L.bagC)}
-          {L.bag === 'backpack' && Ln(`M${-0.36 * H} ${SHY + 0.5 * H} L${0.36 * H} ${SHY + 0.5 * H}`, 0.4)}
-          {F(sm([[-0.1 * H, CHIN - 0.12 * H, 1], [0.1 * H, CHIN - 0.12 * H, 1], [0.11 * H, SHY + 0.06 * H, 1], [-0.11 * H, SHY + 0.06 * H, 1]]), dark(L.skin, 0.06))}
-          <g transform={`rotate(${-P.tilt * 0.6} 0 ${CHIN})`}>
+          <Neck L={L} back />
+          {F(sm(torsoPts(hem, 0, -0.6)), dark(L.outfit === 'overalls' ? L.inner : L.top, 0.03))}
+          {Sh(sm([[5.6, SHY + 7], [10.7, SHY + 5.6], [10.2, SHY + 10.8], [9.4, SHY + 17.2], [9.8, hem - 2.6], [10, hem - 0.4, 1], [6.4, hem - 0.4, 1], [6.2, SHY + 15]]), 0.9)}
+          {Ln(sm([[-5.4, SHY + 6], [0, SHY + 7.6], [5.4, SHY + 6]], false), 0.22, 'yoke')}
+          {L.outfit === 'hoodie' && F(sm([[-7.2, SHY - 1.4], [-3.4, SHY - 3.6], [3.4, SHY - 3.6], [7.2, SHY - 1.4], [6.4, SHY + 7], [0, SHY + 10.6], [-6.4, SHY + 7]]), dark(L.top, 0.1))}
+          {L.outfit === 'overalls' && F(sm([[-7.4, SHY + 0.8, 1], [-5.4, SHY + 0.4, 1], [6.2, SHY + 13, 1], [4.4, SHY + 14.4, 1]]), L.bottomC, { sw: 1 })}
+          {L.outfit === 'overalls' && F(sm([[7.4, SHY + 0.8, 1], [5.4, SHY + 0.4, 1], [-6.2, SHY + 13, 1], [-4.4, SHY + 14.4, 1]]), L.bottomC, { sw: 1 })}
+          {L.outfit === 'varsity' && <text x={-5.6} y={SHY + 13} fontSize={7.4} fontFamily="Georgia, serif" fontWeight={700} fill={L.inner} stroke={LINE} strokeWidth={0.4}>SL</text>}
+          {!sitting && L.outfit !== 'dress' && Ln(sm([[-9.8, hem - 2.6], [0, hem - 2.2], [9.8, hem - 2.6]], false), 0.4, 'hemb')}
+          {L.bag === 'backpack' && (
+            <g>
+              {F(sm([[-8.6, SHY + 1.4], [-5, SHY - 1.6], [5, SHY - 1.6], [8.6, SHY + 1.4], [9.6, SHY + 21, 1], [-9.6, SHY + 21, 1]]), L.bagC)}
+              {F(sm([[-6.6, SHY + 11, 1], [6.6, SHY + 11, 1], [7, SHY + 19, 1], [-7, SHY + 19, 1]]), dark(L.bagC, 0.06), { sw: 1 })}
+              {Ln(`M-6.6 ${SHY + 13} L6.6 ${SHY + 13}`, 0.35)}
+            </g>
+          )}
+          {L.bag === 'tote' && Ln(sm([[6.2, SHY + 0.4], [8.8, SHY + 10], [10.6, HIPY - 4]], false), 0.95, 'tb', 1.6)}
+        </g>
+        {arms}
+        <g transform={`translate(0 ${dy})`}>
+          <g transform={`rotate(${tilt} 0 ${CHIN})`}>
             {L.hair !== 'hijab' && [-1, 1].map((s) => F(sm([[s * W * 0.96, Y0 + 0.5 * H], [s * (W + 0.07 * H), Y0 + 0.5 * H], [s * (W + 0.07 * H), Y0 + 0.66 * H], [s * W * 0.94, Y0 + 0.68 * H]]), L.skin, { k: s }))}
             {F(HEAD, L.skin)}
             <HairBackView L={L} />
@@ -1124,6 +1207,7 @@ function Back({ L, P, pose, sitting, motion }: { L: Look; P: PoseDef; pose: Pose
             {L.hat !== 'none' && <HatFront hat={L.hat} c={dark(L.hatC, 0.05)} />}
           </g>
         </g>
+        {L.bag === 'tote' && !sitting && <g transform="scale(-1 1)"><BagFront L={L} sitting={false} /></g>}
       </g>
     </g>
   );
@@ -1134,7 +1218,7 @@ function HairBackView({ L }: { L: Look }) {
   const crown = F(sm([[hx(-1.06), hy(0.72)], [hx(-1.04), hy(0.1)], [0, hy(-0.07)], [hx(1.04), hy(0.1)], [hx(1.06), hy(0.72)], [hx(0.6), hy(0.86)], [0, hy(0.8)], [hx(-0.6), hy(0.86)]]), c, { k: 'crown' });
   switch (L.hair) {
     case 'hijab':
-      return F(sm([[hx(-1.1), hy(0.5)], [hx(-1.04), hy(0)], [0, hy(-0.1)], [hx(1.04), hy(0)], [hx(1.1), hy(0.5)], [hx(1.2), hy(1.05)], [SW + 0.02 * H, SHY + 0.5 * H], [0, SHY + 0.76 * H], [-SW - 0.02 * H, SHY + 0.5 * H], [hx(-1.2), hy(1.05)]]), c);
+      return F(sm([[hx(-1.1), hy(0.5)], [hx(-1.04), hy(0)], [0, hy(-0.1)], [hx(1.04), hy(0)], [hx(1.1), hy(0.5)], [hx(1.2), hy(1.05)], [SW + 0.4, SHY + 12], [0, SHY + 18], [-SW - 0.4, SHY + 12], [hx(-1.2), hy(1.05)]]), c);
     case 'long':
     case 'wavy':
     case 'bob':
@@ -1157,48 +1241,100 @@ function HairBackView({ L }: { L: Look }) {
   }
 }
 
-/* ═════════════════════════ side view (walking) ═════════════════════════ */
+/* ═════════════════════════ side view (walking) ═════════════════════════
+ * A real walk cycle, not a bounce: contact → down → passing → up. The thigh
+ * swings from the hip, the knee folds on the passing position, the foot rolls
+ * heel → toe and peels off the ground, and the hips dip on each contact. The
+ * arms counter-swing with a soft elbow. Far limbs run half a cycle behind. */
+
+const WALK = 1.05;
+const WK = [0, 0.25, 0.5, 0.62, 0.75, 0.88, 1];
+const W_THIGH = [-22, -6, 18, 12, -8, -24, -22];
+const W_KNEE = [3, 10, 12, 48, 40, 8, 3];
+const W_FOOT = [4, -4, -5, -50, -32, 11, 4];
+const S_THIGH = 18.4;
+const S_SHIN = 17.6;
+
+function SideLeg({ L, pass, near, motion }: { L: Look; pass: 'line' | 'fill'; near: boolean; motion: boolean }) {
+  const line = pass === 'line';
+  const tone = near ? 0 : 0.1;
+  const trousers = L.bottom !== 'skirt' && L.bottom !== 'dress' && L.bottom !== 'shorts';
+  const col = dark(trousers ? L.bottomC : L.skin, tone);
+  const wide = L.bottom === 'wide' || L.bottom === 'pajamas';
+  const tw = trousers ? 7.6 : 3.9;
+  const sw = trousers ? (wide ? 8.2 : 6.6) : 3.3;
+  const begin = near ? 0 : -WALK / 2;
+  const still = !motion;
+  return (
+    <g transform={`translate(0 ${HIPY + 3}) rotate(${still ? (near ? -8 : 10) : 0})`}>
+      {motion && <Rot v={W_THIGH} kt={WK} dur={WALK} begin={begin} />}
+      {limb(S_THIGH, tw, col, line, 't')}
+      {!line && L.bottom === 'shorts' && (
+        <>
+          <path d="M0 0 L0 8" stroke={LINE} strokeWidth={8.4 + 2 * LW} strokeLinecap="round" />
+          <path d="M0 0 L0 8" stroke={dark(L.bottomC, tone)} strokeWidth={8.4} strokeLinecap="round" />
+        </>
+      )}
+      <g transform={`translate(0 ${S_THIGH}) rotate(${still ? (near ? 4 : 6) : 0})`}>
+        {motion && <Rot v={W_KNEE} kt={WK} dur={WALK} begin={begin} />}
+        {limb(S_SHIN, sw, col, line, 's')}
+        {!line && trousers && Ln(`M${-sw / 2} ${S_SHIN - 1.4} L${sw / 2} ${S_SHIN - 1.4}`, 0.3, 'h', 0.7)}
+        {!line && (
+          <g transform={`translate(0 ${S_SHIN}) rotate(${still ? (near ? 4 : -16) : 0})`}>
+            {motion && <Rot v={W_FOOT} kt={WK} dur={WALK} begin={begin} />}
+            <SideShoe kind={L.shoe} c={dark(L.shoeC, tone)} />
+          </g>
+        )}
+      </g>
+    </g>
+  );
+}
+
+function SideShoe({ kind, c }: { kind: ShoeKind; c: string }) {
+  const d = sm([[-2.9, -1.6], [-3.0, 2.4], [-1.8, 4.0, 1], [6.4, 4.0, 1], [7.4, 2.8], [6.2, 1.0], [2.6, -0.6], [0.6, -2.0]]);
+  return (
+    <g>
+      {kind === 'boots' && F(sm([[-3, -6.4, 1], [2.6, -6.4, 1], [2.8, 0, 1], [-3, 0, 1]]), c)}
+      {F(d, c)}
+      {kind === 'sneakers' && F(sm([[-3.0, 2.6, 1], [7.3, 2.6, 1], [6.6, 4.0, 1], [-1.8, 4.0, 1]]), mix(c, '#ffffff', 0.5), { sw: 0.9 })}
+      {(kind === 'loafers' || kind === 'boots') && F(sm([[-3.0, 3.0, 1], [7.0, 3.0, 1], [6.6, 4.0, 1], [-1.8, 4.0, 1]]), dark(c, 0.25), { sw: 0.9 })}
+      {kind === 'maryjanes' && Ln('M1.2 -0.6 L2.4 2.2', 0.9, 'strap', 1.1)}
+    </g>
+  );
+}
+
+function SideArm({ L, pass, near, motion }: { L: Look; pass: 'line' | 'fill'; near: boolean; motion: boolean }) {
+  const line = pass === 'line';
+  const tone = near ? 0 : 0.1;
+  const short = L.outfit === 'tee';
+  const sleeve = dark(L.outfit === 'varsity' || L.outfit === 'overalls' ? L.inner : L.top, tone);
+  const col = short ? dark(L.skin, tone) : sleeve;
+  const w = short ? SKW : AW * 0.96;
+  const begin = near ? 0 : -WALK / 2;
+  return (
+    <g transform={`translate(-0.4 ${SHY + 4.6}) rotate(${motion ? 0 : near ? 6 : -6})`}>
+      {motion && <Rot v={[16, 0, -16, 0, 16]} dur={WALK} begin={begin} />}
+      {limb(UPPER, w, col, line, 'u')}
+      {!line && short && F(sm([[-3.2, 0.4], [-2.2, -2.6], [0, -3.3], [2.2, -2.6], [3.2, 0.4], [3.5, UPPER * 0.5, 1], [-3.5, UPPER * 0.5, 1]]), dark(L.top, tone), { k: 'sl' })}
+      <g transform={`translate(0 ${UPPER}) rotate(${motion ? 0 : -14})`}>
+        {motion && <Rot v={[-10, -18, -30, -18, -10]} dur={WALK} begin={begin} />}
+        {limb(FORE, w * 0.93, col, line, 'f')}
+        {!line && (
+          <g transform={`translate(0 ${FORE + (short ? 0.4 : 1.1)})`}>
+            <Hand skin={dark(L.skin, tone)} rot={-8} />
+          </g>
+        )}
+        {!line && !short && F(sm([[-w * 0.47 - 0.35, FORE - 1.6, 1], [w * 0.47 + 0.35, FORE - 1.6, 1], [w * 0.47 + 0.45, FORE + 1.3, 1], [-w * 0.47 - 0.45, FORE + 1.3, 1]]), dark(sleeve, 0.05), { k: 'cuff', sw: 1 })}
+      </g>
+    </g>
+  );
+}
 
 function Side({ L, motion, seed }: { L: Look; motion: boolean; seed: number }) {
   const D = W * 1.08;
-  const hemY = HIPY + (L.outfit === 'denim' ? -0.06 * H : 0.1 * H);
-  const dur = 1.1;
-  const hipY = HIPY - 0.04 * H;
-  const legPiece = (phase: number, near: boolean) => {
-    const tone = near ? 0 : 0.1;
-    const trousers = !(L.bottom === 'skirt' || L.bottom === 'dress');
-    const col = trousers ? (L.bottom === 'shorts' ? L.skin : L.bottomC) : L.skin;
-    const thighW = trousers && L.bottom !== 'shorts' ? 0.4 * H : 0.18 * H;
-    const shinW = trousers && L.bottom !== 'shorts' ? (L.bottom === 'wide' ? 0.42 * H : 0.34 * H) : 0.16 * H;
-    return (
-      <g key={near ? 'n' : 'f'} transform={`translate(0 ${hipY})`}>
-        {motion && <Rot v={[22, -18, 22].map((v) => -v)} dur={dur} begin={phase} />}
-        {!motion && <g transform="rotate(0)" />}
-        <g transform={`translate(0 ${THIGH})`}>
-          {motion && <Rot v={[0, 0, 34, 0]} kt={[0, 0.45, 0.75, 1]} dur={dur} begin={phase} />}
-          {F(seg(SHIN - 1, shinW * 0.95, shinW), dark(col, tone))}
-          <g transform={`translate(${-0.06 * H} ${SHIN + 0.6})`}>
-            <Shoe kind={L.shoe} c={dark(L.shoeC, tone)} x={0} side />
-          </g>
-        </g>
-        {F(seg(THIGH + 1.5, thighW * 1.05, thighW * 0.95), dark(col, tone))}
-        {L.bottom === 'shorts' && F(seg(THIGH * 0.5, 0.42 * H, 0.4 * H), dark(L.bottomC, tone))}
-      </g>
-    );
-  };
-  const swing = (near: boolean) => (
-    <g transform={`translate(${-0.02 * H} ${SHY + 0.08 * H})`}>
-      {motion && <Rot v={(near ? [-18, 18, -18] : [18, -18, 18]).map((v) => -v)} dur={dur} />}
-      <g transform={`translate(0 ${UPPER})`}>
-        {motion && <Rot v={[-10, -2, -10]} dur={dur} />}
-        <g transform={`translate(0 ${FORE})`}>
-          <Hand skin={dark(L.skin, near ? 0 : 0.1)} rot={-10} />
-        </g>
-        {F(seg(FORE + 0.6, 0.29 * H, 0.32 * H), dark(L.outfit === 'tee' ? L.skin : L.outfit === 'varsity' || L.outfit === 'overalls' ? L.inner : L.top, near ? 0 : 0.1))}
-      </g>
-      {F(seg(UPPER + 1, 0.33 * H, 0.3 * H), dark(L.outfit === 'varsity' || L.outfit === 'overalls' ? L.inner : L.top, near ? 0 : 0.1))}
-    </g>
-  );
+  const hem = topHem(L.outfit);
+  const skirtish = L.bottom === 'skirt' || L.bottom === 'dress';
+  const skirtHem = L.bottom === 'dress' ? -10 : -9;
   const hairProfile: Record<string, P[]> = {
     messy: [[W * 0.9, Y0 + 0.36 * H, 1], [W * 0.98, Y0 + 0.16 * H], [0.1 * H, Y0 - 0.08 * H], [-D - 0.06 * H, Y0 + 0.12 * H], [-D - 0.04 * H, Y0 + 0.66 * H, 1], [-0.16 * H, Y0 + 0.5 * H, 1], [0.02 * H, Y0 + 0.38 * H, 1], [W * 0.5, Y0 + 0.42 * H, 1], [W * 0.6, Y0 + 0.3 * H, 1]],
     curtain: [[W * 0.9, Y0 + 0.44 * H, 1], [W * 0.96, Y0 + 0.16 * H], [0.1 * H, Y0 - 0.07 * H], [-D - 0.06 * H, Y0 + 0.14 * H], [-D - 0.04 * H, Y0 + 0.7 * H, 1], [-0.14 * H, Y0 + 0.5 * H], [W * 0.4, Y0 + 0.3 * H]],
@@ -1207,37 +1343,64 @@ function Side({ L, motion, seed }: { L: Look; motion: boolean; seed: number }) {
     curly: bumpy(-0.1 * H, Y0 + 0.36 * H, D + 0.12 * H, 0.52 * H, 18, 0.08, Math.PI * 0.85, Math.PI * 2.15),
     short: [[W * 0.86, Y0 + 0.34 * H, 1], [W * 0.92, Y0 + 0.14 * H], [0.06 * H, Y0 - 0.05 * H], [-D - 0.03 * H, Y0 + 0.16 * H], [-D, Y0 + 0.62 * H, 1], [-0.14 * H, Y0 + 0.44 * H], [W * 0.36, Y0 + 0.26 * H]],
   };
-  const base = hairProfile[L.hair] ?? hairProfile.short;
+  const alias: Record<string, string> = { wavy: 'long', braids: 'long', pony: 'short', buns: 'short', puffs: 'curly' };
+  const base = hairProfile[L.hair] ?? hairProfile[alias[L.hair] ?? 'short'] ?? hairProfile.short;
   const longBack = L.hair === 'long' || L.hair === 'wavy' || L.hair === 'braids';
+  const torsoC = L.outfit === 'overalls' ? L.inner : L.top;
+  // torso in profile: chest forward, a gentle S down the back
+  const torso = sm([[2.4, SHY - 0.8, 1], [4.6, SHY + 2.4], [6.0, SHY + 8], [5.4, SHY + 16], [6.0, hem - 2], [6.2, hem, 1], [-6.0, hem, 1], [-5.8, hem - 2], [-5.4, SHY + 14], [-5.6, SHY + 5], [-4.4, SHY + 0.6], [-2.2, SHY - 1.2, 1]]);
   return (
     <g>
-      <ellipse cx={0} cy={0.4} rx={0.6 * H} ry={2} fill="#2a1f1a" opacity={0.12} />
+      <ellipse cx={1} cy={0.4} rx={0.56 * H} ry={1.9} fill="#2a1f1a" opacity={0.12} />
       <g>
-        {motion && <Move v={['0 0', '0 -1.2', '0 0', '0 -1.2', '0 0']} dur={dur} begin={-(seed % 7) / 10} />}
+        {motion && <Move v={['0 1.4', '0 -0.4', '0 1.4', '0 -0.4', '0 1.4']} kt={[0, 0.25, 0.5, 0.75, 1]} dur={WALK} begin={-(seed % 7) / 100} />}
         {longBack && F(sm([[0.1 * H, Y0 + 0.02 * H], [-D, Y0 + 0.2 * H], [-D - 0.1 * H, Y0 + 0.9 * H], [-D + 0.04 * H, Y0 + (L.hair === 'wavy' ? 1.5 : 1.7) * H], [-D - 0.06 * H, Y0 + (L.hair === 'wavy' ? 1.9 : 2.05) * H], [-0.1 * H, Y0 + 1.9 * H, 1], [-0.06 * H, Y0 + 0.9 * H]]), dark(L.hairC, 0.06))}
-        {L.hair === 'pony' && F(sm([[-D + 0.04 * H, Y0 + 0.2 * H], [-D - 0.32 * H, Y0 + 0.4 * H], [-D - 0.36 * H, Y0 + 1.1 * H], [-D - 0.1 * H, Y0 + 0.86 * H], [-D, Y0 + 0.44 * H]]), dark(L.hairC, 0.06))}
+        {L.hair === 'pony' && (
+          <g>
+            {motion && <Rot v={[0, 6, 0, 6, 0]} dur={WALK} />}
+            {F(sm([[-D + 0.04 * H, Y0 + 0.2 * H], [-D - 0.32 * H, Y0 + 0.4 * H], [-D - 0.36 * H, Y0 + 1.1 * H], [-D - 0.1 * H, Y0 + 0.86 * H], [-D, Y0 + 0.44 * H]]), dark(L.hairC, 0.06))}
+          </g>
+        )}
         {L.hair === 'buns' && F(sm(bumpy(-D * 0.6, Y0 - 0.04 * H, 0.22 * H, 0.2 * H, 12, 0.06)), dark(L.hairC, 0.06))}
         {L.hair === 'puffs' && F(sm(bumpy(-D * 0.5, Y0 + 0.02 * H, 0.32 * H, 0.3 * H, 16, 0.07)), dark(L.hairC, 0.06))}
-        {L.bag === 'backpack' && F(sm([[-0.26 * H, SHY], [-0.62 * H, SHY + 0.04 * H], [-0.68 * H, SHY + 0.5 * H], [-0.6 * H, SHY + 0.92 * H, 1], [-0.24 * H, SHY + 0.92 * H, 1]]), L.bagC)}
-        {swing(false)}
-        {legPiece(-dur / 2, false)}
-        {legPiece(0, true)}
-        {(L.bottom === 'skirt' || L.bottom === 'dress') &&
-          F(sm([[-0.24 * H, HIPY - 0.14 * H, 1], [0.24 * H, HIPY - 0.14 * H, 1], [0.42 * H, L.bottom === 'dress' ? -0.34 * H : -0.2 * H - 6], [0.02 * H, (L.bottom === 'dress' ? -0.34 * H : -0.2 * H - 6) + 0.6], [-0.4 * H, L.bottom === 'dress' ? -0.34 * H : -0.2 * H - 6]]), L.bottomC)}
-        {L.bottom !== 'skirt' && L.bottom !== 'dress' && L.bottom !== 'shorts' && F(sm([[-0.28 * H, HIPY - 0.14 * H, 1], [0.28 * H, HIPY - 0.14 * H, 1], [0.24 * H, HIPY + 0.12 * H], [-0.26 * H, HIPY + 0.12 * H]]), L.bottomC)}
-        {F(sm([[0.12 * H, SHY - 0.04 * H, 1], [0.26 * H, SHY + 0.14 * H], [0.32 * H, SHY + 0.5 * H], [0.36 * H, hemY, 1], [-0.34 * H, hemY, 1], [-0.32 * H, SHY + 0.4 * H], [-0.26 * H, SHY + 0.06 * H], [-0.12 * H, SHY - 0.06 * H, 1]]), L.outfit === 'overalls' ? L.inner : L.top)}
-        {L.outfit === 'overalls' && F(sm([[0.3 * H, SHY + 0.4 * H, 1], [0.36 * H, hemY, 1], [-0.34 * H, hemY, 1], [-0.32 * H, SHY + 0.6 * H, 1]]), L.bottomC)}
-        {L.outfit === 'hoodie' && F(sm([[-0.08 * H, SHY - 0.1 * H], [-0.36 * H, SHY - 0.06 * H], [-0.38 * H, SHY + 0.16 * H], [-0.12 * H, SHY + 0.14 * H]]), dark(L.top, 0.06))}
-        {(L.outfit === 'cardigan' || L.outfit === 'denim' || L.outfit === 'varsity') && F(sm([[0.12 * H, SHY - 0.04 * H, 1], [0.26 * H, SHY + 0.14 * H], [0.3 * H, SHY + 0.4 * H], [0.2 * H, SHY + 0.4 * H], [0.08 * H, SHY + 0.04 * H]]), L.inner)}
-        {Ln(sm([[-0.34 * H, hemY - 0.1 * H], [0.36 * H, hemY - 0.1 * H]], false), 0.35)}
-        {F(sm([[-0.08 * H, CHIN - 0.14 * H, 1], [0.1 * H, CHIN - 0.1 * H, 1], [0.12 * H, SHY + 0.06 * H, 1], [-0.1 * H, SHY + 0.06 * H, 1]]), L.skin)}
+        {L.bag === 'backpack' && F(sm([[-4.6, SHY - 0.6], [-13, SHY + 1], [-14.2, SHY + 12], [-12.6, SHY + 22, 1], [-4.6, SHY + 22, 1]]), L.bagC)}
+        <SideArm L={L} pass="line" near={false} motion={motion} />
+        <SideArm L={L} pass="fill" near={false} motion={motion} />
+        <SideLeg L={L} pass="line" near={false} motion={motion} />
+        <SideLeg L={L} pass="fill" near={false} motion={motion} />
+        <SideLeg L={L} pass="line" near motion={motion} />
+        <SideLeg L={L} pass="fill" near motion={motion} />
+        {skirtish ? (
+          <g>
+            {motion && <Rot v={[0, 2.4, 0, -2.4, 0]} dur={WALK} />}
+            {F(sm([[-6, HIPY - 2, 1], [6.2, HIPY - 2, 1], [7.4, HIPY + 6], [10.4, skirtHem, 1], [0.6, skirtHem + 0.6], [-9.8, skirtHem, 1], [-7.2, HIPY + 6]]), L.bottomC)}
+            {Sh(sm([[-6, HIPY - 2, 1], [-1.4, HIPY - 2, 1], [-2.6, skirtHem + 0.4, 1], [-9.8, skirtHem, 1], [-7.2, HIPY + 6]]), 0.9)}
+            {Ln(sm([[1.6, HIPY + 6], [3.4, skirtHem + 0.4]], false), 0.28)}
+          </g>
+        ) : (
+          L.bottom !== 'shorts' && F(sm([[-6.2, HIPY - 1.4, 1], [6.4, HIPY - 1.4, 1], [6.8, HIPY + 4], [4.4, HIPY + 8.6], [-3.6, HIPY + 8.8], [-6.8, HIPY + 4]]), L.bottomC)
+        )}
+        {L.bottom === 'shorts' && F(sm([[-6.2, HIPY - 1.4, 1], [6.4, HIPY - 1.4, 1], [6.8, HIPY + 4], [4.4, HIPY + 8.6], [-3.6, HIPY + 8.8], [-6.8, HIPY + 4]]), L.bottomC)}
+        <g transform={`rotate(1.5 0 ${HIPY})`}>
+          {F(sm([[-2.4, CHIN - 3.4, 1], [2.6, CHIN - 2.6, 1], [3.0, SHY + 1.6, 1], [-2.8, SHY + 1.6, 1]]), L.skin)}
+          {L.outfit === 'hoodie' && F(sm([[-2.2, SHY - 1.6], [-7.2, SHY - 1], [-7.6, SHY + 4.6], [-3, SHY + 4]]), dark(L.top, 0.08))}
+          {F(torso, torsoC)}
+          {Sh(sm([[-5.6, SHY + 5], [-1.6, SHY + 6], [-1.2, hem - 0.4, 1], [-6, hem - 0.4, 1], [-5.8, hem - 2], [-5.4, SHY + 14]]), 0.9)}
+          {L.outfit === 'overalls' && F(sm([[1.4, SHY + 9, 1], [6, SHY + 9, 1], [6.2, hem, 1], [-6, hem, 1], [-5.6, SHY + 11, 1]]), L.bottomC)}
+          {(L.outfit === 'cardigan' || L.outfit === 'denim' || L.outfit === 'varsity') && F(sm([[2.4, SHY - 0.6, 1], [4.6, SHY + 2.4], [5.6, SHY + 8], [3.4, SHY + 8, 1], [1.8, SHY + 1, 1]]), L.inner, { sw: 1 })}
+          {L.outfit !== 'dress' && Ln(sm([[-5.8, hem - 2.4], [6.0, hem - 2.2]], false), 0.38)}
+        </g>
+        {L.bag === 'backpack' && F(sm([[-1.2, SHY - 0.8, 1], [1.4, SHY - 0.4, 1], [-3.4, SHY + 16, 1], [-5.6, SHY + 15.6, 1]]), dark(L.bagC, 0.06), { sw: 1 })}
         {F(sm([[-D, Y0 + 0.46 * H], [-D * 0.78, Y0 + 0.1 * H], [0.05 * H, Y0], [W * 0.82, Y0 + 0.16 * H], [W * 0.98, Y0 + 0.44 * H], [W * 1.08, Y0 + 0.64 * H, 1], [W * 0.96, Y0 + 0.7 * H], [W * 0.98, Y0 + 0.8 * H], [W * 0.78, Y0 + 0.94 * H], [W * 0.3, CHIN], [-0.1 * H, Y0 + 0.88 * H], [-D * 0.7, Y0 + 0.8 * H]]), L.skin)}
-        {L.hair !== 'hijab' && F(sm([[-0.12 * H, Y0 + 0.5 * H], [0.02 * H, Y0 + 0.5 * H], [0.03 * H, Y0 + 0.68 * H], [-0.1 * H, Y0 + 0.7 * H]]), L.skin)}
-        <ellipse cx={W * 0.58} cy={Y0 + 0.6 * H} rx={0.024 * H} ry={0.054 * H} fill={L.eyeC} />
+        {Sh(sm([[-D * 0.7, Y0 + 0.62 * H], [-0.08 * H, Y0 + 0.74 * H], [W * 0.3, CHIN - 0.02 * H], [-0.1 * H, Y0 + 0.88 * H], [-D * 0.7, Y0 + 0.8 * H]]), 0.6)}
+        {!['hijab', 'long', 'wavy', 'bob', 'braids', 'curly', 'puffs'].includes(L.hair) && F(sm([[-0.12 * H, Y0 + 0.5 * H], [0.02 * H, Y0 + 0.5 * H], [0.03 * H, Y0 + 0.68 * H], [-0.1 * H, Y0 + 0.7 * H]]), L.skin)}
+        <ellipse cx={W * 0.58} cy={Y0 + 0.6 * H} rx={0.024 * H} ry={0.054 * H} fill={L.eyeC}>
+          {motion && <animateTransform attributeName="transform" type="scale" values="1 1;1 1;1 0.1;1 1" keyTimes="0;0.94;0.96;1" dur="4.8s" additive="sum" repeatCount="indefinite" />}
+        </ellipse>
         <path d={`M${W * 0.58 - 0.05 * H} ${Y0 + 0.47 * H} q${0.05 * H} ${-0.03 * H} ${0.1 * H} 0`} stroke={calmHair(mix(L.hairC, '#000000', 0.25))} strokeWidth={0.9} fill="none" strokeLinecap="round" />
         <path d={`M${W * 0.84} ${Y0 + 0.82 * H} q${0.03 * H} ${0.015 * H} ${0.06 * H} 0`} stroke={LINE} strokeWidth={0.8} fill="none" strokeLinecap="round" />
         {L.hair === 'hijab'
-          ? F(sm([[W * 0.86, Y0 + 0.26 * H], [0.1 * H, Y0 - 0.08 * H], [-D - 0.1 * H, Y0 + 0.14 * H], [-D - 0.14 * H, Y0 + 0.8 * H], [-0.34 * H, SHY + 0.42 * H], [0.3 * H, SHY + 0.46 * H], [0.36 * H, SHY + 0.16 * H], [W * 0.5, CHIN + 0.02 * H], [W * 0.5, Y0 + 0.9 * H], [W * 0.46, Y0 + 0.6 * H]]), L.hairC)
+          ? F(sm([[W * 0.86, Y0 + 0.26 * H], [0.1 * H, Y0 - 0.08 * H], [-D - 0.1 * H, Y0 + 0.14 * H], [-D - 0.14 * H, Y0 + 0.8 * H], [-8.4, SHY + 11], [6.4, SHY + 12], [7.4, SHY + 4], [W * 0.5, CHIN + 0.02 * H], [W * 0.5, Y0 + 0.9 * H], [W * 0.46, Y0 + 0.6 * H]]), L.hairC)
           : F(sm(base), L.hairC)}
         {L.glasses !== 'none' && <g fill="none" stroke="#4a3a30" strokeWidth={0.95}><path d={`M${W * 0.58 - 0.06 * H} ${Y0 + 0.51 * H} l${0.13 * H} 0 l0 ${0.17 * H} l${-0.13 * H} 0Z`} /><path d={`M${W * 0.58 - 0.06 * H} ${Y0 + 0.56 * H} L${-0.04 * H} ${Y0 + 0.56 * H}`} /></g>}
         {L.acc === 'headphones' && (
@@ -1247,9 +1410,14 @@ function Side({ L, motion, seed }: { L: Look; motion: boolean; seed: number }) {
           </g>
         )}
         {L.hat !== 'none' && <g transform={`translate(${-0.06 * H} 0)`}><HatFront hat={L.hat} c={L.hatC} /></g>}
-        {swing(true)}
-        {L.bag === 'tote' && F(sm([[-0.36 * H, HIPY - 0.12 * H, 1], [0.06 * H, HIPY - 0.12 * H, 1], [0.08 * H, HIPY + 0.42 * H, 1], [-0.38 * H, HIPY + 0.42 * H, 1]]), L.bagC)}
-        {L.bag === 'backpack' && F(sm([[0, SHY - 0.04 * H, 1], [0.1 * H, SHY - 0.02 * H, 1], [-0.12 * H, SHY + 0.62 * H, 1], [-0.22 * H, SHY + 0.6 * H, 1]]), dark(L.bagC, 0.06))}
+        {L.bag === 'tote' && (
+          <g>
+            {Ln(sm([[0.6, SHY + 0.4], [-1.6, HIPY - 4]], false), 0.95, 'ts', 1.6)}
+            {F(sm([[-6.4, HIPY - 4.4, 1], [2.4, HIPY - 4.4, 1], [3, HIPY + 10.4, 1], [-7, HIPY + 10.4, 1]]), L.bagC)}
+          </g>
+        )}
+        <SideArm L={L} pass="line" near motion={motion} />
+        <SideArm L={L} pass="fill" near motion={motion} />
       </g>
     </g>
   );

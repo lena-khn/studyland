@@ -147,10 +147,8 @@ function PropArt({ prop }: { prop: CameoProp }): ReactNode {
 function Paw({ x }: { x: number }) {
   return (
     <g transform={`translate(${x} ${EDGE - 4})`}>
-      <ellipse cx={0} cy={0} rx={17} ry={12} fill="#2d2b2e" />
-      {[-7, 0, 7].map((dx) => (
-        <circle key={dx} cx={dx} cy={-5} r={2.6} fill="#f6a9b4" opacity={0.9} />
-      ))}
+      <ellipse cx={0} cy={0} rx={15} ry={10.5} fill="#3c3a38" stroke="#3b2f29" strokeWidth={6} paintOrder="stroke" />
+      <path d="M-4 -3 v6 M4 -3 v6" stroke="#6a6662" strokeWidth={2.4} strokeLinecap="round" />
     </g>
   );
 }
@@ -171,7 +169,7 @@ export function CameoBack({ spec }: { spec: CameoSpec }) {
           </g>
         ) : (
           // centre the llama's head over the sign
-          <g transform="translate(-52 54)">
+          <g transform="translate(-6 54)">
             <Llama mood="idle" sparks={false} />
           </g>
         )}

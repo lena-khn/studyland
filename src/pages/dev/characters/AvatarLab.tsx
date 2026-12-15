@@ -23,7 +23,49 @@ function Cell({ children, label, vb = '-26 -64 52 68', h = 150 }: { children: Re
   );
 }
 
+function Zoom() {
+  const q = new URLSearchParams(window.location.search);
+  const poses = (q.get('zoom') || 'stand,sit,type,walk').split(',') as Pose[];
+  const view = q.get('view') === 'back' ? 'back' : 'front';
+  const facing = (q.get('facing') as 'left' | 'right' | null) ?? undefined;
+  const h = Number(q.get('h') || 420);
+  return (
+    <main className="flex flex-wrap gap-3 bg-bg p-3">
+      {poses.map((p, i) => (
+        <figure key={i} className="rounded-tile border border-line bg-card">
+          <svg viewBox="-26 -64 52 68" height={h} className="block">
+            <Avatar cfg={CAST[(i + Number(q.get('c') || 0)) % 4]} pose={p} view={view} facing={p === 'walk' ? facing : undefined} />
+          </svg>
+        </figure>
+      ))}
+    </main>
+  );
+}
+
+function Pets() {
+  const q = new URLSearchParams(window.location.search);
+  const moods = (q.get('pets') || 'idle').split(',') as Array<React.ComponentProps<typeof Companion>['mood']>;
+  const h = Number(q.get('h') || 150);
+  return (
+    <main className="bg-bg p-3">
+      {moods.map((m) => (
+        <div key={m} className="mb-2 flex flex-wrap gap-2">
+          {COMPANIONS.map((c) => (
+            <figure key={c.kind} className="rounded-tile border border-line bg-card">
+              <svg viewBox="-24 -40 48 44" height={h} className="block">
+                <Companion kind={c.kind} mood={m} accessory={q.get('acc') ?? undefined} />
+              </svg>
+            </figure>
+          ))}
+        </div>
+      ))}
+    </main>
+  );
+}
+
 export default function AvatarLab() {
+  if (new URLSearchParams(window.location.search).has('pets')) return <Pets />;
+  if (new URLSearchParams(window.location.search).has('zoom')) return <Zoom />;
   return (
     <main className="min-h-dvh bg-bg p-5">
       <h1 className="font-display text-display">Avatar lab</h1>
