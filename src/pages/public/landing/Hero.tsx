@@ -34,7 +34,8 @@ import { BookStack, BOOKS_H, PaperPlane, Puff, Seal, SkyBank, Sunburst } from '.
 import { HeroFrame, frame, frameLayout } from './HeroFrame';
 
 const INTRO_KEY = 'sl-landing-intro-seen';
-const PLANE_PATH = 'M-260 330 C 140 160, 420 420, 760 250 S 1260 90, 1500 260 S 1880 300, 2000 180';
+// the plane keeps to the open sky left of the title: in over the hills, a lazy loop round the cloud bank, and out
+const PLANE_PATH = 'M-260 560 C -60 470, 180 600, 360 510 S 430 330, 240 320 S -60 420, -300 290';
 const MID: [number, number, number][] = [[16, 260, 1.2], [8, 110, 0.3]];
 const NEAR: [number, number, number][] = [[10, 300, 0.4], [6, 120, 2.1]];
 
@@ -108,13 +109,15 @@ export function Hero({ start, ready }: { start: string; ready: boolean }) {
   // pushes the panda up over the title.
   const lift = portrait ? 1 - Math.min(1, Math.max(0, (w / h - 0.5) / 0.25)) : 0;
   const FIT_S = 1 + 0.16 * lift;
-  const FIT_Y = -h * 0.15 * lift;
+  // every screen: lift the world clear of the button band, so the buttons sit on the foreground
+  // clouds and never on the book stack, the bunny or a friend's face
+  const FIT_Y = -h * (portrait ? 0.15 * lift + 0.05 : 0.085);
   // ultra-wide screens: the stage slices by width there (it stops widening at 1600 units), which
   // blew the cast up past the title. Shrink the hero's world back to height-based scale; the art
   // runs from x = -400 to 2000, so the wider view still has scenery at the edges.
   const wideS = portrait ? 1 : Math.min(1, h / box.h / (w / box.w));
   const wide = wideS < 0.999 ? { transform: `scale(${wideS.toFixed(4)})`, transformOrigin: '50% 100%' } : undefined;
-  const fit = portrait ? { transform: `translateY(${FIT_Y.toFixed(1)}px) scale(${FIT_S})`, transformOrigin: '50% 100%' } : wide;
+  const fit = { transform: `translateY(${FIT_Y.toFixed(1)}px) scale(${(FIT_S * wideS).toFixed(4)})`, transformOrigin: '50% 100%' };
   // the buttons ride the foreground clouds: placed and sized in stage units, so they land on the
   // same spot of the art (below the book stack, between the friends) on every screen size
   const k = h / box.h;

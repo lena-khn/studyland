@@ -17,14 +17,19 @@
  */
 import type { ReactNode } from 'react';
 import { BAGS, GLASSES, HATS, type AvatarConfig, type Bag, type Bottom, type Expression, type Glasses, type HairStyle, type Hat, type Outfit, type Pose, type ShoeStyle, wornGlasses, wornHat } from '../plush/config';
+import { LofiAvatar } from '../lofi/avatar';
 import { bumpy, calm, calmHair, dark, desat, lum, mix, sm, sym, type P } from './geom';
 
 /* ═════════════════════════ constants ═════════════════════════ */
 
 const K = 0.58;
-const LINE = '#3b2f29';
-const LW = 1.35;
-const SHADE = 0.16;
+/** Dusk Lofi: no black line — every shape is edged in a deeper tint of itself. */
+const INK_TINT = '#2a2140';
+const LINE = '#3f3548';
+const LW = 1.1;
+const SHADE = 0.2;
+const SHADE_C = '#3c2f5c';
+const ink = (c: string) => (c.startsWith('#') ? mix(c, INK_TINT, 0.55) : LINE);
 
 const H = 100 / 3.8; // head height
 const Y0 = -100;
@@ -44,9 +49,9 @@ const SIT_DY = LAP - 3.4 - HIPY;
 /* ═════════════════════════ drawing primitives ═════════════════════════ */
 
 const F = (d: string, fill: string, o?: { sw?: number; k?: string | number; op?: number; line?: string }) => (
-  <path key={o?.k} d={d} fill={fill} stroke={o?.line ?? LINE} strokeWidth={o?.sw ?? LW} strokeLinejoin="round" strokeLinecap="round" opacity={o?.op} />
+  <path key={o?.k} d={d} fill={fill} stroke={o?.line ?? ink(fill)} strokeWidth={o?.sw ?? LW} strokeLinejoin="round" strokeLinecap="round" opacity={o?.op} />
 );
-const Sh = (d: string, s = 1, k?: string | number) => <path key={k} d={d} fill="#2a1f1a" opacity={SHADE * s} pointerEvents="none" />;
+const Sh = (d: string, s = 1, k?: string | number) => <path key={k} d={d} fill={SHADE_C} opacity={SHADE * s} pointerEvents="none" />;
 const Ln = (d: string, o = 0.55, k?: string | number, sw = 0.95) => <path key={k} d={d} fill="none" stroke={LINE} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" opacity={o} />;
 
 function reducedMotion() {
@@ -122,7 +127,7 @@ const DEFAULT_BOTTOM_C: Record<Outfit, string> = {
 const DEFAULT_SHOE: Record<Outfit, ShoeKind> = { hoodie: 'sneakers', tee: 'sneakers', varsity: 'sneakers', denim: 'sneakers', sweater: 'loafers', cardigan: 'loafers', dress: 'maryjanes', overalls: 'boots', pajamas: 'slippers' };
 const SHOE_C: Record<ShoeKind, string> = { sneakers: '#f3efe7', loafers: '#5a3d2e', boots: '#7a5a42', maryjanes: '#4a3328', slippers: '#e9dfd0' };
 
-function look(cfg: AvatarConfig) {
+export function look(cfg: AvatarConfig) {
   const outfit: TopKind = OUTFITS_OK.includes(cfg.outfit) ? cfg.outfit : 'hoodie';
   const hair: HairStyle = HAIR_OK.includes(cfg.hair) ? cfg.hair : 'short';
   const top = calm(cfg.outfitColor || '#9fb39a');
@@ -158,7 +163,7 @@ function look(cfg: AvatarConfig) {
     eyeC: cfg.eyeColor ? mix(cfg.eyeColor, '#231c22', 0.35) : '#2b211d',
   };
 }
-type Look = ReturnType<typeof look>;
+export type Look = ReturnType<typeof look>;
 
 /* ═════════════════════════ poses ═════════════════════════ */
 
@@ -226,6 +231,9 @@ export interface AvatarProps {
   view?: 'front' | 'back';
 }
 
+/** the pre-lofi front rig, kept for comparison in /dev/avatars */
+const LEGACY_FRONT = false;
+
 export function Avatar({ cfg, pose = 'stand', scale = 1, snack = 'cookie', facing, seated, view = 'front' }: AvatarProps) {
   const L = look(cfg);
   const P = POSES[pose] ?? POSES.stand;
@@ -235,6 +243,15 @@ export function Avatar({ cfg, pose = 'stand', scale = 1, snack = 'cookie', facin
   let body: ReactNode;
   if (view === 'back') body = <Back L={L} P={P} pose={pose} sitting={sitting} motion={motion} />;
   else if (pose === 'walk' && facing) body = <Side L={L} motion={motion} seed={seed} />;
+  else if (!LEGACY_FRONT)
+    return (
+      <g data-avatar="slice">
+        <g transform={`scale(${(K * scale).toFixed(4)})`}>
+          <GroundProp pose={pose} />
+        </g>
+        <LofiAvatar cfg={cfg} pose={pose} scale={scale} facing={facing} seated={seated} snack={snack} />
+      </g>
+    );
   else body = <Front L={L} P={P} pose={pose} sitting={sitting} motion={motion} seed={seed} snack={snack} />;
   const flip = facing === 'left' ? ' scale(-1 1)' : '';
   return (
@@ -264,7 +281,7 @@ function Front({ L, P, pose, sitting, motion, seed, snack }: { L: Look; P: PoseD
   const totePre = L.bag === 'tote' || L.bag === 'satchel';
   return (
     <g>
-      <ellipse cx={0} cy={0.4} rx={0.6 * H} ry={1.9} fill="#2a1f1a" opacity={0.12} />
+      <ellipse cx={0} cy={0.4} rx={0.6 * H} ry={1.9} fill={SHADE_C} opacity={0.14} />
       <GroundProp pose={pose} />
       <g>
         {bodyAnim}
@@ -320,14 +337,14 @@ function HeadFront({ L, P, pose, motion, seed }: { L: Look; P: PoseDef; pose: Po
 }
 
 function Face({ L, P, pose, motion, seed }: { L: Look; P: PoseDef; pose: Pose; motion: boolean; seed: number }) {
-  const ink = L.eyeC;
+  const eyeInk = L.eyeC;
   const ex = 0.43 * W;
   let ey = Y0 + 0.6 * H;
   const mode = P.face ?? (L.expr === 'joy' ? 'joy' : L.expr === 'calm' ? 'closed' : undefined);
   const down = mode === 'down';
   if (down) ey += 0.02 * H;
   const brow = calmHair(mix(L.hairC, '#000000', 0.25));
-  const arc = (x: number, up: boolean, k: string) => <path key={k} d={`M${x - 0.06 * H} ${ey + (up ? 0.015 : -0.01) * H} q${0.06 * H} ${(up ? -0.06 : 0.05) * H} ${0.12 * H} 0`} stroke={ink} strokeWidth={1.05} fill="none" strokeLinecap="round" />;
+  const arc = (x: number, up: boolean, k: string) => <path key={k} d={`M${x - 0.06 * H} ${ey + (up ? 0.015 : -0.01) * H} q${0.06 * H} ${(up ? -0.06 : 0.05) * H} ${0.12 * H} 0`} stroke={eyeInk} strokeWidth={1.05} fill="none" strokeLinecap="round" />;
   const open = (x: number, k: string) => {
     const ry = down ? 0.034 * H : L.expr === 'shy' ? 0.044 * H : 0.054 * H;
     const dx = mode === 'up' ? 0.012 * H : 0;
@@ -338,10 +355,12 @@ function Face({ L, P, pose, motion, seed }: { L: Look; P: PoseDef; pose: Pose; m
           {motion && (
             <animateTransform attributeName="transform" type="scale" values="1 1;1 1;1 0.1;1 1" keyTimes="0;0.94;0.96;1" dur={`${4.6 + (seed % 9) / 5}s`} begin={`${-(seed % 41) / 10}s`} repeatCount="indefinite" />
           )}
-          <ellipse cx={0} cy={0} rx={0.034 * H} ry={ry} fill={ink} />
-          {(L.eyes === 'sparkle' || L.eyes === 'round') && !down && <circle cx={0.012 * H} cy={-0.02 * H} r={L.eyes === 'sparkle' ? 0.014 * H : 0.01 * H} fill="#fff" opacity={0.85} />}
-          {L.eyes === 'lashes' && <path d={`M${0.03 * H * (x > 0 ? 1 : -1)} ${-0.04 * H} l${0.03 * H * (x > 0 ? 1 : -1)} ${-0.02 * H}`} stroke={ink} strokeWidth={0.8} strokeLinecap="round" />}
-          {L.eyes === 'gentle' && <path d={`M${-0.04 * H} ${0.07 * H} q${0.04 * H} ${0.02 * H} ${0.08 * H} 0`} stroke={ink} strokeWidth={0.6} fill="none" opacity={0.5} />}
+          <ellipse cx={0} cy={0} rx={0.04 * H} ry={ry * 1.12} fill={eyeInk} />
+          {!down && <circle cx={0.013 * H} cy={-0.022 * H} r={L.eyes === 'sparkle' ? 0.017 * H : 0.014 * H} fill="#fff" opacity={0.92} />}
+          {L.eyes === 'sparkle' && !down && <circle cx={-0.012 * H} cy={0.02 * H} r={0.007 * H} fill="#fff" opacity={0.8} />}
+          {L.eyes !== 'round' && <path d={`M${-0.065 * H} ${-0.035 * H} Q0 ${-0.085 * H} ${0.065 * H} ${-0.045 * H}`} stroke={eyeInk} strokeWidth={1} fill="none" strokeLinecap="round" />}
+          {L.eyes === 'lashes' && <path d={`M${0.03 * H * (x > 0 ? 1 : -1)} ${-0.04 * H} l${0.03 * H * (x > 0 ? 1 : -1)} ${-0.02 * H}`} stroke={eyeInk} strokeWidth={0.8} strokeLinecap="round" />}
+          {L.eyes === 'gentle' && <path d={`M${-0.04 * H} ${0.07 * H} q${0.04 * H} ${0.02 * H} ${0.08 * H} 0`} stroke={eyeInk} strokeWidth={0.6} fill="none" opacity={0.5} />}
         </g>
       </g>
     );
@@ -657,7 +676,7 @@ function TopFront({ L, sitting = false }: { L: Look; sitting?: boolean }) {
   parts.push(F(sm(torsoPts(hem, o === 'denim' || o === 'cardigan' ? 0.4 : 0, o === 'tee' || o === 'overalls' ? 2.2 : 1.6)), base, { k: 'torso' }));
   // one cel shadow down the right side, and the shade the head casts under the collar
   parts.push(Sh(sm([[5.6, SHY + 7], [10.7, SHY + 5.6], [10.2, SHY + 10.8], [9.4, SHY + 17.2], [9.8, hem - 2.6], [10, hem - 0.4, 1], [6.4, hem - 0.4, 1], [6.2, SHY + 15]]), 1, 'ts'));
-  parts.push(<ellipse key="cs" cx={0} cy={SHY + 2.2} rx={4.6} ry={1.3} fill="#2a1f1a" opacity={SHADE * 0.8} />);
+  parts.push(<ellipse key="cs" cx={0} cy={SHY + 2.2} rx={4.6} ry={1.3} fill={SHADE_C} opacity={SHADE * 0.8} />);
   const rib = hem - 2.6;
   const hemLine = (k: string) => Ln(sm([[-9.8, rib], [0, rib + 0.4], [9.8, rib]], false), 0.45, k);
   switch (o) {
@@ -751,7 +770,7 @@ const SKW = 3.7; // bare arm width
 
 /** Hand, drawn pointing down from the wrist at (0,0): a palm, a thumb and finger creases. */
 function Hand({ skin, rot = 0 }: { skin: string; rot?: number }) {
-  const u = 2.15;
+  const u = 2.5;
   return (
     <g transform={rot ? `rotate(${rot})` : undefined}>
       {F(sm([[-0.4 * u, 0.5 * u], [-1.25 * u, 0.95 * u], [-1.2 * u, 1.55 * u], [-0.5 * u, 1.3 * u]]), skin, { sw: 1 })}
@@ -762,11 +781,11 @@ function Hand({ skin, rot = 0 }: { skin: string; rot?: number }) {
 }
 
 function limb(len: number, width: number, colour: string, line: boolean, k: string) {
-  return <path key={k} d={`M0 0 L0 ${len.toFixed(2)}`} stroke={line ? LINE : colour} strokeWidth={line ? width + 2 * LW : width} strokeLinecap="round" fill="none" />;
+  return <path key={k} d={`M0 0 L0 ${len.toFixed(2)}`} stroke={line ? ink(colour) : colour} strokeWidth={line ? width + 2 * LW : width} strokeLinecap="round" fill="none" />;
 }
 function limbShade(len: number, width: number, side: number, k: string) {
   const x = side * width * 0.27;
-  return <path key={k} d={`M${x.toFixed(2)} ${(width * 0.1).toFixed(2)} L${x.toFixed(2)} ${len.toFixed(2)}`} stroke="#2a1f1a" strokeOpacity={SHADE} strokeWidth={width * 0.34} fill="none" />;
+  return <path key={k} d={`M${x.toFixed(2)} ${(width * 0.1).toFixed(2)} L${x.toFixed(2)} ${len.toFixed(2)}`} stroke={SHADE_C} strokeOpacity={SHADE} strokeWidth={width * 0.34} fill="none" />;
 }
 
 function ArmRig({ a, L, motion, hold, pass, shadeSide, noHand }: { a: ArmPose; L: Look; motion: boolean; hold?: ReactNode; pass: 'line' | 'fill'; shadeSide: number; noHand?: boolean }) {
@@ -1167,7 +1186,7 @@ function Back({ L, P, pose, sitting, motion }: { L: Look; P: PoseDef; pose: Pose
   );
   return (
     <g>
-      <ellipse cx={0} cy={0.4} rx={0.6 * H} ry={1.9} fill="#2a1f1a" opacity={0.12} />
+      <ellipse cx={0} cy={0.4} rx={0.6 * H} ry={1.9} fill={SHADE_C} opacity={0.14} />
       {sitting ? (
         <g>
           <Shoe kind={L.shoe} c={dark(L.shoeC, 0.1)} x={-5.6} back />
@@ -1351,7 +1370,7 @@ function Side({ L, motion, seed }: { L: Look; motion: boolean; seed: number }) {
   const torso = sm([[2.4, SHY - 0.8, 1], [4.6, SHY + 2.4], [6.0, SHY + 8], [5.4, SHY + 16], [6.0, hem - 2], [6.2, hem, 1], [-6.0, hem, 1], [-5.8, hem - 2], [-5.4, SHY + 14], [-5.6, SHY + 5], [-4.4, SHY + 0.6], [-2.2, SHY - 1.2, 1]]);
   return (
     <g>
-      <ellipse cx={1} cy={0.4} rx={0.56 * H} ry={1.9} fill="#2a1f1a" opacity={0.12} />
+      <ellipse cx={1} cy={0.4} rx={0.56 * H} ry={1.9} fill={SHADE_C} opacity={0.14} />
       <g>
         {motion && <Move v={['0 1.4', '0 -0.4', '0 1.4', '0 -0.4', '0 1.4']} kt={[0, 0.25, 0.5, 0.75, 1]} dur={WALK} begin={-(seed % 7) / 100} />}
         {longBack && F(sm([[0.1 * H, Y0 + 0.02 * H], [-D, Y0 + 0.2 * H], [-D - 0.1 * H, Y0 + 0.9 * H], [-D + 0.04 * H, Y0 + (L.hair === 'wavy' ? 1.5 : 1.7) * H], [-D - 0.06 * H, Y0 + (L.hair === 'wavy' ? 1.9 : 2.05) * H], [-0.1 * H, Y0 + 1.9 * H, 1], [-0.06 * H, Y0 + 0.9 * H]]), dark(L.hairC, 0.06))}

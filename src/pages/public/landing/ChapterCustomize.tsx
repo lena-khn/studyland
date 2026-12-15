@@ -10,13 +10,14 @@
  * face for a beat, and sparkles pop. Purely local state: nothing here touches
  * the visitor's real avatar or save.
  */
-import { useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { Avatar, Companion, DEFAULT_AVATAR, type AvatarConfig, type CompanionKind } from '@/assets/characters';
 import { Llama, Panda } from '@/world/mascots';
 import { cn } from '@/lib/utils';
 import { EASE, gsap, ScrollTrigger, STAGGER } from './motion';
 import { useLanding } from './stage';
 import { PAL, Sparkle } from './art';
+import { mix } from '@/assets/lofi/kit';
 import { Eyebrow } from './Eyebrow';
 
 type Pet = 'panda' | 'llama' | CompanionKind;
@@ -57,40 +58,85 @@ function PetArt({ pet, mood }: { pet: Pet; mood: 'idle' | 'cheer' }) {
   return <g transform="scale(2.2)"><Companion kind={pet} mood={mood === 'cheer' ? 'cheer' : 'happy'} /></g>;
 }
 
+/** The preview home, drawn like the island's homes: a three-quarter timber cottage, gable to the front. */
 function Cottage({ roof, furn }: { roof: string; furn: Furn }) {
+  const id = useId();
+  const ink = (c: string) => mix(c, '#2a2140', 0.55);
+  const wall = '#f3e6d3';
+  const side = '#e3d0b6';
+  const beam = '#b98d6c';
+  const fillT = { transition: 'fill .5s ease, stroke .5s ease' };
+  const roofDark = mix(roof, '#2a2140', 0.18);
+  const line = { strokeWidth: 3, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
   return (
     <g>
-      <ellipse cx={0} cy={4} rx={120} ry={14} fill="#1d3a20" opacity={0.15} />
-      <rect x={-90} y={-130} width={180} height={130} rx={8} fill="#fff4e3" />
-      <path data-roof d="M-112 -122 L0 -214 L112 -122 Z" fill={roof} style={{ transition: 'fill .5s ease' }} />
-      <rect x={42} y={-216} width={28} height={50} rx={4} fill="#d98966" />
-      <circle cx={-34} cy={-70} r={34} fill="#fde7d0" />
-      {/* the furniture seen through the round window */}
-      <g key={furn} data-furnpop transform="translate(-34 -46)">
-        {furn === 'lamp' && (
-          <>
-            <path d="M0 0 V-40" stroke="#6c8f7c" strokeWidth={4} />
-            <path d="M-16 -36 h32 l-8 -18 h-16z" fill={PAL.gold} />
-            <circle cx={0} cy={-28} r={20} fill="#ffe48a" opacity={0.45} />
-          </>
-        )}
-        {furn === 'plant' && (
-          <>
-            <path d="M-10 0 l3 -16 h14 l3 16z" fill={PAL.coral} />
-            <path d="M0 -16 c-6 -20 -22 -24 -24 -16 c4 10 16 14 24 16z M0 -16 c6 -22 22 -26 24 -18 c-4 10 -16 16 -24 18z" fill="#5cbf4a" />
-          </>
-        )}
-        {furn === 'books' && (
-          <>
-            <rect x={-20} y={-12} width={40} height={12} rx={2} fill={PAL.coral} />
-            <rect x={-16} y={-24} width={34} height={12} rx={2} fill="#7cc46b" />
-            <rect x={-18} y={-36} width={36} height={12} rx={2} fill={PAL.lavender} />
-          </>
-        )}
+      <ellipse cx={8} cy={2} rx={128} ry={16} fill="#3c2f5c" opacity={0.14} />
+      {/* side wall, receding to the right */}
+      <path d="M10 0 L112 -32 L112 -146 L10 -116Z" fill={side} stroke={ink(side)} {...line} />
+      <path d="M10 -116 L112 -146 L112 -120 L10 -92Z" fill="#3c2f5c" opacity={0.12} />
+      {/* side window and door */}
+      <path d="M28 -66 L48 -72 L48 -100 L28 -94Z" fill="#fde7c4" stroke={ink(beam)} {...line} />
+      <path d="M38 -97 L38 -69" stroke={ink(beam)} strokeWidth={2} />
+      <path data-roof d="M66 -12 L94 -21 L94 -70 C94 -82 66 -74 66 -62Z" fill={roof} stroke={ink(roof)} style={fillT} {...line} />
+      <circle cx={88} cy={-40} r={2.6} fill="#e9b072" />
+      {/* front gable face */}
+      <path d="M-104 0 L10 0 L10 -116 L-47 -190 L-104 -116Z" fill={wall} stroke={ink(wall)} {...line} />
+      <path d="M-47 -190 L10 -116 L10 0 L-10 0 L-10 -112 L-47 -160Z" fill="#3c2f5c" opacity={0.06} />
+      {/* timber frame */}
+      <g stroke={beam} strokeWidth={6} strokeLinecap="round" opacity={0.9}>
+        <path d="M-100 -116 L6 -116 M-100 -4 L6 -4 M-100 -112 L-100 -4 M6 -112 L6 -4" />
+        <path d="M-47 -184 L-47 -118 M-80 -150 L-60 -128 M-14 -150 L-34 -128" />
       </g>
-      <circle cx={-34} cy={-70} r={34} fill="none" stroke="#fffaf0" strokeWidth={8} />
-      <path d="M18 0 V-66 a24 24 0 0 1 48 0 V0Z" fill={roof} style={{ transition: 'fill .5s ease' }} />
-      <circle cx={56} cy={-34} r={4} fill={PAL.gold} />
+      {/* round window with the chosen piece inside */}
+      <clipPath id={`${id}w`}>
+        <circle cx={-47} cy={-62} r={28} />
+      </clipPath>
+      <circle cx={-47} cy={-62} r={28} fill="#fde7c4" />
+      <circle cx={-47} cy={-56} r={34} fill="#ffe48a" opacity={0.35} clipPath={`url(#${id}w)`} />
+      <g clipPath={`url(#${id}w)`}>
+        <g key={furn} data-furnpop transform="translate(-47 -38) scale(0.85)">
+          {furn === 'lamp' && (
+            <>
+              <path d="M0 0 V-40" stroke="#6c8f7c" strokeWidth={4} />
+              <path d="M-16 -36 h32 l-8 -18 h-16z" fill={PAL.gold} />
+              <circle cx={0} cy={-28} r={20} fill="#ffe48a" opacity={0.45} />
+            </>
+          )}
+          {furn === 'plant' && (
+            <>
+              <path d="M-10 0 l3 -16 h14 l3 16z" fill={PAL.coral} />
+              <path d="M0 -16 c-6 -20 -22 -24 -24 -16 c4 10 16 14 24 16z M0 -16 c6 -22 22 -26 24 -18 c-4 10 -16 16 -24 18z" fill="#8fb07e" />
+            </>
+          )}
+          {furn === 'books' && (
+            <>
+              <rect x={-20} y={-12} width={40} height={12} rx={2} fill={PAL.coral} />
+              <rect x={-16} y={-24} width={34} height={12} rx={2} fill="#8fb07e" />
+              <rect x={-18} y={-36} width={36} height={12} rx={2} fill={PAL.lavender} />
+            </>
+          )}
+        </g>
+      </g>
+      <circle cx={-47} cy={-62} r={28} fill="none" stroke={beam} strokeWidth={7} />
+      <circle cx={-47} cy={-62} r={32} fill="none" stroke={ink(beam)} strokeWidth={2} />
+      <path d="M-47 -90 V-34 M-75 -62 H-19" stroke={beam} strokeWidth={3} />
+      {/* window box */}
+      <path d="M-80 -30 L-14 -30 L-18 -18 L-76 -18Z" fill={beam} stroke={ink(beam)} {...line} />
+      {[-70, -58, -46, -34, -22].map((x, i) => (
+        <circle key={x} cx={x} cy={-33} r={5} fill={i % 2 ? '#e7b4b8' : '#f4eee8'} stroke={ink(i % 2 ? '#e7b4b8' : '#f4eee8')} strokeWidth={1.6} />
+      ))}
+      {/* roof: the long plane running back, then the front verge */}
+      <path data-roof d="M-47 -196 L58 -230 L124 -140 L18 -108Z" fill={roof} stroke={ink(roof)} style={fillT} {...line} />
+      <g stroke={ink(roof)} strokeWidth={2} opacity={0.45}>
+        <path d="M-30 -174 L74 -207 M-14 -152 L90 -184 M2 -130 L106 -162" />
+      </g>
+      <path d="M-47 -196 L58 -230 L66 -219 L-38 -184Z" fill="#fff1d6" opacity={0.3} />
+      <path data-roof d="M-116 -108 L-47 -200 L22 -108 L12 -104 L-47 -182 L-106 -104Z" fill={roofDark} stroke={ink(roof)} style={fillT} {...line} />
+      {/* chimney */}
+      <path d="M74 -214 L74 -248 L92 -254 L92 -206" fill="#d9a27e" stroke={ink('#d9a27e')} {...line} />
+      <path d="M71 -248 L92 -255 L96 -250 L75 -243Z" fill="#c98e6e" stroke={ink('#c98e6e')} {...line} />
+      {/* front step */}
+      <path d="M-104 0 L10 0 L112 -32" fill="none" stroke={ink(wall)} strokeWidth={3} />
     </g>
   );
 }

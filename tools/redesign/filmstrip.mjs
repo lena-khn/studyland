@@ -1,10 +1,10 @@
-// node tools/redesign/filmstrip.mjs <path> <out.png> <period-seconds> [frames=8] [width=1200] [height=700]
+// node tools/redesign/filmstrip.mjs <path> <out.png> <period-seconds> [frames=8] [width=1200] [height=700] [clipJSON] [dpr=1]
 // Pauses every SVG animation on the page, steps them through one cycle and
 // lays the frames out as a grid so motion can be reviewed as a still.
 import { chromium } from 'playwright';
-const [, , path, out, period, n = '8', w = '1200', h = '700'] = process.argv;
+const [, , path, out, period, n = '8', w = '1200', h = '700', clip, dpr = '1'] = process.argv;
 const b = await chromium.launch({ channel: 'msedge' });
-const p = await b.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: 1 });
+const p = await b.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: +dpr });
 const errs = [];
 p.on('pageerror', (e) => errs.push(e.message));
 await p.goto('http://localhost:5173' + path, { waitUntil: 'networkidle' });
@@ -19,7 +19,7 @@ for (let i = 0; i < +n; i++) {
     });
   }, t);
   await p.waitForTimeout(80);
-  frames.push((await p.screenshot()).toString('base64'));
+  frames.push((await p.screenshot({ clip: clip ? JSON.parse(clip) : undefined })).toString('base64'));
 }
 const cols = Math.min(4, +n);
 const html = `<body style="margin:0;background:#fff;font:14px sans-serif">

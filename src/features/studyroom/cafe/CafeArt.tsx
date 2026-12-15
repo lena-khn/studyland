@@ -81,7 +81,7 @@ const SKY: Record<CafeMood, [string, string, string]> = {
 export const MOOD_LIGHT: Record<CafeMood, { wash: string; washOpacity: number; sun: number; slant: number; lamps: number; sunColor: string; vignette: number }> = {
   day: { wash: '#f3d9b5', washOpacity: 0.1, sun: 0.55, slant: 1 / 46, lamps: 0, sunColor: '#fff3cf', vignette: 0.2 },
   golden: { wash: '#ffb97f', washOpacity: 0.2, sun: 0.75, slant: 1 / 30, lamps: 0.45, sunColor: '#ffd59a', vignette: 0.26 },
-  night: { wash: '#232a57', washOpacity: 0.56, sun: 0, slant: 1 / 40, lamps: 1, sunColor: '#fff', vignette: 0.46 },
+  night: { wash: '#2e2852', washOpacity: 0.5, sun: 0, slant: 1 / 40, lamps: 1, sunColor: '#fff', vignette: 0.46 },
   rain: { wash: '#7f94aa', washOpacity: 0.3, sun: 0, slant: 1 / 40, lamps: 0.7, sunColor: '#fff', vignette: 0.34 },
 };
 

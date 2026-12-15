@@ -23,19 +23,23 @@ export type CritterKind =
 export type CritterMood = 'idle' | 'happy' | 'focus' | 'break' | 'sleep' | 'cheer' | 'walk' | 'wake' | 'eat' | 'read' | 'wave' | 'play' | 'cook' | 'garden' | 'build' | 'paint';
 
 const S = 1.72;
-const LINE = '#3b2f29';
-const LW = 3.2;
-const SHADE = 0.15;
+/** facial lines and small details: a deep muted plum, not black */
+const LINE = '#3f3548';
+const LW = 2.4;
+const SHADE = 0.2;
+const SHADE_C = '#3c2f5c';
+/** Dusk Lofi: every outline is a deeper tint of its own fill */
+const ink = (fill: string) => (fill.startsWith('#') ? mix(fill, '#2a2140', 0.55) : LINE);
 const CHEEK = '#d9947f';
 
 /* ───────── primitives ───────── */
 
 const F = (d: string, fill: string, o?: { sw?: number; k?: string | number; op?: number }) => (
-  <path key={o?.k} d={d} fill={fill} stroke={LINE} strokeWidth={o?.sw ?? LW} strokeLinejoin="round" strokeLinecap="round" opacity={o?.op} />
+  <path key={o?.k} d={d} fill={fill} stroke={ink(fill)} strokeWidth={o?.sw ?? LW} strokeLinejoin="round" strokeLinecap="round" opacity={o?.op} />
 );
-const Sh = (d: string, s = 1, k?: string | number) => <path key={k} d={d} fill="#2a1f1a" opacity={SHADE * s} pointerEvents="none" />;
+const Sh = (d: string, s = 1, k?: string | number) => <path key={k} d={d} fill={SHADE_C} opacity={SHADE * s} pointerEvents="none" />;
 const Ln = (d: string, o = 0.6, k?: string | number, sw = 2.4, c = LINE) => <path key={k} d={d} fill="none" stroke={c} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" opacity={o} />;
-const E = (cx: number, cy: number, rx: number, ry: number, fill: string, k?: string | number, sw?: number) => <ellipse key={k} cx={cx} cy={cy} rx={rx} ry={ry} fill={fill} stroke={LINE} strokeWidth={sw ?? LW} />;
+const E = (cx: number, cy: number, rx: number, ry: number, fill: string, k?: string | number, sw?: number) => <ellipse key={k} cx={cx} cy={cy} rx={rx} ry={ry} fill={fill} stroke={ink(fill)} strokeWidth={sw ?? LW} />;
 
 function reducedMotion() {
   if (typeof window === 'undefined') return true;
@@ -181,10 +185,10 @@ function Limb({ x, y, a, len1, len2, w, c, paw, motion, mirror }: { x: number; y
   const pass = (line: boolean) => (
     <g transform={`translate(${x} ${y}) rotate(${-a.a1})`}>
       {motion && a.anim?.up && <Anim type="rotate" v={a.anim.up.map((v) => -v)} dur={a.anim.dur} begin={a.anim.begin} />}
-      <path d={`M0 0 L0 ${len1}`} stroke={line ? LINE : c} strokeWidth={line ? w + 2 * LW : w} strokeLinecap="round" />
+      <path d={`M0 0 L0 ${len1}`} stroke={line ? ink(c) : c} strokeWidth={line ? w + 2 * LW : w} strokeLinecap="round" />
       <g transform={`translate(0 ${len1}) rotate(${-(a.a2 - a.a1)})`}>
         {motion && a.anim?.fore && <Anim type="rotate" v={a.anim.fore.map((v) => -v)} dur={a.anim.dur} begin={a.anim.begin} />}
-        <path d={`M0 0 L0 ${len2}`} stroke={line ? LINE : c} strokeWidth={line ? w * 0.96 + 2 * LW : w * 0.96} strokeLinecap="round" />
+        <path d={`M0 0 L0 ${len2}`} stroke={line ? ink(c) : c} strokeWidth={line ? w * 0.96 + 2 * LW : w * 0.96} strokeLinecap="round" />
         {!line && <g transform={`translate(0 ${len2})`}>{paw}</g>}
       </g>
     </g>
@@ -461,7 +465,7 @@ function Head({ k, s, eyes, mouth, motion, accessory }: { k: CritterKind; s: Spe
       <Ears k={k} s={s} motion={motion} back />
       <HeadShape k={k} s={s} />
       {/* one cel shadow down the right of the face */}
-      <path d={sm([[s.hw * 0.45, -s.hh * 0.9], [s.hw * 0.95, -s.hh * 0.3], [s.hw, s.hh * 0.2], [s.hw * 0.6, s.hh * 0.85], [s.hw * 0.68, s.hh * 0.2], [s.hw * 0.72, -s.hh * 0.4]])} fill="#2a1f1a" opacity={SHADE * 0.8} />
+      <path d={sm([[s.hw * 0.45, -s.hh * 0.9], [s.hw * 0.95, -s.hh * 0.3], [s.hw, s.hh * 0.2], [s.hw * 0.6, s.hh * 0.85], [s.hw * 0.68, s.hh * 0.2], [s.hw * 0.72, -s.hh * 0.4]])} fill={SHADE_C} opacity={SHADE * 0.8} />
       <HeadMarks k={k} s={s} />
       <Face k={k} eyes={eyes} mouth={mouth} motion={motion} light={k === 'panda'} ex={k === 'llama' ? 7 : k === 'capybara' ? 12 : 10.5} ey={k === 'capybara' ? -5 : k === 'llama' ? -2 : 2} />
       <Ears k={k} s={s} motion={motion} back={false} />
@@ -615,7 +619,7 @@ function TailBehind({ s, wag, motion, y = -10 }: { s: Spec; wag: boolean; motion
     return (
       <g transform={`translate(18 ${y})`}>
         {anim}
-        <path d={d} stroke={LINE} strokeWidth={8 + 2 * LW} fill="none" strokeLinecap="round" />
+        <path d={d} stroke={ink(s.base)} strokeWidth={8 + 2 * LW} fill="none" strokeLinecap="round" />
         <path d={d} stroke={s.base} strokeWidth={8} fill="none" strokeLinecap="round" />
         <path d="M24.5 -30 C24 -35 27 -38.5 30 -36" stroke={dark(s.base, 0.3)} strokeWidth={8} fill="none" strokeLinecap="round" opacity={0.6} />
       </g>
@@ -626,7 +630,7 @@ function TailBehind({ s, wag, motion, y = -10 }: { s: Spec; wag: boolean; motion
   return (
     <g transform={`translate(20 ${y})`}>
       {anim}
-      <path d={d} stroke={LINE} strokeWidth={8 + 2 * LW} fill="none" strokeLinecap="round" />
+      <path d={d} stroke={ink(s.base)} strokeWidth={8 + 2 * LW} fill="none" strokeLinecap="round" />
       <path d={d} stroke={s.base} strokeWidth={8} fill="none" strokeLinecap="round" />
     </g>
   );
@@ -685,7 +689,12 @@ function Sitting({ k, s, mood, motion, accessory }: FormProps) {
   // Resting front legs plant lower and wider so the chest and belly show
   // between them; holding/raised poses keep the higher shoulder they need.
   const rest = !limbs.raised && !(mood === 'focus' || mood === 'read' || mood === 'eat' || mood === 'break');
-  const arm = (side: 'l' | 'r') => (
+  // a panda lounges: short, thick arms resting on its belly instead of propping it up
+  const lounge = k === 'panda' && rest;
+  const arm = (side: 'l' | 'r') =>
+    lounge ? (
+      <Limb key={side} x={14} y={-40} a={side === 'l' ? { a1: 22, a2: -42 } : { a1: 22, a2: -52, anim: motion ? { fore: [0, -6, 0], dur: 4.8 } : undefined }} len1={12} len2={10} w={10} c={legC} motion={motion} mirror={side === 'l'} paw={<Paw c={pawC} w={7} toes={false} />} />
+    ) : (
     <Limb key={side} x={k === 'hamster' ? (rest ? 11 : 9.5) : rest ? 13 : 11} y={k === 'hamster' ? (rest ? -26 : -46) : rest ? -33 : -42} a={side === 'l' ? limbs.l : limbs.r} len1={rest ? (k === 'hamster' ? 9 : 13.5) : legLen} len2={rest ? (k === 'hamster' ? 8.5 : 12.5) : legLen - 1} w={k === 'hamster' ? 7.4 : 8.2} c={legC} motion={motion} mirror={side === 'l'} paw={<Paw c={pawC} w={k === 'hamster' ? 5 : 6.4} toes={k !== 'hamster'} />} />
   );
   const holdsSmall = k === 'hamster' && (mood === 'focus' || mood === 'read' || mood === 'eat' || mood === 'break');
@@ -706,7 +715,7 @@ function Sitting({ k, s, mood, motion, accessory }: FormProps) {
       {[-1, 1].map((side) => (
         <g key={side}>
           {E(side * (bw - 4), -15, 12.6, 15, k === 'panda' ? s.mark! : s.base)}
-          {side > 0 && <ellipse cx={bw - 1} cy={-13} rx={7} ry={11} fill="#2a1f1a" opacity={SHADE} />}
+          {side > 0 && <ellipse cx={bw - 1} cy={-13} rx={7} ry={11} fill={SHADE_C} opacity={SHADE} />}
           {E(side * (bw - 0.5), -4.6, 7.4, 4.4, k === 'panda' ? s.mark! : pawC)}
         </g>
       ))}
@@ -737,7 +746,7 @@ function Lying({ k, s, motion, accessory }: FormProps) {
       </g>
       {s.tail !== 'none' && (
         <g>
-          <path d="M36 -4 C30 3 -6 4 -22 1" stroke={LINE} strokeWidth={(s.tail === 'fox' ? 12 : 8) + 2 * LW} fill="none" strokeLinecap="round" />
+          <path d="M36 -4 C30 3 -6 4 -22 1" stroke={ink(s.base)} strokeWidth={(s.tail === 'fox' ? 12 : 8) + 2 * LW} fill="none" strokeLinecap="round" />
           <path d="M36 -4 C30 3 -6 4 -22 1" stroke={s.base} strokeWidth={s.tail === 'fox' ? 12 : 8} fill="none" strokeLinecap="round" />
           {s.tail === 'fox' && <path d="M-12 2.6 L-22 1" stroke={s.belly} strokeWidth={12} strokeLinecap="round" />}
         </g>
@@ -768,7 +777,7 @@ function Walking({ k, s, motion, accessory }: FormProps) {
         {motion && <Anim type="translate" v={lift} kt={[0, 0.25, 0.5, 0.75, 1]} dur={T} />}
         <g>
           {motion && <Anim type="rotate" v={swing} dur={T} />}
-          <path d="M0 0 L0 20" stroke={LINE} strokeWidth={9 + 2 * LW} strokeLinecap="round" />
+          <path d="M0 0 L0 20" stroke={ink(c)} strokeWidth={9 + 2 * LW} strokeLinecap="round" />
           <path d="M0 0 L0 20" stroke={c} strokeWidth={9} strokeLinecap="round" />
           <g transform="translate(1.5 21)">
             {F(sm([[-5, 3, 1], [-5, -2], [0, -4], [6, -2], [7, 3, 1]]), pc, { sw: 2.8 })}
@@ -840,7 +849,7 @@ function Bird({ k, s, mood, motion, accessory }: FormProps) {
         {mood === 'cheer' && motion && <Anim type="translate" v={['0 0', '0 -7', '0 0', '0 0']} kt={[0, 0.35, 0.7, 1]} dur={0.8} />}
         {E(0, cy, 26, ry, s.base, 'body')}
         {penguin ? F(sm([[-15, cy - 18], [0, cy - 24], [15, cy - 18], [19, cy + 8], [12, cy + ry - 4], [0, cy + ry - 1], [-12, cy + ry - 4], [-19, cy + 8]]), s.belly, { sw: 0 }) : E(0, cy + 8, 17, 18, s.belly, 'belly', 0)}
-        <path d={sm([[12, cy - ry + 6], [24, cy - 10], [24, cy + 12], [14, cy + ry - 4], [18, cy + 4]])} fill="#2a1f1a" opacity={SHADE} />
+        <path d={sm([[12, cy - ry + 6], [24, cy - 10], [24, cy + 12], [14, cy + ry - 4], [18, cy + 4]])} fill={SHADE_C} opacity={SHADE} />
         <Prop mood={mood} s={s} />
         {wing('l')}
         {wing('r')}
@@ -848,7 +857,7 @@ function Bird({ k, s, mood, motion, accessory }: FormProps) {
           {motion && sleeping && <Anim type="rotate" v={[8, 10, 8]} dur={5} />}
           {!penguin && E(0, 0, s.hw, s.hh, s.base, 'head')}
           {penguin && F(sm([[-15, 4], [-10, -6], [-4, -3], [0, -6], [4, -3], [10, -6], [15, 4], [10, 13], [0, 15], [-10, 13]]), s.belly, { sw: 0 })}
-          {!penguin && <path d={sm([[s.hw * 0.4, -s.hh * 0.9], [s.hw, -2], [s.hw * 0.5, s.hh * 0.9], [s.hw * 0.7, 0]])} fill="#2a1f1a" opacity={SHADE * 0.8} />}
+          {!penguin && <path d={sm([[s.hw * 0.4, -s.hh * 0.9], [s.hw, -2], [s.hw * 0.5, s.hh * 0.9], [s.hw * 0.7, 0]])} fill={SHADE_C} opacity={SHADE * 0.8} />}
           <Face k={k} eyes={sleeping ? 'closed' : eyes} mouth={mouth} motion={motion} ex={penguin ? 7.4 : 8} ey={penguin ? 1 : 0} />
           <g transform="translate(0 6)">
             {F(sm(penguin ? [[-4, 0], [0, -1.4], [4, 0], [0, 4.4, 1]] : [[-7, 0], [0, -2.6], [7, 0], [5, 3.4], [0, 4.4], [-5, 3.4]]), s.mark!, { sw: 2 })}
@@ -881,7 +890,7 @@ function Frog({ k, s, mood, motion, accessory }: FormProps) {
         {motion && !hop && <Anim type="scale" v={['1 1', '1.02 0.98', '1 1']} dur={mood === 'sleep' ? 5 : 3.2} />}
         {E(0, -22, 30, 21, s.base, 'b')}
         {E(0, -16, 18, 13, s.belly, 'bl', 0)}
-        <path d={sm([[14, -40], [30, -24], [26, -6], [18, -4], [22, -22]])} fill="#2a1f1a" opacity={SHADE} />
+        <path d={sm([[14, -40], [30, -24], [26, -6], [18, -4], [22, -22]])} fill={SHADE_C} opacity={SHADE} />
         <Prop mood={mood} s={s} />
         {[-1, 1].map((side) => (
           <Limb key={side} x={13} y={-20} a={side < 0 ? limbs.l : limbs.r} len1={9} len2={10} w={8} c={s.base} motion={motion} mirror={side < 0} paw={<Paw c={s.base} w={5.4} />} />
@@ -919,7 +928,7 @@ function LlamaForm({ k, s, mood, motion, accessory }: FormProps) {
             return (
               <g key={`${side}${front}`}>
                 {motion && <Anim type="translate" v={first ? ['0 0', '0 -4', '0 0', '0 0', '0 0'] : ['0 0', '0 0', '0 0', '0 -4', '0 0']} kt={[0, 0.25, 0.5, 0.75, 1]} dur={0.9} />}
-                <path d={`M${x} -24 L${x} -4`} stroke={LINE} strokeWidth={8 + 2 * LW} strokeLinecap="round" />
+                <path d={`M${x} -24 L${x} -4`} stroke={ink(c)} strokeWidth={8 + 2 * LW} strokeLinecap="round" />
                 <path d={`M${x} -24 L${x} -4`} stroke={c} strokeWidth={8} strokeLinecap="round" />
                 {E(x, -3, 5, 3.4, '#7c5d4c')}
               </g>
@@ -929,14 +938,15 @@ function LlamaForm({ k, s, mood, motion, accessory }: FormProps) {
       <g transform={`translate(0 ${-lift})`}>
         {motion && <Anim type="translate" v={['0 0', walking ? '0 -1.4' : '0 -0.7', '0 0']} dur={walking ? 0.45 : sleeping ? 5 : 3.8} />}
         {F(fleece(0, -22, 38, 21, 18), s.base)}
-        <path d={sm([[14, -40], [36, -26], [34, -8], [14, -3], [22, -20]])} fill="#2a1f1a" opacity={SHADE} />
+        <path d={sm([[14, -40], [36, -26], [34, -8], [14, -3], [22, -20]])} fill={SHADE_C} opacity={SHADE} />
         {!walking && [-1, 1].map((side) => E(side * 15, -3, 5.6, 3.6, '#7c5d4c', side))}
         <Prop mood={mood === 'focus' || mood === 'read' || mood === 'break' || mood === 'eat' || mood === 'play' ? mood : 'idle'} s={s} />
-        <g transform={sleeping ? 'translate(0 22) rotate(-4)' : undefined}>
-          {F(sm([[-9, -36, 1], [-10, -60], [-8, -82], [8, -82], [10, -60], [9, -36, 1]]), s.base)}
+        <g transform={sleeping ? 'translate(-4 16) rotate(-8)' : undefined}>
+          {F(sm([[-11, -34, 1], [-11.5, -52], [-9, -70], [7, -71], [11, -54], [12, -34, 1]]), s.base)}
+          <path d={sm([[4, -70], [11, -54], [12, -36], [7, -36], [7, -54]])} fill={SHADE_C} opacity={SHADE * 0.8} />
           {F(fleece(0, -40, 11, 5, 10), s.base, { sw: 0 })}
-          {(!accessory || accessory === 'none' || accessory === 'scarf') && <Scarf y={-48} w={11} />}
-          <g transform="translate(0 -90)">
+          {(!accessory || accessory === 'none' || accessory === 'scarf') && <Scarf y={-44} w={12} />}
+          <g transform="translate(0 -78)">
             {motion && mood === 'idle' && <Anim type="rotate" v={[0, -4, 0, 3, 0]} dur={7} />}
             {motion && (mood === 'wave' || mood === 'happy') && <Anim type="rotate" v={[0, -8, 0, 8, 0]} dur={1.6} />}
             <Head k={k} s={s} eyes={sleeping ? 'closed' : eyes} mouth={mouth} motion={motion} accessory={accessory === 'scarf' ? undefined : accessory} />
@@ -967,12 +977,12 @@ function Floaty({ k, s, mood, motion, accessory }: FormProps) {
         {k === 'star' ? (
           <>
             {F(starPath(0, cy, 34, 18), s.base)}
-            <path d={starPath(4, cy + 4, 26, 13)} fill="#2a1f1a" opacity={SHADE * 0.7} />
+            <path d={starPath(4, cy + 4, 26, 13)} fill={SHADE_C} opacity={SHADE * 0.7} />
           </>
         ) : (
           <>
             {F(sm(bumpy(0, cy, 34, 24, 16, 0.12)), s.base)}
-            <path d={sm([[-28, cy + 10], [0, cy + 16], [28, cy + 10], [22, cy + 22], [0, cy + 26], [-22, cy + 22]])} fill="#2a1f1a" opacity={SHADE * 0.6} />
+            <path d={sm([[-28, cy + 10], [0, cy + 16], [28, cy + 10], [22, cy + 22], [0, cy + 26], [-22, cy + 22]])} fill={SHADE_C} opacity={SHADE * 0.6} />
           </>
         )}
         <g transform={`translate(0 ${cy - 2})`}>
@@ -1032,7 +1042,7 @@ export function Critter({ kind, mood = 'idle', color, accessory }: { kind: Critt
   const breathe = motion && s.form === 'sit' && mood !== 'sleep' && mood !== 'walk';
   return (
     <g transform={`scale(${S})`} data-critter={k} className="sl-noink">
-      <ellipse cx={0} cy={0.6} rx={s.form === 'float' ? 22 : mood === 'sleep' ? 42 : 34} ry={4.4} fill="#2a1f1a" opacity={s.form === 'float' ? 0.07 : 0.12} />
+      <ellipse cx={0} cy={0.6} rx={s.form === 'float' ? 22 : mood === 'sleep' ? 42 : 34} ry={4.4} fill={SHADE_C} opacity={s.form === 'float' ? 0.07 : 0.12} />
       <g>
         {hop && <Anim type="translate" v={mood === 'cheer' ? ['0 0', '0 -8', '0 0', '0 0'] : ['0 0', '0 -2.4', '0 0']} kt={mood === 'cheer' ? [0, 0.35, 0.7, 1] : undefined} dur={mood === 'cheer' ? 0.8 : 1.2} />}
         {breathe && <Anim type="translate" v={['0 0', '0 -0.6', '0 0']} dur={3.8} begin={-(seedOf(k) % 30) / 10} />}

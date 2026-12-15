@@ -70,6 +70,7 @@ const AvatarLab = import.meta.env.DEV ? lazy(() => import('@/pages/dev/character
 const CharacterConcepts = import.meta.env.DEV ? lazy(() => import('@/pages/dev/characters/CharacterConcepts')) : null;
 const UiGallery = import.meta.env.DEV ? lazy(() => import('@/pages/dev/UiGallery')) : null;
 const RoofLab = import.meta.env.DEV ? lazy(() => import('@/pages/dev/RoofLab')) : null;
+const ArtDirections = import.meta.env.DEV ? lazy(() => import('@/pages/dev/art/ArtDirections')) : null;
 
 const STORES = [useGame, useTimer, usePlan, useSettings, useSound];
 
@@ -171,6 +172,7 @@ function Routed() {
             {AvatarLab && <Route path="/dev/avatars" element={<AvatarLab />} />}
             {UiGallery && <Route path="/dev/ui" element={<UiGallery />} />}
             {RoofLab && <Route path="/dev/roofs" element={<RoofLab />} />}
+            {ArtDirections && <Route path="/dev/art" element={<ArtDirections />} />}
             <Route
               path="/app"
               element={

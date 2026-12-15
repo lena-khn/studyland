@@ -55,7 +55,7 @@ export function PlaceVignette({ place, mood, className, label }: { place: string
             <Motif kind={p.motif} pal={pal} night={night} />
           </g>
           {/* night wash */}
-          {night && <rect width={200} height={124} fill="#232a57" opacity={0.28} style={{ mixBlendMode: 'multiply' }} />}
+          {night && <rect width={200} height={124} fill="#2e2852" opacity={0.26} style={{ mixBlendMode: 'multiply' }} />}
         </svg>
       </SceneThemeProvider>
     </CafePaletteProvider>
