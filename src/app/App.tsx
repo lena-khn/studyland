@@ -9,7 +9,7 @@ import { useSound } from '@/stores/sound';
 import { useHydrated } from '@/lib/hooks';
 import { useAppEngines } from '@/features/engine';
 import { Button } from '@/components/ui';
-import { BootSettled, bootFail, firstLine, SceneLoader, startBoot, WorldLoader } from '@/features/loading';
+import { BootLoader, BootSettled, bootFail, SceneLoader, startBoot } from '@/features/loading';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { RewardToast } from '@/components/Toast';
 import { CompletionDialog } from '@/features/focus/CompletionDialog';
@@ -122,17 +122,13 @@ function Engines() {
 export function App() {
   const hydrated = useHydrated(STORES);
   // the first screen: real progress from the stores, fonts, the first page (and its own assets)
-  const [boot] = useState(() => {
-    const path = window.location.pathname;
-    startBoot({ stores: STORES, prepare: path === '/' ? loadLanding : undefined });
-    return { exit: path === '/' ? ('iris' as const) : ('clouds' as const), first: firstLine(path) };
-  });
+  useState(() => startBoot({ stores: STORES, prepare: window.location.pathname === '/' ? loadLanding : undefined }));
   const [booting, setBooting] = useState(true);
   const booted = useCallback(() => setBooting(false), []);
   return (
     <>
       {hydrated && <Routed />}
-      {booting && <WorldLoader exit={boot.exit} first={boot.first} onDone={booted} />}
+      {booting && <BootLoader onDone={booted} />}
     </>
   );
 }

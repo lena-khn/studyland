@@ -1,95 +1,34 @@
 /*
- * The loading short (WorldLoader). The cream page, the stage box and the sun
- * (.wl-bg, .wl-stage, .wl-sun, .wl-sun-disc) are defined once in index.html's
- * <head> so the pre-JS first frame and this component are pixel-identical.
+ * First-load screen (BootLoader). The frame itself (#boot, .bl-root, .bl-badge)
+ * is styled once in index.html so the pre-JS frame and React render identically.
  */
-.wl-root {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  overflow: hidden;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  color: #1d2a24;
+.bl-root { transition: opacity 0.35s ease; }
+.bl-root[data-leaving] { opacity: 0; pointer-events: none; }
+.bl-note {
+  position: absolute; left: 50%; top: calc(50% + 52px); translate: -50% 0;
+  width: max-content; max-width: min(30ch, 86vw);
+  font-size: 12.5px; font-weight: 500; line-height: 1.4; text-align: center;
+  color: rgba(29, 42, 36, 0.58); animation: bl-fade 0.5s ease both;
 }
-.wl-veil { position: absolute; inset: 0; }
-.wl-scene { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.wl-root [data-hit] { cursor: pointer; }
-.wl-cloud { position: absolute; left: 0; top: 0; will-change: transform; transform-origin: 50% 100%; }
-.wl-cloud svg { display: block; width: 100%; height: auto; overflow: visible; }
-.wl-puffs { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+@keyframes bl-fade { from { opacity: 0; transform: translateY(4px); } }
+.bl-error { display: flex; flex-direction: column; align-items: center; gap: 0.55rem; }
+.bl-error strong { font-family: var(--font-display, system-ui, sans-serif); font-size: 16px; font-weight: 700; color: #1d2a24; }
+.bl-btn {
+  margin-top: 0.2rem; padding: 0.55rem 1.1rem; border-radius: 999px; border: 0;
+  background: #1d2a24; color: #fff8ec; font-weight: 650; font-size: 13.5px; cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.bl-btn:hover { transform: translateY(-2px); }
+.bl-btn:active { transform: scale(0.95); }
+.bl-btn:focus-visible { outline: 2.5px solid #1d2a24; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .bl-root { transition: none; } .bl-note { animation: none; } }
+.reduce-motion .bl-root { transition: none; }
+.reduce-motion .bl-note { animation: none; }
 
-/* message + progress vine */
-.wl-msg {
-  position: absolute;
-  left: 50%;
-  top: 93%;
-  translate: -50% 0;
-  width: max-content;
-  max-width: 92vw;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  opacity: 0;
-  transition: opacity 0.4s ease, transform 0.35s cubic-bezier(0.5, 0, 0.75, 0);
-}
-.wl-root[data-shown] .wl-msg { opacity: 1; transition-delay: 0.55s; }
-.wl-root[data-shown] .wl-msg.is-leaving { opacity: 0; transform: translateY(10px); transition-delay: 0s; transition-duration: 0.25s; }
-.wl-line {
-  font-family: var(--font-display, 'Bricolage Grotesque Variable', system-ui, sans-serif);
-  font-weight: 680;
-  font-size: clamp(15px, 1.5vw, 18px);
-  letter-spacing: -0.012em;
-  white-space: nowrap;
-  cursor: default;
-}
-.wl-line > span {
-  display: inline-block;
-  animation: wl-char 0.75s cubic-bezier(0.3, 1.55, 0.5, 1) both;
-  animation-delay: calc(var(--i) * 22ms);
-  transition: transform 0.3s cubic-bezier(0.3, 1.7, 0.5, 1);
-}
-.wl-line > span:hover { transform: translateY(-5px) rotate(calc(var(--r) * -0.8deg)); transition-duration: 0.12s; }
-@keyframes wl-char {
-  from { opacity: 0; transform: translateY(0.75em) rotate(calc(var(--r) * 1deg)) scale(0.4, 1.3); }
-}
-.wl-sub { font-size: 12.5px; font-weight: 500; color: rgba(29, 42, 36, 0.58); max-width: 30ch; text-align: center; line-height: 1.4; animation: wl-fade 0.5s ease both; }
-@keyframes wl-fade { from { opacity: 0; transform: translateY(4px); } }
-
-.wl-vine { width: 168px; height: 28px; overflow: visible; }
-.wl-vine path { fill: none; stroke-linecap: round; }
-.wl-vine-track { stroke: rgba(29, 42, 36, 0.1); stroke-width: 2.5; stroke-dasharray: 1 6; }
-.wl-vine-fill { stroke: #4ea83a; stroke-width: 2.6; }
-.wl-vleaf { transform: scale(0); transform-box: fill-box; transform-origin: 0 50%; transition: transform 0.55s cubic-bezier(0.3, 1.7, 0.5, 1); }
-.wl-vleaf.on { transform: scale(1); }
-
-/* error */
-.wl-error { display: flex; flex-direction: column; align-items: center; gap: 0.55rem; text-align: center; }
-.wl-btn {
-  margin-top: 0.25rem;
-  font-family: var(--font-display, system-ui, sans-serif);
-  font-weight: 700;
-  font-size: 14px;
-  padding: 0.6rem 1.25rem;
-  border-radius: 999px;
-  background: #1d2a24;
-  color: #fff6ee;
-  cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.2s;
-  box-shadow: 0 10px 22px -14px rgba(29, 42, 36, 0.7);
-}
-.wl-btn:hover { transform: translateY(-2px) rotate(-2deg); }
-.wl-btn:active { transform: scale(0.94); }
-.wl-btn:focus-visible { outline: 2.5px solid #1d2a24; outline-offset: 3px; }
-
-@media (prefers-reduced-motion: reduce) {
-  .wl-line > span, .wl-sub { animation: none; }
-  .wl-vleaf { transition: none; }
-}
-.reduce-motion :is(.wl-line > span, .wl-sub) { animation: none; }
+/* the public-page overlay uses the same badge so the boot and the wait look the same */
+.sc-badge { width: 64px; height: 64px; display: block; animation: bl-breathe 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+@media (prefers-reduced-motion: reduce) { .sc-badge { animation: none; } }
+.reduce-motion .sc-badge { animation: none; }
 
 /* ───────── Scene loaders (in-app, lightweight) ───────── */
 .sc-wrap { position: relative; display: grid; place-items: center; min-height: min(62vh, 520px); padding: 2rem 1rem; }

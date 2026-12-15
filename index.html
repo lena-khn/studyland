@@ -22,20 +22,17 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="__SITE_URL__/og-image.png" />
     <style>
-      /* Shared by the pre-JS frame (#boot) and WorldLoader: keep these here so both are pixel-identical. */
-      #boot{position:fixed;inset:0;z-index:200}
-      .wl-bg{position:absolute;inset:0;background:#fff6ee}
-      .wl-stage{--S:min(94vw,72vh,640px);position:absolute;left:50%;top:44%;width:var(--S);height:var(--S);translate:-50% -50%}
-      .wl-sun{position:absolute;left:21.67%;top:11.67%;width:56.67%;height:56.67%}
-      .wl-sun-disc{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 46% 42%,#fff7da 0%,#ffefc0 52%,#ffe7af 100%);box-shadow:0 0 0 calc(var(--S)*.024) rgba(255,233,175,.38),0 0 0 calc(var(--S)*.058) rgba(255,233,175,.18);animation:wl-breathe 4s cubic-bezier(.45,0,.55,1) infinite}
-      @keyframes wl-breathe{50%{transform:scale(1.035)}}
-      @media (prefers-reduced-motion:reduce){.wl-sun-disc{animation:none}}
+      /* Shared by the pre-JS frame (#boot) and BootLoader: keep these here so both are pixel-identical. */
+      #boot,.bl-root{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:#fff6ee}
+      .bl-badge{width:64px;height:64px;display:block;animation:bl-breathe 2.4s cubic-bezier(.45,0,.55,1) infinite}
+      @keyframes bl-breathe{50%{transform:scale(1.06)}}
+      @media (prefers-reduced-motion:reduce){.bl-badge{animation:none}}
     </style>
   </head>
   <body>
-    <!-- First frame before any JavaScript: the cream page and the sun of the loading short.
-         src/features/loading/WorldLoader.tsx renders the identical frame and removes this node. -->
-    <div id="boot" aria-hidden="true"><div class="wl-bg"></div><div class="wl-stage"><div class="wl-sun"><div class="wl-sun-disc"></div></div></div></div>
+    <!-- First frame before any JavaScript: the panda badge on the cream page.
+         src/features/loading/BootLoader.tsx renders the identical frame and removes this node. -->
+    <div id="boot" aria-hidden="true"><img src="/icon.svg" alt="" class="bl-badge" /></div>
     <div id="root"></div>
     <noscript>StudyLand needs JavaScript to build your little world.</noscript>
     <script type="module" src="/src/main.tsx"></script>

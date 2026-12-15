@@ -1,7 +1,8 @@
 /**
  * Lightweight loaders for moving around inside StudyLand.
  *
- * The full island short plays only on the first load. Inside the app, a page
+ * The first load shows the panda badge (BootLoader); a public page that is
+ * still downloading shows the same badge as an overlay. Inside the app, a page
  * that still has to download shows one small, quiet vignette in the content
  * area (the sidebar and top bar stay put), and only after a short delay, so
  * cached pages never flash anything:
@@ -43,6 +44,12 @@ export function SceneLoader({ kind = 'page', label, overlay, compact, delay = 0.
   return (
     <div className={`sc-wrap ${overlay ? 'is-overlay' : ''} ${compact ? 'is-compact' : ''}`} role="status" aria-live="polite" style={{ ['--sc-delay' as string]: `${delay}s` }}>
       {(kind === 'town' || kind === 'land') && !overlay && !compact && <Veil />}
+      {overlay ? (
+        <>
+          <img src="/icon.svg" alt="" className="sc-badge" />
+          <span className="sr-only">{text}</span>
+        </>
+      ) : (
       <div className="sc-in">
         {kind === 'town' ? <Town /> : kind === 'focus' ? <Focus /> : kind === 'room' ? <Room /> : <Sprout />}
         <span className="sc-label">
@@ -54,6 +61,7 @@ export function SceneLoader({ kind = 'page', label, overlay, compact, delay = 0.
           </span>
         </span>
       </div>
+      )}
     </div>
   );
 }

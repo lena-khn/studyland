@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { markSettled } from './boot';
 
-export { WorldLoader, firstLine } from './WorldLoader';
+export { BootLoader } from './BootLoader';
 export { SceneLoader, sceneFor, type SceneKind } from './SceneLoader';
 export { startBoot, bootFail, onRevealed, isRevealed, type Prepare } from './boot';
 
