@@ -27,7 +27,7 @@ export function NotFound() {
   return (
     <Shell
       title="This path leads to an empty plot"
-      body="We couldn’t find that page (404). Maybe it hasn’t been built yet!"
+      body="We couldn’t find that page (404)."
       mood="idle"
       action={
         <div className="flex gap-2">
@@ -44,5 +44,5 @@ export function NotFound() {
 }
 
 export function Maintenance() {
-  return <Shell title="We’re tidying up" body="StudyLand is having a little maintenance nap. Your guest data is safe on your device — please check back soon." mood="sleep" action={<Button onClick={() => location.reload()}>Try again</Button>} />;
+  return <Shell title="We’re tidying up" body="StudyLand is down for maintenance. Your guest data is safe on your device. Please check back soon." mood="sleep" action={<Button onClick={() => location.reload()}>Try again</Button>} />;
 }

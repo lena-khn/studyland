@@ -33,7 +33,7 @@ function List({ items }: { items: string[] }) {
     <ul className="flex flex-col gap-2.5 text-[15px]">
       {items.map((t) => (
         <li key={t} className="flex gap-2.5">
-          <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-[#1d2a24] bg-[#e7f3df]">
+          <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-line bg-[#e7f3df]">
             <Check className="h-3 w-3" strokeWidth={3.2} />
           </span>
           {t}
@@ -56,9 +56,9 @@ export function ChapterPricing({ start }: { start: string }) {
         <div className="mx-auto max-w-2xl text-center [&_.lw-eyebrow]:justify-center">
           <p className="lw-eyebrow"><span className="lw-eyebrow-n" aria-hidden>✦</span><span className="lw-eyebrow-t">pricing</span></p>
           <h2 id="pricing-h" className="lw-title-ink lw-h2">
-            Your little world, <span className="sl-mark">your way</span>.
+            Simple pricing, <span className="sl-mark">built around focus</span>.
           </h2>
-          <p className="lw-lede mx-auto mt-4 text-[#3b4a42]">Start free and grow at your own pace. Unlock even more ways to make StudyLand yours with Plus.</p>
+          <p className="lw-lede mx-auto mt-4 text-[#3b4a42]">Start free and study at your own pace. Plus adds more places to study, more to build and deeper insights.</p>
         </div>
 
         <div className="mt-8 flex justify-center">
@@ -73,7 +73,7 @@ export function ChapterPricing({ start }: { start: string }) {
                 role="radio"
                 aria-checked={yearly === v}
                 onClick={() => setYearly(v as boolean)}
-                className={`rounded-full px-4 py-1.5 font-display text-[0.95rem] font-bold transition ${yearly === v ? 'bg-[#1d2a24] text-[#fff8ec]' : 'text-[#1d2a24] hover:bg-[#1d2a24]/5'}`}
+                className={`rounded-full px-4 py-1.5 font-display text-[0.95rem] font-bold transition ${yearly === v ? 'bg-[#303832] text-[#fff8ec]' : 'text-ink hover:bg-[#303832]/5'}`}
               >
                 {label as string}
               </button>
@@ -97,7 +97,7 @@ export function ChapterPricing({ start }: { start: string }) {
             </Link>
           </article>
 
-          <article className="lw-paper relative flex flex-col gap-5 rounded-[2rem] bg-[color-mix(in_srgb,#ffd23f_16%,#fff8ec)] p-7">
+          <article className="lw-paper relative flex flex-col gap-5 rounded-[2rem] bg-[color-mix(in_srgb,#f3d889_16%,#fff8ec)] p-7">
             <div>
               <h3 className="flex items-center gap-2 font-display text-[1.5rem] font-bold">
                 <PlusStar size={22} title={null} /> StudyLand Plus

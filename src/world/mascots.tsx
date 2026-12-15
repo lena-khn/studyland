@@ -22,25 +22,25 @@ const C = {
   fleeceDeep: '#e4cba6',
   muzzle: '#fffaf1',
   hoof: '#7c5242',
-  earIn: '#f7b9aa',
-  cheek: '#f79f9c',
-  eye: '#3a2b28',
-  scarf: '#f4735d',
-  scarfDark: '#dc5a47',
-  blanketRim: '#ef7f4f',
-  blanket: '#f8a94a',
-  blanketBand: '#ffd36e',
+  earIn: '#e9c0b3',
+  cheek: '#d9947f',
+  eye: '#3b2f29',
+  scarf: '#c98270',
+  scarfDark: '#b0695a',
+  blanketRim: '#c4885f',
+  blanket: '#d9aa72',
+  blanketBand: '#ead08f',
   petal: '#fff4e4',
-  flowerCore: '#f47f78',
-  spark: '#ffcf3f',
+  flowerCore: '#d98f80',
+  spark: '#ecc877',
   pandaBlack: '#2d2b2e',
   pandaWhite: '#fffdf9',
   pandaShade: '#ebe8e2',
-  paw: '#f6a9b4',
-  bandana: '#7cc46b',
-  bandanaDark: '#5ea852',
-  sprout: '#78c95a',
-  sproutDark: '#4f9c3f',
+  paw: '#d8b9ad',
+  bandana: '#94ad88',
+  bandanaDark: '#7a9570',
+  sprout: '#93b083',
+  sproutDark: '#6f8c62',
 };
 
 /** Scalloped (fluffy) ellipse outline, built from outward arcs. */
@@ -78,17 +78,17 @@ function Leg({ x, near, cls, delay }: { x: number; near: boolean; cls?: string; 
 function LlamaEyes({ happy }: { happy: boolean }) {
   if (happy)
     return (
-      <g fill="none" stroke={C.eye} strokeWidth={3.4} strokeLinecap="round">
+      <g fill="none" stroke={C.eye} strokeWidth={2.6} strokeLinecap="round">
         <path d="M33 -203 q5 -7 10 0" />
         <path d="M62 -203 q5 -7 10 0" />
       </g>
     );
   return (
     <g className="m-blink">
-      <ellipse cx={38} cy={-203} rx={4.2} ry={5.4} fill={C.eye} />
-      <ellipse cx={67} cy={-203} rx={4.2} ry={5.4} fill={C.eye} />
-      <circle cx={39.6} cy={-205.4} r={1.6} fill="#fff" />
-      <circle cx={68.6} cy={-205.4} r={1.6} fill="#fff" />
+      <ellipse cx={38} cy={-203} rx={3.2} ry={3.9} fill={C.eye} />
+      <ellipse cx={67} cy={-203} rx={3.2} ry={3.9} fill={C.eye} />
+      <circle cx={39.2} cy={-204.4} r={0.9} fill="#fff" />
+      <circle cx={68.2} cy={-204.4} r={0.9} fill="#fff" />
     </g>
   );
 }
@@ -155,9 +155,9 @@ export function Llama({ mood = 'idle', sparks = true }: { mood?: LlamaMood; spar
           <ellipse cx={53} cy={-187} rx={21} ry={13} fill={C.muzzle} />
           <LlamaEyes happy={happy} />
           <path d="M47 -189 q2.6 3.2 5.2 0 q2.6 3.2 5.2 0" stroke={C.eye} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          {happy && <path d="M48 -184 q4.5 6 9 0 z" fill="#c9594e" />}
-          <ellipse cx={27} cy={-190} rx={8} ry={5} fill={C.cheek} opacity={0.85} />
-          <ellipse cx={79} cy={-190} rx={8} ry={5} fill={C.cheek} opacity={0.85} />
+          {happy && <path d="M49 -184 q3.5 4.4 7 0 z" fill="#7a463c" />}
+          <ellipse cx={27} cy={-190} rx={7} ry={4} fill={C.cheek} opacity={0.3} />
+          <ellipse cx={79} cy={-190} rx={7} ry={4} fill={C.cheek} opacity={0.3} />
         </g>
       </g>
       {sparks && (
@@ -172,10 +172,10 @@ export function Llama({ mood = 'idle', sparks = true }: { mood?: LlamaMood; spar
 
 /** Classic bush used in front of the panda (and in scenes). */
 export function Bush({ x = 0, y = 0, s = 1, tone = 'deep' }: { x?: number; y?: number; s?: number; tone?: 'deep' | 'mid' }) {
-  const a = tone === 'deep' ? '#2f9a49' : '#3fae55'; // body
-  const b = tone === 'deep' ? '#3aa955' : '#4fbd5f'; // front lobes
-  const dk = tone === 'deep' ? '#25803c' : '#33984a'; // underside / gaps
-  const hi = tone === 'deep' ? '#57c06c' : '#6dcf7c'; // sunlit leaf tips
+  const a = tone === 'deep' ? '#6f8f66' : '#7f9e74'; // body
+  const b = tone === 'deep' ? '#7d9c72' : '#8dab82'; // front lobes
+  const dk = tone === 'deep' ? '#5b7a54' : '#6a8a61'; // underside / gaps
+  const hi = tone === 'deep' ? '#98b48c' : '#a7c19b'; // sunlit leaf tips
   const lobes: Array<[number, number, number, string]> = [
     [-78, -34, 44, a],
     [-20, -62, 62, b],
@@ -201,12 +201,12 @@ export function Bush({ x = 0, y = 0, s = 1, tone = 'deep' }: { x?: number; y?: n
         <path key={i} d={`M${lx} ${ly} q5 -6 11 -4`} stroke={i % 2 ? hi : dk} strokeOpacity={i % 2 ? 0.55 : 0.45} strokeWidth={3} fill="none" strokeLinecap="round" />
       ))}
       {/* tiny blossoms */}
-      {[[-52, -66, '#fff'], [64, -74, '#ffd6e2'], [118, -34, '#fff']].map(([fx, fy, fc], i) => (
+      {[[-52, -66, '#fff'], [64, -74, '#efd9d2'], [118, -34, '#fff']].map(([fx, fy, fc], i) => (
         <g key={i} transform={`translate(${fx} ${fy})`}>
           {[0, 72, 144, 216, 288].map((r) => (
             <ellipse key={r} cx={0} cy={-3.4} rx={2.6} ry={3.4} fill={fc as string} transform={`rotate(${r})`} />
           ))}
-          <circle r={2.2} fill="#ffd84a" />
+          <circle r={2.2} fill="#e6cf8a" />
         </g>
       ))}
       <path d="M-44 -104 a40 40 0 0 1 34 -16" stroke="#fff" strokeOpacity={0.22} strokeWidth={8} strokeLinecap="round" fill="none" />
@@ -269,28 +269,27 @@ export function Panda({ mood = 'wave', bush = true, sparks = true }: { mood?: Pa
             // stroke on each path: the ink pass (svg.sl-inked) repaints paths that don't set their own,
             // which turned these white arcs dark on the black patches (the eyes looked missing)
             <g>
-              <path d="M-28 -152 q6 -7 12 0" fill="none" stroke="#fff" strokeWidth={3.8} strokeLinecap="round" />
-              <path d="M16 -152 q6 -7 12 0" fill="none" stroke="#fff" strokeWidth={3.8} strokeLinecap="round" />
+              <path d="M-28 -152 q6 -7 12 0" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round" />
+              <path d="M16 -152 q6 -7 12 0" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round" />
             </g>
           ) : (
             <g className="m-blink">
-              <circle cx={-21} cy={-154} r={5.2} fill="#fff" />
-              <circle cx={21} cy={-154} r={5.2} fill="#fff" />
-              <circle cx={-20} cy={-153} r={3.4} fill={C.pandaBlack} />
-              <circle cx={22} cy={-153} r={3.4} fill={C.pandaBlack} />
+              <circle cx={-21} cy={-154} r={4} fill="#f4f1ea" />
+              <circle cx={21} cy={-154} r={4} fill="#f4f1ea" />
+              <circle cx={-20.5} cy={-153.5} r={2.6} fill={C.pandaBlack} />
+              <circle cx={21.5} cy={-153.5} r={2.6} fill={C.pandaBlack} />
             </g>
           )}
           <ellipse cx={0} cy={-135} rx={6.5} ry={4.4} fill={C.pandaBlack} />
           {happy ? (
             <>
-              <path d="M-11 -127 Q0 -110 11 -127 Z" fill="#6b2d33" />
-              <ellipse cx={0} cy={-119} rx={5} ry={3} fill="#f48a95" />
+              <path d="M-8 -127 Q0 -115 8 -127 Z" fill="#7a463c" />
             </>
           ) : (
             <path d="M-6 -127 q3 4 6 0 q3 4 6 0" stroke={C.pandaBlack} strokeWidth={2.2} fill="none" strokeLinecap="round" />
           )}
-          <ellipse cx={-38} cy={-130} rx={8.5} ry={5.2} fill={C.cheek} opacity={0.8} />
-          <ellipse cx={38} cy={-130} rx={8.5} ry={5.2} fill={C.cheek} opacity={0.8} />
+          <ellipse cx={-38} cy={-130} rx={7.5} ry={4.4} fill={C.cheek} opacity={0.28} />
+          <ellipse cx={38} cy={-130} rx={7.5} ry={4.4} fill={C.cheek} opacity={0.28} />
         </g>
       </g>
       {sparks && mood !== 'peek' && (

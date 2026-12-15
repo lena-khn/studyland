@@ -56,9 +56,9 @@ void main(){
     float night = smoothstep(0.5, 0.95, p);
 
     // vivid storybook blues, warm golden hour, deep indigo night
-    vec3 dayTop = vec3(0.16, 0.56, 0.93), dayHor = vec3(0.66, 0.88, 0.99);
-    vec3 golTop = vec3(0.36, 0.47, 0.84), golHor = vec3(1.0, 0.71, 0.47);
-    vec3 nTop = vec3(0.04, 0.07, 0.2),    nHor = vec3(0.19, 0.25, 0.5);
+    vec3 dayTop = vec3(0.55, 0.69, 0.78), dayHor = vec3(0.84, 0.89, 0.9);
+    vec3 golTop = vec3(0.58, 0.62, 0.74), golHor = vec3(0.93, 0.81, 0.7);
+    vec3 nTop = vec3(0.08, 0.1, 0.16),    nHor = vec3(0.22, 0.26, 0.36);
     vec3 top = mix(mix(dayTop, golTop, gold), nTop, night);
     vec3 hor = mix(mix(dayHor, golHor, gold), nHor, night);
     float g = pow(1.0 - uv.y, 1.7);
@@ -139,9 +139,9 @@ function makeGL(canvas: HTMLCanvasElement) {
 
 /** CSS fallback when WebGL is unavailable. */
 function cssSky(phase: number) {
-  if (phase < 0.3) return 'linear-gradient(#2a8fed, #a8e0fc)';
-  if (phase < 0.7) return 'linear-gradient(#5c78d6, #ffb578)';
-  return 'linear-gradient(#0a1233, #303f80)';
+  if (phase < 0.3) return 'linear-gradient(#8cb0c7, #d6e3e6)';
+  if (phase < 0.7) return 'linear-gradient(#949ebd, #edcfb3)';
+  return 'linear-gradient(#141a29, #38425c)';
 }
 
 export function SkyCanvas({ reduced }: { reduced: boolean }) {

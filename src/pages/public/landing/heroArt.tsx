@@ -32,7 +32,7 @@ export function Sunburst({ x, y, r = 1500, n = 28 }: { x: number; y: number; r?:
         </mask>
       </defs>
       <g data-burst className="lw-rays" mask="url(#lw-raymask)">
-        <path d={rays} fill="#fff" opacity={0.2} />
+        <path d={rays} fill="#fff" opacity={0.08} />
       </g>
       <circle r={420} fill="url(#lw-sunglow)" />
     </g>
@@ -43,9 +43,9 @@ export function Sunburst({ x, y, r = 1500, n = 28 }: { x: number; y: number; r?:
 
 type Book = { w: number; h: number; c: string; d: string; rot: number; dx: number; band: string };
 const BOOKS: Book[] = [
-  { w: 360, h: 60, c: '#ff7d6e', d: '#e0574b', rot: 0, dx: 0, band: PAL.gold },
-  { w: 318, h: 54, c: '#5ab4f0', d: '#3a93d4', rot: -2.6, dx: 14, band: '#fff8ec' },
-  { w: 286, h: 50, c: '#ffc93c', d: '#ec9f22', rot: 1.8, dx: -10, band: PAL.coral },
+  { w: 360, h: 60, c: '#d49a86', d: '#b97d6a', rot: 0, dx: 0, band: PAL.gold },
+  { w: 318, h: 54, c: '#8fb0c2', d: '#7394a7', rot: -2.6, dx: 14, band: '#faf5ea' },
+  { w: 286, h: 50, c: '#e6c67c', d: '#c9a85e', rot: 1.8, dx: -10, band: PAL.coral },
 ];
 export const BOOKS_H = BOOKS.reduce((s, b) => s + b.h, 0);
 

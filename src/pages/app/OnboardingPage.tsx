@@ -64,7 +64,7 @@ const RAIL = ['Your name', 'Your rhythm', 'Your look', 'Study buddy', 'Your age'
 
 /** Study goal → a daily target. Gentle numbers: the goal can be reached in one sitting or two. */
 const GOALS = [
-  { id: 'habit', name: 'Build a habit', body: 'A little most days', daily: 25 },
+  { id: 'habit', name: 'Build a habit', body: 'A bit most days', daily: 25 },
   { id: 'keep-up', name: 'Keep up with classes', body: 'About an hour a day', daily: 60 },
   { id: 'exams', name: 'Get ready for exams', body: 'An hour and a half', daily: 90 },
 ] as const;
@@ -173,7 +173,7 @@ export default function OnboardingPage() {
         {step >= 2 && cur.id !== 'reveal' && (
           <button
             onClick={() => go(-1)}
-            className="fixed left-4 top-4 z-20 grid h-12 w-12 place-items-center rounded-full border-[2.5px] border-[#1d2a24] bg-[#fff8ec] text-[#1d2a24] shadow-[3px_4px_0_#1d2a24] transition-transform hover:-translate-x-0.5 active:scale-95"
+            className="fixed left-4 top-4 z-20 grid h-12 w-12 place-items-center rounded-full border border-line bg-card text-ink shadow-[var(--sl-drop)] transition-transform hover:-translate-x-0.5 active:scale-95"
             aria-label="Back"
           >
             <ArrowLeft size={22} strokeWidth={3} />
@@ -204,15 +204,15 @@ export default function OnboardingPage() {
             >
               {cur.id === 'welcome' && (
                 <>
-                  <WorldTitle className="max-w-[14ch]">Your little world awaits!</WorldTitle>
-                  <WorldBody className="mt-4">Study, grow and build a little world of your own.</WorldBody>
+                  <WorldTitle className="max-w-[14ch]">Your space is ready.</WorldTitle>
+                  <WorldBody className="mt-4">Focus, study with friends and build a place of your own.</WorldBody>
                   <div className="relative mt-[6vh]">
                     <Sparkle className="-left-6 -top-4" delay={0.2} />
                     <Sparkle className="-right-5 -top-6" size={14} delay={1.4} />
                     <Sparkle className="-bottom-5 right-10" size={12} delay={2.1} color="#fff" />
                     <WorldButton onClick={() => go(1)}>Let’s Get Started</WorldButton>
                   </div>
-                  <Link to="/login" className="mt-5 rounded-full px-3 py-1 text-sm font-bold text-[#1d2a24] underline decoration-[#ffd23f] decoration-[3px] underline-offset-4 [-webkit-text-stroke:4px_#fff8ec] [paint-order:stroke_fill] transition hover:decoration-[#1d2a24]">
+                  <Link to="/login" className="mt-5 rounded-full px-3 py-1 text-sm font-bold text-ink underline decoration-[#f3d889] decoration-2 underline-offset-4 [text-shadow:0_0_10px_rgba(250,248,242,.95)] transition hover:decoration-[#303832]">
                     I already have an account
                   </Link>
                 </>
@@ -220,7 +220,7 @@ export default function OnboardingPage() {
 
               {cur.id === 'name' && (
                 <>
-                  <WorldTitle className="max-w-[14ch]">Enter your display name!</WorldTitle>
+                  <WorldTitle className="max-w-[14ch]">Enter a display name</WorldTitle>
                   <PillInput
                     key={nameShake}
                     invalid={nameShake > 0}
@@ -234,7 +234,7 @@ export default function OnboardingPage() {
                     autoFocus
                     autoComplete="nickname"
                   />
-                  <p className={cn('mt-5 rounded-full bg-[#fff8ec] px-3 py-1 text-sm font-bold shadow-[0_0_0_2px_#1d2a24]', nameShake ? 'text-[#b4392b]' : 'text-[#1d2a24]')} aria-live="polite">
+                  <p className={cn('mt-5 rounded-full bg-card px-3 py-1 text-sm font-bold border border-line shadow-[var(--sl-drop-sm)]', nameShake ? 'text-[#b4392b]' : 'text-ink')} aria-live="polite">
                     {nameShake ? 'Pop in a name or nickname first.' : 'This is how friends will see you. You can change it later.'}
                   </p>
                 </>
@@ -242,7 +242,7 @@ export default function OnboardingPage() {
 
               {cur.id === 'rhythm' && (
                 <Step title="How do you like to study?" body="This sets your timer and a small daily goal.">
-                  <div className="flex w-full flex-col gap-5 rounded-sheet border-[2.5px] border-[#1d2a24] bg-[#fff8ec] p-5 shadow-[4px_6px_0_#1d2a24]">
+                  <div className="flex w-full flex-col gap-5 rounded-sheet border border-line bg-card p-5 shadow-[var(--sl-drop)]">
                     <fieldset>
                       <legend className="mb-2 font-display text-lg font-semibold">I’d like to</legend>
                       <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Study goal">
@@ -270,13 +270,13 @@ export default function OnboardingPage() {
               )}
 
               {cur.id === 'look' && (
-                <Step title="This is you!" body="Shuffle until it feels right. The full wardrobe is waiting in your profile.">
+                <Step title="Your character" body="Shuffle until it feels right. The full wardrobe is waiting in your profile.">
                   <motion.svg key={JSON.stringify(avatar)} viewBox="-32 -66 64 72" className="h-[min(36vh,18rem)] w-auto overflow-visible" initial={reduced ? false : { scale: 0.86, y: 14 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 18 }} role="img" aria-label="Your avatar">
                     <ellipse cx={0} cy={1} rx={18} ry={4} fill="#2f4a3a" opacity={0.14} />
                     <Avatar cfg={avatar} pose="wave" />
                   </motion.svg>
                   <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                    <button type="button" onClick={() => (setAvatar(randomAvatar(false)), react())} className="min-h-12 rounded-full border-[2.5px] border-[#1d2a24] bg-[#fff8ec] px-5 font-display text-lg font-bold text-[#1d2a24] shadow-[3px_4px_0_#1d2a24] transition-transform hover:-translate-y-0.5 active:translate-y-0.5">
+                    <button type="button" onClick={() => (setAvatar(randomAvatar(false)), react())} className="min-h-12 rounded-full border border-line bg-card px-5 font-display text-lg font-bold text-ink shadow-[var(--sl-drop)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5">
                       Shuffle
                     </button>
                     <WorldButton size="md" onClick={() => go(1)}>
@@ -287,7 +287,7 @@ export default function OnboardingPage() {
               )}
 
               {cur.id === 'companion' && (
-                <Step title="Meet your study buddy!" body="They keep you company while you study, and they never mind if you take a day off.">
+                <Step title="Find your study companion" body="They keep you company while you study, and they never mind if you take a day off.">
                   {/* The chosen buddy takes the stage — big, happy and reacting to being picked. */}
                   <div className="relative -mt-2 mb-1 grid w-full place-items-center">
                     <div aria-hidden className="absolute bottom-3 h-10 w-56 rounded-[50%] bg-[#2f4a3a]/12 blur-[2px]" />
@@ -307,7 +307,7 @@ export default function OnboardingPage() {
                         </g>
                       </motion.svg>
                     </AnimatePresence>
-                    <p className="relative mt-1 rounded-full bg-[#fff8ec] px-4 py-1 font-display text-xl font-bold text-[#1d2a24] shadow-[0_0_0_2.5px_#1d2a24,3px_4px_0_#1d2a24]" aria-live="polite">
+                    <p className="relative mt-1 rounded-full bg-card px-4 py-1 font-display text-xl font-bold text-ink border border-line shadow-[var(--sl-drop-sm)]" aria-live="polite">
                       {FREE_COMPANIONS.find((c) => c.kind === companion)?.name ?? ''}
                       <span className="ml-2 text-sm font-bold text-[#6b786f]">{FREE_COMPANIONS.find((c) => c.kind === companion)?.blurb}</span>
                     </p>
@@ -332,7 +332,7 @@ export default function OnboardingPage() {
 
               {cur.id === 'age' && (
                 <Step title="One last thing" body="How old are you? We only use this to keep friends and study rooms safe.">
-                  <div className="w-full rounded-sheet border-[2.5px] border-[#1d2a24] bg-[#fff8ec] p-5 shadow-[4px_6px_0_#1d2a24]">
+                  <div className="w-full rounded-sheet border border-line bg-card p-5 shadow-[var(--sl-drop)]">
                     <fieldset>
                       <legend className="mb-1.5 font-display text-lg font-semibold">Your age group</legend>
                       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Age group">
@@ -359,7 +359,7 @@ export default function OnboardingPage() {
                       Reveal my land
                     </WorldButton>
                   </div>
-                  {!age && <p className="mt-3 rounded-full bg-[#fff8ec] px-3 py-1 text-sm font-bold text-[#3f4a44] shadow-[0_0_0_2px_#1d2a24]">Choose an age group to continue.</p>}
+                  {!age && <p className="mt-3 rounded-full bg-card px-3 py-1 text-sm font-bold text-[#3f4a44] border border-line shadow-[var(--sl-drop-sm)]">Choose an age group to continue.</p>}
                 </Step>
               )}
 
@@ -430,7 +430,7 @@ function Reveal({ name, avatar, companion, reduced, ready, onExplore }: { name: 
   const starter = emptyHouse(6);
   return (
     <div className="flex w-full flex-col items-center">
-      <WorldTitle className="max-w-[18ch]">{`Welcome to your little world${name ? `, ${name}` : ''}!`}</WorldTitle>
+      <WorldTitle className="max-w-[18ch]">{`Welcome to StudyLand${name ? `, ${name}` : ''}!`}</WorldTitle>
       <WorldBody className="mt-3">This patch of land is all yours. Every focus session helps it grow.</WorldBody>
       <motion.div
         className="mx-auto -mt-2 h-[38vh] w-full max-w-3xl [mask-image:radial-gradient(closest-side,#000_78%,transparent)]"
@@ -461,7 +461,7 @@ function Reveal({ name, avatar, companion, reduced, ready, onExplore }: { name: 
         animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
         transition={{ duration: reduced ? 0 : 0.6, delay: reduced ? 0 : 1.6 }}
       >
-        <span className="relative flex items-center gap-2 rounded-full border-[2.5px] border-[#1d2a24] bg-[#ffd23f] px-5 py-2 text-lg font-black text-[#1d2a24] shadow-[3px_4px_0_#1d2a24]">
+        <span className="relative flex items-center gap-2 rounded-full border border-line bg-[#f3d889] px-5 py-2 text-lg font-semibold text-ink shadow-[var(--sl-drop)]">
           <Sparkle className="-left-4 -top-3" />
           <PointCoin size={28} /> {ECONOMY.starterPoints} Study Points welcome gift
         </span>
@@ -501,7 +501,7 @@ function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       onClick={onClick}
       className={cn(
         'min-w-[4.6rem] rounded-full border-[3px] px-4 py-2 font-extrabold transition-all duration-200',
-        on ? 'border-accent bg-[#e6f6e1] text-accent-ink shadow-[3px_4px_0_var(--sl-accent)]' : 'border-[#e7ece6] bg-white text-[#3f4a44] hover:-translate-y-0.5 hover:border-[#bfe3c3]',
+        on ? 'border-accent bg-[#e6f6e1] text-accent-ink shadow-[var(--sl-drop)]' : 'border-[#e7ece6] bg-white text-[#3f4a44] hover:-translate-y-0.5 hover:border-[#bfe3c3]',
       )}
     >
       {children}

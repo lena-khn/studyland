@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { format, formatDistanceToNowStrict } from 'date-fns';
-import { CalendarPlus, Check, Plus, X } from 'lucide-react';
+import { BookOpen, CalendarPlus, Check, Flower2, Footprints, Plus, Timer, X, type LucideIcon } from 'lucide-react';
 import { events, type CommunityEvent, type EventKind } from '@/services/community';
 import { useAuth } from '@/stores/auth';
 import { Button, Input, Modal, ProgressBar, Select, Textarea } from '@/components/ui';
@@ -12,11 +12,11 @@ import { cn } from '@/lib/utils';
 import { EmptyArt } from './art';
 import { Notice, Panel } from './bits';
 
-export const EVENT_KINDS: Record<EventKind, { label: string; tint: string; glyph: string }> = {
-  'study-marathon': { label: 'Study marathon', tint: 'bg-mint', glyph: '🏃' },
-  'focus-sprint': { label: 'Focus sprint', tint: 'bg-card2', glyph: '⚡' },
-  'reading-hour': { label: 'Reading hour', tint: 'bg-card2', glyph: '📖' },
-  'garden-festival': { label: 'Garden festival', tint: 'bg-card2', glyph: '🌷' },
+export const EVENT_KINDS: Record<EventKind, { label: string; tint: string; glyph: LucideIcon }> = {
+  'study-marathon': { label: 'Study marathon', tint: 'bg-mint', glyph: Footprints },
+  'focus-sprint': { label: 'Focus sprint', tint: 'bg-card2', glyph: Timer },
+  'reading-hour': { label: 'Reading hour', tint: 'bg-card2', glyph: BookOpen },
+  'garden-festival': { label: 'Garden festival', tint: 'bg-card2', glyph: Flower2 },
 };
 
 export function useEvents(clubId?: string | null) {
@@ -58,10 +58,10 @@ export function EventRow({ e, onChange }: { e: CommunityEvent; onChange: () => v
     }
   };
   return (
-    <li className={cn('flex flex-col gap-2 rounded-tile p-3', e.live ? 'bg-[color-mix(in_srgb,var(--sl-mint)_45%,var(--sl-card))] ring-2 ring-[#79c99e]/60' : 'bg-bg2')}>
+    <li className={cn('flex flex-col gap-2 rounded-tile p-3', e.live ? 'bg-[color-mix(in_srgb,var(--sl-mint)_45%,var(--sl-card))] ring-1 ring-[var(--sl-green)]' : 'bg-bg2')}>
       <div className="flex items-start gap-2.5">
-        <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-xl text-lg', k.tint)} aria-hidden>
-          {k.glyph}
+        <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-tile text-accent-ink', k.tint)} aria-hidden>
+          <k.glyph size={18} strokeWidth={1.75} />
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-display text-lead font-semibold leading-tight">{e.title}</p>

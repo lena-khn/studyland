@@ -20,7 +20,7 @@
  */
 import { useEffect, useRef } from 'react';
 
-export const MAT = '#fff6ee';
+export const MAT = '#faf8f2';
 const MAX = 10;
 
 export interface Circle { x: number; y: number; r: number }
@@ -106,20 +106,20 @@ float sdf(vec2 p){
 void main(){
   vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uDpr - uShift;
   float d = sdf(p);
-  // the mat's shadow falls down-right into the scene
-  float ds = sdf(p - vec2(7.0, 9.0));
+  // the mat casts a soft shadow down into the scene
+  float ds = sdf(p - vec2(0.0, 6.0));
   float aa = 0.9;
-  float lineW = 3.4;
+  float lineW = 1.2;
 
-  vec3 ink = vec3(0.114, 0.165, 0.141);
-  vec3 mat = vec3(1.0, 0.965, 0.933);
-  mat += (hash(floor(gl_FragCoord.xy)) - 0.5) * 0.025; // paper tooth
+  vec3 ink = vec3(0.188, 0.22, 0.196);
+  vec3 mat = vec3(0.98, 0.973, 0.949);
+  mat += (hash(floor(gl_FragCoord.xy)) - 0.5) * 0.018; // paper tooth
 
-  // inside: soft vignette + hard comic shadow (premultiplied)
+  // inside: soft vignette + soft shadow (premultiplied)
   float inside = 1.0 - smoothstep(-aa, aa, d);
-  float vig = (1.0 - smoothstep(0.0, 90.0, -d)) * 0.16;
-  float shadow = smoothstep(-aa, aa, ds) * 0.2;
-  float sa = clamp(vig + shadow, 0.0, 0.5) * inside;
+  float vig = (1.0 - smoothstep(0.0, 90.0, -d)) * 0.1;
+  float shadow = (1.0 - smoothstep(-2.0, 26.0, -ds)) * 0.12;
+  float sa = clamp(vig + shadow, 0.0, 0.4) * inside;
   vec4 col = vec4(ink * sa, sa);
 
   // the paper itself
@@ -128,7 +128,7 @@ void main(){
 
   // ink contour on the paper side of the cut
   float line = smoothstep(-aa, aa, d) * (1.0 - smoothstep(lineW - aa, lineW + aa, d));
-  col = mix(col, vec4(ink, 1.0), line);
+  col = mix(col, vec4(ink, 1.0), line * 0.28);
 
   gl_FragColor = col;
 }`;

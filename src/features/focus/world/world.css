@@ -29,14 +29,14 @@
 .fw-cheer { animation: fw-cheer 1.3s ease-in-out 3; transform-box: fill-box; transform-origin: 50% 100%; }
 .fw-lamp-on { opacity: 1; }
 
-/* the countdown: landing title type, each digit springs when it changes */
-.fw-clock { font-family: var(--font-display); font-weight: 650; line-height: 0.9; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* the countdown: light, wide, tabular numerals that stay calm for hours; a digit settles softly when it changes */
+.fw-clock { font-family: var(--font-display); font-weight: 300; line-height: 0.9; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fw-clock .fw-d { display: inline-block; min-width: 0.6em; text-align: center; }
 .fw-clock .fw-colon { display: inline-block; width: 0.32em; text-align: center; translate: 0 -0.06em; }
-@keyframes fw-tick { 0% { transform: translateY(-0.12em) scale(0.9, 1.08); } 60% { transform: translateY(0.02em) scale(1.04, 0.96); } 100% { transform: none; } }
-.fw-clock .fw-d { animation: fw-tick 0.45s cubic-bezier(0.34, 1.6, 0.5, 1) both; }
+@keyframes fw-tick { 0% { transform: translateY(-0.06em); opacity: 0.4; } 100% { transform: none; opacity: 1; } }
+.fw-clock .fw-d { animation: fw-tick 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
 .fw-clock.is-paused { animation: fw-blink 1.6s ease-in-out infinite; }
-@keyframes fw-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes fw-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
 
 /* readable copy over the art, as on the landing */
 .fw-lede { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.05rem, 1.3vw, 1.25rem); color: var(--sl-text); -webkit-text-stroke: 5px var(--sl-card); paint-order: stroke fill; }

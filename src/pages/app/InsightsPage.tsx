@@ -1,6 +1,5 @@
 /** Product numbers for admins: totals only, from analytics_report() (migration 0030). */
 import { useEffect, useState } from 'react';
-import { BarChart3 } from 'lucide-react';
 import { CloudGate } from '@/features/social/CloudGate';
 import { Card, EmptyState, Notice, PageHeader, Select, Skeleton } from '@/components/ui';
 import { formatPrice } from '@/game/plans';
@@ -33,7 +32,7 @@ const STEPS: Array<[string, string]> = [
 export default function InsightsPage() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
-      <PageHeader art={<BarChart3 size={36} className="text-leaf" />} title="Insights" subtitle="How StudyLand is doing. Totals only, never individual people." />
+      <PageHeader title="Insights" subtitle="How StudyLand is doing. Totals only, never individual people." />
       <CloudGate feature="Insights">
         <Inner />
       </CloudGate>

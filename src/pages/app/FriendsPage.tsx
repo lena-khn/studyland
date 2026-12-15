@@ -98,7 +98,7 @@ function FriendsInner() {
                     {r.from && <UserLink id={r.from.id} name={r.from.display_name} className="font-display text-lead font-semibold" />}
                     <span className="block text-xs text-muted">@{r.from?.username}</span>
                   </span>
-                  <Button size="sm" onClick={() => run(() => friends.respond(r.id, true), 'You’re now friends!')}>
+                  <Button size="sm" onClick={() => run(() => friends.respond(r.id, true), 'You’re now friends')}>
                     <Check size={14} /> Accept
                   </Button>
                   <Button size="sm" variant="secondary" onClick={() => run(() => friends.respond(r.id, false), 'Request declined.')} aria-label="Decline">
@@ -175,13 +175,13 @@ function FriendsInner() {
                     <span className="block truncate text-xs text-muted">@{p.username}</span>
                   </span>
                   {p.relationship === 'none' && (
-                    <Button size="sm" onClick={() => run(() => friends.request(p.id), 'Request sent!')} aria-label={`Add ${p.display_name}`}>
+                    <Button size="sm" onClick={() => run(() => friends.request(p.id), 'Request sent')} aria-label={`Add ${p.display_name}`}>
                       <UserPlus size={14} />
                     </Button>
                   )}
                   {p.relationship === 'requested' && <span className="text-xs font-bold text-muted">Sent</span>}
                   {p.relationship === 'incoming' && (
-                    <Button size="sm" onClick={() => run(() => friends.request(p.id), 'You’re now friends!')}>
+                    <Button size="sm" onClick={() => run(() => friends.request(p.id), 'You’re now friends')}>
                       <Check size={14} />
                     </Button>
                   )}

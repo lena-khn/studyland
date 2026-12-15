@@ -31,7 +31,7 @@ export function placeFirst(item: string): boolean {
   return false;
 }
 
-const paper = 'w-full max-w-md rounded-sheet border-[2.5px] border-[#1d2a24] bg-[#fff8ec] p-5 text-center text-[#1d2a24] shadow-[4px_6px_0_#1d2a24]';
+const paper = 'w-full max-w-md rounded-sheet border border-line bg-card p-5 text-center text-ink shadow-[var(--sl-drop)]';
 
 export function FirstMinute({ companion, reduced, onDone }: { companion: CompanionKind; reduced: boolean; onDone: () => void }) {
   const [step, setStep] = useState<'offer' | 'minute' | 'place'>('offer');
@@ -58,7 +58,7 @@ export function FirstMinute({ companion, reduced, onDone }: { companion: Compani
     return (
       <div className="flex flex-col items-center gap-3">
         <WorldButton onClick={() => setStep('minute')}>Try a one-minute warm-up</WorldButton>
-        <button type="button" onClick={() => (setEarly(true), setStep('place'))} className="min-h-11 rounded-full bg-[#fff8ec] px-4 text-sm font-bold text-[#1d2a24] shadow-[0_0_0_2px_#1d2a24]">
+        <button type="button" onClick={() => (setEarly(true), setStep('place'))} className="min-h-11 rounded-full bg-card px-4 text-sm font-bold text-ink border border-line shadow-[var(--sl-drop-sm)]">
           Skip to decorating
         </button>
       </div>
@@ -96,7 +96,7 @@ export function FirstMinute({ companion, reduced, onDone }: { companion: Compani
                   placeFirst(id);
                   onDone();
                 }}
-                className="flex h-full w-full flex-col items-center gap-1 rounded-2xl border-2 border-[#1d2a24] bg-white p-2 hover:bg-[#fff3c4]"
+                className="flex h-full w-full flex-col items-center gap-1 rounded-2xl border border-line bg-white p-2 hover:bg-[#fff3c4]"
               >
                 <ItemThumb itemId={id} size={76} className="h-16 w-auto" />
                 <span className="text-sm font-bold leading-tight">{it.name}</span>

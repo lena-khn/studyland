@@ -18,8 +18,7 @@ import { cn } from '@/lib/utils';
 export default function ShowcasePage() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
-      <PageHeader mascot={{ who: 'llama', prop: 'frame' }}
-        art={<NavIcon name="showcase" size={40} />}
+      <PageHeader
         title="Town Showcase"
         subtitle="A sunny, opt-in gallery of neighbors’ homes — never ranked."
       />
@@ -85,7 +84,7 @@ function Inner() {
     try {
       if (!privacy.showcaseOptIn) setPrivacy({ showcaseOptIn: true });
       await showcase.publish(house, t);
-      setMsg('Your house is in the showcase!');
+      setMsg('Your house is in the showcase.');
       showcase.list(sort).then(setList);
     } catch (e) {
       setMsg((e as Error).message);
@@ -236,7 +235,7 @@ function Milestones() {
     <Card className="relative overflow-hidden bg-bg2">
       <Sprig className="pointer-events-none absolute -right-2 -top-1 h-14 w-14 opacity-70" />
       <SectionTitle icon={<NavIcon name="land" size={30} />}>Your milestones</SectionTitle>
-      <p className="-mt-2 mb-3 text-sm text-muted">Little building moments worth celebrating. A little progress is still progress.</p>
+      <p className="-mt-2 mb-3 text-sm text-muted">Building milestones worth sharing.</p>
       <ul className="flex flex-col gap-1.5">
         {items.map((m) => (
           <li key={m.label} className={cn('flex items-center gap-2 rounded-2xl px-3 py-1.5 text-sm font-bold', m.done ? 'bg-white shadow-soft' : 'text-muted')}>

@@ -41,9 +41,8 @@ export default function StatsPage() {
   const [tab, setTab] = useState<'focus' | 'insights' | 'points'>(params.get('tab') === 'points' ? 'points' : params.get('tab') === 'insights' ? 'insights' : 'focus');
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
-      <PageHeader mascot={{ who: 'llama', prop: 'chart' }}
+      <PageHeader
         className="mb-0"
-        art={<NavIcon name="stats" size={40} />}
         title="Progress"
         subtitle="Private to you. Rest days are welcome."
         actions={<Tabs label="Progress section" value={tab} onChange={setTab} tabs={[{ id: 'focus', label: 'Focus & tasks' }, { id: 'insights', label: <span className="inline-flex items-center gap-1">Focus report {hasPlus && <PlusStar size={13} />}</span> }, { id: 'points', label: 'Points history' }]} className="bg-card shadow-soft" />}
@@ -117,7 +116,7 @@ function FocusStats() {
   }, [focus]);
 
   if (focus.length === 0 && tasks.every((t) => !t.completedAt))
-    return <EmptyState art={<GrowingPlant value={0} size={84} />} title="Your garden starts with one seed" body="Complete a focus session or a task and your charts will bloom here. Ready to grow something wonderful?" />;
+    return <EmptyState title="Your garden starts with one seed" body="Complete a focus session or a task and your charts will appear here." />;
 
   const doneTasks = tasks.filter((t) => t.completedAt).length;
   const todayPct = goal > 0 ? totals.today / goal : 0;
@@ -135,7 +134,7 @@ function FocusStats() {
           <p className="font-display text-hero font-semibold tabular-nums">{formatMinutes(totals.today)}</p>
           <p className="mt-1 text-small text-muted max-md:pr-24">
             {goal > 0 ? `of ${formatMinutes(goal)} · ` : ''}
-            {todayPct >= 1 ? 'In full bloom — wonderful!' : totals.today > 0 ? 'A little progress is still progress.' : 'A calm day so far.'}
+            {todayPct >= 1 ? 'A full week.' : totals.today > 0 ? 'Every session counts.' : 'A calm day so far.'}
           </p>
           <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-3">
             {([
@@ -232,7 +231,7 @@ function FocusStats() {
       <Card>
         <SectionTitle>Break history</SectionTitle>
         {breaks.length === 0 ? (
-          <p className="rounded-card bg-bg2 p-4 text-sm text-muted">No breaks logged yet. Time for a cozy little break soon — your brain will thank you!</p>
+          <p className="rounded-card bg-bg2 p-4 text-sm text-muted">No breaks logged yet. Short breaks help you focus for longer.</p>
         ) : (
           <ul className="grid gap-1 text-sm sm:grid-cols-2">
             {breaks.slice(0, 12).map((b) => (
@@ -273,7 +272,7 @@ function Wrapped() {
       const lastBuy = bought[0]?.label ?? null;
       const blob = await renderCard([ref.current!.svg!], {
         title: period === 'week' ? 'My StudyLand week' : `My StudyLand ${format(new Date(), 'MMMM')}`,
-        subtitle: 'A little summary of real progress',
+        subtitle: 'A summary of your progress',
         name,
         lines: [
           `Focus sessions: ${f.length}`,
@@ -332,7 +331,7 @@ function PointsHistory() {
       <Card>
         <SectionTitle>Transaction history</SectionTitle>
         {wallet.txns.length === 0 ? (
-          <EmptyState art={<GrowingPlant value={0.15} size={70} />} title="No points yet" body="Finish a focus session or a task and your first Study Points will sprout here." />
+          <EmptyState title="No points yet" body="Finish a focus session or a task and your first Study Points will sprout here." />
         ) : (
           <ul className="flex flex-col gap-1">
             {wallet.txns.slice(0, 200).map((t) => (

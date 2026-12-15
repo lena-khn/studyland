@@ -12,8 +12,7 @@ import { PlusBadge } from '@/features/plus/PlusMark';
 import { plusGate, useHasPlus } from '@/stores/plus';
 import { meetsRequirement, useGame } from '@/stores/game';
 import { Button, Checkbox, EmptyState, Input, Modal, Pill } from '@/components/ui';
-import { OwnershipPill, PriceChip, StallAwning, Swatches } from '@/features/shop/ShopBits';
-import { CameoBack, CameoFront, EDGE } from '@/world/cameos';
+import { OwnershipPill, PriceChip, Swatches } from '@/features/shop/ShopBits';
 import { cn } from '@/lib/utils';
 
 const CATS: Array<Category | 'all'> = ['all', 'furniture', 'kitchen', 'plant', 'lighting', 'rug', 'decor', 'garden', 'floor', 'wall', 'opening', 'roof', 'roofcolor', 'facade', 'paint', 'exdecor', 'stairs', 'upgrade'];
@@ -75,37 +74,22 @@ export default function ShopPage() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
-      {/* Shopfront: a painted sign, the shopkeeper leaning on the counter, the awning. */}
+      {/* Shopfront: title, then the counter with search and aisles. */}
       <section className="relative" aria-label="Browse the shop">
         <div className="flex flex-wrap items-end gap-x-4 gap-y-2 px-1">
           <div className="min-w-0 flex-1 pb-2">
-            <h1 className="sl-world-title text-left text-display leading-none md:text-hero">The Little Shop</h1>
-            <p className="mt-2 w-fit rounded-full bg-card/95 px-3 py-1 text-small font-bold text-muted shadow-[var(--sl-surface-ring)]">Welcome in! Browse at your own pace.</p>
-          </div>
-          {/* shopkeeper: peeks over the awning below, holding a shopping bag */}
-          <div className="pointer-events-none relative hidden h-[96px] w-[140px] sm:block" aria-hidden>
-            <svg viewBox="-120 -235 240 165" className="absolute -bottom-[11px] right-0 h-[100px] overflow-visible">
-              <defs>
-                <clipPath id="shop-counter">
-                  <rect x={-140} y={-260} width={280} height={260 + EDGE} />
-                </clipPath>
-              </defs>
-              <g clipPath="url(#shop-counter)">
-                <CameoBack spec={{ who: 'panda', prop: 'bag' }} />
-              </g>
-              <CameoFront spec={{ who: 'panda', prop: 'bag' }} />
-            </svg>
+            <h1 className="sl-world-title text-left text-display leading-none md:text-hero">Shop</h1>
+            <p className="mt-2 w-fit rounded-full bg-card/95 px-3 py-1 text-small font-medium text-muted shadow-[var(--sl-surface-ring)]">Furniture, decor and finishes for your space.</p>
           </div>
         </div>
 
         <div className="overflow-hidden rounded-sheet shadow-[var(--sl-surface-ring),var(--sl-float)]">
-          <StallAwning />
           {/* counter: search, "mine only" and the aisles */}
           <div className="flex flex-col gap-3 bg-card px-3 pb-3 pt-2 md:px-5">
             <div className="flex flex-wrap items-center gap-2">
               <label className="relative min-w-52 flex-1">
                 <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
-                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="What are you dreaming of?" aria-label="Search items" className="pl-10" />
+                <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search furniture and decor" aria-label="Search items" className="pl-10" />
               </label>
               <Checkbox checked={showOwned} onChange={setShowOwned} label="Mine only" className="h-11 items-center rounded-full bg-ink/[0.05] px-4 font-bold transition-colors hover:bg-ink/[0.08] [&>span:first-child]:mt-0" />
               <Link to="/app/upgrades" className="flex h-11 items-center rounded-full px-3 text-sm font-bold text-muted transition-colors hover:bg-ink/[0.05] hover:text-ink">
@@ -227,7 +211,7 @@ export default function ShopPage() {
             </div>
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Pill tone="pink">{CATEGORY_LABEL[d.category]}</Pill>
+                <Pill tone="neutral">{CATEGORY_LABEL[d.category]}</Pill>
                 {(owned[d.id] ?? 0) > 0 && <OwnershipPill tone="owned">In your collection</OwnershipPill>}
               </div>
               <p className="text-muted">{d.blurb ?? 'A lovely addition to your home.'}</p>
@@ -286,7 +270,7 @@ export default function ShopPage() {
                   </Button>
                 )}
               </div>
-              {wallet.points < d.price && <p className="text-sm text-muted">Not quite enough points yet — one more cozy focus session might do it!</p>}
+              {wallet.points < d.price && <p className="text-sm text-muted">Not enough points yet. Another focus session should cover it.</p>}
               {msg && (
                 <p className="flex items-center gap-1.5 rounded-2xl bg-mint px-3 py-2 text-sm font-bold" role="status">
                   <Sparkles size={15} /> {msg}

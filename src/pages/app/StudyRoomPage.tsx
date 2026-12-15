@@ -175,7 +175,7 @@ function Room() {
     if (await r.actions.leave()) nav('/app/community');
   };
 
-  if (room === undefined) return <SceneLoader kind="room" label="Opening the study room" />;
+  if (room === undefined) return <SceneLoader label="Opening the study room" />;
   if (room === null)
     return (
       <EmptyState
@@ -720,7 +720,7 @@ export function JoinInvite() {
               </Link>
             </>
           ) : (
-            <SceneLoader kind="room" compact delay={0} label={ready ? 'Joining the study room' : 'Checking your account'} />
+            <SceneLoader compact delay={0} label={ready ? 'Joining the study room' : 'Checking your account'} />
           )}
         </CloudGate>
       </Card>

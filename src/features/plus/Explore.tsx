@@ -48,7 +48,7 @@ function Chips<T extends string>({ label, value, options, onChange }: { label: s
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
       {options.map((o) => (
-        <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)} className={cn('rounded-full px-3.5 py-1.5 text-[13.5px] font-semibold transition', value === o.id ? 'bg-[var(--sl-honey)] text-[#1d2a24] shadow-[0_0_0_2px_var(--sl-outline)]' : 'bg-card shadow-[0_0_0_1.5px_color-mix(in_srgb,var(--sl-outline)_35%,transparent)] hover:shadow-[0_0_0_1.5px_var(--sl-outline)]')}>
+        <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)} className={cn('rounded-full px-3.5 py-1.5 text-[13.5px] font-semibold transition', value === o.id ? 'bg-[var(--sl-honey)] text-ink shadow-[0_0_0_2px_var(--sl-outline)]' : 'bg-card shadow-[0_0_0_1.5px_color-mix(in_srgb,var(--sl-outline)_35%,transparent)] hover:shadow-[0_0_0_1.5px_var(--sl-outline)]')}>
           {o.name}
         </button>
       ))}

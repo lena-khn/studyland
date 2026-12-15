@@ -39,7 +39,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'four-walls', title: 'Four Walls', desc: 'Build four wall pieces.', points: 10, color: '#d8c9f1', progress: (c) => [c.walls, 4] },
   { id: 'roof-overhead', title: 'Roof Over Your Head', desc: 'Place your first roof tile.', points: 10, color: '#ef9db7', progress: (c) => [c.roofs, 1] },
   { id: 'interior-designer', title: 'Interior Designer', desc: 'Decorate with five pieces of furniture.', points: 15, color: '#bfdff0', progress: (c) => [c.furniture, 5] },
-  { id: 'little-gardener', title: 'Little Gardener', desc: 'Grow five plants or garden pieces.', points: 15, color: '#9fcf97', progress: (c) => [c.plantsGarden, 5] },
+  { id: 'little-gardener', title: 'Gardener', desc: 'Grow five plants or garden pieces.', points: 15, color: '#9fcf97', progress: (c) => [c.plantsGarden, 5] },
   { id: 'moving-up', title: 'Moving On Up', desc: 'Build a floor on your second storey.', points: 25, color: '#c7a4e6', progress: (c) => [c.upperTiles, 1] },
   { id: 'room-to-grow', title: 'Room to Grow', desc: 'Expand your land for the first time.', points: 20, color: '#a8d69c', progress: (c) => [c.landExpanded ? 1 : 0, 1] },
   { id: 'balanced-day', title: 'Balanced Day', desc: 'Focus and take a proper break on the same day.', points: 10, color: '#ffe5a3', progress: (c) => [c.balancedDay ? 1 : 0, 1] },
@@ -48,7 +48,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'organized-mind', title: 'Organized Mind', desc: 'Complete five tasks.', points: 15, color: '#b9d8b5', progress: (c) => [c.tasksDone, 5] },
   { id: 'friendly-face', title: 'Friendly Face', desc: 'Finish a study session with friends.', points: 20, color: '#ffd8c2', progress: (c) => [c.together, 1] },
   { id: 'town-regular', title: 'Town Regular', desc: 'Share your first post in the community.', points: 10, color: '#d8c9f1', progress: (c) => [c.communityPosts, 1] },
-  { id: 'fresh-start', title: 'Fresh Start', desc: 'Come back after a few days off. Rest is part of the journey!', points: 5, color: '#bfe6d6', progress: (c) => [c.returnedAfterBreak ? 1 : 0, 1] },
+  { id: 'fresh-start', title: 'Fresh Start', desc: 'Come back after a few days off. Rest is part of the work.', points: 5, color: '#bfe6d6', progress: (c) => [c.returnedAfterBreak ? 1 : 0, 1] },
   { id: 'looking-good', title: 'Looking Good', desc: 'Customize your avatar.', points: 5, color: '#f7c1d3', progress: (c) => [c.avatarCustomized ? 1 : 0, 1] },
 ];
 

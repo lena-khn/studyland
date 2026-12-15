@@ -113,7 +113,7 @@ function TryFree({ showLeft }: { showLeft: boolean }) {
             <p className="font-display text-[1.05rem] font-bold leading-tight">{t.title}</p>
             <p className="text-[13px] leading-snug text-muted">{t.line}</p>
             <div className="mt-auto pt-1.5">
-              {showLeft && t.feature !== 'seasons' ? <TrialChip feature={t.feature} /> : <span className="inline-flex rounded-full bg-[var(--sl-honey)] px-2.5 py-1 text-[12px] font-semibold leading-none text-[#1d2a24]">{ACTIVITY_WORD[t.feature] ?? tries(t.feature)}</span>}
+              {showLeft && t.feature !== 'seasons' ? <TrialChip feature={t.feature} /> : <span className="inline-flex rounded-full bg-[var(--sl-honey)] px-2.5 py-1 text-[12px] font-semibold leading-none text-ink">{ACTIVITY_WORD[t.feature] ?? tries(t.feature)}</span>}
             </div>
           </div>
         </li>
@@ -169,7 +169,7 @@ export function PlusPage({ publicSite = false }: { publicSite?: boolean }) {
   return publicSite ? <PlusPageBody publicSite /> : <AdultsAndTeens><PlusPageBody /></AdultsAndTeens>;
 }
 
-const FREE_LIST = ['Unlimited studying', 'Your own cozy cottage', 'One adorable companion', 'Starter furniture and outfits', 'Study with friends', 'Your last 7 days of progress, and all-time totals', 'Free tries of most Plus features'];
+const FREE_LIST = ['Unlimited studying', 'Your own cottage', 'One companion', 'Starter furniture and outfits', 'Study with friends', 'Your last 7 days of progress, and all-time totals', 'Free tries of most Plus features'];
 const PLUS_LIST = ['Everything in Free', 'Three storeys and a full estate', 'All 14 companions, three out at once', 'Every furniture collection and house style', 'Host study sessions without a limit', 'Nine more places to study', 'Your own weather and seasons', 'Revision planner, reports and full history', ...(featureOn('sharedHomes') ? ['A shared home for you and three friends'] : [])];
 
 function PlanList({ items }: { items: string[] }) {
@@ -201,9 +201,9 @@ function PlusPageBody({ publicSite = false }: { publicSite?: boolean }) {
         <div className="max-w-2xl text-center">
           {/* the app's sky goes dark at night; the website's page is always cream */}
           <h1 className={cn('text-[2.5rem] md:text-[3.4rem]', publicSite ? 'sl-display' : 'sl-world-title font-display font-bold leading-[1.02] tracking-tight')}>
-            Your little world, {publicSite ? <span className="sl-mark">your way</span> : 'your way'}.
+            Simple pricing, {publicSite ? <span className="sl-mark">built around focus</span> : 'built around focus'}.
           </h1>
-          <p className={cn('mx-auto mt-3 max-w-xl text-[1.05rem]', !publicSite && 'rounded-2xl bg-card px-4 py-2')}>Start free and grow at your own pace. Unlock even more ways to make StudyLand yours with Plus.</p>
+          <p className={cn('mx-auto mt-3 max-w-xl text-lead text-muted', !publicSite && 'sl-world-sub')}>Start free and study at your own pace. Plus adds more places to study, more to build and deeper insights.</p>
         </div>
         {ent.paid && (
           <Notice tone="success" title="You have StudyLand Plus" action={<Link to="/app/settings/subscription"><Button size="sm" variant="secondary">manage subscription</Button></Link>}>

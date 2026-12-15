@@ -31,8 +31,8 @@ export const issueMessage: Record<ContentIssue, string> = {
   contact: 'To keep everyone safe, please don’t share emails, phone numbers or social handles.',
   link: 'Links aren’t allowed in community posts yet.',
   language: 'That message contains language that isn’t allowed here.',
-  empty: 'Write something first!',
-  too_long: 'That’s a little long — please shorten it.',
+  empty: 'Write something first.',
+  too_long: 'That’s too long. Please shorten it.',
 };
 
 export function isValidUsername(u: string) {

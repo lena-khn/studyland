@@ -3,7 +3,6 @@ import { Lock } from 'lucide-react';
 import { COMPANIONS, Companion, type CompanionKind, type Mood } from '@/assets/characters';
 import { useGame } from '@/stores/game';
 import { Button, Card, Input, PageHeader, Pill, SectionTitle } from '@/components/ui';
-import { NavIcon } from '@/components/illustrations';
 import { PointCoin } from '@/components/brand';
 import { CharacterStage, OptionTile } from '@/features/avatar/AvatarEditor';
 import { cn } from '@/lib/utils';
@@ -20,7 +19,7 @@ const ACCESSORIES = [
   { id: 'none', name: 'None', price: 0 },
   { id: 'bow', name: 'Ribbon bow', price: 25 },
   { id: 'scarf', name: 'Cozy scarf', price: 30 },
-  { id: 'hat', name: 'Little hat', price: 35 },
+  { id: 'hat', name: 'Hat', price: 35 },
 ];
 const MOODS: Array<{ id: Mood; label: string }> = [
   { id: 'idle', label: 'Idle' },
@@ -60,10 +59,9 @@ export default function CompanionsPage() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
-      <PageHeader mascot={{ who: 'panda', prop: 'heart' }}
+      <PageHeader
         title="Companions"
-        subtitle="Friends who keep you company — always happy to see you."
-        art={<NavIcon name="companion" size={40} />}
+        subtitle="A companion that keeps you company while you study."
         actions={
           <Pill tone="butter" className="px-3 py-1 text-sm">
             <PointCoin size={16} /> {points}
@@ -104,7 +102,7 @@ export default function CompanionsPage() {
               e.preventDefault();
               const n = cleanText(name, 20);
               if (n) setCompanion({ name: n });
-              setMsg('Name saved!');
+              setMsg('Name saved');
             }}
           >
             <label className="flex flex-1 flex-col gap-1.5 text-sm font-extrabold text-muted">

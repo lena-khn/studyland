@@ -75,7 +75,7 @@ export function ChapterLand() {
   );
 
   return (
-    <Chapter ref={ref} id="land" label="Chapter one: your little world" length={3.2} z={2} overlap>
+    <Chapter ref={ref} id="land" label="Chapter one: your own space" length={3.2} z={2} overlap>
       <Stage>
         <Defs />
         <Cloud x={260} y={170} s={0.9} dur={40} />

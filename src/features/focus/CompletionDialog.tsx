@@ -104,7 +104,7 @@ export function CompletionDialog() {
         </div>
         )}
 
-        <h3 className="sl-world-title text-[2.1rem]">You did it!</h3>
+        <h3 className="sl-world-title text-[2.1rem]">Nicely done.</h3>
         <p className="mt-1 text-lead font-bold text-ink/80">
           {formatMinutes(min)} of focus{summary.label ? ` on “${summary.label}”` : ''}. {name} is proud of you.
         </p>
@@ -121,7 +121,7 @@ export function CompletionDialog() {
         {shortSession && <p className="mt-3 text-sm text-muted">Sessions of {ECONOMY.focus.shortMinutes}+ minutes earn Study Points. Every minute still counts toward your stats.</p>}
         {summary.points === 0 && !shortSession && <p className="mt-3 text-sm text-muted">You’ve reached today’s point limit — what a day! Your time still counts toward unlocks and stats. Rest is welcome.</p>}
 
-        {/* Reflective: what this session means for your little world */}
+        {/* Reflective: what this session means for your space */}
         <div className="mt-5 w-full rounded-tile bg-card p-3.5 text-left shadow-[var(--sl-surface-ring)]">
           <p className="text-xs font-black uppercase tracking-wide text-muted">{goal.progress >= 1 ? 'Ready to build' : 'Growing toward'}</p>
           <p className="font-display text-lead font-semibold leading-tight">{goal.label}</p>

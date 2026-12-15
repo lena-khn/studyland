@@ -45,7 +45,7 @@ function Chip({ on, onClick, label, children, size = 64 }: { on: boolean; onClic
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset data-group className="min-w-0">
-      <legend className="mb-2.5 font-display text-sm font-semibold uppercase tracking-[0.16em] text-[#1d2a24]/75">{title}</legend>
+      <legend className="mb-2.5 font-display text-sm font-semibold uppercase tracking-[0.16em] text-[#303832]/75">{title}</legend>
       <div className="flex flex-wrap gap-2.5">{children}</div>
     </fieldset>
   );
@@ -293,28 +293,28 @@ export function ChapterCustomize() {
             <div className="flex flex-wrap items-center gap-4">
               <p className="lw-lede max-w-sm">Try a few looks, or grab the turntable and give it a spin.</p>
               <button type="button" onClick={surprise} className="lw-btn lw-btn-ghost h-12 px-5 text-base">
-                <svg viewBox="-12 -12 24 24" className="h-5 w-5" aria-hidden><rect x={-9} y={-9} width={18} height={18} rx={4} fill="#ffd23f" stroke="#1d2a24" strokeWidth={2} /><circle cx={-4} cy={-4} r={1.8} fill="#1d2a24" /><circle cx={4} cy={4} r={1.8} fill="#1d2a24" /><circle cx={0} cy={0} r={1.8} fill="#1d2a24" /></svg>
+                <svg viewBox="-12 -12 24 24" className="h-5 w-5" aria-hidden><rect x={-9} y={-9} width={18} height={18} rx={4} fill="#f3d889" stroke="#1d2a24" strokeWidth={2} /><circle cx={-4} cy={-4} r={1.8} fill="#1d2a24" /><circle cx={4} cy={4} r={1.8} fill="#1d2a24" /><circle cx={0} cy={0} r={1.8} fill="#1d2a24" /></svg>
                 Surprise me
               </button>
             </div>
             <Group title="Hair">
               {HAIR.map(([h, c], i) => (
                 <Chip key={h} on={hair === i} label={`${h} hair`} onClick={() => { setHair(i); react('toy'); }}>
-                  <svg viewBox="-22 -62 44 36" className="h-full w-full"><Avatar cfg={{ ...DEFAULT_AVATAR, hair: h, hairColor: c }} /></svg>
+                  <svg viewBox="-17 -64 34 34" className="h-full w-full"><Avatar cfg={{ ...DEFAULT_AVATAR, hair: h, hairColor: c }} /></svg>
                 </Chip>
               ))}
             </Group>
             <Group title="Outfit">
               {OUTFIT.map(([o, c], i) => (
                 <Chip key={o} on={outfit === i} label={o} onClick={() => { setOutfit(i); react('toy'); }}>
-                  <svg viewBox="-17 -35 34 34" className="h-full w-full"><Avatar cfg={{ ...DEFAULT_AVATAR, outfit: o, outfitColor: c }} /></svg>
+                  <svg viewBox="-17 -45 34 40" className="h-full w-full"><Avatar cfg={{ ...DEFAULT_AVATAR, outfit: o, outfitColor: c }} /></svg>
                 </Chip>
               ))}
             </Group>
             <Group title="Accessory">
               {EXTRA.map(([n, x], i) => (
                 <Chip key={n} on={extra === i} label={n === 'none' ? 'No accessory' : n} onClick={() => { setExtra(i); react('toy'); }}>
-                  {n === 'none' ? <span className="text-2xl font-extrabold text-[#1d2a24]/40">–</span> : <svg viewBox="-22 -67 44 38" className="h-full w-full"><Avatar cfg={{ ...DEFAULT_AVATAR, ...x }} /></svg>}
+                  {n === 'none' ? <span className="text-2xl font-extrabold text-[#303832]/40">–</span> : <svg viewBox="-18 -68 36 36" className="h-full w-full"><Avatar cfg={{ ...DEFAULT_AVATAR, ...x }} /></svg>}
                 </Chip>
               ))}
             </Group>
@@ -331,14 +331,14 @@ export function ChapterCustomize() {
               <Group title="House colour">
                 {ROOFS.map((c, i) => (
                   <Chip key={c} size={46} on={roof === i} label={`Roof colour ${i + 1}`} onClick={() => { setRoof(i); react('house'); }}>
-                    <span className="block h-6 w-6 rounded-full border-2 border-[#1d2a24]" style={{ background: c }} />
+                    <span className="block h-6 w-6 rounded-full border border-line" style={{ background: c }} />
                   </Chip>
                 ))}
               </Group>
               <Group title="Furniture">
                 {FURN.map((f) => (
                   <Chip key={f} size={46} on={furn === f} label={f} onClick={() => { setFurn(f); react('house'); }}>
-                    <span className={cn('text-xs font-extrabold capitalize text-[#1d2a24]')}>{f}</span>
+                    <span className={cn('text-xs font-extrabold capitalize text-ink')}>{f}</span>
                   </Chip>
                 ))}
               </Group>

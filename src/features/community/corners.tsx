@@ -24,7 +24,7 @@ export const CORNER_HELLO: Record<string, string> = {
   'garden-inspiration': 'Flower beds, orchards and quiet corners outside.',
   achievements: 'One thing you’re proud of today. Every size counts.',
   'study-tips': 'Routines and gentle tricks that help you start.',
-  cozy: 'Tea, rainy days and the little things between sessions.',
+  cozy: 'Tea, rainy days and the small things between sessions.',
   events: 'Gentle group challenges and seasonal festivals.',
   suggestions: 'Ideas for StudyLand. The team reads every one.',
 };

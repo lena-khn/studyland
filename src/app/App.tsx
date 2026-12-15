@@ -66,8 +66,9 @@ const Subscription = lazy(() => import('@/pages/app/PlusPages').then((m) => ({ d
 // development-only art check for the study café; tree-shaken from production builds
 const SceneGallery = import.meta.env.DEV ? lazy(() => import('@/pages/dev/SceneGallery')) : null;
 const PlushLab = import.meta.env.DEV ? lazy(() => import('@/pages/dev/PlushLab')) : null;
+const AvatarLab = import.meta.env.DEV ? lazy(() => import('@/pages/dev/characters/AvatarLab')) : null;
+const CharacterConcepts = import.meta.env.DEV ? lazy(() => import('@/pages/dev/characters/CharacterConcepts')) : null;
 const UiGallery = import.meta.env.DEV ? lazy(() => import('@/pages/dev/UiGallery')) : null;
-const LoaderLab = import.meta.env.DEV ? lazy(() => import('@/pages/dev/LoaderLab')) : null;
 const RoofLab = import.meta.env.DEV ? lazy(() => import('@/pages/dev/RoofLab')) : null;
 
 const STORES = [useGame, useTimer, usePlan, useSettings, useSound];
@@ -166,8 +167,9 @@ function Routed() {
             <Route path="/join/:token" element={<JoinInvite />} />
             {SceneGallery && <Route path="/dev/study-scene" element={<SceneGallery />} />}
             {PlushLab && <Route path="/dev/plush" element={<PlushLab />} />}
+            {CharacterConcepts && <Route path="/dev/characters" element={<CharacterConcepts />} />}
+            {AvatarLab && <Route path="/dev/avatars" element={<AvatarLab />} />}
             {UiGallery && <Route path="/dev/ui" element={<UiGallery />} />}
-            {LoaderLab && <Route path="/dev/loaders" element={<LoaderLab />} />}
             {RoofLab && <Route path="/dev/roofs" element={<RoofLab />} />}
             <Route
               path="/app"

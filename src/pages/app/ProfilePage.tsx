@@ -72,7 +72,7 @@ export default function ProfilePage() {
           <div className="min-w-0 flex-1 break-words max-sm:order-1 max-sm:basis-full">
             <h1 className="text-3xl md:text-[2.25rem]">{profile.displayName || 'Friend'}</h1>
             {profile.username && <p className="font-bold text-muted">@{profile.username}</p>}
-            <p className="mt-2 max-w-prose text-lead">{profile.bio || <span className="text-muted">No bio yet — add a little hello whenever you like.</span>}</p>
+            <p className="mt-2 max-w-prose text-lead">{profile.bio || <span className="text-muted">No bio yet.</span>}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Pill tone="lav" className="px-3 py-1 text-sm">
                 {formatStudyTime(studyMin)} studied

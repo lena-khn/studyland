@@ -4,10 +4,10 @@
  * (optional), never renamed.
  */
 
-export type HairStyle = 'bob' | 'long' | 'buns' | 'short' | 'curly' | 'pony' | 'braids' | 'puffs';
-export type Outfit = 'hoodie' | 'tee' | 'dress' | 'overalls' | 'sweater' | 'cardigan' | 'pajamas';
-export type Bottom = 'auto' | 'pants' | 'shorts' | 'skirt';
-export type ShoeStyle = 'auto' | 'sneakers' | 'boots' | 'maryjanes' | 'slippers';
+export type HairStyle = 'bob' | 'long' | 'buns' | 'short' | 'curly' | 'pony' | 'braids' | 'puffs' | 'messy' | 'curtain' | 'wavy' | 'hijab';
+export type Outfit = 'hoodie' | 'tee' | 'dress' | 'overalls' | 'sweater' | 'cardigan' | 'pajamas' | 'denim' | 'varsity';
+export type Bottom = 'auto' | 'pants' | 'shorts' | 'skirt' | 'wide' | 'cargo';
+export type ShoeStyle = 'auto' | 'sneakers' | 'boots' | 'maryjanes' | 'slippers' | 'loafers';
 export type Hat = 'none' | 'beanie' | 'sunhat' | 'cap' | 'beret' | 'bucket';
 export type Glasses = 'none' | 'round' | 'square' | 'heart';
 export type Bag = 'none' | 'backpack' | 'tote' | 'satchel';
@@ -41,18 +41,28 @@ export interface AvatarConfig {
 export const EYE_STYLES: EyeStyle[] = ['lashes', 'round', 'sparkle', 'gentle'];
 export const EYE_COLORS = ['#231c22', '#4a3028', '#2f4a6b', '#355c45', '#5a3d6e', '#7a4a2a'];
 
-export const SKIN_TONES = ['#ffe3cf', '#f6cfae', '#e4b08a', '#c98e66', '#9c6a4b', '#6f4a35'];
-export const HAIR_COLORS = ['#5b4036', '#2f2626', '#c98b5a', '#f1d28b', '#e98aa9', '#9d86d6', '#7fb3a5', '#8a5a3c', '#e6e0d6'];
-export const OUTFIT_COLORS = ['#f5b9cc', '#b9d8b5', '#d8c9f1', '#ffe5a3', '#bfdff0', '#ffd8c2', '#fffaf3', '#f2a7a0'];
-export const HAIR_STYLES: HairStyle[] = ['bob', 'long', 'buns', 'short', 'curly', 'pony', 'braids', 'puffs'];
-export const OUTFITS: Outfit[] = ['hoodie', 'tee', 'sweater', 'cardigan', 'dress', 'overalls', 'pajamas'];
-export const BOTTOMS: Bottom[] = ['auto', 'pants', 'shorts', 'skirt'];
-export const SHOE_STYLES: ShoeStyle[] = ['auto', 'sneakers', 'boots', 'maryjanes', 'slippers'];
+/*
+ * Colour lists are what saved and shared avatars are validated against, so old
+ * values are never removed. The *_PICK lists are the calmer set the wardrobe
+ * offers today; older colours still render (muted at draw time).
+ */
+export const SKIN_TONES = ['#ffe3cf', '#f6cfae', '#e4b08a', '#c98e66', '#9c6a4b', '#6f4a35', '#f2d5c0', '#b67c58', '#4f3426'];
+export const SKIN_PICK = ['#f2d5c0', '#f6cfae', '#e4b08a', '#c98e66', '#b67c58', '#9c6a4b', '#6f4a35', '#4f3426'];
+export const HAIR_COLORS = ['#5b4036', '#2f2626', '#c98b5a', '#f1d28b', '#e98aa9', '#9d86d6', '#7fb3a5', '#8a5a3c', '#e6e0d6', '#2b2422', '#4a3329', '#6b4a35', '#a7764f', '#d6bd8e', '#8c8279', '#b48a8a', '#8e86a8'];
+export const HAIR_PICK = ['#2b2422', '#4a3329', '#6b4a35', '#a7764f', '#d6bd8e', '#8c8279', '#b48a8a', '#8e86a8'];
+export const OUTFIT_COLORS = ['#f5b9cc', '#b9d8b5', '#d8c9f1', '#ffe5a3', '#bfdff0', '#ffd8c2', '#fffaf3', '#f2a7a0', '#9fb39a', '#aec7d4', '#d8cab0', '#c9c1da', '#e9b9a3', '#7f97ad', '#4b504c', '#f2ede4', '#b98a7a', '#6e7d5c'];
+export const OUTFIT_PICK = ['#9fb39a', '#6e7d5c', '#aec7d4', '#7f97ad', '#d8cab0', '#f2ede4', '#c9c1da', '#e9b9a3', '#b98a7a', '#4b504c'];
+export const HAIR_STYLES: HairStyle[] = ['short', 'messy', 'curtain', 'bob', 'long', 'wavy', 'curly', 'pony', 'buns', 'braids', 'puffs', 'hijab'];
+export const OUTFITS: Outfit[] = ['hoodie', 'tee', 'sweater', 'cardigan', 'denim', 'varsity', 'dress', 'overalls', 'pajamas'];
+export const BOTTOMS: Bottom[] = ['auto', 'pants', 'wide', 'cargo', 'shorts', 'skirt'];
+export const SHOE_STYLES: ShoeStyle[] = ['auto', 'sneakers', 'loafers', 'boots', 'maryjanes', 'slippers'];
 export const HATS: Hat[] = ['none', 'beanie', 'sunhat', 'cap', 'beret', 'bucket'];
 export const GLASSES: Glasses[] = ['none', 'round', 'square', 'heart'];
 export const BAGS: Bag[] = ['none', 'backpack', 'tote', 'satchel'];
-export const BOTTOM_COLORS = ['#8098c0', '#6f86b3', '#b08a6c', '#f5b9cc', '#b9d8b5', '#d8c9f1', '#fffaf3', '#5d6b62'];
-export const ACCENT_COLORS = ['#f4735d', '#f7a7bf', '#ffd86b', '#8fd18a', '#9ed8f7', '#c6b3f2', '#fffaf3', '#8a5a3c'];
+export const BOTTOM_COLORS = ['#8098c0', '#6f86b3', '#b08a6c', '#f5b9cc', '#b9d8b5', '#d8c9f1', '#fffaf3', '#5d6b62', '#4b504c', '#6e6a5a', '#c9b896', '#6d84a0', '#ebe3d3', '#8a6a55'];
+export const BOTTOM_PICK = ['#4b504c', '#6e6a5a', '#6d84a0', '#c9b896', '#ebe3d3', '#8a6a55', '#5d6b62'];
+export const ACCENT_COLORS = ['#f4735d', '#f7a7bf', '#ffd86b', '#8fd18a', '#9ed8f7', '#c6b3f2', '#fffaf3', '#8a5a3c', '#f3efe7', '#3a3f3c', '#5a3d2e', '#a87b57', '#c9a46a', '#9fb39a', '#7f97ad', '#c7a59b'];
+export const ACCENT_PICK = ['#f3efe7', '#3a3f3c', '#5a3d2e', '#a87b57', '#c9a46a', '#9fb39a', '#7f97ad', '#c7a59b'];
 export const ACCESSORIES: Accessory[] = ['none', 'glasses', 'bow', 'beanie', 'headphones', 'flower', 'sprout', 'scarf'];
 export const EXPRESSIONS: Expression[] = ['smile', 'grin', 'calm', 'wink', 'joy', 'shy'];
 

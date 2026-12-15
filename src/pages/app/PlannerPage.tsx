@@ -23,7 +23,7 @@ export default function PlannerPage() {
   const [addExam, setAddExam] = useState(false);
   return (
     <div className="mx-auto flex max-w-6xl flex-col">
-      <PageHeader mascot={{ who: 'panda', prop: 'clipboard' }} art={<NavIcon name="planner" size={40} />} title="Planner" subtitle="Plan gently. Deadlines are little reminders, not pressure." />
+      <PageHeader title="Planner" subtitle="Tasks, deadlines and exams in one place." />
       <NotebookTabs
         label="Planner sections"
         value={tab}
@@ -187,7 +187,7 @@ function TasksTab() {
           </div>
         </Card>
         {list.length === 0 ? (
-          <EmptyState title={view === 'overdue' ? 'Nothing overdue' : 'A fresh, empty page'} body={view === 'overdue' ? 'You’re all caught up. Nice!' : 'Add a task — small steps count.'} action={<Button onClick={() => setEditing('new')}>Add a task</Button>} />
+          <EmptyState title={view === 'overdue' ? 'Nothing overdue' : 'A fresh, empty page'} body={view === 'overdue' ? 'You’re all caught up.' : 'Add a task — small steps count.'} action={<Button onClick={() => setEditing('new')}>Add a task</Button>} />
         ) : groups ? (
           groups.map((g) => {
             const items = list.filter((t) => t.subjectId === g.id && !t.completedAt);
@@ -671,7 +671,7 @@ function SubjectsTab() {
         </Button>
       </form>
       {subjects.length === 0 ? (
-        <EmptyState title="No subjects yet" body="Subjects color-code your tasks, events and focus statistics — like little coloured bookmarks." />
+        <EmptyState title="No subjects yet" body="Subjects color-code your tasks, events and focus statistics — like coloured bookmarks." />
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2">
           {subjects.map((s) => (
@@ -735,7 +735,7 @@ function NotesTab() {
               <Trash2 size={16} />
             </Button>
           </div>
-          <Textarea value={note.body} onChange={(e) => save({ id: note.id, body: e.target.value.slice(0, 20000) })} aria-label="Note text" className="min-h-[50vh] border-transparent bg-card/70 leading-8" placeholder="Write anything — summaries, ideas, little reminders…" />
+          <Textarea value={note.body} onChange={(e) => save({ id: note.id, body: e.target.value.slice(0, 20000) })} aria-label="Note text" className="min-h-[50vh] border-transparent bg-card/70 leading-8" placeholder="Write anything — summaries, ideas, reminders…" />
           <p className="flex items-center gap-1 text-xs text-muted">
             <Pencil size={12} /> Saved automatically on this device.
           </p>

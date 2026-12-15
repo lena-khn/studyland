@@ -265,7 +265,7 @@ export default function FocusPage() {
               </motion.h1>
             ) : finished ? (
               <motion.h1 key="done" className="lw-title fw-clock text-[clamp(4rem,11vw,9rem)]" initial={reduced ? false : { scale: 0.6, opacity: 0, rotate: -4 }} animate={{ scale: 1, opacity: 1, rotate: -2 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 13 }}>
-                Well <span className="lw-title-gold">done!</span>
+                Nicely <span className="lw-title-gold">done.</span>
               </motion.h1>
             ) : (
               <motion.div key="clock" initial={reduced ? false : { opacity: 0, y: -24, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }}>
@@ -415,7 +415,7 @@ export default function FocusPage() {
         </button>
       )}
       {/* keyboard way to say hello to the companion */}
-      <button className="sr-only focus:not-sr-only focus:absolute focus:bottom-28 focus:left-1/2 focus:z-40 focus:-translate-x-1/2 focus:rounded-full focus:border-[2.5px] focus:border-[#1d2a24] focus:bg-[#fff8ec] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold" onClick={onPoke}>
+      <button className="sr-only focus:not-sr-only focus:absolute focus:bottom-28 focus:left-1/2 focus:z-40 focus:-translate-x-1/2 focus:rounded-full focus:border focus:border-line focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-semibold" onClick={onPoke}>
         Say hello to {name}
       </button>
       <p className="sr-only" aria-live="polite">
@@ -488,7 +488,7 @@ function ModeTabs({ mode, setMode }: { mode: TimerMode; setMode: (m: TimerMode) 
             role="tab"
             aria-selected={on}
             onClick={() => setMode(m.id)}
-            className={cn('h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition-colors', on ? 'bg-[var(--sl-honey)] text-[#1d2a24] shadow-[inset_0_0_0_1.5px_var(--sl-outline)]' : 'text-ink/65 hover:bg-ink/[0.06] hover:text-ink')}
+            className={cn('h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition-colors', on ? 'bg-accent-soft text-accent-ink' : 'text-ink/65 hover:bg-ink/[0.06] hover:text-ink')}
           >
             {m.label}
           </button>
@@ -508,7 +508,7 @@ function Fab({ label, onClick, children, pressed, className }: { label: string; 
       aria-label={label}
       aria-pressed={pressed}
       title={label}
-      className={cn('sl-glass-bar grid h-11 w-11 place-items-center rounded-[0.85rem] text-ink/75 transition-colors hover:bg-card hover:text-ink', pressed && '!bg-[var(--sl-honey)] !text-[#1d2a24]', className)}
+      className={cn('sl-glass-bar grid h-11 w-11 place-items-center rounded-[0.85rem] text-ink/75 transition-colors hover:bg-card hover:text-ink', pressed && '!bg-accent-soft !text-accent-ink', className)}
     >
       {children}
     </button>
@@ -596,7 +596,7 @@ function ActivityPicker({ current, kind, onPick }: { current: string; kind: Para
             transition={{ delay: i * 0.03, type: 'spring', stiffness: 420, damping: 22 }}
             whileHover={{ y: -2 }}
             whileTap={{ scale: 0.94 }}
-            className={cn('relative flex flex-col items-center gap-0.5 rounded-2xl pb-2 pt-1 outline-offset-2 transition-colors', on ? 'bg-[var(--sl-honey)] shadow-[inset_0_0_0_1.5px_var(--sl-outline)]' : 'bg-ink/[0.035] hover:bg-ink/[0.07]')}
+            className={cn('relative flex flex-col items-center gap-0.5 rounded-2xl pb-2 pt-1 outline-offset-2 transition-colors', on ? 'bg-accent-soft' : 'bg-ink/[0.035] hover:bg-ink/[0.07]')}
           >
             {plus && <PlusBadge className="absolute right-1 top-1" size={18} locked={locked} />}
             <CompanionPortrait kind={kind} mood={PICK_MOOD[a.id]} size={58} />
@@ -650,7 +650,7 @@ function SavedTimers({ locked }: { locked: boolean }) {
             const on = settings.focusMin === p.focusMin && settings.shortMin === p.shortMin && settings.longMin === p.longMin;
             return (
               <li key={p.id} className="flex items-center gap-1">
-                <button type="button" aria-pressed={on} disabled={locked} onClick={() => setS({ focusMin: p.focusMin, shortMin: p.shortMin, longMin: p.longMin })} className={cn('flex min-h-10 flex-1 items-center justify-between rounded-2xl px-3 text-left transition-colors disabled:opacity-50', on ? 'bg-[var(--sl-honey)] text-[#1d2a24] shadow-[inset_0_0_0_1.5px_var(--sl-outline)]' : 'bg-ink/[0.035] hover:bg-ink/[0.07]')}>
+                <button type="button" aria-pressed={on} disabled={locked} onClick={() => setS({ focusMin: p.focusMin, shortMin: p.shortMin, longMin: p.longMin })} className={cn('flex min-h-10 flex-1 items-center justify-between rounded-2xl px-3 text-left transition-colors disabled:opacity-50', on ? 'bg-accent-soft text-accent-ink' : 'bg-ink/[0.035] hover:bg-ink/[0.07]')}>
                   <span className="truncate font-bold">{p.name}</span>
                   <span className="text-[12px] tabular-nums">
                     {p.focusMin}·{p.shortMin}·{p.longMin}
@@ -703,7 +703,7 @@ function SessionSettings({ locked }: { locked: boolean }) {
           {PRESETS.map((p) => {
             const on = settings.focusMin === p.focusMin && settings.shortMin === p.shortMin && settings.longMin === p.longMin;
             return (
-              <button key={p.id} aria-pressed={on} disabled={locked} onClick={() => setS({ focusMin: p.focusMin, shortMin: p.shortMin, longMin: p.longMin })} className={cn('rounded-2xl px-2 py-1.5 text-center transition-colors disabled:opacity-50', on ? 'bg-[var(--sl-honey)] text-[#1d2a24] shadow-[inset_0_0_0_1.5px_var(--sl-outline)]' : 'bg-ink/[0.035] hover:bg-ink/[0.07]')}>
+              <button key={p.id} aria-pressed={on} disabled={locked} onClick={() => setS({ focusMin: p.focusMin, shortMin: p.shortMin, longMin: p.longMin })} className={cn('rounded-2xl px-2 py-1.5 text-center transition-colors disabled:opacity-50', on ? 'bg-accent-soft text-accent-ink' : 'bg-ink/[0.035] hover:bg-ink/[0.07]')}>
                 <span className="block text-[13px] font-extrabold">{p.name}</span>
                 <span className="block text-[11px] tabular-nums opacity-60">
                   {p.focusMin}·{p.shortMin}·{p.longMin}
@@ -712,7 +712,7 @@ function SessionSettings({ locked }: { locked: boolean }) {
             );
           })}
         </div>
-        <div className={cn('mt-2 divide-y divide-[#1d2a24]/10', locked && 'pointer-events-none opacity-50')}>
+        <div className={cn('mt-2 divide-y divide-[#303832]/10', locked && 'pointer-events-none opacity-50')}>
           <Stepper label="Focus" value={settings.focusMin} onChange={(v) => setS({ focusMin: v })} />
           <Stepper label="Short break" value={settings.shortMin} onChange={(v) => setS({ shortMin: v })} />
           <Stepper label="Long break" value={settings.longMin} onChange={(v) => setS({ longMin: v })} />
@@ -737,7 +737,7 @@ function SessionSettings({ locked }: { locked: boolean }) {
         <SessionDetails />
       </div>
 
-      <div className="divide-y divide-[#1d2a24]/10">
+      <div className="divide-y divide-[#303832]/10">
         <Toggle checked={settings.autoStartBreaks} onChange={(v) => setS({ autoStartBreaks: v })} label="Start breaks automatically" />
         <Toggle checked={settings.autoStartFocus} onChange={(v) => setS({ autoStartFocus: v })} label="Start the next focus automatically" />
         <Toggle checked={settings.completionSound} onChange={(v) => setS({ completionSound: v })} label="Completion chime" />

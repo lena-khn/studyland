@@ -71,7 +71,7 @@ export function RoomForm(p: {
                   }}
                   aria-pressed={p.env === e.id}
                   aria-label={`${e.name}${plus ? (locked ? ', StudyLand Plus, locked' : ', StudyLand Plus') : ''}`}
-                  className={cn('relative flex w-full flex-col overflow-hidden rounded-control text-left text-xs font-bold transition', p.env === e.id ? 'ring-2 ring-[var(--sl-outline)] shadow-[0_0_0_6px_var(--sl-honey)]' : 'ring-1 ring-line hover:-translate-y-0.5')}
+                  className={cn('relative flex w-full flex-col overflow-hidden rounded-control text-left text-xs font-bold transition', p.env === e.id ? 'ring-2 ring-accent' : 'ring-1 ring-line hover:-translate-y-0.5')}
                 >
                   <span className="block h-20">
                     <PlaceVignette place={e.id} />

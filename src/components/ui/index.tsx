@@ -5,28 +5,26 @@ import { AnimatePresence, motion } from 'motion/react';
 import { EASE, REDUCED, SPRING, sheet, tr, useReducedMotion, veil } from '@/lib/motion';
 import { PointCoin } from '@/components/brand';
 import { cn } from '@/lib/utils';
-import { LoadingCritter, SproutPot } from '@/components/illustrations';
-import { CameoBack, CameoFront, EDGE, type CameoSpec } from '@/world/cameos';
+import { SproutPot } from '@/components/illustrations';
+import { PandaBadge } from '@/features/loading/PandaBadge';
 import { PandaArt } from '@/world/mascots';
 
 /* ───────── Button ─────────
- * Reference grammar (ponpon-mania.com): the one primary action is a solid ink pill with cream text;
- * secondary actions are ink-outlined pills; labels are heavy and lowercase. Hover lifts with a tiny
- * tilt, press squashes. Colour fills (leaf/sun/danger) are kept for meaning, not decoration.
+ * Buttons keep StudyLand's original comic grammar (the --btn-* tokens): the one primary action is a
+ * solid ink pill with cream text; secondary actions are ink-outlined pills. Hover lifts with a tiny
+ * tilt and the hard drop grows, press lands the button on its own shadow.
  */
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'leaf' | 'soft' | 'sun';
-// Hover lifts with a tiny tilt and the hard drop grows; press lands the button on its own shadow.
 const LIFT = 'hover:-translate-x-px hover:-translate-y-0.5 hover:-rotate-1 active:translate-x-[2px] active:translate-y-[3px] active:rotate-0';
-// The landing's comic button: ink contour + hard offset ink drop.
-const INKED = 'shadow-[0_0_0_var(--sl-line)_var(--sl-outline),var(--sl-drop-sm)] hover:shadow-[0_0_0_var(--sl-line)_var(--sl-outline),4px_5px_0_var(--sl-outline)] active:shadow-[0_0_0_var(--sl-line)_var(--sl-outline)]';
+const INKED = 'shadow-[0_0_0_var(--btn-line)_var(--btn-outline),var(--btn-drop-sm)] hover:shadow-[0_0_0_var(--btn-line)_var(--btn-outline),4px_5px_0_var(--btn-outline)] active:shadow-[0_0_0_var(--btn-line)_var(--btn-outline)]';
 const VARIANTS: Record<Variant, string> = {
-  primary: `bg-inkfill text-on-ink shadow-[var(--sl-drop-sm)] hover:shadow-[4px_5px_0_color-mix(in_srgb,var(--sl-honey)_85%,var(--sl-outline))] active:shadow-none hover:bg-inkfill-2 ${LIFT}`,
+  primary: `bg-[var(--btn-ink)] text-[var(--btn-on-ink)] shadow-[var(--btn-drop-sm)] hover:shadow-[4px_5px_0_color-mix(in_srgb,var(--btn-honey)_85%,var(--btn-outline))] active:shadow-none hover:bg-[var(--btn-ink-2)] ${LIFT}`,
   secondary: `bg-card text-ink ${INKED} hover:bg-card2 ${LIFT}`,
-  ghost: 'text-ink hover:shadow-[inset_0_0_0_1.5px_var(--sl-ink)] active:scale-[.96] aria-pressed:shadow-[inset_0_0_0_1.5px_var(--sl-ink)]',
-  danger: `bg-pop-tomato text-white ${INKED} hover:brightness-95 ${LIFT}`,
+  ghost: 'text-ink hover:shadow-[inset_0_0_0_1.5px_var(--btn-ink)] active:scale-[.96] aria-pressed:shadow-[inset_0_0_0_1.5px_var(--btn-ink)]',
+  danger: `bg-[var(--btn-tomato)] text-white ${INKED} hover:brightness-95 ${LIFT}`,
   leaf: `bg-accent-soft text-accent-ink ${INKED} hover:bg-[color-mix(in_srgb,var(--sl-accent-soft)_80%,var(--sl-accent))] ${LIFT}`,
-  soft: 'bg-ink/[0.06] text-ink hover:bg-ink/[0.1] active:scale-[.96] aria-pressed:bg-inkfill aria-pressed:text-on-ink',
-  sun: `bg-[var(--sl-honey)] text-[#1d2a24] ${INKED} hover:brightness-[1.03] ${LIFT}`,
+  soft: 'bg-ink/[0.06] text-ink hover:bg-ink/[0.1] active:scale-[.96] aria-pressed:bg-[var(--btn-ink)] aria-pressed:text-[var(--btn-on-ink)]',
+  sun: `bg-[var(--btn-honey)] text-[#1d2a24] ${INKED} hover:brightness-[1.03] ${LIFT}`,
 };
 // Heights follow Fitts's Law: 36 / 44 / 52px — every target is at least 36px, primary actions 44px+.
 const SIZES = { sm: 'h-9 px-4 text-sm gap-1.5', md: 'h-11 px-5 gap-2', lg: 'h-[3.25rem] px-7 text-lead gap-2.5', icon: 'h-11 w-11 justify-center' };
@@ -36,10 +34,8 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: keyof typeof SIZES;
   /** Shows a small spinner, keeps the label width and blocks repeat clicks. */
   loading?: boolean;
-  /** Keep the label's own casing (names, proper nouns). Labels are lowercase by default. */
-  keepCase?: boolean;
 }
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({ variant = 'primary', size = 'md', className, type = 'button', loading, keepCase, disabled, children, ...p }, ref) {
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({ variant = 'primary', size = 'md', className, type = 'button', loading, disabled, children, ...p }, ref) {
   return (
     <button
       ref={ref}
@@ -47,8 +43,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'relative inline-flex select-none items-center justify-center whitespace-nowrap rounded-full font-display font-bold tracking-[-0.01em] transition-[transform,box-shadow,background-color,filter,color] duration-200 ease-[cubic-bezier(.3,1.4,.6,1)] motion-reduce:transform-none',
-        !keepCase && 'lowercase',
+        'relative inline-flex select-none items-center justify-center whitespace-nowrap rounded-full font-display font-semibold tracking-[-0.01em] transition-[transform,box-shadow,background-color,filter,color] duration-200 ease-[cubic-bezier(.3,1.4,.6,1)] motion-reduce:transform-none',
         'disabled:pointer-events-none',
         disabled && !loading && 'opacity-40 shadow-none saturate-0',
         VARIANTS[variant],
@@ -103,51 +98,29 @@ export function SectionTitle({ children, action, icon }: { children: ReactNode; 
   );
 }
 
-/** Page header painted straight onto the world: a big friendly title, an optional art badge, actions,
- *  and a mascot peeking over the top edge of the first panel below, holding something that fits the page. */
-export function PageHeader({ title, subtitle, art, actions, className, mascot }: { title: ReactNode; subtitle?: ReactNode; art?: ReactNode; actions?: ReactNode; className?: string; mascot?: CameoSpec }) {
-  const clip = useId().replace(/:/g, '');
+/** Page header painted straight onto the world: a clear title, an optional one-line subtitle and actions. */
+export function PageHeader({ title, subtitle, actions, className }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; className?: string }) {
   return (
-    // No container: the landing's ink title with a honey drop and a cream contour, so it reads on any sky.
-    // Fewer boxes, more world.
     <header className={cn('relative isolate mb-6 flex flex-wrap items-end gap-x-4 gap-y-3 px-1 pt-2', className)}>
-      {art && <div className="relative hidden h-12 w-12 shrink-0 place-items-center rounded-tile bg-card shadow-[0_0_0_var(--sl-line)_var(--sl-outline),var(--sl-drop-sm)] sm:grid">{art}</div>}
-      <div className="relative min-w-0 flex-1 max-sm:basis-[calc(100%-4.5rem)] sm:min-w-[18rem]">
-        <h1 className="sl-world-title text-left text-display leading-none md:text-hero">{title}</h1>
-        {subtitle && <p className="sl-world-sub mt-1.5 max-w-2xl text-small leading-snug">{subtitle}</p>}
+      <div className="relative min-w-0 flex-1 sm:min-w-[18rem]">
+        <h1 className="sl-world-title text-left text-display md:text-[2rem]">{title}</h1>
+        {subtitle && <p className="sl-world-sub mt-1.5 max-w-2xl text-small">{subtitle}</p>}
       </div>
-      {mascot && (
-        // The svg's sign edge (y = EDGE) lines up with the top of the panel below (header margin = 1.5rem);
-        // the body under the edge is clipped away so it reads as standing behind that panel.
-        <div className="pointer-events-none relative hidden w-[118px] self-stretch sm:block md:w-[145px]" aria-hidden>
-          <svg viewBox="-120 -235 240 165" className="sl-inked absolute bottom-[calc(-1.5rem-8px)] right-0 h-[76px] overflow-visible md:bottom-[calc(-1.5rem-11px)] md:h-[100px]">
-            <defs>
-              <clipPath id={clip}>
-                <rect x={-140} y={-260} width={280} height={260 + EDGE} />
-              </clipPath>
-            </defs>
-            <g clipPath={`url(#${clip})`}>
-              <CameoBack spec={mascot} />
-            </g>
-            <CameoFront spec={mascot} />
-          </svg>
-        </div>
-      )}
       {actions && <div className="relative flex flex-wrap gap-2">{actions}</div>}
     </header>
   );
 }
 
 /* ───────── Form fields ─────────
- * Cream wells with a soft ink hairline; focus draws the full ink outline (the same line as a selected tab).
- * States: hover darkens the hairline · focus ink outline + halo · aria-invalid tomato · disabled faded.
+ * Paper fields with a hairline; focus turns the line forest with a soft halo.
+ * States: hover darkens the hairline · focus forest line + halo · aria-invalid red · disabled faded.
  */
 export function Field({ label, hint, error, children, className }: { label: string; hint?: string; error?: string | null; children: (id: string, describedBy?: string) => ReactNode; className?: string }) {
   const id = useId();
   const msg = `${id}-msg`;
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-sm font-bold">
+      <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
       {children(id, hint || error ? msg : undefined)}
@@ -157,7 +130,7 @@ export function Field({ label, hint, error, children, className }: { label: stri
         </p>
       )}
       {error && (
-        <p id={msg} className="text-xs font-bold text-danger" role="alert">
+        <p id={msg} className="text-xs font-medium text-danger" role="alert">
           {error}
         </p>
       )}
@@ -165,10 +138,10 @@ export function Field({ label, hint, error, children, className }: { label: stri
   );
 }
 const inputCls = cn(
-  'w-full rounded-[0.9rem] bg-card2 px-4 py-2.5 text-ink placeholder:text-muted/70 outline-none focus-visible:outline-none',
-  'shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--sl-ink)_14%,transparent)] hover:shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--sl-ink)_28%,transparent)]',
-  'focus:bg-card focus:shadow-[inset_0_0_0_1.5px_var(--sl-ink),0_0_0_4px_color-mix(in_srgb,var(--sl-ink)_8%,transparent)]',
-  'aria-[invalid=true]:shadow-[inset_0_0_0_1.5px_var(--sl-danger)] disabled:cursor-not-allowed disabled:opacity-50',
+  'w-full rounded-control bg-card px-3.5 py-2 text-[0.9375rem] text-ink placeholder:text-muted/70 outline-none focus-visible:outline-none',
+  'shadow-[inset_0_0_0_1px_var(--sl-border)] hover:shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--sl-text)_22%,transparent)]',
+  'focus:shadow-[inset_0_0_0_1px_var(--sl-accent),0_0_0_3px_var(--sl-accent-soft)]',
+  'aria-[invalid=true]:shadow-[inset_0_0_0_1px_var(--sl-danger)] disabled:cursor-not-allowed disabled:opacity-50',
   'transition-[box-shadow,background-color] duration-150',
 );
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
@@ -177,16 +150,16 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...p }, ref) {
   return <textarea ref={ref} className={cn(inputCls, 'min-h-24 resize-y', className)} {...p} />;
 });
-const CHEVRON = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d2320' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")";
+const CHEVRON = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23676e68' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")";
 export function Select({ className, style, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cn(inputCls, 'sl-select cursor-pointer appearance-none bg-[length:14px] bg-[position:right_0.9rem_center] bg-no-repeat pr-9 font-semibold', className)} style={{ backgroundImage: CHEVRON, ...style }} {...p} />;
+  return <select className={cn(inputCls, 'sl-select cursor-pointer appearance-none bg-[length:14px] bg-[position:right_0.8rem_center] bg-no-repeat pr-9', className)} style={{ backgroundImage: CHEVRON, ...style }} {...p} />;
 }
 
 /** Search box: magnifier, clear button, Escape clears. */
 export const SearchField = forwardRef<HTMLInputElement, Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> & { value: string; onChange: (v: string) => void; label: string }>(function SearchField({ value, onChange, label, className, placeholder, ...p }, ref) {
   return (
     <div className={cn('relative', className)}>
-      <Search size={16} strokeWidth={2.5} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+      <Search size={16} strokeWidth={1.75} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
       <input
         ref={ref}
         type="search"
@@ -200,12 +173,12 @@ export const SearchField = forwardRef<HTMLInputElement, Omit<InputHTMLAttributes
             onChange('');
           }
         }}
-        className={cn(inputCls, 'rounded-full pl-10 pr-10 [&::-webkit-search-cancel-button]:hidden')}
+        className={cn(inputCls, 'pl-10 pr-10 [&::-webkit-search-cancel-button]:hidden')}
         {...p}
       />
       {value && (
-        <button type="button" aria-label="Clear search" onClick={() => onChange('')} className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-muted transition-colors hover:bg-inkfill hover:text-on-ink">
-          <X size={14} strokeWidth={2.75} />
+        <button type="button" aria-label="Clear search" onClick={() => onChange('')} className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-muted transition-colors hover:bg-ink/[0.08] hover:text-ink">
+          <X size={14} strokeWidth={2} />
         </button>
       )}
     </div>
@@ -219,7 +192,7 @@ export function Toggle({ checked, onChange, label, description, disabled }: { ch
   return (
     <div className={cn('flex items-center justify-between gap-4 py-2', disabled && 'opacity-50')}>
       <div>
-        <label htmlFor={id} className="font-bold">
+        <label htmlFor={id} className="font-medium">
           {label}
         </label>
         {description && <p className="text-sm text-muted">{description}</p>}
@@ -230,9 +203,9 @@ export function Toggle({ checked, onChange, label, description, disabled }: { ch
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={cn('group relative flex h-8 w-14 shrink-0 items-center rounded-full p-1 transition-colors duration-200', checked ? 'justify-end bg-inkfill' : 'justify-start bg-ink/[0.13] hover:bg-ink/20')}
+        className={cn('group relative flex h-8 w-14 shrink-0 items-center rounded-full p-1 transition-colors duration-200', checked ? 'justify-end bg-accent' : 'justify-start bg-ink/[0.13] hover:bg-ink/20')}
       >
-        <motion.span layout transition={tr(reduced, SPRING.snappy)} className={cn('block h-6 w-6 rounded-full shadow-[0_2px_4px_rgba(20,26,22,.25)] transition-[width] duration-150 group-active:w-7', checked ? 'bg-on-ink' : 'bg-white')} />
+        <motion.span layout transition={tr(reduced, SPRING.snappy)} className={cn('block h-5 w-5 rounded-full shadow-[0_1px_3px_rgba(20,26,22,.22)] transition-[width] duration-150 group-active:w-6', 'bg-white')} />
         <span className="sr-only">{checked ? 'On' : 'Off'}</span>
       </button>
     </div>
@@ -244,7 +217,7 @@ export function Checkbox({ checked, onChange, label, description, disabled, clas
   const reduced = useReducedMotion();
   const box = size === 'sm' ? 'h-4 w-4 rounded-[5px]' : 'h-5 w-5 rounded-[6px]';
   return (
-    <label className={cn('group inline-flex cursor-pointer items-start gap-2.5 text-sm font-semibold', disabled && 'cursor-not-allowed opacity-50', className)}>
+    <label className={cn('group inline-flex cursor-pointer items-start gap-2.5 text-sm font-medium', disabled && 'cursor-not-allowed opacity-50', className)}>
       <span className="relative mt-0.5 grid shrink-0 place-items-center">
         <input type="checkbox" className="peer absolute inset-0 m-0 cursor-[inherit] opacity-0" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
         <span
@@ -252,11 +225,11 @@ export function Checkbox({ checked, onChange, label, description, disabled, clas
           className={cn(
             box,
             'grid place-items-center transition-[background-color,box-shadow,transform] duration-150 group-active:scale-90 peer-focus-visible:outline peer-focus-visible:outline-[2.5px] peer-focus-visible:outline-offset-[3px] peer-focus-visible:outline-inkfill',
-            checked ? 'bg-inkfill text-on-ink' : 'bg-card shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--sl-ink)_40%,transparent)] group-hover:shadow-[inset_0_0_0_1.5px_var(--sl-ink)]',
+            checked ? 'bg-accent text-on-ink' : 'bg-card shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--sl-text)_30%,transparent)] group-hover:shadow-[inset_0_0_0_1px_var(--sl-accent)]',
           )}
         >
           <svg viewBox="0 0 16 16" className="h-[80%] w-[80%]" fill="none">
-            <motion.path d="M3.5 8.5 6.6 11.4 12.5 4.8" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" initial={false} animate={{ pathLength: checked ? 1 : 0, opacity: checked ? 1 : 0 }} transition={reduced ? REDUCED : { duration: 0.22, ease: EASE.out }} />
+            <motion.path d="M3.5 8.5 6.6 11.4 12.5 4.8" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" initial={false} animate={{ pathLength: checked ? 1 : 0, opacity: checked ? 1 : 0 }} transition={reduced ? REDUCED : { duration: 0.22, ease: EASE.out }} />
           </svg>
         </span>
       </span>
@@ -294,16 +267,16 @@ const TONES: Record<Tone, string> = {
   butter: 'bg-butter',
   danger: 'bg-danger/15 text-danger',
   ink: 'bg-inkfill text-on-ink',
-  orange: 'bg-pop-orange text-[#1d2320]',
-  peri: 'bg-pop-peri text-[#1d2320]',
+  orange: 'bg-peach',
+  peri: 'bg-lav',
 };
 export function Pill({ children, className, tone = 'neutral' }: { children: ReactNode; className?: string; tone?: Tone }) {
-  return <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold', TONES[tone], className)}>{children}</span>;
+  return <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium', TONES[tone], className)}>{children}</span>;
 }
 
 /**
- * Tabs: plain heavy lowercase words; the selected one wears the tilted ink outline that slides
- * between tabs (the reference site's nav). Arrow keys / Home / End move selection (roving tabindex).
+ * Tabs: plain words; the selected one sits on a soft filled pill that slides between tabs.
+ * Arrow keys / Home / End move selection (roving tabindex).
  */
 export function Tabs<T extends string>({ value, onChange, tabs, className, label }: { value: T; onChange: (v: T) => void; tabs: Array<{ id: T; label: ReactNode }>; className?: string; label: string }) {
   const group = useId();
@@ -317,7 +290,7 @@ export function Tabs<T extends string>({ value, onChange, tabs, className, label
   };
   const KEYS: Record<string, (i: number) => number> = { ArrowRight: (i) => i + 1, ArrowDown: (i) => i + 1, ArrowLeft: (i) => i - 1, ArrowUp: (i) => i - 1, Home: () => 0, End: () => tabs.length - 1 };
   return (
-    <div role="tablist" aria-label={label} className={cn('inline-flex flex-wrap items-center gap-0.5 rounded-full p-1', className)}>
+    <div role="tablist" aria-label={label} className={cn('inline-flex flex-wrap items-center gap-0.5 rounded-[calc(var(--sl-r-control)+4px)] p-1', className)}>
       {tabs.map((t, i) => {
         const on = value === t.id;
         return (
@@ -336,9 +309,9 @@ export function Tabs<T extends string>({ value, onChange, tabs, className, label
               e.preventDefault();
               move(k(i));
             }}
-            className={cn('sl-label relative shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm transition-colors duration-200', on ? 'text-ink' : 'text-muted hover:text-ink')}
+            className={cn('sl-label relative isolate shrink-0 whitespace-nowrap rounded-control px-3 py-1.5 text-sm transition-colors duration-200', on ? 'text-accent-ink' : 'text-muted hover:text-ink')}
           >
-            {on && <motion.span layoutId={`tab-${group}`} className="sl-select-mark" style={{ rotate: -2.5 }} transition={tr(reduced, SPRING.settle)} />}
+            {on && <motion.span layoutId={`tab-${group}`} className="sl-select-mark" transition={tr(reduced, SPRING.settle)} />}
             <span className="relative">{t.label}</span>
           </button>
         );
@@ -406,7 +379,7 @@ function ModalBody({ onClose, title, children, wide, footer, hero }: ModalProps)
       initial="hidden"
       animate="shown"
       exit="gone"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#1d2320]/45 p-3 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#1b201d]/35 p-3 sm:items-center"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <motion.div
@@ -415,14 +388,14 @@ function ModalBody({ onClose, title, children, wide, footer, hero }: ModalProps)
         aria-modal="true"
         aria-labelledby={titleId}
         variants={sheet(reduced)}
-        className={cn('relative max-h-[90vh] w-full overflow-auto rounded-sheet bg-bg p-6 shadow-[0_30px_70px_-30px_rgba(20,26,22,.55)] sl-scroll', wide ? 'max-w-3xl' : 'max-w-md', hero && 'overflow-x-hidden pt-0')}
+        className={cn('relative max-h-[90vh] w-full overflow-auto rounded-sheet bg-card p-6 shadow-[0_0_0_1px_var(--sl-outline),0_30px_70px_-30px_rgba(20,26,22,.45)] sl-scroll', wide ? 'max-w-3xl' : 'max-w-md', hero && 'overflow-x-hidden pt-0')}
       >
         <div className={cn('flex items-start justify-between gap-4', hero ? 'absolute right-4 top-4 z-10' : 'mb-4')}>
           <h2 id={titleId} className={cn('text-title leading-tight', hero && 'sr-only')}>
             {title}
           </h2>
-          <button data-close onClick={onClose} aria-label="Close dialog" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink transition-[background-color,color,transform] duration-150 hover:rotate-90 hover:bg-inkfill hover:text-on-ink active:scale-90 motion-reduce:hover:rotate-0">
-            <X size={18} strokeWidth={2.5} />
+          <button data-close onClick={onClose} aria-label="Close dialog" className="grid h-8 w-8 shrink-0 place-items-center rounded-control text-muted transition-[background-color,color] duration-150 hover:bg-ink/[0.07] hover:text-ink">
+            <X size={18} strokeWidth={1.75} />
           </button>
         </div>
         {children}
@@ -462,11 +435,11 @@ export function Confirm({ open, onClose, onConfirm, title, body, confirmLabel = 
 
 /* ───────── Progress ───────── */
 export function ProgressBar({ value, className, tone = 'pink', label }: { value: number; className?: string; tone?: 'pink' | 'sage' | 'lav' | 'butter' | 'ink'; label: string }) {
-  const tones = { pink: 'bg-brand', sage: 'bg-brand', lav: 'bg-[var(--sl-lav-strong)]', butter: 'bg-[var(--sl-yellow-strong)]', ink: 'bg-inkfill' };
+  const tones = { pink: 'bg-accent', sage: 'bg-brand', lav: 'bg-[var(--sl-lav-strong)]', butter: 'bg-[var(--sl-honey)]', ink: 'bg-inkfill' };
   const pct = Math.max(0, Math.min(1, value)) * 100;
   return (
-    <div className={cn('h-2.5 w-full overflow-hidden rounded-full bg-ink/[0.08]', className)} role="progressbar" aria-label={label} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-      <div className={cn('h-full min-w-[10px] rounded-full transition-[width] duration-700 ease-[cubic-bezier(.3,1.2,.5,1)]', tones[tone], pct === 0 && 'opacity-0')} style={{ width: `${pct}%` }} />
+    <div className={cn('h-2 w-full overflow-hidden rounded-full bg-ink/[0.07]', className)} role="progressbar" aria-label={label} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+      <div className={cn('h-full min-w-[10px] rounded-full transition-[width] duration-700 ease-[cubic-bezier(.2,.8,.3,1)]', tones[tone], pct === 0 && 'opacity-0')} style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -514,9 +487,9 @@ export function SproutArt({ size = 96 }: { size?: number }) {
 
 export function Spinner({ label = 'Loading' }: { label?: string }) {
   return (
-    <div role="status" className="flex flex-col items-center gap-2 text-muted">
-      <LoadingCritter />
-      <span className="text-sm">{label}…</span>
+    <div role="status" className="grid place-items-center py-2">
+      <PandaBadge size={48} />
+      <span className="sr-only">{label}</span>
     </div>
   );
 }

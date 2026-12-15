@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { ShieldCheck } from 'lucide-react';
 import { NavIcon } from '@/components/illustrations';
 import { CloudGate } from '@/features/social/CloudGate';
 import { moderation } from '@/services/social';
@@ -10,8 +9,7 @@ import { Button, Card, EmptyState, Input, PageHeader, Pill, SectionTitle, Spinne
 export default function ModerationPage() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
-      <PageHeader mascot={{ who: 'panda', prop: 'shield' }}
-        art={<ShieldCheck size={36} className="text-leaf" />}
+      <PageHeader
         title="Moderation"
         subtitle="Human review of reports — thank you for keeping the town kind."
       />

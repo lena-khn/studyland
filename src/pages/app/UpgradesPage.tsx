@@ -41,8 +41,6 @@ export default function UpgradesPage() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5">
       <PageHeader
-        mascot={{ who: 'llama', prop: 'gear' }}
-        art={<Hammer size={26} className="text-[#b98458]" />}
         title="Construction Office"
         subtitle="Unlock new storeys and restyle the outside of your house. New land is bought block by block in Build mode."
         actions={

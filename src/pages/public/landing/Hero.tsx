@@ -100,7 +100,7 @@ export function Hero({ start, ready }: { start: string; ready: boolean }) {
   // too narrow for the side: print it on the paper above the dome when the nav leaves room,
   // so it never lands on the cast (last resort: above the buttons)
   const topSub = !portrait && !sideSub && dome.y - dome.r >= 150;
-  const fs = portrait ? Math.min(w * 0.118, dome.r * 0.24) : dome.r * 0.168;
+  const fs = portrait ? Math.min(w * 0.092, dome.r * 0.19) : dome.r * 0.128;
   const titleTop = portrait ? dome.y - dome.r * 0.76 : dome.y - dome.r * 0.86;
   // phones: lift and enlarge the world so the cast fills the window under the
   // title instead of huddling at the bottom of a tall sky. Tablets in portrait already show the
@@ -299,14 +299,13 @@ export function Hero({ start, ready }: { start: string; ready: boolean }) {
           {/* the headline, lettered into the sky (in front of the hills, behind the panda) */}
           <div data-out="title" className="absolute inset-0">
             <div data-fx="layer" data-depth={1} className="pointer-events-none absolute inset-x-0 px-4 text-center" style={{ top: titleTop }}>
-              <h1 data-title className="lw-title lw-hero-title mx-auto font-display font-semibold" style={{ fontSize: fs }}>
-                <span className="block">Build your{' '}</span>
-                <span className="block">dream world{' '}</span>
-                <span className="lw-title-gold block">by studying.</span>
+              <h1 data-title className="lw-title-ink lw-halo lw-hero-title mx-auto font-display" style={{ fontSize: fs }}>
+                <span className="block">A world that grows{' '}</span>
+                <span className="block">with your focus.</span>
               </h1>
               {portrait && (
-                <p data-sub className="lw-halo mx-auto mt-5 max-w-[15rem] font-display sm:mt-3 sm:max-w-none text-[1.05rem] font-semibold leading-snug text-[#1d2a24]">
-                  Every minute you focus earns something for your home.
+                <p data-sub className="lw-halo mx-auto mt-5 max-w-[17rem] text-[1rem] leading-relaxed text-[#303832] sm:mt-3 sm:max-w-none">
+                  Study alongside friends and build a space of your own.
                 </p>
               )}
             </div>
@@ -357,7 +356,7 @@ export function Hero({ start, ready }: { start: string; ready: boolean }) {
                   <Bush x={narrow ? 470 : 260} y={930} s={2.2} flowers={PAL.pink} />
                   <Bush x={narrow ? 1130 : 1340} y={930} s={2.4} flowers={PAL.gold} />
                   <g data-side="l">
-                    <Kid x={kidX} y={938} s={narrow ? 4.2 : 4.9} cfg={FRIENDS.you} pose="cheer" facing="right" />
+                    <Kid x={kidX} y={938} s={narrow ? 3.4 : 3.9} cfg={FRIENDS.you} pose="cheer" facing="right" />
                   </g>
                   <g data-side="r">
                     <LlamaG x={llamaX} y={940} s={narrow ? 0.95 : 1.1} mood="cheer" flip />
@@ -404,7 +403,7 @@ export function Hero({ start, ready }: { start: string; ready: boolean }) {
                   y={y as number}
                   s={s as number}
                   bumps={[[130, 64], [170, 96], [190, 112], [150, 78]]}
-                  tone={c === PAL.pink ? '#ffc6db' : (c as string)}
+                  tone={c === PAL.pink ? '#efdde0' : (c as string)}
                   shade={c === '#fff' ? '#dcecf7' : '#f7a9c7'}
                 />
               </g>
@@ -439,25 +438,25 @@ export function Hero({ start, ready }: { start: string; ready: boolean }) {
         {topSub && (
           <p
             data-sub
-            className="pointer-events-none absolute inset-x-0 mx-auto max-w-[24rem] px-5 text-center font-display text-[1.05rem] font-semibold leading-snug text-[#1d2a24]"
+            className="lw-halo pointer-events-none absolute inset-x-0 mx-auto max-w-[24rem] px-5 text-center text-[1rem] leading-relaxed text-[#303832]"
             style={{ bottom: h - (dome.y - dome.r) + 14 }}
           >
-            Every minute you focus earns you rewards. Build your home, adopt adorable companions and study alongside your friends.
+            Study alongside friends, build your own space and turn everyday focus sessions into something meaningful.
           </p>
         )}
         {sideSub && (
           <p
             data-sub
-            className="pointer-events-none absolute font-display font-semibold leading-snug text-[#1d2a24]"
-            style={{ left: Math.max(24, w * 0.035), bottom: h - (dome.y - dome.r * 0.36), width: Math.min(300, sideW), fontSize: sideW < 200 ? '1rem' : 'clamp(1.05rem, 1.35vw, 1.3rem)' }}
+            className="lw-halo pointer-events-none absolute leading-relaxed text-[#303832]"
+            style={{ left: Math.max(24, w * 0.035), bottom: h - (dome.y - dome.r * 0.36), width: Math.min(300, sideW), fontSize: sideW < 200 ? '0.95rem' : 'clamp(1rem, 1.15vw, 1.125rem)' }}
           >
-            Every minute you focus earns you rewards. Build your home, adopt adorable companions and study alongside your friends.
+            Study alongside friends, build your own space and turn everyday focus sessions into something meaningful.
           </p>
         )}
         <div className="pointer-events-none absolute inset-x-0 flex flex-col items-center px-5 text-center" style={cta}>
           {!portrait && !sideSub && !topSub && (
-            <p data-sub className="lw-halo mb-3 max-w-[22rem] font-display text-[1.05rem] font-semibold leading-snug text-[#1d2a24]">
-              Every minute you focus earns you rewards. Build your home, adopt adorable companions and study alongside your friends.
+            <p data-sub className="lw-halo mb-4 max-w-[24rem] text-[1rem] leading-relaxed text-[#303832]">
+              Study alongside friends, build your own space and turn everyday focus sessions into something meaningful.
             </p>
           )}
           <div className="pointer-events-auto flex items-center justify-center gap-3">
@@ -465,27 +464,27 @@ export function Hero({ start, ready }: { start: string; ready: boolean }) {
                 transform transition, and GSAP reading a mid-transition transform could
                 leave a button stuck at its small "from" size */}
             <span data-cta className="flex">
-              <Link to={start} className="lw-btn lw-btn-primary lw-btn-glow">
+              <Link to={start} className="lw-btn lw-btn-primary">
                 Start studying for free
               </Link>
             </span>
             <span data-cta className="hidden sm:flex">
-              <a href="#demo" className="lw-btn lw-btn-ghost">
-                See how it works
+              <a href="#land" className="lw-btn lw-btn-ghost">
+                Explore StudyLand
               </a>
             </span>
           </div>
-          <a data-sub href="#demo" className="lw-halo pointer-events-auto mt-3 px-3 py-1 font-display text-[1.05rem] font-bold text-[#1d2a24] underline underline-offset-4 sm:hidden">
-            See how it works
+          <a data-sub href="#land" className="lw-halo pointer-events-auto mt-3 px-3 py-1 text-[0.95rem] font-medium text-[#303832] underline underline-offset-4 sm:hidden">
+            Explore StudyLand
           </a>
-          <p data-sub className="lw-halo mt-1 font-display text-[0.95rem] sm:mt-3 font-semibold text-[#1d2a24]">
+          <p data-sub className="lw-halo mt-1 text-[0.875rem] text-[#4f5852] sm:mt-3">
             Free forever · No credit card required
           </p>
         </div>
 
         {/* scroll cue, bottom left like a page corner */}
         {!reduced && (
-          <a data-cue href="#land" className="lw-cue pointer-events-auto absolute bottom-6 left-6 hidden items-center gap-2 font-display text-sm font-semibold lowercase text-[#1d2a24] md:flex" aria-label="Scroll to chapter one">
+          <a data-cue href="#land" className="lw-cue pointer-events-auto absolute bottom-6 left-6 hidden items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-[#4f5852] md:flex" aria-label="Scroll to chapter one">
             <span className="lw-cue-line" aria-hidden />
             scroll
           </a>

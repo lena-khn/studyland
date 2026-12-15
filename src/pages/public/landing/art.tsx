@@ -16,31 +16,31 @@ import { Llama, Panda, type LlamaMood, type PandaMood } from '@/world/mascots';
 import { spriteMeta, spriteUrl, type SpriteName } from '@/assets/sprites';
 
 export const PAL = {
-  skyHaze: '#cfeefc',
-  farHill: '#a6dd84',
-  farHillShade: '#93d074',
-  midHill: '#7fcd5c',
-  midHillShade: '#6dbf4d',
-  nearHill: '#5fbb45',
-  nearHillShade: '#4ea83a',
-  grassLight: '#b8e98e',
-  deep: '#3f9636',
-  path: '#f6e2b3',
-  pathEdge: '#e8c98c',
-  water: '#4fc0ee',
-  waterLight: '#a9e6fa',
-  waterDeep: '#2fa3d8',
-  cream: '#fff7e6',
-  gold: '#ffc93c',
-  goldDeep: '#f0a92a',
-  coral: '#ff6f61',
-  pink: '#ff9cc2',
-  lavender: '#b49cf6',
-  wood: '#b9784c',
-  woodLight: '#d89a66',
-  woodDeep: '#8f5634',
-  ink: '#2f3b35',
-  trunk: '#9a6542',
+  skyHaze: '#dde8ec',
+  farHill: '#bfcfae',
+  farHillShade: '#b0c2a0',
+  midHill: '#a8bf98',
+  midHillShade: '#98b089',
+  nearHill: '#8daa7f',
+  nearHillShade: '#7d9a70',
+  grassLight: '#d2dfc3',
+  deep: '#5f7f5a',
+  path: '#efe4ca',
+  pathEdge: '#dccca7',
+  water: '#94bccb',
+  waterLight: '#c9dfe6',
+  waterDeep: '#729fb2',
+  cream: '#faf5ea',
+  gold: '#ecc877',
+  goldDeep: '#d2a656',
+  coral: '#d78a75',
+  pink: '#e3b6c1',
+  lavender: '#bdb3da',
+  wood: '#a9765a',
+  woodLight: '#c79878',
+  woodDeep: '#80553d',
+  ink: '#303832',
+  trunk: '#8d6650',
 };
 
 /* ───────── terrain ───────── */
@@ -75,11 +75,11 @@ export function HillBand({ base, waves, fill, shade, lip, className, style }: { 
 
 type TreeKind = 'round' | 'tall' | 'blossom' | 'fruit' | 'pine';
 const TREE: Record<TreeKind, { a: string; b: string; c: string }> = {
-  round: { a: '#5cbf4a', b: '#86d966', c: '#45a63c' },
-  tall: { a: '#4fb359', b: '#7bd07a', c: '#3c9a4a' },
-  blossom: { a: '#ff9cc2', b: '#ffc4da', c: '#f27aa8' },
-  fruit: { a: '#56bb48', b: '#86d966', c: '#41a23a' },
-  pine: { a: '#3fa65a', b: '#62c070', c: '#2f8a4a' },
+  round: { a: '#7f9f72', b: '#9db78f', c: '#6a8a5f' },
+  tall: { a: '#6f9470', b: '#8eae8c', c: '#5b7f5d' },
+  blossom: { a: '#e2b3bd', b: '#efcfd5', c: '#cf96a3' },
+  fruit: { a: '#7c9d6d', b: '#9cb88d', c: '#66875a' },
+  pine: { a: '#5e866a', b: '#7a9f84', c: '#4b7058' },
 };
 
 /** Rounded storybook tree. Canopy sways (CSS) and bends from the pointer (field). */
@@ -307,18 +307,18 @@ export function Sparkle({ x, y, s = 1, color = '#fff', className, style }: { x: 
 /* ───────── characters (wrappers around the app's own character system) ───────── */
 
 export const FRIENDS: Record<string, AvatarConfig> = {
-  you: { ...DEFAULT_AVATAR, hair: 'bob', hairColor: '#5b4036', outfit: 'hoodie', outfitColor: '#ffd86b', accessory: 'none', expression: 'smile', bottom: 'pants', bottomColor: '#6f86b3' },
-  mina: { ...DEFAULT_AVATAR, skin: '#c98e66', hair: 'puffs', hairColor: '#2f2626', outfit: 'overalls', outfitColor: '#9ed8f7', expression: 'grin' },
-  theo: { ...DEFAULT_AVATAR, skin: '#ffe3cf', hair: 'short', hairColor: '#c98b5a', outfit: 'sweater', outfitColor: '#8fd18a', glasses: 'round', expression: 'calm' },
-  sana: { ...DEFAULT_AVATAR, skin: '#e4b08a', hair: 'buns', hairColor: '#9d86d6', outfit: 'dress', outfitColor: '#f5b9cc', accessory: 'bow', expression: 'joy' },
-  kai: { ...DEFAULT_AVATAR, skin: '#9c6a4b', hair: 'curly', hairColor: '#2f2626', outfit: 'cardigan', outfitColor: '#c6b3f2', hat: 'beanie', hatColor: '#f4735d', expression: 'smile' },
+  you: { ...DEFAULT_AVATAR, skin: '#f2d5c0', hair: 'wavy', hairColor: '#4a3329', outfit: 'sweater', outfitColor: '#aec7d4', accessory: 'none', expression: 'smile', bottom: 'skirt', bottomColor: '#c9b896', shoes: 'loafers', bag: 'tote', bagColor: '#e7dac2' },
+  mina: { ...DEFAULT_AVATAR, skin: '#c98e66', hair: 'hijab', hairColor: '#c7a59b', outfit: 'denim', outfitColor: '#7f97ad', bottom: 'skirt', bottomColor: '#ebe3d3', shoes: 'sneakers', bag: 'backpack', bagColor: '#a87b57', expression: 'grin' },
+  theo: { ...DEFAULT_AVATAR, skin: '#9c6a4b', hair: 'curtain', hairColor: '#2b2422', outfit: 'cardigan', outfitColor: '#d8cab0', bottom: 'wide', bottomColor: '#4b504c', shoes: 'loafers', glasses: 'round', expression: 'calm' },
+  sana: { ...DEFAULT_AVATAR, skin: '#e4b08a', hair: 'buns', hairColor: '#6b4a35', outfit: 'varsity', outfitColor: '#6e7d5c', bottom: 'wide', bottomColor: '#ebe3d3', shoes: 'sneakers', expression: 'joy' },
+  kai: { ...DEFAULT_AVATAR, skin: '#e4b08a', hair: 'messy', hairColor: '#2b2422', outfit: 'hoodie', outfitColor: '#9fb39a', bottom: 'cargo', bottomColor: '#6e6a5a', shoes: 'sneakers', accessory: 'headphones', expression: 'smile' },
 };
 
-/** One of the app's 2D plush avatars, placed by its feet. `look` makes it glance at the pointer. */
+/** One of the app's avatars, placed by its feet. `look` makes it glance at the pointer. */
 export function Kid({ x, y, s = 2, cfg = FRIENDS.you, pose = 'stand', facing, look = true, className, innerClass, children }: { x: number; y: number; s?: number; cfg?: AvatarConfig; pose?: Pose; facing?: 'left' | 'right'; look?: boolean; className?: string; innerClass?: string; children?: ReactNode }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`} className={className}>
-      <ellipse cx={0} cy={4} rx={15} ry={3.5} fill="#1d3a20" opacity={0.18} />
+      <ellipse cx={0} cy={1.5} rx={11} ry={2.6} fill="#1d3a20" opacity={0.16} />
       <g data-fx={look ? 'look' : undefined} data-r={600} className={innerClass}>
         <Avatar cfg={cfg} pose={pose} facing={facing} />
       </g>

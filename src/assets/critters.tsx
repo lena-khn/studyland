@@ -1,11 +1,10 @@
 /**
  * StudyLand companions — one family, one skeleton.
  *
- * Art direction: the shared plush line (./plush/kit.tsx, same as the avatar
- * and the llama & panda guides): soft fills with one step of shading (a darker
- * copy of each shape sits a few units down-right), clean warm outlines in a
- * deep tone of each fill, a felt sheen, a stitched belly seam, pink cheeks,
- * glossy eyes with two catch-lights, chibi proportions. Every species
+ * Art direction: the shared kit (./plush/kit.tsx), restyled to match the
+ * slice-of-life people: flat muted fills with one step of shading, one warm
+ * charcoal outline, small solid eyes, a faint cheek, chibi proportions (the
+ * animals stay cute; the people are the grown-ups). Every species
  * shares the same body, feet, arms and face layout — only ears, markings,
  * snout, tail and one signature item change — so the whole cast reads as one
  * illustrated universe.
@@ -28,7 +27,7 @@ export type CritterKind =
 export type CritterMood = 'idle' | 'happy' | 'focus' | 'break' | 'sleep' | 'cheer' | 'walk' | 'wake' | 'eat' | 'read' | 'wave' | 'play' | 'cook' | 'garden' | 'build' | 'paint';
 
 const INK = '#3a2b28';
-const CHEEK = '#f79f9c';
+const CHEEK = '#d9947f';
 const WHITE = '#fffdf9';
 
 interface Spec {
@@ -60,6 +59,25 @@ const SPECS: Record<CritterKind, Spec> = {
   star: { base: '#ffd860', shade: '#f3b93b', belly: '#ffe89a', feet: '#ffd860', snack: 'berry' },
   cloud: { base: '#f8fbff', shade: '#dce7f5', belly: '#ffffff', feet: '#f8fbff', snack: 'berry' },
 };
+
+/* Calm the species colours at load: less candy, a touch of warm grey (pandas stay black and white). */
+{
+  const hx = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const out = (a: number[]) => '#' + a.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+  const calmC = (c: string) => {
+    if (!/^#[0-9a-f]{6}$/i.test(c)) return c;
+    const [r, g, b] = hx(c);
+    const l = 0.3 * r + 0.59 * g + 0.11 * b;
+    const d = [r + (l - r) * 0.34, g + (l - g) * 0.34, b + (l - b) * 0.34];
+    return out(d.map((v, i) => v + ([230, 223, 210][i] - v) * 0.08));
+  };
+  for (const s of Object.values(SPECS)) {
+    for (const k of ['base', 'shade', 'belly', 'feet', 'arms', 'inner'] as const) {
+      const v = s[k];
+      if (v) s[k] = calmC(v);
+    }
+  }
+}
 
 /** Shift a hex colour lighter (+) or darker (−). */
 function tone(hex: string, amt: number) {
@@ -174,9 +192,9 @@ function Eye({ x, y, style, r = 1, light = false }: { x: number; y: number; styl
         <g className="m-blink">
           {light ? (
             <>
-              <ellipse cx={x} cy={y} rx={6.4 * r} ry={7.6 * r} fill="#fff" />
-              <circle cx={x + 1 * r} cy={y + 0.5 * r} r={3.6 * r} fill="#2d2b2e" />
-              <circle cx={x + 2.2 * r} cy={y - 1 * r} r={1.2 * r} fill="#fff" />
+              <ellipse cx={x + 0.6 * r} cy={y + 0.4 * r} rx={3.4 * r} ry={4.4 * r} fill="#f4efe6" />
+              <ellipse cx={x + 0.8 * r} cy={y + 0.6 * r} rx={2.4 * r} ry={3.2 * r} fill="#2b2422" />
+              <circle cx={x + 1.6 * r} cy={y - 0.6 * r} r={0.8 * r} fill="#fff" opacity={0.8} />
             </>
           ) : (
             <GlossEye x={x} y={y} s={2.9 * r} ry={2.62} iris="#2b2023" />
@@ -220,8 +238,7 @@ function Mouth({ x, y, style, s = 1 }: { x: number; y: number; style: MouthStyle
     case 'open':
       return (
         <g>
-          <path d={`M${x - 9 * s} ${y - 2} Q${x} ${y + 14 * s} ${x + 9 * s} ${y - 2} Z`} fill="#6b2d33" />
-          <ellipse cx={x} cy={y + 5.5 * s} rx={4.6 * s} ry={2.6 * s} fill="#f48a95" />
+          <path d={`M${x - 7 * s} ${y - 2} Q${x} ${y + 10 * s} ${x + 7 * s} ${y - 2} Z`} fill="#7a463c" />
         </g>
       );
     case 'smile':
@@ -229,12 +246,12 @@ function Mouth({ x, y, style, s = 1 }: { x: number; y: number; style: MouthStyle
     case 'flat':
       return <path d={`M${x - 4 * s} ${y + 1} q${4 * s} ${2 * s} ${8 * s} 0`} stroke={INK} strokeWidth={2.4} fill="none" strokeLinecap="round" />;
     case 'o':
-      return <ellipse cx={x} cy={y + 2} rx={3 * s} ry={3.6 * s} fill="#6b2d33" opacity={0.85} />;
+      return <ellipse cx={x} cy={y + 2} rx={3 * s} ry={3.6 * s} fill="#7a463c" opacity={0.85} />;
     case 'yawn':
       return (
         <g className="c-yawn">
-          <ellipse cx={x} cy={y + 3} rx={6.5 * s} ry={8 * s} fill="#6b2d33" />
-          <ellipse cx={x} cy={y + 7.5 * s} rx={4 * s} ry={2.6 * s} fill="#f48a95" />
+          <ellipse cx={x} cy={y + 3} rx={6.5 * s} ry={8 * s} fill="#7a463c" />
+          <ellipse cx={x} cy={y + 7.5 * s} rx={4 * s} ry={2.6 * s} fill="#c98a80" />
         </g>
       );
     case 'chew':
@@ -251,12 +268,10 @@ function Mouth({ x, y, style, s = 1 }: { x: number; y: number; style: MouthStyle
 function Cheeks({ y, dx = 40, x = -2, r = 1 }: { y: number; dx?: number; x?: number; r?: number }) {
   return (
     <g>
-      <g fill={CHEEK} opacity={0.82}>
+      <g fill={CHEEK} opacity={0.26}>
         <ellipse cx={x - dx} cy={y} rx={9 * r} ry={5.6 * r} />
         <ellipse cx={x + dx} cy={y} rx={9 * r} ry={5.6 * r} />
       </g>
-      <circle cx={x - dx - 3 * r} cy={y - 1.6 * r} r={1.6 * r} fill="#fff" opacity={0.6} />
-      <circle cx={x + dx - 3 * r} cy={y - 1.6 * r} r={1.6 * r} fill="#fff" opacity={0.6} />
     </g>
   );
 }

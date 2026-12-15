@@ -29,10 +29,9 @@ export default function NotificationsPage() {
   const unread = list.filter((n) => !n.read).length;
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
-      <PageHeader mascot={{ who: 'panda', prop: 'letter' }}
+      <PageHeader
         title="Notifications"
-        subtitle={unread ? `${unread} gentle little ${unread === 1 ? 'update' : 'updates'} waiting for you.` : 'Gentle updates only. You choose exactly what you hear about.'}
-        art={<NavIcon name="bell" size={40} />}
+        subtitle={unread ? `${unread} new ${unread === 1 ? 'update' : 'updates'} waiting for you.` : 'Gentle updates only. You choose exactly what you hear about.'}
         actions={
           <>
             <Button variant="secondary" onClick={markAll} disabled={!list.some((n) => !n.read)}>

@@ -323,7 +323,7 @@ export function Tooltip({ content, children, side = 'top', delay = 350 }: { cont
             exit={{ opacity: 0, transition: { duration: DUR.quick / 1.5 } }}
             transition={reduced ? { duration: 0.1 } : { type: 'spring', stiffness: 520, damping: 34 }}
             className={cn(
-              'pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full bg-inkfill px-2.5 py-1 font-display text-xs font-bold lowercase text-on-ink shadow-[0_8px_18px_-10px_rgba(20,26,22,.6)]',
+              'pointer-events-none absolute left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full bg-inkfill px-2.5 py-1 font-display text-xs font-bold  text-on-ink shadow-[0_8px_18px_-10px_rgba(20,26,22,.6)]',
               side === 'top' ? 'bottom-[calc(100%+8px)]' : 'top-[calc(100%+8px)]',
             )}
           >

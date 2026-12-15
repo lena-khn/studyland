@@ -94,7 +94,7 @@ export function CloudGate({ children, feature, compact }: { children: ReactNode;
     return compact ? (
       <p className="text-sm text-muted">You’re offline — {feature.toLowerCase()} will return when you reconnect.</p>
     ) : (
-      <EmptyState art={<SleepyCloud />} title="You’re offline — time for a cozy little break" body={`${feature} needs an internet connection. Your house, timer and tasks still work.`} />
+      <EmptyState art={<SleepyCloud />} title="You’re offline. Your progress is saved on this device." body={`${feature} needs an internet connection. Your house, timer and tasks still work.`} />
     );
   if (!user)
     return compact ? (

@@ -105,12 +105,12 @@ const ALL: Record<Doc, LegalDoc> = { ...DOCS, subscription: SUBSCRIPTION };
 
 /** Page furniture (not policy text): the order in the switcher, a one-line summary, and the panda's pose. */
 const META: Record<Doc, { short: string; lede: string; mood: 'read' | 'wave' | 'happy' | 'focus' }> = {
-  privacy: { short: 'privacy', lede: 'What StudyLand keeps, why, and the choices you have.', mood: 'read' },
-  terms: { short: 'terms', lede: 'The ground rules for using StudyLand and StudyLand Plus.', mood: 'focus' },
-  subscription: { short: 'subscription', lede: 'How StudyLand Plus renews, and how to stop it.', mood: 'read' },
-  refunds: { short: 'refunds', lede: 'Who handles refunds and what happens after one.', mood: 'read' },
-  guidelines: { short: 'guidelines', lede: 'How we look after each other in shared spaces.', mood: 'wave' },
-  about: { short: 'about & contact', lede: 'Why StudyLand exists, and how to reach us.', mood: 'happy' },
+  privacy: { short: 'Privacy', lede: 'What StudyLand keeps, why, and the choices you have.', mood: 'read' },
+  terms: { short: 'Terms', lede: 'The ground rules for using StudyLand and StudyLand Plus.', mood: 'focus' },
+  subscription: { short: 'Subscription', lede: 'How StudyLand Plus renews, and how to stop it.', mood: 'read' },
+  refunds: { short: 'Refunds', lede: 'Who handles refunds and what happens after one.', mood: 'read' },
+  guidelines: { short: 'Guidelines', lede: 'How we look after each other in shared spaces.', mood: 'wave' },
+  about: { short: 'About & contact', lede: 'Why StudyLand exists, and how to reach us.', mood: 'happy' },
 };
 const ORDER: Doc[] = ['privacy', 'terms', 'subscription', 'refunds', 'guidelines', 'about'];
 
@@ -120,19 +120,19 @@ const slug = (h: string) => h.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0
 function HeroArt({ mood }: { mood: (typeof META)[Doc]['mood'] }) {
   return (
     <svg viewBox="-58 -62 116 76" className="sl-inked sl-inked-fine h-auto w-full max-w-[19rem]" aria-hidden>
-      <circle cx={34} cy={-40} r={13} fill="#ffe7a6" />
+      <circle cx={34} cy={-40} r={13} fill="#f3e3b0" />
       {/* a soft rounded mound of grass, like the landing's little islands */}
-      <path d="M-52 6 C-50 -6 -30 -11 -2 -11 C 26 -11 48 -6 52 6 C 40 11 -40 11 -52 6Z" fill="#b9e0a4" />
-      <path d="M-34 -6 q1 -5 3 -7 M-30 -6 q0 -4 -2 -6 M30 -7 q1 -4 3 -6" stroke="#5c9d4f" strokeWidth={1.2} fill="none" strokeLinecap="round" />
+      <path d="M-52 6 C-50 -6 -30 -11 -2 -11 C 26 -11 48 -6 52 6 C 40 11 -40 11 -52 6Z" fill="#c9d8bd" />
+      <path d="M-34 -6 q1 -5 3 -7 M-30 -6 q0 -4 -2 -6 M30 -7 q1 -4 3 -6" stroke="#7d9c72" strokeWidth={1.2} fill="none" strokeLinecap="round" />
       <g transform="translate(-22 -8)">
-        <circle r={2.6} fill="#ff9cc2" />
-        <circle r={1} fill="#ffd23f" />
+        <circle r={2.6} fill="#e9b9a3" />
+        <circle r={1} fill="#f3d889" />
       </g>
       <g transform="translate(36 -7)">
         <circle r={2.2} fill="#fff8ec" />
-        <circle r={0.9} fill="#ffd23f" />
+        <circle r={0.9} fill="#f3d889" />
       </g>
-      <path d="M-22 -40 l1.4 3.4 3.4 1.4 -3.4 1.4 -1.4 3.4 -1.4 -3.4 -3.4 -1.4 3.4 -1.4z" fill="#ffd23f" className="anim-twinkle" />
+      <path d="M-22 -40 l1.4 3.4 3.4 1.4 -3.4 1.4 -1.4 3.4 -1.4 -3.4 -3.4 -1.4 3.4 -1.4z" fill="#f3d889" className="anim-twinkle" />
       <g transform="translate(4 -2) scale(1.3)">
         <Companion kind="panda" mood={mood} />
       </g>
@@ -177,11 +177,11 @@ export default function LegalPage({ doc }: { doc: Doc }) {
             {doc === 'about' ? 'about studyland' : 'the small print'}
           </p>
           <h1 className="sl-display text-[clamp(2.6rem,6vw,4.6rem)]">{d.title}</h1>
-          <p className="mt-5 max-w-xl text-[1.15rem] font-semibold leading-snug text-[#1d2a24]/80">{m.lede}</p>
+          <p className="mt-5 max-w-xl text-[1.125rem] font-medium leading-snug text-[#303832]/80">{m.lede}</p>
           {d.updated && (
             /* a honey sticky note with a strip of tape: the one paper detail on the page */
-            <p className="relative mt-7 inline-block max-w-md -rotate-1 rounded-[6px] bg-[#fbefb8] px-4 pb-3 pt-4 text-sm font-semibold leading-snug text-[#4a3d12] shadow-[0_8px_18px_-12px_rgba(60,45,10,.55)]">
-              <span className="absolute -top-2 left-1/2 h-4 w-16 -translate-x-1/2 rotate-2 rounded-[2px] bg-[#e6d9be]/80" aria-hidden />
+            <p className="relative mt-7 inline-block max-w-md rounded-[8px] bg-[#fbefb8] px-4 pb-3 pt-4 text-sm font-semibold leading-snug text-[#4a3d12] shadow-[0_8px_18px_-12px_rgba(60,45,10,.55)]">
+              <span className="absolute -top-2 left-1/2 h-4 w-16 -translate-x-1/2 rounded-[2px] bg-[#e6d9be]/80" aria-hidden />
               {d.updated}
             </p>
           )}
@@ -201,7 +201,7 @@ export default function LegalPage({ doc }: { doc: Doc }) {
                 <Link
                   to={`/${k}`}
                   aria-current={on ? 'page' : undefined}
-                  className={cn('sl-sticker sl-press px-4 py-1.5 text-[0.95rem] lowercase focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#1d2a24]', on && '!bg-[#ffd23f]')}
+                  className={cn('sl-sticker sl-press px-4 py-1.5 text-[0.95rem] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent', on && '!bg-accent !text-[#faf8f2]')}
                 >
                   {META[k].short}
                 </Link>
@@ -215,12 +215,12 @@ export default function LegalPage({ doc }: { doc: Doc }) {
       <div className="mx-auto mt-8 grid w-full max-w-6xl gap-10 px-4 md:px-7 lg:grid-cols-[14rem_1fr] lg:gap-16">
         <aside className="hidden lg:block">
           <nav aria-label="On this page" className="sticky top-8">
-            <p className="sl-label mb-3 text-sm text-[#1d2a24]/60">on this page</p>
+            <p className="sl-label mb-3 text-sm text-[#303832]/60">On this page</p>
             <ol className="flex flex-col gap-1.5">
               {d.sections.map(([h], i) => (
                 <li key={h}>
-                  <a href={`#${slug(h)}`} className="group flex items-center gap-2.5 rounded-full py-1 pr-2 font-semibold text-[#1d2a24]/75 transition-colors hover:text-[#1d2a24] focus-visible:outline-2 focus-visible:outline-[#1d2a24]">
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-[1.5px] border-[#1d2a24]/25 text-[0.72rem] font-bold transition-colors group-hover:border-[#1d2a24] group-hover:bg-[#1d2a24] group-hover:text-[#fff8ec]">
+                  <a href={`#${slug(h)}`} className="group flex items-center gap-2.5 rounded-full py-1 pr-2 font-semibold text-[#303832]/75 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-line/25 text-[0.72rem] font-bold transition-colors group-hover:border-[#303832] group-hover:bg-[#303832] group-hover:text-[#fff8ec]">
                       {i + 1}
                     </span>
                     {h}
@@ -233,11 +233,11 @@ export default function LegalPage({ doc }: { doc: Doc }) {
 
         <article className="min-w-0 max-w-[44rem]">
           {d.sections.map(([h, ps], i) => (
-            <section key={h} id={slug(h)} className="scroll-mt-6 border-t border-[#1d2a24]/12 py-8 first:border-t-0 first:pt-0">
+            <section key={h} id={slug(h)} className="scroll-mt-6 border-t border-[#303832]/12 py-8 first:border-t-0 first:pt-0">
               <h2 className="flex items-center gap-3 font-display text-[1.6rem] font-bold leading-tight tracking-tight">
                 {/* numbered discs in the brand's green shades, deepening down the page */}
                 <span
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[0.95rem] text-white shadow-[0_0_0_2px_#f6efe3,0_0_0_3.5px_#1d2a24]"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[0.95rem] text-white shadow-[0_0_0_2px_#faf8f2,0_0_0_3px_rgba(48,56,50,.14)]"
                   style={{ background: ['#8daf92', '#6e9a79', '#5b8a67', '#4a7757', '#3a5f45', '#2e5240'][i % 6] }}
                   aria-hidden
                 >
@@ -247,7 +247,7 @@ export default function LegalPage({ doc }: { doc: Doc }) {
               </h2>
               <div className="mt-4 flex flex-col gap-3.5 pl-0 sm:pl-12">
                 {ps.map((p, j) => (
-                  <p key={j} className="text-[1.0625rem] leading-[1.75] text-[#1d2a24]/85 [text-wrap:pretty]">
+                  <p key={j} className="text-[1.0625rem] leading-[1.75] text-[#303832]/85 [text-wrap:pretty]">
                     {p}
                   </p>
                 ))}
@@ -257,13 +257,13 @@ export default function LegalPage({ doc }: { doc: Doc }) {
 
           {/* a gentle way onward (the about page already holds the contact details) */}
           {doc !== 'about' && (
-          <aside className="mt-6 flex flex-col items-start gap-4 rounded-[1.25rem] border-2 border-[#1d2a24] bg-[#fff8ec] p-6 shadow-[3px_4px_0_#1d2a24] sm:flex-row sm:items-center">
+          <aside className="mt-6 flex flex-col items-start gap-4 rounded-[1.25rem] border border-line bg-card p-6 shadow-[var(--sl-drop)] sm:flex-row sm:items-center">
             <LogoMark size={52} face="look" />
             <div className="flex-1">
               <p className="font-display text-xl font-bold">Still have a question?</p>
-              <p className="mt-1 text-[#1d2a24]/75">The about page says how to reach the people who run this StudyLand site.</p>
+              <p className="mt-1 text-[#303832]/75">The about page says how to reach the people who run this StudyLand site.</p>
             </div>
-            <Link to="/about#contact" className="sl-sticker sl-press shrink-0 gap-2 px-5 py-2.5 lowercase focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#1d2a24]">
+            <Link to="/about#contact" className="sl-sticker sl-press shrink-0 gap-2 px-5 py-2.5 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent">
               get in touch <ArrowRight size={18} aria-hidden />
             </Link>
           </aside>

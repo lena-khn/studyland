@@ -56,7 +56,7 @@ export default function CommunityHub() {
         {/* cream fades the picture into the page on the text side */}
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,var(--sl-bg)_16%,color-mix(in_srgb,var(--sl-bg)_70%,transparent)_34%,transparent_50%)] max-md:bg-[linear-gradient(180deg,transparent_150px,var(--sl-bg)_215px)]" />
         <div className={cn('relative flex h-full flex-col px-4 md:px-9', home ? 'justify-end pb-2 pt-[13rem] md:justify-center md:pb-0 md:pt-0 md:[min-height:360px]' : 'justify-center [min-height:132px]')}>
-          <RisingTitle text="Friends" className={cn('sl-display leading-[0.9]', home ? 'text-[3.6rem] md:text-[5.6rem]' : 'text-[2.6rem] md:text-[3.3rem]')} />
+          <RisingTitle text="Friends" className={cn('sl-display leading-[0.9]', home ? 'text-[2.6rem] md:text-[3.5rem]' : 'text-[2.2rem] md:text-[2.75rem]')} />
           {home && (
             <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55, duration: 0.5, ease: [0.2, 0.8, 0.3, 1] }} className="mt-4 max-w-[24rem] text-[1.08rem] font-medium leading-snug text-ink/80">
               Study next to a friend, each at your own desk, on one shared timer.

@@ -167,7 +167,7 @@ export function ChapterCafe() {
             <text ref={clock} y={66} textAnchor="middle" fontFamily="Bricolage Grotesque Variable, Figtree Variable, sans-serif" fontWeight={600} fontSize={78} fill="#fff8ec">
               25:00
             </text>
-            <text y={118} textAnchor="middle" fontFamily="Figtree Variable, sans-serif" fontWeight={800} fontSize={16} fill="#ffd23f">
+            <text y={118} textAnchor="middle" fontFamily="Figtree Variable, sans-serif" fontWeight={800} fontSize={16} fill="#f3d889">
               demo room · illustrated friends
             </text>
           </g>

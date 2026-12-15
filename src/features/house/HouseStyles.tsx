@@ -121,7 +121,7 @@ function Body({ onClose, onDone }: { onClose: () => void; onDone: (msg: string) 
               type="button"
               aria-pressed={style.id === s.id}
               onClick={() => (setStyle(s), setErr(null))}
-              className={cn('relative flex h-full w-full flex-col rounded-tile p-1.5 text-center transition-colors', style.id === s.id ? 'bg-[color-mix(in_srgb,var(--sl-honey)_40%,var(--sl-card))] shadow-[0_0_0_2px_var(--sl-outline)]' : 'bg-bg2 hover:bg-ink/10')}
+              className={cn('relative flex h-full w-full flex-col rounded-tile p-1.5 text-center transition-colors', style.id === s.id ? 'bg-accent-soft shadow-[0_0_0_1.5px_var(--sl-accent)]' : 'bg-bg2 hover:bg-ink/10')}
             >
               <MiniHouse spec={{ exterior: { paint: s.paint, facade: s.facade, roofColor: s.roofColor, decor: s.decor }, roof: s.roof, door: { id: s.door[0], color: s.door[1] }, window: { id: s.window[0], color: s.window[1] } }} className="h-20 w-full" />
               <span className="mt-1 text-[12.5px] font-semibold leading-tight">{s.name}</span>

@@ -6,7 +6,6 @@ import { achievementContext } from '@/features/engine';
 import { useGame } from '@/stores/game';
 import { PageHeader, ProgressBar, ProgressRing, Toggle } from '@/components/ui';
 import { PointCoin } from '@/components/brand';
-import { NavIcon } from '@/components/illustrations';
 import { formatStudyTime, studyProgress } from '@/game/config';
 import { cn, downloadBlob } from '@/lib/utils';
 import { SITE_URL } from '@/services/supabase';
@@ -80,7 +79,7 @@ export default function AchievementsPage() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
-      <PageHeader mascot={{ who: 'panda', prop: 'trophy' }} art={<NavIcon name="achievements" size={40} />} title="Badges" subtitle="Little stars for every step — breaks never reset them." />
+      <PageHeader title="Badges" subtitle="Milestones from your study habits. Breaks never reset them." />
 
       {/* Reflective moment: one big number, your hours studied, and the shelf of things you've earned. */}
       <section className="sl-surface overflow-hidden rounded-sheet" aria-labelledby="shelf-title">
@@ -93,7 +92,7 @@ export default function AchievementsPage() {
             <h2 id="shelf-title" className="text-xl leading-tight">
               Your trophy shelf
             </h2>
-            <p className="text-sm text-muted">{count === 0 ? 'Your first badge is just one focus session away.' : count === ACHIEVEMENTS.length ? 'Every badge collected. What a journey!' : 'A little progress is still progress — look how far you’ve come.'}</p>
+            <p className="text-sm text-muted">{count === 0 ? 'Your first badge is just one focus session away.' : count === ACHIEVEMENTS.length ? 'Every badge collected.' : 'Every session counts. Here’s how far you’ve come.'}</p>
           </div>
           <div className="flex w-full max-w-[19rem] flex-col gap-1.5">
             <span className="flex items-center justify-between font-display text-base font-semibold">

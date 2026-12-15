@@ -182,7 +182,7 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
-      <PageHeader mascot={{ who: 'llama', prop: 'gear' }} title="Settings" subtitle="Make StudyLand feel just right for you." art={<NavIcon name="settings" size={40} />} />
+      <PageHeader title="Settings" subtitle="Appearance, focus, sound and account." />
       <nav aria-label="Settings sections" className="sl-hud sl-noscrollbar sticky top-[3.6rem] z-20 -mt-1 flex gap-1 overflow-x-auto rounded-full p-1 md:top-[4.1rem]">
         {SECTIONS.map(([id, label]) => (
           <a key={id} href={`#${id}`} className="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-extrabold text-muted transition-colors hover:bg-accent-wash hover:text-ink">
@@ -212,7 +212,7 @@ export default function SettingsPage() {
                 onClick={() => s.set({ theme: t.id })}
                 className={cn(
                   'group flex flex-col gap-2 rounded-tile p-3 text-left transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5',
-                  on ? 'bg-card shadow-[0_0_0_var(--sl-line)_var(--sl-outline),0_0_0_5px_var(--sl-honey)]' : 'bg-bg2 shadow-[inset_0_0_0_1px_var(--sl-border)] hover:shadow-[inset_0_0_0_1px_#9fd3a6]',
+                  on ? 'bg-card shadow-[0_0_0_2px_var(--sl-accent)]' : 'bg-bg2 shadow-[inset_0_0_0_1px_var(--sl-border)] hover:shadow-[inset_0_0_0_1px_var(--sl-green)]',
                 )}
               >
                 <span className={cn('h-10 w-full rounded-control ring-1 ring-ink/10 transition-transform group-hover:-rotate-1 sm:h-14', t.swatch)} aria-hidden />
@@ -237,7 +237,7 @@ export default function SettingsPage() {
                   role="radio"
                   aria-checked={on}
                   onClick={() => updateProfile({ landTheme: t.id })}
-                  className={cn('group overflow-hidden rounded-control bg-bg2 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5', on ? 'shadow-[0_0_0_var(--sl-line)_var(--sl-outline),0_0_0_5px_var(--sl-honey)]' : 'shadow-[inset_0_0_0_1px_var(--sl-border)]')}
+                  className={cn('group overflow-hidden rounded-control bg-bg2 text-left transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5', on ? 'shadow-[0_0_0_2px_var(--sl-accent)]' : 'shadow-[inset_0_0_0_1px_var(--sl-border)]')}
                 >
                   <ThemeThumb theme={t.id} className="block h-16 w-full transition-transform duration-300 group-hover:scale-105" />
                   <span className={cn('block px-2.5 py-1.5 text-xs font-extrabold', on ? 'text-accent-ink dark:text-ink' : 'text-muted')}>{t.name}</span>
@@ -275,7 +275,7 @@ export default function SettingsPage() {
         </Row>
       </Group>
 
-      <Group id="focus" title="Focus" icon="focus" tint="bg-butter" hint="Your usual rhythm. A little progress is still progress.">
+      <Group id="focus" title="Focus" icon="focus" tint="bg-butter" hint="Your usual rhythm. Every session counts.">
         <div className="mb-2 grid grid-cols-2 gap-3 rounded-tile bg-[color-mix(in_srgb,var(--sl-yellow)_28%,var(--sl-card))] p-3 sm:grid-cols-4">
           {(
             [

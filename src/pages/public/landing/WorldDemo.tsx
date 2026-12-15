@@ -86,7 +86,7 @@ export function PlayDemo({ start }: { start: string }) {
 
   return (
     <div className="lw-paper grid overflow-hidden rounded-[2rem] lg:grid-cols-[1.35fr_1fr]">
-      <div className={cn('relative h-[19rem] border-b-[2.5px] border-[#1d2a24] sm:h-[24rem] lg:h-auto lg:min-h-[29rem] lg:border-b-0 lg:border-r-[2.5px]', MEADOW)}>
+      <div className={cn('relative h-[19rem] border-b-[2.5px] border-[#303832] sm:h-[24rem] lg:h-auto lg:min-h-[29rem] lg:border-b-0 lg:border-r-[2.5px]', MEADOW)}>
         <HouseScene
           house={house}
           view="interior"
@@ -99,15 +99,15 @@ export function PlayDemo({ start }: { start: string }) {
           className="absolute inset-0 h-full w-full"
           ariaLabel="A sample room with a desk, a student and a cat"
         />
-        <span className="lw-paper absolute left-3 top-3 rounded-full px-3 py-1 text-[13px] font-bold text-[#1d2a24]">Sample. Nothing is saved.</span>
+        <span className="lw-paper absolute left-3 top-3 rounded-full px-3 py-1 text-[13px] font-bold text-ink">Sample. Nothing is saved.</span>
         {points > 0 && (
-          <motion.span initial={reduced ? false : { scale: 0.6, y: 10, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={SPRING.bouncy} className="lw-paper absolute right-3 top-3 flex items-center gap-1.5 rounded-full px-3 py-1 font-display text-lg font-bold tabular-nums text-[#1d2a24]">
+          <motion.span initial={reduced ? false : { scale: 0.6, y: 10, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={SPRING.bouncy} className="lw-paper absolute right-3 top-3 flex items-center gap-1.5 rounded-full px-3 py-1 font-display text-lg font-bold tabular-nums text-ink">
             <PointCoin size={20} /> {points}
           </motion.span>
         )}
       </div>
 
-      <div className="flex min-h-[20rem] flex-col justify-center gap-5 p-6 text-[#1d2a24] md:p-8" aria-live="polite">
+      <div className="flex min-h-[20rem] flex-col justify-center gap-5 p-6 text-ink md:p-8" aria-live="polite">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={step} initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }} className="flex flex-col items-start gap-5">
             {step === 'ready' && (
@@ -122,7 +122,7 @@ export function PlayDemo({ start }: { start: string }) {
             {step === 'focus' && (
               <>
                 <p className="lw-title fw-clock text-[4.2rem] tabular-nums" role="timer" aria-live="off">{clock}</p>
-                <div className="h-3 w-full max-w-xs overflow-hidden rounded-full border-2 border-[#1d2a24] bg-[#fff8ec]" aria-hidden>
+                <div className="h-3 w-full max-w-xs overflow-hidden rounded-full border border-line bg-card" aria-hidden>
                   <div className="h-full origin-left bg-[#46a83a]" style={{ transform: `scaleX(${1 - left / SECONDS})` }} />
                 </div>
                 <p className="text-[1.05rem]">Heads down. Mochi is reading too.</p>
@@ -222,14 +222,14 @@ export function Growth() {
           <CritterArt kind="panda" mood={i === 3 ? 'cheer' : i ? 'happy' : 'idle'} size={110} className="h-auto w-full" />
         </div>
       </div>
-      <div className="flex flex-col gap-5 border-t-[2.5px] border-[#1d2a24] p-5 text-[#1d2a24] md:flex-row md:items-center md:justify-between md:p-7">
+      <div className="flex flex-col gap-5 border-t-[2.5px] border-[#303832] p-5 text-ink md:flex-row md:items-center md:justify-between md:p-7">
         <div className="md:max-w-md" aria-live="polite">
           <h3 className="font-display text-[1.6rem] font-bold leading-tight">{d.title}</h3>
           <p className="mt-1 text-[1rem]">{d.body}</p>
         </div>
         <div role="radiogroup" aria-label="Choose a day" className="flex gap-2">
           {days.map((x, n) => (
-            <button key={x.day} type="button" role="radio" aria-checked={n === i} onClick={() => setI(n)} className={cn('min-h-12 flex-1 whitespace-nowrap rounded-full border-[2.5px] border-[#1d2a24] px-3.5 font-display font-bold transition-transform hover:-translate-y-0.5 md:flex-none', n === i ? 'bg-[#ffd23f] shadow-[2px_3px_0_#1d2a24]' : 'bg-[#fff8ec]')}>
+            <button key={x.day} type="button" role="radio" aria-checked={n === i} onClick={() => setI(n)} className={cn('min-h-12 flex-1 whitespace-nowrap rounded-full border border-line px-3.5 font-display font-bold transition-transform hover:-translate-y-0.5 md:flex-none', n === i ? 'bg-[#f3d889] shadow-[var(--sl-drop)]' : 'bg-card')}>
               Day {x.day}
             </button>
           ))}

@@ -39,7 +39,7 @@ export function ShareDialog({ open, onClose }: { open: boolean; onClose: () => v
 
   return (
     <Modal open={open} onClose={onClose} title="Share your home" wide>
-      <p className="-mt-2 mb-4 text-muted">Proud of your little corner of the world? Make a picture or a preview link to share it.</p>
+      <p className="-mt-2 mb-4 text-muted">Share your space as a picture or a preview link.</p>
       <div className="grid gap-3 md:grid-cols-3">
         <Frame label="Inside" tone="bg-sky/60">
           <HouseScene ref={nowRef} house={house} view="interior" wallMode="cutaway" interactive={false} className="relative h-44 w-full" />

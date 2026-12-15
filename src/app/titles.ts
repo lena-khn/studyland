@@ -1,4 +1,4 @@
-const HOME = 'StudyLand — build your little world, one study session at a time';
+const HOME = 'StudyLand — a world that grows with your focus';
 
 /** Most specific first. */
 const TITLES: Array<[prefix: string, title: string]> = [

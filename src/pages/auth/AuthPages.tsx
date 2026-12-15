@@ -1,6 +1,5 @@
 import { WorldBackdrop } from '@/world/WorldBackdrop';
 import { WorldBody, WorldButton, WorldTitle } from '@/world/WorldUI';
-import { PandaArt } from '@/world/mascots';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { peekNext, rememberNext, safeNext, takeNext } from '@/lib/returnTo';
@@ -74,7 +73,7 @@ export default function AuthPages({ mode }: { mode: Mode }) {
         <div className="flex flex-col items-center gap-3 text-center">
           <MailCheck size={40} className="text-leaf" />
           <p className="text-muted">{done}</p>
-          <Link to="/login" className="font-bold text-[#2f7d24] underline decoration-2 underline-offset-2">
+          <Link to="/login" className="font-bold text-accent underline decoration-1 underline-offset-4 hover:decoration-2">
             Back to sign in
           </Link>
         </div>
@@ -88,14 +87,14 @@ export default function AuthPages({ mode }: { mode: Mode }) {
           <Field label="Email">{(id) => <Input id={id} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />}</Field>
           <Field label="Password">{(id) => <Input id={id} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />}</Field>
           {err && <p className="text-sm font-bold text-danger" role="alert">{err}</p>}
-          <WorldButton type="submit" size="md" disabled={busy} className="mt-1 h-12 w-full text-[1.05rem] disabled:opacity-60">
+          <WorldButton type="submit" size="md" disabled={busy} className="mt-1 h-12 w-full disabled:opacity-60">
             {busy ? 'Signing in…' : 'Sign in'}
           </WorldButton>
           <div className="flex justify-between text-sm font-bold">
-            <Link to="/forgot" className="text-[#2f7d24] underline decoration-2 underline-offset-2">
+            <Link to="/forgot" className="text-accent underline decoration-1 underline-offset-4 hover:decoration-2">
               Forgot password?
             </Link>
-            <Link to="/signup" state={{ next }} className="text-[#2f7d24] underline decoration-2 underline-offset-2">
+            <Link to="/signup" state={{ next }} className="text-accent underline decoration-1 underline-offset-4 hover:decoration-2">
               Create account
             </Link>
           </div>
@@ -114,7 +113,7 @@ export default function AuthPages({ mode }: { mode: Mode }) {
           onSubmit={(e) => {
             e.preventDefault();
             const u = username.trim().toLowerCase();
-            if (!isValidUsername(u)) return setErr('Usernames use 3–20 lowercase letters, numbers or underscores.');
+            if (!isValidUsername(u)) return setErr('Usernames use 3–20  letters, numbers or underscores.');
             if (password.length < 8) return setErr('Use at least 8 characters for your password.');
             if (!adult) return setErr('Please confirm you are 13 or older. Younger students can use guest mode.');
             // Email confirmation is off for this project: sign-up returns a session and the
@@ -150,12 +149,12 @@ export default function AuthPages({ mode }: { mode: Mode }) {
             </span>
           </label>
           {err && <p className="text-sm font-bold text-danger" role="alert">{err}</p>}
-          <WorldButton type="submit" size="md" disabled={busy} className="mt-1 h-12 w-full text-[1.05rem] disabled:opacity-60">
+          <WorldButton type="submit" size="md" disabled={busy} className="mt-1 h-12 w-full disabled:opacity-60">
             {busy ? 'Creating…' : 'Create account'}
           </WorldButton>
           <p className="text-center text-sm">
             Already have one?{' '}
-            <Link to="/login" state={{ next }} className="font-bold text-[#2f7d24] underline decoration-2 underline-offset-2">
+            <Link to="/login" state={{ next }} className="font-bold text-accent underline decoration-1 underline-offset-4 hover:decoration-2">
               Sign in
             </Link>
           </p>
@@ -169,7 +168,7 @@ export default function AuthPages({ mode }: { mode: Mode }) {
         <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), run(() => supabase!.auth.resetPasswordForEmail(email, { redirectTo: `${SITE_URL}/reset` }), 'If an account exists for that email, a reset link is on its way.'))}>
           <Field label="Email">{(id) => <Input id={id} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />}</Field>
           {err && <p className="text-sm font-bold text-danger" role="alert">{err}</p>}
-          <WorldButton type="submit" size="md" disabled={busy} className="mt-1 h-12 w-full text-[1.05rem] disabled:opacity-60">
+          <WorldButton type="submit" size="md" disabled={busy} className="mt-1 h-12 w-full disabled:opacity-60">
             Send reset link
           </WorldButton>
         </form>
@@ -194,7 +193,7 @@ export default function AuthPages({ mode }: { mode: Mode }) {
         {!user && <p className="text-sm text-muted">Open this page from the link in your reset email.</p>}
         <Field label="New password">{(id) => <Input id={id} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} required />}</Field>
         {err && <p className="text-sm font-bold text-danger" role="alert">{err}</p>}
-        <WorldButton type="submit" size="md" disabled={busy || !user} className="mt-1 h-12 w-full text-[1.05rem] disabled:opacity-60">
+        <WorldButton type="submit" size="md" disabled={busy || !user} className="mt-1 h-12 w-full disabled:opacity-60">
           Save password
         </WorldButton>
       </form>
@@ -214,14 +213,14 @@ function Callback() {
     }
   }, [user, onboarded, nav]);
   return (
-    <Frame title={user ? 'Email verified!' : 'Verifying…'}>
-      <div className="flex justify-center">{user ? <p className="text-muted">Taking you home…</p> : ready ? <p className="text-muted">This link has expired or was already used. <Link to="/login" className="font-bold text-[#2f7d24] underline decoration-2 underline-offset-2">Sign in</Link></p> : <Spinner />}</div>
+    <Frame title={user ? 'Email verified' : 'Verifying…'}>
+      <div className="flex justify-center">{user ? <p className="text-muted">Taking you home…</p> : ready ? <p className="text-muted">This link has expired or was already used. <Link to="/login" className="font-bold text-accent underline decoration-1 underline-offset-4 hover:decoration-2">Sign in</Link></p> : <Spinner />}</div>
     </Frame>
   );
 }
 
 const SUBTITLE: Record<string, string> = {
-  'Welcome back': 'Your little world missed you.',
+  'Welcome back': 'Sign in to pick up where you left off.',
   'Create your StudyLand account': 'Save your world and study with friends.',
 };
 
@@ -230,19 +229,15 @@ function Frame({ title, children }: { title: string; children: React.ReactNode }
   return (
     <WorldBackdrop>
       <main className="flex w-full max-w-md flex-col items-center gap-3 py-2">
-        <Link to="/" className="sl-light rounded-full border-[2.5px] border-[#1d2a24] bg-[#fff8ec] px-4 py-1.5 shadow-[3px_4px_0_#1d2a24]">
+        <Link to="/" className="sl-light rounded-full border border-line bg-card px-4 py-1.5 shadow-[var(--sl-drop)]">
           <Logo />
         </Link>
         <div className="text-center">
           <WorldTitle className="!text-[2rem] sm:!text-[2.4rem]">{title}</WorldTitle>
           {SUBTITLE[title] && <WorldBody className="mt-2">{SUBTITLE[title]}</WorldBody>}
         </div>
-        <div className="relative mt-10 w-full">
-          {/* the panda peeks over the card's top edge (its paws rest on the rim) */}
-          <div aria-hidden className="pointer-events-none absolute -top-[4.6rem] right-5 h-[5rem] w-[7rem] overflow-hidden">
-            <PandaArt mood="wave" bush={false} className="sl-inked h-[8.2rem] w-[7rem]" />
-          </div>
-          <div className="sl-authcard anim-rise relative w-full rounded-[2rem] border-[3px] border-[#1d2a24] bg-[#fff8ec] p-6 shadow-[5px_7px_0_#1d2a24] sm:px-7 sm:py-6">{children}</div>
+        <div className="relative mt-5 w-full">
+          <div className="sl-authcard anim-rise relative w-full rounded-sheet border border-line bg-card p-6 shadow-[var(--sl-drop)] sm:px-7 sm:py-6">{children}</div>
         </div>
       </main>
     </WorldBackdrop>

@@ -41,7 +41,7 @@ const LIMIT_MSG: Partial<Record<FeatureId, string>> = {
 export function friendly(msg: string) {
   const limit = /^(?:limit|insufficient points|insufficient items|blocked): ?(.+)$/i.exec(msg);
   if (limit && !/^blocked$/i.test(msg)) return capitalise(limit[1]);
-  if (/rate/i.test(msg)) return 'Slow down a little — please wait a moment before trying again.';
+  if (/rate/i.test(msg)) return 'Please wait a moment before trying again.';
   if (/blocked/i.test(msg)) return 'This action isn’t available.';
   if (/finish session first/i.test(msg)) return 'Finish this session first, then move to a Plus place.';
   if (/expired/i.test(msg)) return 'This invitation has expired.';

@@ -11,6 +11,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { markRevealed, onBoot } from './boot';
 import { useSettings } from '@/stores/settings';
+import { PandaBadge } from './PandaBadge';
 import './loading.css';
 
 const FADE_MS = 350;
@@ -49,10 +50,10 @@ export function BootLoader({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="bl-root" data-leaving={status === 'ready' || undefined} role="status" aria-live="polite">
-      <img src="/icon.svg" alt="" className="bl-badge" style={{ animationDelay: breath }} />
+      <PandaBadge delay={breath} />
       {status === 'error' ? (
         <div className="bl-note bl-error" role="alert">
-          <strong>The path got a little muddy</strong>
+          <strong>StudyLand couldn’t load</strong>
           <span>Part of StudyLand couldn’t load. Check your connection and try again.</span>
           <button type="button" className="bl-btn" onClick={() => location.reload()}>
             Try again
@@ -61,7 +62,7 @@ export function BootLoader({ onDone }: { onDone: () => void }) {
       ) : (
         <>
           <span className="sr-only">Loading StudyLand</span>
-          {slow && <span className="bl-note">Still loading. Your connection seems a little slow.</span>}
+          {slow && <span className="bl-note">Still loading. Your connection seems slow.</span>}
         </>
       )}
     </div>

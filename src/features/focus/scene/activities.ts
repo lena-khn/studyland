@@ -26,11 +26,11 @@ export const SCENE_ACTIVITIES: ActivityDef[] = [
   { id: 'reading', label: 'Reading', place: 'oak', indoor: false, icon: BookOpen, busy: 'reading under the old oak', done: 'Another book finished' },
   { id: 'gardening', label: 'Gardening', place: 'garden', indoor: false, icon: Sprout, busy: 'tending the garden bed', done: 'Everything bloomed' },
   { id: 'cooking', label: 'Cooking', place: 'kitchen', indoor: true, icon: CookingPot, busy: 'stirring a pot of soup', done: 'Soup is ready' },
-  { id: 'baking', label: 'Baking', place: 'bakery', indoor: true, icon: CakeSlice, busy: 'baking a little cake', done: 'A cake, still warm' },
+  { id: 'baking', label: 'Baking', place: 'bakery', indoor: true, icon: CakeSlice, busy: 'baking a cake', done: 'A cake, still warm' },
   { id: 'painting', label: 'Painting', place: 'overlook', indoor: false, icon: Palette, busy: 'painting the view', done: 'A painting of the valley' },
   { id: 'building', label: 'Building', place: 'clearing', indoor: false, icon: Hammer, busy: 'building a birdhouse', done: 'The birdhouse has a guest' },
   { id: 'knitting', label: 'Knitting', place: 'parlour', indoor: true, icon: Spool, busy: 'knitting by the fire', done: 'A warm striped scarf' },
-  { id: 'fishing', label: 'Fishing', place: 'lake', indoor: false, icon: FishingHook, busy: 'fishing off the jetty', done: 'A big one!' },
+  { id: 'fishing', label: 'Fishing', place: 'lake', indoor: false, icon: FishingHook, busy: 'fishing off the jetty', done: 'A big one.' },
 ];
 
 export function sceneActivity(id: string | undefined): ActivityDef {

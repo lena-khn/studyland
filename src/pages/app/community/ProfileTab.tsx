@@ -75,13 +75,13 @@ export default function ProfileTab() {
                 <Check size={14} /> Friends
               </span>
             ) : p.relationship === 'incoming' && p.request_id ? (
-              <Button size="sm" onClick={() => run(() => friends.respond(p.request_id!, true), 'You’re now friends!')}>
+              <Button size="sm" onClick={() => run(() => friends.respond(p.request_id!, true), 'You’re now friends')}>
                 <Check size={14} /> Accept request
               </Button>
             ) : p.relationship === 'requested' ? (
               <span className="rounded-full bg-ink/[0.06] px-3 py-1 text-sm font-bold text-muted">Request sent</span>
             ) : p.can_request ? (
-              <Button size="sm" onClick={() => run(() => friends.request(p.id), 'Request sent!')}>
+              <Button size="sm" onClick={() => run(() => friends.request(p.id), 'Request sent')}>
                 <UserPlus size={14} /> Add friend
               </Button>
             ) : null}

@@ -43,7 +43,7 @@ export function useTutorial() {
       { title: 'Lay your first floor', body: 'Open Build: your first room is ready to place, one step at a time.', done: Object.keys(house.floors).length > 0, to: '/app/build', cta: 'Open Build mode' },
       { title: 'Raise some walls', body: 'Use the Walls tool and drag along the edges of your floor.', done: walls >= 3, to: '/app/build', cta: 'Build walls' },
       { title: 'Add a door or window', body: 'Openings go into existing walls.', done: openings > 0, to: '/app/build', cta: 'Add openings' },
-      { title: 'Place your first furniture', body: 'A desk is a great start — your avatar will study at it!', done: furniture > 0, to: '/app/build', cta: 'Decorate' },
+      { title: 'Place your first furniture', body: 'A desk is a good start. Your character will study at it.', done: furniture > 0, to: '/app/build', cta: 'Decorate' },
       { title: 'Put a roof on top', body: 'Switch to the outside view and use the Roof tool.', done: Object.keys(house.roofs).length > 0, to: '/app/build', cta: 'Add a roof' },
     ];
   }, [house, sessions]);
@@ -409,7 +409,7 @@ function GoalCard({ goal, points }: { goal: ReturnType<typeof nextGoal>; points:
           <PointCoin size={16} /> {goal.cost}
         </span>
       </div>
-      <p className="mt-1.5 text-sm text-muted">{left > 0 ? `${left} more Study Points — about ${Math.ceil(left / 25)} focus session${Math.ceil(left / 25) > 1 ? 's' : ''}.` : 'You can afford it now!'}</p>
+      <p className="mt-1.5 text-sm text-muted">{left > 0 ? `${left} more Study Points — about ${Math.ceil(left / 25)} focus session${Math.ceil(left / 25) > 1 ? 's' : ''}.` : 'You can afford it now'}</p>
       <Link to={goal.to} className="mt-2 inline-block">
         <Button size="sm" variant={left > 0 ? 'soft' : 'primary'}>
           {left > 0 ? 'Take a peek' : 'Let’s build it'}

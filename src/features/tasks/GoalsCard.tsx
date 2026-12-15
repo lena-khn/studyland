@@ -37,7 +37,7 @@ export function GoalsCard() {
             </span>
           </div>
           <ProgressBar value={todayPct} label="Daily focus goal" />
-          <p className="mt-1 text-xs font-semibold text-muted">{todayPct >= 1 ? 'In full bloom today — lovely work.' : t.todayMin > 0 ? 'Growing nicely. A little progress is still progress.' : 'Ready to grow something wonderful?'}</p>
+          <p className="mt-1 text-xs font-semibold text-muted">{todayPct >= 1 ? 'In full bloom today — lovely work.' : t.todayMin > 0 ? 'Good progress. Every session counts.' : 'Ready to focus?'}</p>
         </div>
       </div>
       <div>

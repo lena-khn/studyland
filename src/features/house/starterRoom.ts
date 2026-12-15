@@ -134,7 +134,7 @@ export function starterStep(h: HouseLayout, maxLevels = 1): StarterStep | null {
         id: 'roof',
         index: 4,
         title: 'Put a roof on',
-        body: 'The last piece. Your first little house!',
+        body: 'The last piece. Your first house is complete.',
         label: 'Room roof',
         next,
       };

@@ -3,7 +3,6 @@ import { Save } from 'lucide-react';
 import { AvatarEditor } from '@/features/avatar/AvatarEditor';
 import { useGame } from '@/stores/game';
 import { Button, Card, PageHeader, Pill } from '@/components/ui';
-import { NavIcon } from '@/components/illustrations';
 import { cloud } from '@/services/cloud';
 
 export default function AvatarPage() {
@@ -14,10 +13,9 @@ export default function AvatarPage() {
   const dirty = JSON.stringify(draft) !== JSON.stringify(avatar);
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
-      <PageHeader mascot={{ who: 'llama', prop: 'star' }}
+      <PageHeader
         title="Avatar studio"
         subtitle="Essentials and every color are free. Try anything on."
-        art={<NavIcon name="avatar" size={40} />}
         actions={
           <>
             {dirty && <Pill tone="butter" className="self-center">Unsaved changes</Pill>}

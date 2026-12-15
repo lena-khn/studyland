@@ -7,7 +7,7 @@
  */
 export const NEIGHBORHOODS = [
   { id: 'maple', name: 'Maple Lane', vibe: 'Leafy and calm, near the library', color: '#f2a07b' },
-  { id: 'peony', name: 'Peony Path', vibe: 'Flower gardens and a little café', color: '#f5b9cc' },
+  { id: 'peony', name: 'Peony Path', vibe: 'Flower gardens and a café', color: '#f5b9cc' },
   { id: 'clover', name: 'Clover Hill', vibe: 'Sunny slopes beside the park', color: '#9fcf97' },
   { id: 'harbor', name: 'Seashell Harbor', vibe: 'Sea breeze and the beach café', color: '#9fc6e0' },
 ];

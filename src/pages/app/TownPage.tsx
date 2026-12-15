@@ -667,7 +667,7 @@ export default function TownPage() {
       </GardenBackdrop>
 
       {loading && (
-        <div className="absolute inset-0 grid place-items-center bg-bg/60 backdrop-blur-sm">
+        <div className="absolute inset-0 grid place-items-center bg-bg">
           <Spinner label="Walking into town" />
         </div>
       )}
@@ -858,7 +858,7 @@ export default function TownPage() {
                     role="radio"
                     aria-checked={envMode === m}
                     onClick={() => setSettings({ environment: m })}
-                    className={cn('flex items-center gap-2 rounded-2xl px-3 py-2 text-sm font-extrabold transition-colors', m === 'auto' && 'col-span-2', envMode === m ? 'bg-[var(--sl-honey)] text-[#1d2a24] shadow-[inset_0_0_0_1.5px_var(--sl-outline)]' : 'bg-ink/[0.035] hover:bg-ink/[0.07]')}
+                    className={cn('flex items-center gap-2 rounded-2xl px-3 py-2 text-sm font-extrabold transition-colors', m === 'auto' && 'col-span-2', envMode === m ? 'bg-accent-soft text-accent-ink' : 'bg-ink/[0.035] hover:bg-ink/[0.07]')}
                   >
                     {m === 'auto' ? <Sun size={16} /> : PHASE_ICON[m]}
                     {m === 'auto' ? `Automatic (town clock: ${PHASE_LABEL[phase].toLowerCase()})` : PHASE_LABEL[m]}
@@ -1160,7 +1160,7 @@ function TownEventChip() {
   if (!live) return null;
   return (
     <Link to="/app/community" className="anim-rise flex items-center gap-2 rounded-full bg-butter px-3 py-1.5 text-sm font-extrabold shadow-soft">
-      <span aria-hidden>{EVENT_KINDS[live.kind].glyph}</span>
+      {(() => { const G = EVENT_KINDS[live.kind].glyph; return <G size={15} strokeWidth={1.75} aria-hidden />; })()}
       <span className="max-w-[14rem] truncate">{live.title}</span>
       <span className="rounded-full bg-white/70 px-2 text-xs">{live.joined ? `${live.my_minutes} min` : 'Join'}</span>
     </Link>

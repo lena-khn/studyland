@@ -25,42 +25,12 @@
 .reduce-motion .bl-root { transition: none; }
 .reduce-motion .bl-note { animation: none; }
 
-/* the public-page overlay uses the same badge so the boot and the wait look the same */
-.sc-badge { width: 64px; height: 64px; display: block; animation: bl-breathe 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
-@media (prefers-reduced-motion: reduce) { .sc-badge { animation: none; } }
-.reduce-motion .sc-badge { animation: none; }
-
-/* ───────── Scene loaders (in-app, lightweight) ───────── */
+/* ───────── SceneLoader: the same badge, after first load ───────── */
 .sc-wrap { position: relative; display: grid; place-items: center; min-height: min(62vh, 520px); padding: 2rem 1rem; }
 .sc-wrap.is-compact { min-height: 0; padding: 0.5rem 0; }
 .sc-wrap.is-overlay { position: fixed; inset: 0; z-index: 150; min-height: 0; background: #fff6ee; }
 .sc-in { display: flex; flex-direction: column; align-items: center; gap: 0.9rem; animation: sc-in 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both; animation-delay: var(--sc-delay, 0.18s); }
 @keyframes sc-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
-.sc-art { width: clamp(150px, 26vw, 210px); height: auto; overflow: visible; }
-.sc-label { font-family: var(--font-display, system-ui, sans-serif); font-weight: 650; font-size: 14px; letter-spacing: -0.01em; color: color-mix(in srgb, currentColor 62%, transparent); }
-.sc-dots i { display: inline-block; animation: sc-dot 1.2s ease-in-out infinite; font-style: normal; }
-.sc-dots i:nth-child(2) { animation-delay: 0.15s; }
-.sc-dots i:nth-child(3) { animation-delay: 0.3s; }
-@keyframes sc-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.45; } 30% { transform: translateY(-3px); opacity: 1; } }
 
-/* town: the llama walks, the town scrolls past in two layers */
-@keyframes sc-scroll { to { transform: translateX(-50%); } }
-.sc-strip { animation: sc-scroll var(--d, 6s) linear infinite; }
-/* my land: the sprout grows, rests, grows again */
-@keyframes sc-grow { 0% { transform: scale(0.2, 0); } 35%, 80% { transform: scale(1); } 100% { transform: scale(1); opacity: 0; } }
-.sc-grow { transform-box: fill-box; transform-origin: 50% 100%; animation: sc-grow 2.6s cubic-bezier(0.3, 1.5, 0.5, 1) infinite; }
-@keyframes sc-bob { 50% { transform: translateY(-4px); } }
-.sc-bob { animation: sc-bob 3s ease-in-out infinite; }
-/* study room: friends pop in at the table one by one */
-@keyframes sc-pop { 0%, 8% { transform: translateY(14px) scale(0.6); opacity: 0; } 22%, 86% { transform: none; opacity: 1; } 100% { transform: translateY(6px); opacity: 0; } }
-.sc-pop { transform-box: fill-box; transform-origin: 50% 100%; animation: sc-pop 3.6s cubic-bezier(0.3, 1.5, 0.5, 1) infinite; }
-/* environment switch: a soft cloud veil drifts across as the next place loads */
-@keyframes sc-veil { from { transform: translateX(-30%); opacity: 0; } 30% { opacity: 1; } to { transform: translateX(30%); opacity: 0; } }
-.sc-veil { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.sc-veil > div { position: absolute; width: 60%; animation: sc-veil 1.8s cubic-bezier(0.4, 0, 0.2, 1) both; }
-
-@media (prefers-reduced-motion: reduce) {
-  .sc-in, .sc-strip, .sc-grow, .sc-bob, .sc-pop, .sc-dots i, .sc-veil > div { animation: none !important; }
-  .sc-veil { display: none; }
-}
-.reduce-motion :is(.sc-in, .sc-strip, .sc-grow, .sc-bob, .sc-pop, .sc-dots i, .sc-veil > div) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .sc-in { animation: none; } }
+.reduce-motion .sc-in { animation: none; }

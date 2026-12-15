@@ -121,7 +121,7 @@ export function completeActive(manual = false) {
         track('session-finished');
       }
     } else if (minutes >= 3) {
-      const res = game.reward({ key: `break:${a.id}`, kind: 'break', points: ECONOMY.breakTaken.points, label: 'Break taken — well rested!' });
+      const res = game.reward({ key: `break:${a.id}`, kind: 'break', points: ECONOMY.breakTaken.points, label: 'Break taken. Well rested.' });
       points = res.points;
     }
     const rec: SessionRecord = {
@@ -153,7 +153,7 @@ export function completeActive(manual = false) {
     if (!brk && !counted) {
       // stopped early: no celebration, no notification, no auto-break
     } else if (!brk) {
-      alertUser('session', 'Focus session complete!', points ? `+${points} Study Points. Time for a little break.` : 'Nice work. Time for a little break.', { link: '/app/focus' });
+      alertUser('session', 'Another session complete.', points ? `+${points} Study Points. Time for a short break.` : 'Nice work. Time for a short break.', { link: '/app/focus' });
       checkGoals();
       if (settings.autoStartBreaks) startTimer(nextCycle >= settings.longEvery ? 'long' : 'short');
     } else {
@@ -181,7 +181,7 @@ export function checkGoals() {
   const tookBreaks = weekSessions.some((h) => h.kind === 'break');
   if (days.size >= ECONOMY.weeklyBalance.daysRequired && tookBreaks) {
     const r = game.reward({ key: `weekly:${wk}`, kind: 'weekly', points: ECONOMY.weeklyBalance.points, label: 'Balanced week bonus' });
-    if (r.granted) alertUser('weekly', 'Balanced week!', `You focused on ${days.size} different days and remembered your breaks.`, { link: '/app/stats' });
+    if (r.granted) alertUser('weekly', 'A balanced week.', `You focused on ${days.size} different days and remembered your breaks.`, { link: '/app/stats' });
   }
 }
 

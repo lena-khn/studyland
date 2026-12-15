@@ -57,7 +57,7 @@ export function TodayTasks({ limit = 6 }: { limit?: number }) {
           setTitle('');
         }}
       >
-        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a little task for today…" aria-label="New task" maxLength={200} className="py-2" />
+        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a task for today…" aria-label="New task" maxLength={200} className="py-2" />
         <button
           type="submit"
           className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand text-[#1f3a2b] shadow-[0_4px_0_0_var(--sl-green-edge)] transition-all hover:-translate-y-[1px] hover:rotate-6 active:translate-y-[3px] active:shadow-[0_1px_0_0_var(--sl-green-edge)]"
@@ -70,7 +70,7 @@ export function TodayTasks({ limit = 6 }: { limit?: number }) {
         <div className="flex items-center gap-3 rounded-card bg-bg2 p-4">
           <SproutPot size={56} />
           <p className="text-sm text-muted">
-            <span className="block font-display text-base font-semibold text-ink">A clear little garden bed.</span>
+            <span className="block font-display text-base font-semibold text-ink">Nothing planned yet.</span>
             Add one small thing, or simply enjoy a focus session.
           </p>
         </div>

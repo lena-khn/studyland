@@ -2,11 +2,10 @@
  * The StudyLand plush kit: the shared drawing language of every character
  * (avatars, companions, guides).
  *
- * Look: soft rounded plush / premium sticker. Every silhouette gets a clean
- * warm outline in a deep version of its own colour (never flat black), a soft
- * sheen from the upper left with a gentle falloff to the lower right (like felt
- * under a window), small stitched seams on fabric, glossy eyes with two
- * catch-lights and rosy blush. Everything sets its own `stroke`, and the
+ * Look (slice of life, matching the people in ../slice): one warm
+ * charcoal-brown outline on every silhouette, flat muted colour with a single
+ * soft shadow step, small solid eyes with one tiny catch-light and only a
+ * faint warm cheek. No felt sheen, no stitched seams, no doll-like gloss. Everything sets its own `stroke`, and the
  * character roots carry `sl-noink lw-noink`, so the illustration ink passes
  * (svg.sl-inked / .lw-ink) leave the characters alone.
  *
@@ -16,10 +15,10 @@
 import { useId, type CSSProperties } from 'react';
 import './plush.css';
 
-export const INK = '#3a2b28';
-export const BLUSH = '#f79f9c';
-export const MOUTH = '#b4505f';
-export const TONGUE = '#f58ea0';
+export const INK = '#3b2f29';
+export const BLUSH = '#d9947f';
+export const MOUTH = '#7a463c';
+export const TONGUE = '#c98a80';
 /** Outline width in avatar units. */
 export const LW = 0.72;
 
@@ -44,12 +43,14 @@ export function mix(a: string, b: string, t: number) {
 export function tone(c: string, amt: number) {
   return amt >= 0 ? mix(c, '#ffffff', amt) : mix(c, '#2a1a17', -amt);
 }
-/** The outline colour for a fill: a deep, warm version of itself. */
+/**
+ * The outline colour: one warm charcoal-brown for every shape (the same line
+ * the people are drawn with), lifted slightly on very dark fills so it still reads.
+ */
 export function line(c: string) {
   const [r, g, b] = rgb(c);
   const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  // pale fills need a firmer line, very dark ones a slightly lifted one
-  return lum < 0.22 ? mix(c, '#000000', 0.45) : mix(c, '#3b2622', lum > 0.8 ? 0.6 : 0.55);
+  return lum < 0.22 ? mix(c, '#000000', 0.45) : '#3b2f29';
 }
 
 /** Outline props for a filled silhouette. `k` scales the width (companions use ≈ 6.3). */
@@ -66,13 +67,14 @@ export function Tube({ d, c, w = 4.4, k = 1, className, style }: { d: string; c:
     <g fill="none" strokeLinecap="round" strokeLinejoin="round" className={className} style={style}>
       <path d={d} stroke={line(c)} strokeWidth={w + LW * 2 * k} />
       <path d={d} stroke={c} strokeWidth={w} />
-      <path d={d} stroke="#fff" strokeOpacity={0.22} strokeWidth={w * 0.28} transform={`translate(${-w * 0.16} ${-w * 0.18})`} />
     </g>
   );
 }
 
 /** Stitched seam (dashed) in a deeper tone of the fabric. */
 export function Stitch({ d, c, k = 1, light = false, opacity = 0.75 }: { d: string; c: string; k?: number; light?: boolean; opacity?: number }) {
+  // the slice-of-life line has no plush seams; kept as a no-op for older callers
+  if (opacity >= 0) return null;
   return (
     <path
       d={d}
@@ -95,15 +97,15 @@ export function useSheen() {
   const defs = (
     <defs>
       <radialGradient id={`${id}h`} cx="0.36" cy="0.3" r="0.8">
-        <stop offset="0" stopColor="#fff" stopOpacity={0.42} />
+        <stop offset="0" stopColor="#fff" stopOpacity={0.06} />
         <stop offset="0.4" stopColor="#fff" stopOpacity={0} />
-        <stop offset="0.78" stopColor="#3b2622" stopOpacity={0.03} />
-        <stop offset="1" stopColor="#3b2622" stopOpacity={0.2} />
+        <stop offset="0.8" stopColor="#3b2622" stopOpacity={0} />
+        <stop offset="1" stopColor="#3b2622" stopOpacity={0.1} />
       </radialGradient>
       <radialGradient id={`${id}b`} cx="0.3" cy="0.18" r="0.98">
-        <stop offset="0" stopColor="#fff" stopOpacity={0.34} />
-        <stop offset="0.42" stopColor="#fff" stopOpacity={0} />
-        <stop offset="1" stopColor="#3b2622" stopOpacity={0.24} />
+        <stop offset="0" stopColor="#fff" stopOpacity={0.05} />
+        <stop offset="0.5" stopColor="#fff" stopOpacity={0} />
+        <stop offset="1" stopColor="#3b2622" stopOpacity={0.12} />
       </radialGradient>
     </defs>
   );
@@ -136,7 +138,7 @@ export const ellipseD = (cx: number, cy: number, rx: number, ry: number) => `M${
 
 /** A small soft highlight blob (for round parts: hands, feet, buns). */
 export function Gloss({ x, y, rx, ry = rx * 0.6, rot = -30, opacity = 0.5 }: { x: number; y: number; rx: number; ry?: number; rot?: number; opacity?: number }) {
-  return <ellipse cx={x} cy={y} rx={rx} ry={ry} fill="#fff" opacity={opacity} transform={`rotate(${rot} ${x} ${y})`} />;
+  return <ellipse cx={x} cy={y} rx={rx} ry={ry} fill="#fff" opacity={opacity * 0.2} transform={`rotate(${rot} ${x} ${y})`} />;
 }
 
 /** Four-point sparkle. */
@@ -191,40 +193,17 @@ export type EyeLook = 'lashes' | 'round' | 'sparkle' | 'gentle';
  * right (lashes flick outward). Coordinates are the eye centre; `s` scales.
  */
 export function GlossEye({ x, y, look = 'round', iris = INK, side = 1, s = 1, ry = 2.6, dx = 0 }: { x: number; y: number; look?: EyeLook; iris?: string; side?: number; s?: number; ry?: number; dx?: number }) {
+  // small, solid, natural eyes: one dark shape and a single tiny catch-light (no doll gloss)
   const cx = x + dx * s;
-  const sparkle = look === 'sparkle';
-  const gentle = look === 'gentle';
-  const rx = (sparkle ? 2.45 : gentle ? 2.15 : 2.2) * s;
-  const ryy = (sparkle ? ry * 1.1 : gentle ? ry * 0.74 : ry) * s;
-  const cy = gentle ? y + 0.45 * s : y;
-  const dark = line(iris);
+  const rx = 1.45 * s;
+  const ryy = (look === 'gentle' ? ry * 0.6 : ry * 0.78) * s;
+  const cy = look === 'gentle' ? y + 0.4 * s : y;
   return (
     <g>
-      <ellipse cx={cx} cy={cy} rx={rx} ry={ryy} fill={iris} stroke={INK} strokeWidth={0.38 * s} />
-      {/* lower iris glow + pupil */}
-      <ellipse cx={cx} cy={cy + ryy * 0.42} rx={rx * 0.72} ry={ryy * 0.42} fill={tone(iris, 0.45)} opacity={0.55} />
-      <ellipse cx={cx} cy={cy + ryy * 0.08} rx={rx * 0.5} ry={ryy * 0.56} fill={dark} opacity={0.9} />
-      {/* catch-lights */}
-      {sparkle ? (
-        <path
-          d={`M${cx + 0.8 * s} ${cy - ryy * 0.62} q0.12 ${0.62 * s} ${0.74 * s} ${0.74 * s} q${-0.62 * s} 0.12 ${-0.74 * s} ${0.74 * s} q-0.12 ${-0.62 * s} ${-0.74 * s} ${-0.74 * s} q${0.62 * s} -0.12 ${0.74 * s} ${-0.74 * s}z`}
-          fill="#fff"
-        />
-      ) : (
-        <circle cx={cx + 0.78 * s} cy={cy - ryy * 0.4} r={0.92 * s} fill="#fff" />
-      )}
-      <circle cx={cx - 0.72 * s} cy={cy + ryy * 0.42} r={0.42 * s} fill="#fff" opacity={0.85} />
-      {/* lids & lashes */}
-      {look === 'lashes' && (
-        <path
-          d={`M${cx - rx * 1.02} ${cy - ryy * 0.5} Q${cx} ${cy - ryy * 1.28} ${cx + rx * 1.02} ${cy - ryy * 0.5} M${cx + side * rx * 0.86} ${cy - ryy * 0.78} l${side * 0.95 * s} ${-0.85 * s}`}
-          stroke={INK}
-          strokeWidth={0.72 * s}
-          fill="none"
-          strokeLinecap="round"
-        />
-      )}
-      {gentle && <path d={`M${cx - rx * 1.08} ${cy - ryy * 0.42} Q${cx} ${cy - ryy * 1.34} ${cx + rx * 1.08} ${cy - ryy * 0.42}`} stroke={INK} strokeWidth={0.8 * s} fill="none" strokeLinecap="round" />}
+      <ellipse cx={cx} cy={cy} rx={rx} ry={ryy} fill={mix(iris, '#231c22', 0.4)} />
+      <circle cx={cx + 0.45 * s} cy={cy - ryy * 0.38} r={0.42 * s} fill="#fff" opacity={0.85} />
+      {look === 'lashes' && <path d={`M${cx + side * rx * 0.7} ${cy - ryy * 0.8} l${side * 0.7 * s} ${-0.6 * s}`} stroke={INK} strokeWidth={0.5 * s} strokeLinecap="round" />}
+      {look === 'gentle' && <path d={`M${cx - rx * 1.2} ${cy - ryy * 0.5} Q${cx} ${cy - ryy * 1.4} ${cx + rx * 1.2} ${cy - ryy * 0.5}`} stroke={INK} strokeWidth={0.55 * s} fill="none" strokeLinecap="round" />}
     </g>
   );
 }
@@ -246,8 +225,7 @@ export function ArcEye({ x, y, up, s = 1 }: { x: number; y: number; up: boolean;
 export function Blush({ x, y, rx = 2.6, ry = 1.7, opacity = 0.75 }: { x: number; y: number; rx?: number; ry?: number; opacity?: number }) {
   return (
     <g>
-      <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={BLUSH} opacity={opacity} />
-      <circle cx={x - rx * 0.35} cy={y - ry * 0.3} r={ry * 0.26} fill="#fff" opacity={0.6} />
+      <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={BLUSH} opacity={opacity * 0.3} />
     </g>
   );
 }

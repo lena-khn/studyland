@@ -18,7 +18,7 @@ import { Chapter, Stage, useChapterTimeline } from './stage';
 import { Bush, Cloud, Defs, Fence, Flower, FRIENDS, HillBand, Kid, Lamp, LlamaG, PAL, PandaG, Sparkle, Tree, Tuft } from './art';
 import { Eyebrow } from './Eyebrow';
 
-const STEPS = ['Foundation', 'Floor', 'Walls', 'Windows & door', 'Roof', 'Furniture', 'Plants', 'Flowers', 'Garden', 'Home!'];
+const STEPS = ['Foundation', 'Floor', 'Walls', 'Windows & door', 'Roof', 'Furniture', 'Plants', 'Flowers', 'Garden', 'Home'];
 // where each step starts on the normalised timeline
 const AT = [0.1, 0.18, 0.26, 0.35, 0.43, 0.54, 0.64, 0.71, 0.78, 0.87];
 

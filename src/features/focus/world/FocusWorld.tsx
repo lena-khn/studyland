@@ -60,15 +60,15 @@ const NEAR_Y = 750;
 const GROUND = 762;
 
 export const SKY: Record<DayPhase, string> = {
-  morning: "linear-gradient(180deg, #8fd6f6 0%, #c6ecfb 55%, #e4f6fd 100%)",
-  afternoon: "linear-gradient(180deg, #74c9f2 0%, #b8e6fa 55%, #dff4fd 100%)",
-  sunset: "linear-gradient(180deg, #8f9fe0 0%, #f6a98e 52%, #ffd9a6 100%)",
-  night: "linear-gradient(180deg, #17204a 0%, #2a3a76 60%, #46559a 100%)",
+  morning: "linear-gradient(180deg, #a9c3d1 0%, #d3e0e4 55%, #ece9dc 100%)",
+  afternoon: "linear-gradient(180deg, #92b2c4 0%, #c3d6de 55%, #e6ece6 100%)",
+  sunset: "linear-gradient(180deg, #98a2be 0%, #d9b9ab 52%, #efd7bd 100%)",
+  night: "linear-gradient(180deg, #161c2b 0%, #232c41 60%, #38425a 100%)",
 };
 /** multiply wash over the land, per phase (none in daylight) */
 const WASH: Partial<Record<DayPhase, { c: string; o: number }>> = {
-  sunset: { c: "#ffb48a", o: 0.28 },
-  night: { c: "#2c3a7a", o: 0.72 },
+  sunset: { c: "#e3b49a", o: 0.22 },
+  night: { c: "#27304a", o: 0.68 },
 };
 
 function Plane({
@@ -349,7 +349,7 @@ export function FocusWorld({
           <Bush x={narrow ? 430 : 170} y={920} s={2.1} flowers={PAL.pink} />
           <Bush x={narrow ? 1170 : 1430} y={924} s={2.3} flowers={PAL.gold} />
           {[70, 260, 1340, 1530].map((x) => (
-            <Tuft key={x} x={x} y={905} s={1.7} c="#2f7f2a" />
+            <Tuft key={x} x={x} y={905} s={1.7} c="#5f7f5a" />
           ))}
           {!night && (
             <Butterfly x={narrow ? 620 : 440} y={600} color={PAL.gold} />
@@ -425,8 +425,8 @@ export function FocusWorld({
                 key={i}
                 x={x}
                 y={y}
-                s={0.7 + (i % 3) * 0.3}
-                color="#fff4cf"
+                s={0.35 + (i % 3) * 0.15}
+                color="#f3ecd8"
                 className="lw-twinkle"
                 style={{ animationDelay: `${-i * 0.7}s` }}
               />

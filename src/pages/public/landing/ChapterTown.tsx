@@ -266,7 +266,7 @@ export function ChapterTown() {
           <h2 className="lw-title lw-h2 mx-auto max-w-3xl">
             Grow at your own pace.
           </h2>
-          <p className="lw-lede lw-lede-night mx-auto mt-4">Your little world will be here when you return.</p>
+          <p className="lw-lede lw-lede-night mx-auto mt-4">Your space will be here when you return.</p>
         </div>
       </div>
     </Chapter>

@@ -33,10 +33,10 @@ const P = {
   glass: '#f6e2b0',
   wood: '#c99a6a',
   woodDk: '#a87a4f',
-  ink: '#1d2a24',
+  ink: '#4a514a',
 };
 // the landing's comic ink: one solid contour on every shape (see .sl-inked in index.css)
-const line = { stroke: '#1d2a24', strokeWidth: 2.2, vectorEffect: 'non-scaling-stroke' as const, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
+const line = { stroke: '#4a514a', strokeWidth: 1.4, vectorEffect: 'non-scaling-stroke' as const, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
 
 function Chair({ x, y, flip }: { x: number; y: number; flip?: boolean }) {
   return (

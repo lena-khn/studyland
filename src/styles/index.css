@@ -1,122 +1,145 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/figtree';
-@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+@import '@fontsource-variable/inter';
+@import '@fontsource/caveat/500.css';
 
 /* .sl-light pins a subtree to the light theme (public site pages, designed for light only). */
 @custom-variant dark (&:where(.dark, .dark *):not(.sl-light, .sl-light *));
 
 /* ───────── StudyLand design tokens (see docs/DESIGN_SYSTEM.md) ─────────
- * Light, bright and cozy by default. Green is the brand accent; pink, sky,
- * peach, butter and lavender are supporting surfaces — used intentionally,
- * one per component family, never as a rainbow.
+ * Calm, nature-led and grown-up: warm ivory paper, charcoal text, forest
+ * green for actions. Sage, dusty blue, butter, peach and lavender are quiet
+ * supporting tones used one at a time, never as a rainbow. The illustrated
+ * world stays the most colourful thing on screen.
  */
 :root, .sl-light {
-  /* Neutral, warm surfaces carry the UI; colour is saved for the world, actions and rewards. */
-  --sl-bg: #f5f0e6;          /* warm cream */
-  --sl-bg-2: #ecebe0;        /* sage-tinted wash */
-  --sl-card: #fff8ec;        /* paper: the same sheet as the landing's .lw-paper */
-  --sl-card-2: #f8f4ec;      /* inputs, inset wells */
-  --sl-text: #22312a;        /* the landing's ink text (--lw-ink) */
-  --sl-muted: #68716b;       /* 4.8:1 on cream (AA) */
-  /* Accent: muted sage. White text on --sl-accent is 5.1:1 (AA). */
-  --sl-accent: #4a7757;
-  --sl-accent-edge: #3a5f45;
-  --sl-accent-bright: #6e9a79;
-  --sl-accent-soft: #e2eadc;
-  --sl-accent-ink: #2e5240;
-  --sl-accent-wash: #eef1e8;
-  --sl-border: #e3dccd;
-  --sl-green: #8daf92;       /* brand fill (art, rings) */
-  --sl-green-edge: #6c8f73;
-  --sl-green-deep: #4a7757;
-  --sl-mint: #dfe7d9;
-  /* Supporting hues are dusty and low-chroma so illustrations stay the most colourful thing on screen. */
-  --sl-peach: #f0dccb;
-  --sl-pink: #ecd6d2;
-  --sl-pink-strong: #c48a82;
-  --sl-lavender: #e2deea;
-  --sl-lav-strong: #8f86ad;
-  --sl-yellow: #f2e4bb;
-  --sl-yellow-strong: #d7a646; /* honey: points & achievements only */
-  --sl-sky: #d5e3e6;
-  --sl-sky-strong: #6f99a8;
-  --sl-terra: #bf6e4b;        /* terracotta: rare warm emphasis (live, invitations) */
-  --sl-terra-soft: #f3e1d6;
-  --sl-danger: #b4524e;
-  /* Ink: the reference-style control colour. Near-black with a hint of green, cream text on top (15:1). */
-  --sl-ink: #1d2a24;         /* the landing's comic ink line */
-  --sl-ink-2: #31403a;
-  --sl-on-ink: #fff8ec;
-  /* Brand line + drop: one ink contour and a hard offset shadow, exactly as the landing draws them. */
-  --sl-outline: #1d2a24;
-  --sl-line: 2px;
-  --sl-drop: 3px 4px 0 var(--sl-outline);
-  --sl-drop-sm: 2px 3px 0 var(--sl-outline);
-  /* Honey highlight: title drop, the one highlighted word, a pressed sticker. Never body text. */
-  --sl-honey: #ffd23f;
-  /* Pop accents: saturated, used sparingly as flat colour fields (tags, stickers, highlights), never on body text. */
-  --sl-pop-orange: #f0893a;
-  --sl-pop-peri: #9f9af0;
-  --sl-pop-pink: #ec97bd;
-  --sl-pop-tomato: #e2553f;
-  --sl-pop-lime: #9fcf5a;
-  --sl-shadow: 0 1px 0 rgba(43, 58, 50, 0.03), 0 8px 24px -16px rgba(43, 58, 50, 0.22);
-  --sl-shadow-lift: 0 1px 0 rgba(43, 58, 50, 0.04), 0 16px 36px -18px rgba(43, 58, 50, 0.3);
+  /* Buttons keep the original comic grammar: ink contour, hard offset drop, honey hover. */
+  --btn-ink: #1d2a24;
+  --btn-ink-2: #31403a;
+  --btn-on-ink: #fff8ec;
+  --btn-outline: #1d2a24;
+  --btn-line: 2px;
+  --btn-drop-sm: 2px 3px 0 var(--btn-outline);
+  --btn-drop: 3px 4px 0 var(--btn-outline);
+  --btn-honey: #ffd23f;
+  --btn-tomato: #e2553f;
+  --sl-bg: #faf8f2;          /* warm ivory: main background */
+  --sl-bg-2: #f3efe5;        /* soft cream: secondary surfaces */
+  --sl-card: #fffdf9;        /* panels sit a step lighter than the page */
+  --sl-card-2: #f5f2ea;      /* inputs, inset wells */
+  --sl-text: #303832;        /* warm charcoal */
+  --sl-muted: #676e68;       /* 5.0:1 on ivory (AA) */
+  /* Accent: forest green. Ivory text on --sl-accent is 8.9:1. */
+  --sl-accent: #385447;
+  --sl-accent-edge: #2b4237;
+  --sl-accent-bright: #5f7f6c;
+  --sl-accent-soft: #e2e9de;
+  --sl-accent-ink: #2b4237;
+  --sl-accent-wash: #eff2ea;
+  --sl-border: #e6e1d5;
+  --sl-green: #a8bea0;       /* sage: natural elements, rings */
+  --sl-green-edge: #87a07f;
+  --sl-green-deep: #385447;
+  --sl-mint: #e3eadd;
+  /* Supporting tones: soft fills, with a deeper partner for icons and small text. */
+  --sl-peach: #f5e2d8;       /* muted peach #e9b9a3 as a wash */
+  --sl-pink: #f2e1da;
+  --sl-pink-strong: #b9775e;
+  --sl-lavender: #ebe7f1;    /* soft lavender #c9c1da as a wash */
+  --sl-lav-strong: #81779f;
+  --sl-yellow: #f8edc8;      /* butter #f3d889 as a wash */
+  --sl-yellow-strong: #b48a2c; /* rewards, points and Plus only */
+  --sl-sky: #e1eaef;         /* dusty blue #aec7d4 as a wash */
+  --sl-sky-strong: #5f8699;
+  --sl-terra: #b06a50;        /* rare warm emphasis (live, invitations) */
+  --sl-terra-soft: #f4e4da;
+  --sl-danger: #ad4f49;
+  /* Dark controls: forest green with ivory text. */
+  --sl-ink: #385447;
+  --sl-ink-2: #2b4237;
+  --sl-on-ink: #faf8f2;
+  /* Edges: a hairline and a soft, natural shadow (no cartoon outline, no hard offset drop). */
+  --sl-outline: rgba(48, 56, 50, 0.11);
+  --sl-line: 1px;
+  --sl-drop: 0 1px 2px rgba(48, 56, 50, 0.05), 0 8px 24px -14px rgba(48, 56, 50, 0.2);
+  --sl-drop-sm: 0 1px 2px rgba(48, 56, 50, 0.05), 0 4px 12px -8px rgba(48, 56, 50, 0.18);
+  /* Butter: rewards, Plus, the one highlighted word. Never body text. */
+  --sl-honey: #f3d889;
+  /* Brighter tones, kept for meaningful moments (live, rewards, warnings). Muted on purpose. */
+  --sl-pop-orange: #d99a6c;
+  --sl-pop-peri: #aea6d2;
+  --sl-pop-pink: #dfa9b6;
+  --sl-pop-tomato: #c4614c;
+  --sl-pop-lime: #a8bea0;
+  --sl-shadow: 0 1px 2px rgba(48, 56, 50, 0.04), 0 8px 24px -16px rgba(48, 56, 50, 0.2);
+  --sl-shadow-lift: 0 1px 2px rgba(48, 56, 50, 0.05), 0 16px 36px -18px rgba(48, 56, 50, 0.26);
   --sl-scale: 1;
   color-scheme: light;
 }
 /* Logo: the ink disc gets a paper edge in dark mode so it never sinks into the background. */
 .dark .sl-logo-ring:not(.sl-light *) { stroke: #fff8ec; }
+/* loading badge (.bl-badge, defined in index.html): same reduced-motion rule as the rest of the app,
+   and the logo's paper edge on dark surfaces (the first-load screen is always cream, so not there) */
+.reduce-motion .bl-badge { animation: none; }
+.dark .bl-badge:not(.sl-light *, .bl-root *, .is-overlay *) { border-radius: 50%; box-shadow: 0 0 0 3px #fff8ec; }
 
-/* Optional dark mode: a calm "evening garden", never the product's identity. */
+/* Optional dark mode: a calm evening study, never the product's identity. */
 .dark {
-  --sl-bg: #1c2320;
-  --sl-bg-2: #212a26;
-  --sl-card: #27302c;
-  --sl-card-2: #2d3732;
-  --sl-text: #eef1ec;
-  --sl-muted: #b1bbb4;
-  --sl-border: #3a4641;
-  --sl-accent: #5d8c69;
-  --sl-accent-edge: #436a4e;
-  --sl-accent-bright: #86b291;
-  --sl-accent-soft: #33443a;
-  --sl-accent-ink: #d6e8da;
-  --sl-accent-wash: #26302b;
-  --sl-green: #7fa587;
-  --sl-green-edge: #5f8468;
-  --sl-green-deep: #a9cdb2;
-  --sl-mint: #34463b;
-  --sl-peach: #54443a;
-  --sl-pink: #533f42;
-  --sl-pink-strong: #d9a49c;
-  --sl-lavender: #403c52;
-  --sl-lav-strong: #b3aad0;
-  --sl-yellow: #544a31;
-  --sl-yellow-strong: #e2bd6a;
-  --sl-sky: #2e434a;
-  --sl-sky-strong: #92bccb;
-  --sl-terra: #d98b67;
-  --sl-terra-soft: #4a3830;
-  --sl-danger: #e48e8a;
-  --sl-ink: #f6efe2;
-  --sl-ink-2: #dcd5c8;
-  --sl-on-ink: #1d2320;
-  --sl-outline: #0e1411;
-  --sl-honey: #c9a23a;
+  --btn-ink: #f6efe2;
+  --btn-ink-2: #dcd5c8;
+  --btn-on-ink: #1d2320;
+  --btn-outline: #0e1411;
+  --btn-honey: #c9a23a;
+  --sl-bg: #1b201d;
+  --sl-bg-2: #20261f;
+  --sl-card: #252b27;
+  --sl-card-2: #2b322d;
+  --sl-text: #eeede6;
+  --sl-muted: #adb4ad;
+  --sl-border: #363e38;
+  --sl-accent: #7f9f86;
+  --sl-accent-edge: #6a8a72;
+  --sl-accent-bright: #a3bfa9;
+  --sl-accent-soft: #2f3b33;
+  --sl-accent-ink: #d3e2d5;
+  --sl-accent-wash: #242c26;
+  --sl-green: #8ea787;
+  --sl-green-edge: #73906d;
+  --sl-green-deep: #b3cbb4;
+  --sl-mint: #313d34;
+  --sl-peach: #4a3c35;
+  --sl-pink: #47393a;
+  --sl-pink-strong: #dcae9b;
+  --sl-lavender: #3a3747;
+  --sl-lav-strong: #bdb4d6;
+  --sl-yellow: #4a4231;
+  --sl-yellow-strong: #e3c578;
+  --sl-sky: #2d3b42;
+  --sl-sky-strong: #a1c0cf;
+  --sl-terra: #d69479;
+  --sl-terra-soft: #45352e;
+  --sl-danger: #e08c86;
+  --sl-ink: #e9ecdf;
+  --sl-ink-2: #d6dacb;
+  --sl-on-ink: #1b201d;
+  --sl-outline: rgba(255, 255, 255, 0.08);
+  --sl-drop: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 26px -14px rgba(0, 0, 0, 0.55);
+  --sl-drop-sm: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 12px -8px rgba(0, 0, 0, 0.5);
+  --sl-honey: #d8bd6c;
   --sl-shadow: 0 1px 0 rgba(0, 0, 0, 0.2), 0 12px 30px -14px rgba(0, 0, 0, 0.55);
   --sl-shadow-lift: 0 2px 0 rgba(0, 0, 0, 0.25), 0 18px 40px -16px rgba(0, 0, 0, 0.6);
   color-scheme: dark;
 }
 
 @theme {
-  --font-sans: 'Figtree Variable', 'Figtree', ui-sans-serif, system-ui, sans-serif;
-  /* A soft serif for titles and the timer: warm and storybook-like without looking like a toy. */
-  --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
-  /* Heavier weights are softened app-wide: chunky 800/900 type read as childish. */
-  --font-weight-bold: 620;
-  --font-weight-extrabold: 660;
-  --font-weight-black: 700;
+  /* Inter for reading and UI; Figtree for headings, numbers and the timer; Caveat only for rare handwritten notes. */
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Figtree Variable', 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --font-hand: 'Caveat', 'Figtree Variable', cursive;
+  /* Heavy weights are capped: chunky 800/900 type reads as childish. */
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 620;
+  --font-weight-black: 650;
   --color-bg: var(--sl-bg);
   --color-bg2: var(--sl-bg-2);
   --color-card: var(--sl-card);
@@ -154,20 +177,20 @@
 
   /* Radii — four steps only. control: inputs/buttons/small tiles · tile: option tiles, list rows ·
      card: panels · sheet: dialogs and large scene panels. Chips use rounded-full. */
-  --radius-control: 0.75rem;
-  --radius-tile: 0.875rem;
-  --radius-card: 1.125rem;
-  --radius-sheet: 1.5rem;
-  --radius-blob: 1.25rem;
+  --radius-control: 0.5rem;
+  --radius-tile: 0.625rem;
+  --radius-card: 0.875rem;
+  --radius-sheet: 1.125rem;
+  --radius-blob: 1rem;
 
-  /* Type scale. Bricolage Grotesque (display) for titles and numbers; Figtree for everything functional. */
-  --text-label: 0.8125rem;      --text-label--line-height: 1.25;
-  --text-small: 0.9375rem;      --text-small--line-height: 1.4;
-  --text-lead: 1.0625rem;       --text-lead--line-height: 1.35;
-  --text-title: 1.375rem;       --text-title--line-height: 1.2;
-  --text-display: 2rem;         --text-display--line-height: 1.05;
-  --text-hero: 2.5rem;          --text-hero--line-height: 1;
-  --text-timer: 5.5rem;         --text-timer--line-height: 1;
+  /* Type scale. Figtree (display) for titles and numbers; Inter for everything functional. */
+  --text-label: 0.8125rem;      --text-label--line-height: 1.3;
+  --text-small: 0.875rem;       --text-small--line-height: 1.5;
+  --text-lead: 1rem;            --text-lead--line-height: 1.5;
+  --text-title: 1.25rem;        --text-title--line-height: 1.3;
+  --text-display: 1.75rem;      --text-display--line-height: 1.15;
+  --text-hero: 2.25rem;         --text-hero--line-height: 1.1;
+  --text-timer: 6rem;           --text-timer--line-height: 1;
 
   /* Motion */
   --ease-out-soft: cubic-bezier(.2, .8, .3, 1);
@@ -228,18 +251,19 @@
   }
   h1, h2, h3, h4 {
     font-family: var(--font-display);
-    /* Heavy like the reference's lettering, but below 800 so long titles stay calm. */
-    font-weight: 720;
-    font-optical-sizing: auto;
-    letter-spacing: -0.022em;
+    font-weight: 620;
+    letter-spacing: -0.018em;
   }
-  .font-display { font-optical-sizing: auto; letter-spacing: -0.015em; }
+  .font-display { letter-spacing: -0.012em; }
+  .font-hand { font-family: var(--font-hand); font-weight: 500; letter-spacing: 0; }
+  /* Numbers line up (timers, points, stats). */
+  .tabular-nums, .font-display.tabular-nums { font-feature-settings: 'tnum' 1; }
   button, [role='button'], a, summary, label[for] { cursor: pointer; }
   button:disabled { cursor: default; }
   /* Focus ring lives in the base layer so utilities (outline-none, ring-*) can override it. */
-  /* Ink ring: high contrast on every surface (sage was < 3:1 on cream). */
+  /* Forest ring: clear on every light surface. */
   :focus-visible {
-    outline: 2.5px solid var(--sl-ink);
+    outline: 2px solid var(--sl-ink);
     outline-offset: 3px;
   }
   ::selection { background: var(--sl-mint); }
@@ -247,14 +271,14 @@
 }
 
 /* ───────── Design-system tokens (docs/DESIGN_SYSTEM.md) ─────────
- * Radii   : chip 999px · control 1rem · card 1.5rem · sheet 2rem
- * Spacing : 4px grid — 1 / 2 / 3 / 4 / 6 / 8 (Tailwind units)
+ * Radii   : chip 999px · control 8px · card 14px · sheet 18px
+ * Spacing : 8px grid — 2 / 4 / 6 / 8 / 12 (Tailwind units; 1 and 3 only inside dense controls)
  * Motion  : quick 150ms · base 240ms · gentle 420ms · scene 1200ms (JS twin: src/lib/motion.ts)
  */
 :root, .sl-light {
-  --sl-r-control: 0.75rem;
-  --sl-r-card: 1.125rem;
-  --sl-r-sheet: 1.5rem;
+  --sl-r-control: 0.5rem;
+  --sl-r-card: 0.875rem;
+  --sl-r-sheet: 1.125rem;
   --sl-ease-out: cubic-bezier(.2, .8, .3, 1);
   --sl-ease-spring: cubic-bezier(.3, 1.4, .6, 1);
   --sl-dur-quick: 150ms;
@@ -267,14 +291,14 @@
   --sl-surface-ring: 0 0 0 1px rgba(43, 58, 50, .07);
   --sl-float: 0 1px 0 rgba(43, 58, 50, .03), 0 10px 28px -18px rgba(43, 58, 50, .32);
   /* Floating bars over full-screen scenes (town, café): near-opaque paper, no blur. */
-  --sl-glass: color-mix(in srgb, var(--sl-card) 96%, transparent);
+  --sl-glass: color-mix(in srgb, var(--sl-card) 94%, transparent);
 }
 .dark { --sl-surface-ring: 0 0 0 1px rgba(255, 255, 255, .06); --sl-float: 0 10px 28px -14px rgba(0, 0, 0, .6); }
 
 @layer components {
-  /* Solid surface used by every panel that floats over the illustrated world.
-   * Drawn like the landing's paper: one ink contour + a hard offset drop. Blocks
-   * nested inside a surface stay borderless (tinted wells, not more lines). */
+  /* Solid surface used by every panel that floats over the illustrated world:
+   * a hairline edge and a soft shadow. Blocks nested inside a surface stay
+   * borderless (tinted wells, not more lines). */
   .sl-surface {
     background: var(--sl-card);
     border-radius: var(--sl-r-card);
@@ -293,10 +317,10 @@
     box-shadow: 0 0 0 var(--sl-line) var(--sl-outline), var(--sl-drop-sm);
     transition: transform var(--sl-dur-quick) var(--sl-ease-spring), box-shadow var(--sl-dur-quick), background-color var(--sl-dur-quick);
   }
-  .sl-ctl:hover { background: var(--sl-card-2); transform: translateY(-1px) rotate(-3deg); }
-  .sl-ctl:active { transform: translate(2px, 3px); box-shadow: 0 0 0 var(--sl-line) var(--sl-outline); }
-  .sl-ctl[aria-pressed='true'] { background: var(--sl-honey); color: #1d2a24; }
-  /* Floating bars over full-screen worlds: solid paper, ink edge, hard drop (no frosted glass). */
+  .sl-ctl:hover { background: var(--sl-card-2); transform: translateY(-1px); }
+  .sl-ctl:active { transform: scale(0.96); }
+  .sl-ctl[aria-pressed='true'] { background: var(--sl-accent-soft); color: var(--sl-accent-ink); }
+  /* Floating bars over full-screen worlds: near-opaque paper, hairline, soft shadow (no frosted glass). */
   .sl-glass-bar {
     background: var(--sl-glass);
     box-shadow: 0 0 0 var(--sl-line) var(--sl-outline), var(--sl-drop-sm);
@@ -305,56 +329,52 @@
   .sl-well { background: color-mix(in srgb, var(--sl-text) 4.5%, var(--sl-card)); border-radius: var(--sl-r-control); }
 }
 
-/* ───────── Shared brand grammar (lifted from the landing, src/pages/public/landing/landing.css) ─────────
- * The landing and the app draw with the same hand: an ink contour on every
- * illustration, ink type with a honey drop, numbered ink eyebrows and paper stickers. */
+/* ───────── Shared brand grammar ─────────
+ * Illustrations carry a fine, warm contour; headings are clean Figtree; one
+ * word may get a soft butter underline; small paper labels sit on art. */
 
-/* Ink pass for in-app SVG illustrations: add .sl-inked to the <svg>. Same rules as the landing's
- * .lw-ink: shapes with their own stroke, highlights, open lines and gradient light are left alone. */
+/* Contour pass for in-app SVG illustrations: add .sl-inked to the <svg>. Shapes with their own stroke,
+ * highlights, open lines and gradient light are left alone. */
 svg.sl-inked :is(path, circle, ellipse, rect, polygon):not([stroke]):not([opacity]):not([fill='none']):not([fill^='url']):not(.sl-noink *),
 svg.sl-inked g[opacity] > :is(path, circle, ellipse, rect):not([stroke]):not([opacity]):not([fill='none']):not(.sl-noink *) {
-  stroke: var(--sl-ink-line, #1d2a24);
-  stroke-width: var(--sl-ink-w, 2.2px);
+  stroke: var(--sl-ink-line, #4a514a);
+  stroke-width: var(--sl-ink-w, 1.25px);
   stroke-linejoin: round;
   stroke-linecap: round;
   paint-order: stroke fill;
   vector-effect: non-scaling-stroke;
 }
-/* Characters (.sl-noink) draw their own plush outlines: the ink pass skips them entirely. */
-svg.sl-inked-fine { --sl-ink-w: 1.5px; }
-@media (max-width: 640px) { svg.sl-inked { --sl-ink-w: 1.7px; } }
+/* Characters (.sl-noink) draw their own plush outlines: the contour pass skips them entirely. */
+svg.sl-inked-fine { --sl-ink-w: 1px; }
+@media (max-width: 640px) { svg.sl-inked { --sl-ink-w: 1px; } }
 
-/* Chapter-style eyebrow: an ink number disc (or icon) and a tracked uppercase label. */
-.sl-eyebrow { display: flex; align-items: center; gap: .55rem; font-family: var(--font-sans); font-weight: 650; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--sl-text); }
-.sl-eyebrow-n { display: grid; place-items: center; height: 1.6rem; min-width: 1.6rem; padding: 0 .35rem; border-radius: 999px; background: var(--sl-ink); color: var(--sl-on-ink); letter-spacing: .02em; font-size: .7rem; }
-/* Editorial display heading: ink letters with a honey drop (the landing's .lw-title-ink). */
-.sl-display { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.035em; line-height: .98; text-wrap: balance; color: var(--sl-text); text-shadow: .04em .05em 0 var(--sl-honey); }
-.dark .sl-display:not(.sl-light *) { text-shadow: .04em .05em 0 color-mix(in srgb, var(--sl-honey) 60%, transparent); }
-/* The one highlighted word in a heading: a honey marker swept under it. */
-.sl-mark { background: linear-gradient(transparent 58%, color-mix(in srgb, var(--sl-honey) 75%, transparent) 58%, color-mix(in srgb, var(--sl-honey) 75%, transparent) 90%, transparent 90%); padding: 0 .06em; text-shadow: none; }
-/* Paper sticker: small ink-outlined label with a hard drop, for tags and stamps on art. */
-.sl-sticker { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; background: var(--sl-card); color: var(--sl-text); box-shadow: 0 0 0 var(--sl-line) var(--sl-outline), var(--sl-drop-sm); font-family: var(--font-display); font-weight: 700; }
-/* Interactive paper: hover lifts with a small tilt, press lands on its own shadow. */
-.sl-press { transition: transform var(--sl-dur-quick) var(--sl-ease-spring), box-shadow var(--sl-dur-quick) var(--sl-ease-out); }
-.sl-press:hover { transform: translate(-1px, -2px) rotate(-.4deg); box-shadow: 0 0 0 var(--sl-line) var(--sl-outline), 5px 6px 0 var(--sl-outline); }
-.sl-press:active { transform: translate(2px, 3px); box-shadow: 0 0 0 var(--sl-line) var(--sl-outline), 0 0 0 var(--sl-outline); }
+/* Section eyebrow: a small number (or icon) and a tracked uppercase label. */
+.sl-eyebrow { display: flex; align-items: center; gap: .5rem; font-family: var(--font-sans); font-weight: 600; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--sl-muted); }
+.sl-eyebrow-n { display: grid; place-items: center; height: 1.5rem; min-width: 1.5rem; padding: 0 .35rem; border-radius: 999px; background: var(--sl-accent-soft); color: var(--sl-accent-ink); letter-spacing: .02em; font-size: .68rem; }
+/* Editorial heading: clean, tight, balanced. */
+.sl-display { font-family: var(--font-display); font-weight: 620; letter-spacing: -0.028em; line-height: 1.08; text-wrap: balance; color: var(--sl-text); }
+/* The one highlighted word in a heading: a soft butter underline. */
+.sl-mark { background: linear-gradient(transparent 68%, color-mix(in srgb, var(--sl-honey) 70%, transparent) 68%, color-mix(in srgb, var(--sl-honey) 70%, transparent) 92%, transparent 92%); padding: 0 .04em; }
+/* Paper label: small, hairline-edged, for tags on art. */
+.sl-sticker { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; background: var(--sl-card); color: var(--sl-text); box-shadow: 0 0 0 1px var(--sl-outline), var(--sl-drop-sm); font-family: var(--font-display); font-weight: 600; }
+/* Interactive paper: hover lifts a little, press settles. */
+.sl-press { transition: transform var(--sl-dur-quick) var(--sl-ease-out), box-shadow var(--sl-dur-base) var(--sl-ease-out); }
+.sl-press:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--sl-outline), var(--sl-shadow-lift); }
+.sl-press:active { transform: translateY(0) scale(.99); }
 .reduce-motion .sl-press:hover, .reduce-motion .sl-press:active { transform: none; }
 @media (prefers-reduced-motion: reduce) { .sl-press:hover, .sl-press:active { transform: none; } }
 
-/* App background: warm cream with a faint dotted-paper texture and soft garden light. */
+/* App background: warm ivory with the faintest paper grain. */
 .sl-paper {
   background-color: var(--sl-bg);
-  background-image:
-    radial-gradient(1200px 500px at 0% -10%, color-mix(in srgb, var(--sl-mint) 55%, transparent) 0, transparent 60%),
-    radial-gradient(900px 500px at 110% 110%, color-mix(in srgb, var(--sl-sky) 40%, transparent) 0, transparent 60%),
-    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--sl-text) 6%, transparent) 1px, transparent 0);
-  background-size: auto, auto, 24px 24px;
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--sl-text) 3.5%, transparent) 1px, transparent 0);
+  background-size: 22px 22px;
   background-attachment: fixed;
 }
 
 /* Wavy illustrated divider used under section headers */
 .sl-squiggle {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='6' viewBox='0 0 24 6'%3E%3Cpath d='M0 3 Q6 0 12 3 T24 3' fill='none' stroke='%2379c99e' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='6' viewBox='0 0 24 6'%3E%3Cpath d='M0 3 Q6 0 12 3 T24 3' fill='none' stroke='%23a8bea0' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: repeat-x;
   height: 6px;
 }
@@ -530,27 +550,22 @@ svg.sl-inked-fine { --sl-ink-w: 1.5px; }
 .m-sparkle { animation: m-sparkle 2.8s ease-in-out infinite; transform-origin: center; }
 .m-burst { animation: m-burst .9s cubic-bezier(.2,.7,.3,1) both; }
 
-/* Page titles: the landing's ink display type with a honey drop, painted straight on the world. */
+/* Page titles painted on the world: clean Figtree with a soft paper halo so they read on any sky. */
 .sl-world-title {
   font-family: var(--font-display);
-  font-weight: 700;
-  font-variation-settings: 'opsz' 72;
+  font-weight: 620;
   color: var(--sl-text);
-  letter-spacing: -0.035em;
-  line-height: 1;
-  -webkit-text-stroke: .09em var(--sl-bg);
-  paint-order: stroke fill;
-  text-shadow: .04em .05em 0 var(--sl-honey);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--sl-bg) 90%, transparent), 0 0 2px color-mix(in srgb, var(--sl-bg) 80%, transparent);
 }
-.dark .sl-world-title:not(.sl-light *) { color: var(--sl-text); -webkit-text-stroke: 0; text-shadow: .04em .05em 0 color-mix(in srgb, var(--sl-honey) 60%, transparent); }
-/* Large countdown numerals: Bricolage Grotesque at display optical size. */
-.sl-timer-digits { font-variation-settings: 'opsz' 96; }
-/* Night sky behind content pages: titles turn to moonlight. */
-.sl-world-sub { color: var(--sl-text); font-weight: 560; -webkit-text-stroke: 4px var(--sl-bg); paint-order: stroke fill; }
-.dark .sl-world-sub:not(.sl-light *) { -webkit-text-stroke: 0; color: var(--sl-muted); }
-[data-sky='night'] .sl-world-sub { color: #fff8ec; -webkit-text-stroke: 4px #141c3a; }
-/* night: cream letters, ink contour, hard ink drop (the landing's .lw-title) */
-[data-sky='night'] .sl-world-title { color: #fff8ec; -webkit-text-stroke: .035em #1d2a24; text-shadow: .05em .06em 0 #1d2a24; }
+.dark .sl-world-title:not(.sl-light *) { text-shadow: none; }
+/* Large countdown numerals: light, wide and tabular so they stay calm for hours. */
+.sl-timer-digits { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.04em; font-feature-settings: 'tnum' 1; }
+.sl-world-sub { color: var(--sl-muted); font-weight: 500; text-shadow: 0 0 12px color-mix(in srgb, var(--sl-bg) 95%, transparent); }
+.dark .sl-world-sub:not(.sl-light *) { text-shadow: none; }
+[data-sky='night'] .sl-world-sub { color: rgba(250, 248, 242, .78); text-shadow: 0 1px 10px rgba(16, 22, 30, .6); }
+[data-sky='night'] .sl-world-title { color: #faf8f2; text-shadow: 0 1px 14px rgba(16, 22, 30, .55); }
 
 @media (prefers-reduced-motion: reduce) {
   .w-cloud, .w-sway, .w-smoke, .w-glow, .w-twinkle, .w-firefly, .w-shimmer, .w-fly-a, .w-fly-b, .w-flutter,
@@ -574,7 +589,7 @@ svg.sl-inked-fine { --sl-ink-w: 1.5px; }
 .tw-sunset { filter: sepia(.24) saturate(.98) hue-rotate(-10deg) brightness(.95); }
 .tw-morning { filter: sepia(.07) saturate(.86) brightness(1.03); }
 /* The illustrated world behind content pages: same art, calmer colour so panels stay in front. */
-.sl-world-grade { filter: saturate(.8) sepia(.06); }
+.sl-world-grade { filter: saturate(.62) sepia(.06) brightness(1.03); }
 /* Daylight grade: pulls the procedural art's candy colours toward a calmer, natural palette. */
 .tw-afternoon { filter: sepia(.05) saturate(.84) contrast(.98) brightness(1.01); }
 :is(.sl-night-grade, .tw-night) :is([fill="#ffe9b3"], [fill="#bfe6f5"], [fill="#cfeaf5"], [fill="#bce7f5"]) {
@@ -628,19 +643,16 @@ svg.sl-inked-fine { --sl-ink-w: 1.5px; }
  * Warm striped wallpaper, and shelves drawn once per grid row (each row is exactly
  * --shelf-row tall) so planks run continuously behind the items, like a real shop wall.
  */
-.sl-shop-wall {
-  background-color: #fdf3e3;
-  background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.55) 0 18px, transparent 18px 46px);
-}
+.sl-shop-wall { background-color: var(--sl-card); }
 .dark .sl-shop-wall { background-color: #2f2a26; background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 18px, transparent 18px 46px); }
 .sl-shelves {
   --shelf-row: 12.25rem;
   grid-auto-rows: var(--shelf-row);
   background-image: linear-gradient(to bottom,
     transparent 0, transparent 7rem,
-    #e9c995 7rem, #e9c995 7.55rem,
-    #c99b62 7.55rem, #c99b62 7.95rem,
-    rgba(110, 75, 35, .16) 7.95rem, transparent 8.7rem, transparent 100%);
+    #e8dcc6 7rem, #e8dcc6 7.4rem,
+    #d3c2a4 7.4rem, #d3c2a4 7.6rem,
+    rgba(110, 85, 50, .08) 7.6rem, transparent 8.3rem, transparent 100%);
   background-size: 100% var(--shelf-row);
 }
 .dark .sl-shelves {
@@ -900,7 +912,6 @@ svg.sl-inked-fine { --sl-ink-w: 1.5px; }
 /* the big countdown */
 .sl-clock {
   font-family: var(--font-display);
-  font-variation-settings: 'opsz' 96;
   font-weight: 300;
   font-feature-settings: 'tnum' 1, 'lnum' 1;
   letter-spacing: -0.045em;
@@ -965,7 +976,7 @@ svg.sl-inked-fine { --sl-ink-w: 1.5px; }
 @media (prefers-reduced-motion: reduce) { .cm-bulb, .cm-steam { animation: none !important; } }
 /* room previews: warm paper light behind the little rooms, a soft floor shadow */
 .sl-room-frame { background: radial-gradient(120% 95% at 50% 28%, #f8f1e4 0%, #efe5d3 62%, #e6dac4 100%); box-shadow: 0 0 0 var(--sl-line) var(--sl-outline), var(--sl-drop); transition: transform var(--sl-dur-base) var(--sl-ease-spring), box-shadow var(--sl-dur-base) var(--sl-ease-out); }
-button:hover > .sl-room-frame, .sl-room-frame:is(button):hover { box-shadow: 0 0 0 var(--sl-line) var(--sl-outline), 5px 7px 0 var(--sl-outline); }
+button:hover > .sl-room-frame, .sl-room-frame:is(button):hover { box-shadow: 0 0 0 var(--sl-line) var(--sl-outline), var(--sl-shadow-lift); }
 .dark .sl-room-frame { background: radial-gradient(120% 95% at 50% 28%, #33403a 0%, #2a332f 100%); }
 /* ───────── Design system: control details (src/components/ui) ───────── */
 @keyframes sl-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .55; } 30% { transform: translateY(-4px); opacity: 1; } }
@@ -976,25 +987,23 @@ button:hover > .sl-room-frame, .sl-room-frame:is(button):hover { box-shadow: 0 0
   background-size: 200% 100%;
   animation: sl-skeleton 1.4s ease-in-out infinite;
 }
-/* Reference-style selection mark: an ink outline pill, slightly tilted, that slides between items. */
-.sl-select-mark { position: absolute; inset: 0; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--sl-ink); pointer-events: none; }
-/* Heavy lowercase label used by tabs, nav, chips. */
-.sl-label { font-family: var(--font-display); font-weight: 720; letter-spacing: -0.01em; text-transform: lowercase; }
+/* Selection mark: a soft filled pill that slides between items (nav, tabs). */
+.sl-select-mark { position: absolute; inset: 0; z-index: -1; border-radius: var(--sl-r-control); background: var(--sl-accent-soft); pointer-events: none; }
+/* Label used by tabs, nav and chips: medium weight, sentence case. */
+.sl-label { font-family: var(--font-sans); font-weight: 550; letter-spacing: -0.005em; }
 @media (prefers-reduced-motion: reduce) { .sl-dot, .sl-skeleton { animation: none; } }
 .reduce-motion :is(.sl-dot, .sl-skeleton) { animation: none; }
-/* Range slider: ink fill up to the thumb, cream thumb with an ink ring. */
+/* Range slider: forest fill up to the thumb, ivory thumb with a hairline ring. */
 .sl-range { -webkit-appearance: none; appearance: none; height: 1.5rem; background: transparent; }
 .sl-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(to right, var(--sl-ink) var(--v, 50%), color-mix(in srgb, var(--sl-ink) 12%, transparent) var(--v, 50%)); }
 .sl-range::-moz-range-track { height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--sl-ink) 12%, transparent); }
 .sl-range::-moz-range-progress { height: 6px; border-radius: 99px; background: var(--sl-ink); }
-.sl-range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 99px; background: var(--sl-card); box-shadow: inset 0 0 0 2px var(--sl-ink), 0 2px 6px -2px rgba(20, 26, 22, .4); transition: transform .15s var(--sl-ease-spring); }
-.sl-range::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 99px; background: var(--sl-card); box-shadow: inset 0 0 0 2px var(--sl-ink); }
-.sl-range:hover::-webkit-slider-thumb { transform: scale(1.12); }
-.sl-range:active::-webkit-slider-thumb { transform: scale(.92, 1.08); }
+.sl-range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 99px; background: var(--sl-card); box-shadow: 0 0 0 1px var(--sl-outline), 0 2px 6px -2px rgba(20, 26, 22, .3); transition: transform .15s var(--sl-ease-out); }
+.sl-range::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 99px; background: var(--sl-card); box-shadow: 0 0 0 1px var(--sl-outline), 0 2px 6px -2px rgba(20, 26, 22, .3); }
+.sl-range:hover::-webkit-slider-thumb { transform: scale(1.08); }
 .sl-range:focus-visible { outline: none; }
 .sl-range:focus-visible::-webkit-slider-thumb { outline: 2.5px solid var(--sl-ink); outline-offset: 3px; }
 
-/* Sign in / sign up: inputs inked like the rest of the world UI */
-.sl-authcard input:not([type='checkbox']) { background: #fffdf7; border: 2px solid #1d2a24; box-shadow: 2px 3px 0 rgba(29, 42, 36, 0.9); border-radius: 0.9rem; }
-.sl-authcard input:not([type='checkbox']):focus { outline: none; box-shadow: 0 0 0 3px #ffd23f, 2px 3px 0 #1d2a24; }
-.sl-authcard label { font-family: var(--font-display); }
+/* Sign in / sign up: the same quiet inputs as the rest of the app */
+.sl-authcard input:not([type='checkbox']) { background: var(--sl-card); border: 1px solid var(--sl-border); border-radius: var(--sl-r-control); }
+.sl-authcard input:not([type='checkbox']):focus { outline: none; border-color: var(--sl-accent); box-shadow: 0 0 0 3px var(--sl-accent-soft); }

@@ -429,7 +429,7 @@ function FeaturedRoom({ r, phase, people, onEnter }: { r: LobbyRoom; phase: Phas
   return (
     <motion.article initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }} className="group grid items-center gap-6 md:grid-cols-[1.45fr_1fr]">
       <button onClick={onEnter} className="sl-room-frame relative block aspect-[16/9] w-full overflow-hidden rounded-[2.2rem_2.2rem_2.2rem_0.9rem] text-left" aria-label={`Join ${r.name}`}>
-        <div className="absolute inset-0  transition-transform duration-[900ms] ease-[cubic-bezier(.2,.8,.3,1)] group-hover:scale-[1.04]">
+        <div className="absolute inset-0 transition-transform duration-[900ms] ease-[cubic-bezier(.2,.8,.3,1)] group-hover:scale-[1.04]">
           <PlaceVignette place={r.environment} />
           <InsideFaces seated={seatedFrom(people, phase)} />
           {isPlusPlace(r.environment) && <PlusBadge className="absolute bottom-2.5 right-2.5" />}
@@ -472,7 +472,7 @@ function RoomTile({ r, i, phase, people, onEnter, compact }: { r: LobbyRoom; i: 
     <motion.li initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-30px' }} transition={{ delay: (i % 3) * 0.06, duration: 0.5, ease }}>
       <button onClick={onEnter} disabled={full} className="group flex w-full flex-col gap-3 text-left disabled:opacity-60 [&:hover_.sl-room-frame]:-translate-y-0.5 [&:hover_.sl-room-frame]:rotate-[-.6deg]">
         <div className={cn('sl-room-frame relative w-full overflow-hidden rounded-[1.6rem_1.6rem_1.6rem_0.7rem]', compact ? 'aspect-[4/3]' : 'aspect-[16/10]')}>
-          <div className="absolute inset-0  transition-transform duration-700 ease-[cubic-bezier(.2,.8,.3,1)] group-hover:scale-[1.04]">
+          <div className="absolute inset-0 transition-transform duration-700 ease-[cubic-bezier(.2,.8,.3,1)] group-hover:scale-[1.04]">
             <PlaceVignette place={r.environment} />
           <InsideFaces seated={seatedFrom(people, phase)} />
           {isPlusPlace(r.environment) && <PlusBadge className="absolute bottom-2.5 right-2.5" />}
@@ -529,7 +529,7 @@ function QuietCafe({ onStart }: { onStart: () => void }) {
 
 /** A long table with empty chairs — the "pull up a chair" picture (no people: the seats are for yours). */
 function TableArt({ className }: { className?: string }) {
-  const l = { stroke: '#1d2a24', strokeWidth: 2, vectorEffect: 'non-scaling-stroke' as const, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
+  const l = { stroke: '#4a514a', strokeWidth: 1.3, vectorEffect: 'non-scaling-stroke' as const, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
   const chair = (x: number, flip = false) => (
     <g transform={`translate(${x} 128)${flip ? ' scale(-1 1)' : ''}`}>
       <path d="M-12 0 v24 M10 0 v24" stroke="#a87a4f" strokeWidth={3} strokeLinecap="round" />
@@ -648,7 +648,7 @@ function CreateRoom({ open, invite, friends: mates, onClose, onCreated }: { open
                   const on = guests.includes(f.id);
                   return (
                     <li key={f.id}>
-                      <button type="button" onClick={() => setGuests((g) => (on ? g.filter((x) => x !== f.id) : [...g, f.id].slice(0, Math.max(1, capacity - 1))))} aria-pressed={on} className={cn('flex w-20 flex-col items-center gap-1 rounded-[1rem] px-1 py-2 text-center text-xs transition-colors', on ? 'bg-accent-soft ring-2 ring-[var(--sl-outline)] shadow-[0_0_0_6px_var(--sl-honey)]' : 'hover:bg-ink/[0.04]')}>
+                      <button type="button" onClick={() => setGuests((g) => (on ? g.filter((x) => x !== f.id) : [...g, f.id].slice(0, Math.max(1, capacity - 1))))} aria-pressed={on} className={cn('flex w-20 flex-col items-center gap-1 rounded-[1rem] px-1 py-2 text-center text-xs transition-colors', on ? 'bg-accent-soft ring-2 ring-accent' : 'hover:bg-ink/[0.04]')}>
                         <AvatarWithStatus cfg={f.avatar} status={f.status} size={40} />
                         <span className="w-full truncate font-medium">{f.display_name}</span>
                       </button>

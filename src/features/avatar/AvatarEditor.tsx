@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { Check, Footprints, Scissors, Shirt, Shuffle, Smile, Sparkles } from 'lucide-react';
 import {
-  ACCENT_COLORS,
+  ACCENT_PICK,
   ACCESSORIES,
   BAGS,
-  BOTTOM_COLORS,
+  BOTTOM_PICK,
   BOTTOMS,
   GLASSES,
   HATS,
@@ -14,11 +14,11 @@ import {
   EXPRESSIONS,
   EYE_COLORS,
   EYE_STYLES,
-  HAIR_COLORS,
+  HAIR_PICK,
   HAIR_STYLES,
-  OUTFIT_COLORS,
+  OUTFIT_PICK,
   OUTFITS,
-  SKIN_TONES,
+  SKIN_PICK,
   type AvatarConfig,
 } from '@/assets/characters';
 import { Button, Tabs } from '@/components/ui';
@@ -98,7 +98,7 @@ function Swatches({ label, values, value, onChange }: { label: string; values: s
     <fieldset>
       <legend className="mb-2 text-sm font-extrabold text-muted">{label}</legend>
       <div className="flex flex-wrap gap-2.5">
-        {values.map((c, i) => {
+        {(value && !values.includes(value) ? [value, ...values] : values).map((c, i) => {
           const on = value === c;
           return (
             <button
@@ -175,7 +175,11 @@ function PreviewStage({ cfg, pose, className }: { cfg: AvatarConfig; pose: Pose;
   );
 }
 
-const NICE: Record<string, string> = { auto: 'Matching', maryjanes: 'Mary Janes', sunhat: 'Sun hat', none: 'None' };
+const NICE: Record<string, string> = {
+  auto: 'Matching', maryjanes: 'Mary Janes', sunhat: 'Sun hat', none: 'None',
+  curtain: 'Curtain bangs', hijab: 'Hijab', messy: 'Messy', wavy: 'Wavy', pony: 'Ponytail',
+  denim: 'Denim jacket', varsity: 'Varsity jacket', wide: 'Wide leg', cargo: 'Cargo', loafers: 'Loafers',
+};
 const nice = (v: string) => NICE[v] ?? v;
 
 /** A labelled grid of illustrated option tiles. */
@@ -201,22 +205,22 @@ const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)]
 export function randomAvatar(hasPlus = false): AvatarConfig {
   const freeOnly = <T extends string>(k: WardrobeKind, xs: readonly T[]) => (hasPlus ? xs : xs.filter((x) => !isPlus(k, x)));
   return {
-    skin: pick(SKIN_TONES),
+    skin: pick(SKIN_PICK),
     hair: pick(freeOnly('hair', HAIR_STYLES)),
-    hairColor: pick(HAIR_COLORS),
+    hairColor: pick(HAIR_PICK),
     outfit: pick(freeOnly('outfit', OUTFITS)),
-    outfitColor: pick(OUTFIT_COLORS),
+    outfitColor: pick(OUTFIT_PICK),
     accessory: pick(ACCESSORIES.filter((a) => a !== 'glasses' && a !== 'beanie')),
     expression: pick(freeOnly('expression', EXPRESSIONS)),
     bottom: pick(BOTTOMS),
-    bottomColor: pick(BOTTOM_COLORS),
+    bottomColor: pick(BOTTOM_PICK),
     shoes: pick(SHOE_STYLES),
-    shoeColor: pick(ACCENT_COLORS),
+    shoeColor: pick(ACCENT_PICK),
     hat: Math.random() < 0.5 ? 'none' : pick(freeOnly('hat', HATS)),
-    hatColor: pick(ACCENT_COLORS),
+    hatColor: pick(ACCENT_PICK),
     glasses: Math.random() < 0.6 ? 'none' : pick(freeOnly('glasses', GLASSES)),
     bag: Math.random() < 0.5 ? 'none' : pick(freeOnly('bag', BAGS)),
-    bagColor: pick(ACCENT_COLORS),
+    bagColor: pick(ACCENT_PICK),
     eyes: pick(EYE_STYLES),
     eyeColor: pick(EYE_COLORS),
   };
@@ -314,13 +318,13 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
               <legend className="mb-2 text-sm font-extrabold text-muted">Hairstyle</legend>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2.5">
                 {HAIR_STYLES.map((h) => (
-                  <OptionTile key={h} label={h} selected={value.hair === h} onClick={() => choose('hair', h, () => set({ hair: h }))} badge={badge('hair')(h)}>
+                  <OptionTile key={h} label={nice(h)} selected={value.hair === h} onClick={() => choose('hair', h, () => set({ hair: h }))} badge={badge('hair')(h)}>
                     <Thumb cfg={{ ...value, hair: h, accessory: 'none', hat: 'none' }} frame="head" />
                   </OptionTile>
                 ))}
               </div>
             </fieldset>
-            <Swatches label="Hair color" values={HAIR_COLORS} value={value.hairColor} onChange={(hairColor) => set({ hairColor })} />
+            <Swatches label="Hair color" values={HAIR_PICK} value={value.hairColor} onChange={(hairColor) => set({ hairColor })} />
           </>
         )}
 
@@ -330,7 +334,7 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
               <legend className="mb-2 text-sm font-extrabold text-muted">Expression</legend>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2.5">
                 {EXPRESSIONS.map((e) => (
-                  <OptionTile key={e} label={e} selected={value.expression === e} onClick={() => choose('expression', e, () => set({ expression: e }))} badge={badge('expression')(e)}>
+                  <OptionTile key={e} label={nice(e)} selected={value.expression === e} onClick={() => choose('expression', e, () => set({ expression: e }))} badge={badge('expression')(e)}>
                     <Thumb cfg={{ ...value, expression: e }} frame="face" />
                   </OptionTile>
                 ))}
@@ -338,7 +342,7 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
             </fieldset>
             <Choices label="Eyes" values={EYE_STYLES} value={value.eyes ?? 'lashes'} onPick={(eyes) => set({ eyes })} thumb={(v) => <Thumb cfg={{ ...value, eyes: v }} frame="face" />} />
             <Swatches label="Eye color" values={EYE_COLORS} value={value.eyeColor ?? EYE_COLORS[0]} onChange={(eyeColor) => set({ eyeColor })} />
-            <Swatches label="Skin tone" values={SKIN_TONES} value={value.skin} onChange={(skin) => set({ skin })} />
+            <Swatches label="Skin tone" values={SKIN_PICK} value={value.skin} onChange={(skin) => set({ skin })} />
           </>
         )}
 
@@ -348,19 +352,19 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
               <legend className="mb-2 text-sm font-extrabold text-muted">Outfit</legend>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2.5">
                 {OUTFITS.map((o) => (
-                  <OptionTile key={o} label={o} selected={value.outfit === o} onClick={() => choose('outfit', o, () => set({ outfit: o }))} badge={badge('outfit')(o)}>
+                  <OptionTile key={o} label={nice(o)} selected={value.outfit === o} onClick={() => choose('outfit', o, () => set({ outfit: o }))} badge={badge('outfit')(o)}>
                     <Thumb cfg={{ ...value, outfit: o, accessory: value.accessory === 'scarf' ? 'none' : value.accessory }} frame="body" />
                   </OptionTile>
                 ))}
               </div>
             </fieldset>
-            <Swatches label="Top color" values={OUTFIT_COLORS} value={value.outfitColor} onChange={(outfitColor) => set({ outfitColor })} />
+            <Swatches label="Top color" values={OUTFIT_PICK} value={value.outfitColor} onChange={(outfitColor) => set({ outfitColor })} />
             {value.outfit === 'dress' || value.outfit === 'overalls' || value.outfit === 'pajamas' ? (
               <p className="text-sm font-semibold text-muted">This outfit comes with its own bottoms.</p>
             ) : (
               <>
                 <Choices label="Bottoms" values={BOTTOMS} value={value.bottom ?? 'auto'} onPick={(bottom) => set({ bottom })} thumb={(b) => <Thumb cfg={{ ...value, bottom: b, bag: 'none' }} frame="body" />} />
-                <Swatches label="Bottoms color" values={BOTTOM_COLORS} value={value.bottomColor ?? ''} onChange={(bottomColor) => set({ bottomColor })} />
+                <Swatches label="Bottoms color" values={BOTTOM_PICK} value={value.bottomColor ?? ''} onChange={(bottomColor) => set({ bottomColor })} />
               </>
             )}
           </>
@@ -369,19 +373,19 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
         {tab === 'shoes' && (
           <>
             <Choices label="Shoes" values={SHOE_STYLES} value={value.shoes ?? 'auto'} onPick={(shoes) => set({ shoes })} thumb={(v) => <Thumb cfg={{ ...value, shoes: v }} frame="feet" />} />
-            <Swatches label="Shoe color" values={ACCENT_COLORS} value={value.shoeColor ?? ''} onChange={(shoeColor) => set({ shoeColor })} />
+            <Swatches label="Shoe color" values={ACCENT_PICK} value={value.shoeColor ?? ''} onChange={(shoeColor) => set({ shoeColor })} />
           </>
         )}
 
         {tab === 'extras' && (
           <>
             <Choices label="Hat" values={HATS} value={hat} badge={badge('hat')} onPick={(v) => choose('hat', v, () => set({ hat: v, ...legacyClear('beanie') }))} thumb={(v) => <Thumb cfg={{ ...value, hat: v, accessory: 'none' }} frame="head" />} />
-            {hat !== 'none' && <Swatches label="Hat color" values={ACCENT_COLORS} value={value.hatColor ?? ''} onChange={(hatColor) => set({ hatColor })} />}
+            {hat !== 'none' && <Swatches label="Hat color" values={ACCENT_PICK} value={value.hatColor ?? ''} onChange={(hatColor) => set({ hatColor })} />}
             <Choices label="Glasses" values={GLASSES} value={glasses} badge={badge('glasses')} onPick={(v) => choose('glasses', v, () => set({ glasses: v, ...legacyClear('glasses') }))} thumb={(v) => <Thumb cfg={{ ...value, glasses: v, hat: 'none', accessory: 'none' }} frame="face" />} />
             <Choices label="Bag" values={BAGS} value={value.bag ?? 'none'} badge={badge('bag')} onPick={(bag) => choose('bag', bag, () => set({ bag }))} thumb={(v) => <Thumb cfg={{ ...value, bag: v }} frame="full" />} />
-            {(value.bag ?? 'none') !== 'none' && <Swatches label="Bag color" values={ACCENT_COLORS} value={value.bagColor ?? ''} onChange={(bagColor) => set({ bagColor })} />}
+            {(value.bag ?? 'none') !== 'none' && <Swatches label="Bag color" values={ACCENT_PICK} value={value.bagColor ?? ''} onChange={(bagColor) => set({ bagColor })} />}
             <Choices
-              label="Little extras"
+              label="Extras"
               values={ACCESSORIES.filter((a) => a !== 'glasses' && a !== 'beanie')}
               value={value.accessory === 'glasses' || value.accessory === 'beanie' ? 'none' : value.accessory}
               onPick={(accessory) => set({ accessory, ...(value.accessory === 'glasses' ? { glasses: 'round' as const } : value.accessory === 'beanie' ? { hat: 'beanie' as const } : {}) })}
@@ -389,7 +393,7 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
             />
           </>
         )}
-        <p className="text-xs text-muted">Mix and match as often as you like. Pieces with a little star and lock are StudyLand Plus: try them on as much as you like.</p>
+        <p className="text-xs text-muted">Mix and match as often as you like. Pieces marked with a star are part of StudyLand Plus. Try them on as often as you like.</p>
       </div>
     </div>
   );

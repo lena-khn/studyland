@@ -83,7 +83,7 @@ function Welcome({ onDone }: { onDone: (goBack: boolean) => void }) {
         {/* your companion in the middle, friends hop in */}
         <motion.div className="absolute bottom-0 left-1/2 w-[26%] -translate-x-1/2" initial={reduced ? false : { y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ ...SPRING.bouncy, delay: 0.35 }}>
           <motion.div animate={reduced ? undefined : { y: [0, -14, 0] }} transition={{ delay: 1.2, duration: 0.5, repeat: 2, repeatDelay: 0.35 }}>
-            <CritterArt kind={kind} mood="cheer" color={COATS[0].color} size={140} className="h-auto w-full drop-shadow-[2px_3px_0_rgba(29,42,36,.2)]" />
+            <CritterArt kind={kind} mood="cheer" color={COATS[0].color} size={140} className="h-auto w-full drop-shadow-[var(--sl-drop)]" />
           </motion.div>
         </motion.div>
         {FRIENDS.filter((f) => f.kind !== kind).map((f) => (

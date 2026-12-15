@@ -337,7 +337,7 @@ function Home({ id, onGone }: { id: string; onGone: () => void }) {
               const locked = (c.requires?.level ?? 0) > stepFromMinutes(studyMin);
               return (
                 <li key={c.id}>
-                  <button type="button" disabled={locked || points < c.price} aria-pressed={picked?.item === c.id} onClick={() => (setPicked({ item: c.id, rot: 0, color: 0 }), setSelected(null), setMoving(false), setView('interior'))} className={cn('flex h-full w-full flex-col items-center gap-1 rounded-tile p-2 text-center transition-colors disabled:opacity-45', picked?.item === c.id ? 'bg-[color-mix(in_srgb,var(--sl-honey)_40%,var(--sl-card))] shadow-[0_0_0_2px_var(--sl-outline)]' : 'bg-bg2 hover:bg-ink/10')}>
+                  <button type="button" disabled={locked || points < c.price} aria-pressed={picked?.item === c.id} onClick={() => (setPicked({ item: c.id, rot: 0, color: 0 }), setSelected(null), setMoving(false), setView('interior'))} className={cn('flex h-full w-full flex-col items-center gap-1 rounded-tile p-2 text-center transition-colors disabled:opacity-45', picked?.item === c.id ? 'bg-accent-soft shadow-[0_0_0_1.5px_var(--sl-accent)]' : 'bg-bg2 hover:bg-ink/10')}>
                     <ItemThumb itemId={c.id} size={64} className="h-14 w-auto" />
                     <span className="text-[12.5px] font-semibold leading-tight">{c.name}</span>
                     <span className="flex items-center gap-1 text-[12.5px] tabular-nums"><PointCoin size={13} /> {c.price}</span>

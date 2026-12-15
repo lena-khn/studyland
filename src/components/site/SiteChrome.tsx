@@ -4,7 +4,7 @@
  * different website.
  *
  * Header (after the landing's Ponpon Mania-style nav): no boxed bar, the panda
- * logo + lowercase wordmark on the left, a few quiet lowercase links and one
+ * logo +  wordmark on the left, a few quiet  links and one
  * ink "start" pill on the right. The panda blinks now and then and grins on
  * hover. Footer: a grassy edge, the panda and llama waving, one line, and the
  * links people actually need.
@@ -19,17 +19,8 @@ import { useAuth } from '@/stores/auth';
 import { useGame } from '@/stores/game';
 import { cn } from '@/lib/utils';
 
-/** One spring for every hover lift on the site (the landing's nav curve). */
-const SPRING = 'transition-transform duration-300 [transition-timing-function:cubic-bezier(.34,1.8,.5,1)]';
-
-export const siteLink = cn(
-  'rounded-full px-3 py-1.5 font-display text-[1.05rem] font-semibold lowercase text-[#1d2a24] hover:-translate-y-0.5 focus-visible:outline-3 focus-visible:outline-[#1d2a24]',
-  SPRING,
-);
-export const sitePill = cn(
-  'rounded-full bg-[#1d2a24] px-5 py-2.5 font-display text-[1.05rem] font-semibold lowercase text-[#fff8ec] hover:-translate-y-0.5 hover:scale-105 active:scale-95 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#1d2a24]',
-  SPRING,
-);
+export const siteLink = 'rounded-control px-3 py-1.5 text-[0.9375rem] font-medium text-ink transition-colors hover:bg-[#303832]/[0.06] focus-visible:outline-2 focus-visible:outline-[#385447]';
+export const sitePill = 'rounded-full bg-[#1d2a24] px-5 py-2.5 font-display text-[1.05rem] font-semibold text-[#fff8ec] transition-transform duration-300 [transition-timing-function:cubic-bezier(.34,1.8,.5,1)] hover:-translate-y-0.5 hover:scale-105 active:scale-95 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#1d2a24]';
 
 /** The panda blinks every few seconds; `hover` makes it grin. */
 export function useLogoFace(hover: boolean): Face {
@@ -59,7 +50,7 @@ export function SiteLogoLink({ className }: { className?: string }) {
       aria-label="StudyLand home"
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      className={cn('sl-light group pointer-events-auto rounded-full focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#1d2a24]', className)}
+      className={cn('sl-light group pointer-events-auto rounded-full focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-accent', className)}
     >
       <Logo size="lg" face={face} markClassName="transition-transform duration-500 [transition-timing-function:cubic-bezier(.34,1.8,.5,1)] group-hover:-rotate-12 group-hover:scale-110" wordClassName="hidden sm:inline" />
     </Link>
@@ -77,18 +68,18 @@ export function SiteHeader() {
       <SiteLogoLink />
       <nav className="flex items-center gap-1 md:gap-2" aria-label="Site">
         <Link to="/" className={cn(siteLink, 'hidden sm:inline-block')}>
-          home
+          Home
         </Link>
-        <Link to="/pricing" aria-current={here('/pricing')} className={cn(siteLink, 'hidden sm:inline-block aria-[current=page]:underline aria-[current=page]:decoration-[#ffd23f] aria-[current=page]:decoration-[3px] aria-[current=page]:underline-offset-4')}>
-          pricing
+        <Link to="/pricing" aria-current={here('/pricing')} className={cn(siteLink, 'hidden sm:inline-block aria-[current=page]:bg-[#e2e9de] aria-[current=page]:text-[#2b4237]')}>
+          Pricing
         </Link>
         {cloudEnabled && !user && (
           <Link to="/login" className={siteLink}>
-            log in
+            Log in
           </Link>
         )}
         <Link to={start} className={cn(sitePill, 'ml-1')}>
-          {onboarded ? 'my land' : 'start'}
+          {onboarded ? 'My Land' : 'Get started'}
         </Link>
       </nav>
     </header>
@@ -96,13 +87,13 @@ export function SiteHeader() {
 }
 
 export const FOOTER_LINKS: Array<[string, string]> = [
-  ['about', '/about'],
-  ['contact', '/about#contact'],
-  ['pricing', '/pricing'],
-  ['privacy', '/privacy'],
-  ['terms', '/terms'],
-  ['subscription', '/subscription'],
-  ['refunds', '/refunds'],
+  ['About', '/about'],
+  ['Contact', '/about#contact'],
+  ['Pricing', '/pricing'],
+  ['Privacy', '/privacy'],
+  ['Terms', '/terms'],
+  ['Subscription', '/subscription'],
+  ['Refunds', '/refunds'],
   ['guidelines', '/guidelines'],
 ];
 
@@ -123,15 +114,15 @@ export function SiteFooter({ ink = 'sl-inked', className }: { ink?: 'sl-inked' |
           <Flower x={-6} y={0} s={1.1} kind="daisy" color="#ff9cc2" />
           <Flower x={14} y={2} s={0.9} kind="puff" color="#ffc93c" />
         </svg>
-        <p className="mt-3 font-display text-2xl font-semibold text-[#1d2a24]">See you in StudyLand.</p>
-        <nav aria-label="Footer" className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1 font-bold text-[#1d2a24]/70">
+        <p className="mt-3 font-display text-2xl font-semibold text-ink">See you in StudyLand.</p>
+        <nav aria-label="Footer" className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1 font-bold text-[#303832]/70">
           {FOOTER_LINKS.map(([l, h]) => (
-            <Link key={h} to={h} className="rounded underline-offset-4 transition-colors hover:text-[#1d2a24] hover:underline focus-visible:outline-2 focus-visible:outline-[#1d2a24]">
+            <Link key={h} to={h} className="rounded underline-offset-4 transition-colors hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-accent">
               {l}
             </Link>
           ))}
         </nav>
-        <p className="mt-5 text-xs font-semibold text-[#1d2a24]/60">
+        <p className="mt-5 text-xs font-semibold text-[#303832]/60">
           © {new Date().getFullYear()} StudyLand · Study Points are virtual and have no monetary value.
         </p>
       </div>
@@ -142,8 +133,8 @@ export function SiteFooter({ ink = 'sl-inked', className }: { ink?: 'sl-inked' |
 /** Every public page that isn't the landing: same header, paper and footer. */
 export function SiteShell({ children, flush }: { children: ReactNode; flush?: boolean }) {
   return (
-    <div className="sl-light flex min-h-dvh flex-col bg-[#f6efe3] text-[#1d2a24]">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-[#fff8ec] focus:p-3">
+    <div className="sl-light flex min-h-dvh flex-col bg-bg text-ink">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-card focus:p-3">
         Skip to content
       </a>
       <SiteHeader />

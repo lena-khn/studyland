@@ -16,16 +16,16 @@ import { Companion, type CompanionKind, type Mood } from '@/assets/characters';
 export type ActivityId = 'baking' | 'cooking' | 'building' | 'gardening' | 'reading' | 'painting' | 'decorating' | 'fishing' | 'knitting' | 'studying';
 
 export const ACTIVITIES: Array<{ id: ActivityId; label: string; busy: string; done: string }> = [
-  { id: 'baking', label: 'Baking', busy: 'Busy baking…', done: 'A little cake is ready!' },
-  { id: 'cooking', label: 'Cooking', busy: 'Busy cooking…', done: 'Soup’s on!' },
-  { id: 'building', label: 'Building', busy: 'Busy building…', done: 'A cozy birdhouse!' },
-  { id: 'gardening', label: 'Gardening', busy: 'Busy gardening…', done: 'It bloomed!' },
-  { id: 'reading', label: 'Reading', busy: 'Busy reading…', done: 'Another book finished!' },
-  { id: 'painting', label: 'Painting', busy: 'Busy painting…', done: 'A masterpiece!' },
-  { id: 'decorating', label: 'Decorating', busy: 'Busy decorating…', done: 'So cozy now!' },
-  { id: 'fishing', label: 'Fishing', busy: 'Busy fishing…', done: 'Caught one!' },
-  { id: 'knitting', label: 'Knitting', busy: 'Busy knitting…', done: 'A warm new scarf!' },
-  { id: 'studying', label: 'Studying', busy: 'Busy studying…', done: 'Gold star!' },
+  { id: 'baking', label: 'Baking', busy: 'Busy baking…', done: 'The cake is ready.' },
+  { id: 'cooking', label: 'Cooking', busy: 'Busy cooking…', done: 'Soup’s ready.' },
+  { id: 'building', label: 'Building', busy: 'Busy building…', done: 'A new birdhouse.' },
+  { id: 'gardening', label: 'Gardening', busy: 'Busy gardening…', done: 'In bloom.' },
+  { id: 'reading', label: 'Reading', busy: 'Busy reading…', done: 'Another book finished.' },
+  { id: 'painting', label: 'Painting', busy: 'Busy painting…', done: 'A finished painting.' },
+  { id: 'decorating', label: 'Decorating', busy: 'Busy decorating…', done: 'The room feels new.' },
+  { id: 'fishing', label: 'Fishing', busy: 'Busy fishing…', done: 'Caught one.' },
+  { id: 'knitting', label: 'Knitting', busy: 'Busy knitting…', done: 'A new scarf.' },
+  { id: 'studying', label: 'Studying', busy: 'Busy studying…', done: 'Nicely done.' },
 ];
 export const activityById = (id: string) => ACTIVITIES.find((a) => a.id === id) ?? ACTIVITIES[0];
 

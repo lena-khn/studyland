@@ -30,7 +30,7 @@ function Trip({ outing, onClose }: { outing: OutingDef; onClose: (finished: bool
       <div className="relative h-60 overflow-hidden rounded-tile shadow-[0_0_0_2px_var(--sl-outline)] sm:h-72">
         <PlaceVignette place={outing.place} />
         <motion.div key={`${i}-${pick}`} className="absolute bottom-[2%] left-1/2 w-[30%] max-w-[11rem] -translate-x-1/2" initial={reduced ? false : { y: 14, scale: 0.95 }} animate={{ y: 0, scale: 1 }} transition={SPRING.bouncy}>
-          <CritterArt kind={companion.kind} mood={mood} color={coatColor(companion.coat)} accessory={companion.accessory} size={180} className="h-auto w-full drop-shadow-[2px_3px_0_rgba(29,42,36,.2)]" />
+          <CritterArt kind={companion.kind} mood={mood} color={coatColor(companion.coat)} accessory={companion.accessory} size={180} className="h-auto w-full drop-shadow-[var(--sl-drop)]" />
         </motion.div>
         <span className="absolute left-3 top-3 flex gap-1.5 rounded-full bg-card px-2 py-1.5" role="img" aria-label={over ? 'Finished' : `Moment ${i + 1} of ${outing.beats.length}`}>
           {outing.beats.map((_, d) => (

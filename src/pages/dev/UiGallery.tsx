@@ -90,12 +90,12 @@ export default function UiGallery() {
             ))}
           </Section>
 
-          <Section title="type" note="Bricolage Grotesque for titles, numbers and heavy lowercase labels; Figtree for reading.">
+          <Section title="type" note="Bricolage Grotesque for titles, numbers and heavy  labels; Figtree for reading.">
             <div className="flex flex-col gap-2">
               <h3 className="text-hero leading-none">a cozy little world</h3>
               <h3 className="text-display">study with friends</h3>
               <h3 className="text-title">your land is growing</h3>
-              <p className="sl-label text-lead">heavy lowercase label</p>
+              <p className="sl-label text-lead">heavy label</p>
               <p className="max-w-prose text-small text-muted">Body copy stays in Figtree at a comfortable size, with muted ink for secondary text. It never goes lowercase.</p>
             </div>
           </Section>

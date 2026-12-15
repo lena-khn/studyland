@@ -1,5 +1,5 @@
 /**
- * Finale: "Your little world is waiting." (inspiration)
+ * Finale: "Your space is ready." (inspiration)
  *
  * Full circle. The night lifts into a golden sunrise (sky.phase 1 → 0.3) and
  * we are back at the patch of land from chapter one: same island, same flag,
@@ -98,7 +98,7 @@ export function Finale({ start }: { start: string }) {
 
       <div className="absolute inset-x-0 top-[12svh] z-10 px-6 text-center">
         <h2 data-h className="lw-title lw-h2 lw-h2-xl mx-auto max-w-4xl">
-          Your little world <span className="lw-title-gold">is waiting.</span>
+          Your space <span className="lw-title-gold">is ready.</span>
         </h2>
         <p data-fcopy className="lw-lede mx-auto mt-5 max-w-[30rem]">
           Start building it today.

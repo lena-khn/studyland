@@ -77,7 +77,7 @@ export function MeetCompanions() {
   return (
     <Band id="companions" title="Meet your companions." lede="They study when you study and nap when you don’t. They’re never sad with you.">
       <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.1fr]">
-        <div className="flex flex-col items-center gap-4 text-center text-[#1d2a24]">
+        <div className="flex flex-col items-center gap-4 text-center text-ink">
           <button type="button" onClick={() => setHello((n) => n + 1)} aria-label={`Say hello to ${short}`} className="relative grid h-64 w-64 place-items-center rounded-full sm:h-72 sm:w-72" style={{ background: `color-mix(in srgb, ${c.color} 38%, #fff8ec)` }}>
             <motion.span key={`${kind}${hello}`} initial={reduced ? false : { scale: 0.8, y: 16 }} animate={{ scale: 1, y: 0 }} transition={SPRING.bouncy} className="grid h-[82%] place-items-center">
               <CritterArt kind={kind} mood={hello % 2 ? 'cheer' : p.habits[0] === 'sleep' ? 'happy' : p.habits[0]} size={240} className="h-full w-auto" />
@@ -96,7 +96,7 @@ export function MeetCompanions() {
         <ul className="grid grid-cols-4 gap-2.5 sm:grid-cols-5" aria-label="Companions">
           {COMPANIONS.map((x) => (
             <li key={x.kind}>
-              <button type="button" aria-pressed={kind === x.kind} aria-label={x.name} onClick={() => (setKind(x.kind), setHello(0))} className={cn('grid aspect-square w-full place-items-center rounded-2xl border-[2.5px] p-1.5 transition-transform hover:-translate-y-1', kind === x.kind ? 'border-[#1d2a24] bg-[#ffd23f] shadow-[2px_3px_0_#1d2a24]' : 'border-transparent bg-[#f7ead9]')}>
+              <button type="button" aria-pressed={kind === x.kind} aria-label={x.name} onClick={() => (setKind(x.kind), setHello(0))} className={cn('grid aspect-square w-full place-items-center rounded-2xl border-[2.5px] p-1.5 transition-transform hover:-translate-y-1', kind === x.kind ? 'border-[#303832] bg-[#f3d889] shadow-[var(--sl-drop)]' : 'border-transparent bg-[#f7ead9]')}>
                 <CritterArt kind={x.kind} mood="idle" size={72} className="h-auto w-full" />
               </button>
             </li>
@@ -123,7 +123,7 @@ export function Questions() {
     <Band id="faq" title="Good questions." className="pb-28">
       <div className="grid items-start gap-x-10 md:grid-cols-2">
         {FAQ.map(([q, a]) => (
-          <details key={q} className="group border-b-2 border-[#1d2a24]/15 py-4 text-[#1d2a24]">
+          <details key={q} className="group border-b-2 border-[#303832]/15 py-4 text-ink">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-display text-[1.15rem] font-bold [&::-webkit-details-marker]:hidden">
               {q}
               <svg viewBox="0 0 20 20" width={18} height={18} className="shrink-0 transition-transform duration-300 group-open:rotate-45" aria-hidden>

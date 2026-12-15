@@ -58,7 +58,7 @@ export interface CategoryDef {
 }
 
 export const CATEGORIES: CategoryDef[] = [
-  { id: 'new', label: 'New builders', icon: 'build', server: 'newest', blurb: 'Freshly shared and recently updated homes. Every builder starts somewhere!' },
+  { id: 'new', label: 'New builders', icon: 'build', server: 'newest', blurb: 'Freshly shared and recently updated homes. Every builder starts somewhere.' },
   { id: 'favorites', label: 'Community favorites', icon: 'friends', server: 'favorites', blurb: 'The homes neighbors sent the most love to.' },
   {
     id: 'largest',

@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { markSettled } from './boot';
 
 export { BootLoader } from './BootLoader';
-export { SceneLoader, sceneFor, type SceneKind } from './SceneLoader';
+export { SceneLoader } from './SceneLoader';
+export { PandaBadge } from './PandaBadge';
 export { startBoot, bootFail, onRevealed, isRevealed, type Prepare } from './boot';
 
 /**

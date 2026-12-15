@@ -187,7 +187,7 @@ export const useGame = create<GameState>()(
         track('onboarding-finished');
         track('companion-chosen', { feature: companion });
         get().takeSnapshot('Empty land');
-        get().notify({ type: 'system', title: 'Welcome to your land!', body: 'Finish a focus session to earn Study Points, then start building.', link: '/app' });
+        get().notify({ type: 'system', title: 'Welcome to your land', body: 'Finish a focus session to earn Study Points, then start building.', link: '/app' });
       },
 
       updateProfile: (p) => set({ profile: { ...get().profile, ...p } }),
@@ -279,7 +279,7 @@ export const useGame = create<GameState>()(
         const house = withBlocks(s.house, blocks);
         set({ wallet: r.wallet, house, freshLand: blocks });
         window.setTimeout(() => set({ freshLand: [] }), 2200);
-        get().notify({ type: 'unlock', title: 'Your land grew!', body: `${blocks.length * 4} new tiles of fresh grass to build on.`, link: '/app/build' });
+        get().notify({ type: 'unlock', title: 'Your land grew', body: `${blocks.length * 4} new tiles of fresh grass to build on.`, link: '/app/build' });
         cloud.buyLand(blocks).then((server) => {
           if (!server) return;
           set({ wallet: { ...get().wallet, points: server.points }, house: { ...get().house, plots: server.plots } });
@@ -356,7 +356,7 @@ export const useGame = create<GameState>()(
           future: opts?.skipHistory ? s.future : [],
         });
         if (missing.length) trackOnce('first-decoration');
-        if (firstBuild) get().notify({ type: 'unlock', title: 'Your first floor tile!', body: 'Every great home starts with a single tile.' });
+        if (firstBuild) get().notify({ type: 'unlock', title: 'Your first floor tile', body: 'Every great home starts with a single tile.' });
         missing.forEach(([id, n]) => cloud.purchase(id, n));
         cloud.saveHouse(next);
         return { ok: true, spent: cost };

@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 export function MiniAvatar({ cfg, size = 36 }: { cfg?: unknown; size?: number }) {
   const c = (cfg && typeof cfg === 'object' ? { ...DEFAULT_AVATAR, ...(cfg as AvatarConfig) } : DEFAULT_AVATAR) as AvatarConfig;
   return (
-    <svg viewBox="-19 -57 38 48" width={size} height={size} className="shrink-0 rounded-full bg-peach ring-2 ring-white shadow-[0_2px_6px_-2px_rgba(57,71,62,.35)]" aria-hidden>
+    <svg viewBox="-15 -63.5 30 30" width={size} height={size} className="shrink-0 rounded-full bg-peach ring-2 ring-white shadow-[0_2px_6px_-2px_rgba(57,71,62,.35)]" aria-hidden>
       <Avatar cfg={c} />
     </svg>
   );

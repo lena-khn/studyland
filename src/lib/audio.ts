@@ -11,7 +11,7 @@ export const SOUNDS: Array<{ id: SoundId; name: string; hint: string }> = [
   { id: 'thunder', name: 'Thunder', hint: 'Distant rolling thunder' },
   { id: 'ocean', name: 'Ocean waves', hint: 'Slow waves on the shore' },
   { id: 'forest', name: 'Forest', hint: 'Rustling leaves' },
-  { id: 'birds', name: 'Birds', hint: 'Little morning chirps' },
+  { id: 'birds', name: 'Birds', hint: 'Morning birdsong' },
   { id: 'fireplace', name: 'Fireplace', hint: 'Crackling logs' },
   { id: 'wind', name: 'Wind', hint: 'Breezy afternoon' },
   { id: 'white', name: 'White noise', hint: 'Bright, even hiss' },

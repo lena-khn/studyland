@@ -1,17 +1,17 @@
 /**
  * StudyLand characters: the public entry point for avatars and companions.
  *
- * Every character is drawn in one shared 2D plush line (./plush/kit.tsx): soft
- * rounded shapes, clean warm outlines, felt sheen, stitched seams, glossy eyes
- * and blush. The avatar lives in ./plush/avatar.tsx, the companions in
- * ./critters.tsx; both are anchored with their feet at (0,0) so every scene,
+ * People are drawn in the "slice of life" line (./slice/avatar.tsx): miniature
+ * university students on a layered, skeletal rig. Their saved options live in
+ * ./plush/config.ts (the stored shape never changes). Companions live in
+ * ./critters.tsx. Both are anchored with their feet at (0,0) so every scene,
  * card and town sprite places them the same way.
  */
 import { Critter, type CritterKind, type CritterMood } from './critters';
 import { coatColor } from '@/features/plus/coats';
 
 export * from './plush/config';
-export { Avatar, AvatarPortrait, type AvatarFrame, type AvatarProps } from './plush/avatar';
+export { Avatar, AvatarPortrait, type AvatarFrame, type AvatarProps } from './slice/avatar';
 
 /** Kept for older callers: plush shading now ships inside every avatar, so this renders nothing. */
 export function PlushDefs() {
@@ -43,7 +43,7 @@ export const COMPANIONS: Array<{ kind: CompanionKind; name: string; color: strin
   { kind: 'fox', name: 'Maple the Fox', color: '#f69a57', price: 180, blurb: 'Curls up by the window and guards your quiet hours.' },
   { kind: 'penguin', name: 'Pip the Penguin', color: '#55689a', price: 0, blurb: 'Waddles beside you during breaks.' },
   { kind: 'dog', name: 'Biscuit the Puppy', color: '#f4d4a6', price: 100, blurb: 'Wags so hard at every streak, the whole room wiggles.' },
-  { kind: 'star', name: 'Twinkle the Star', color: '#ffd860', price: 0, blurb: 'Glows a little brighter when you focus.' },
+  { kind: 'star', name: 'Twinkle the Star', color: '#ffd860', price: 0, blurb: 'Glows brighter when you focus.' },
   { kind: 'cloud', name: 'Nimbus the Cloud', color: '#f8fbff', price: 150, blurb: 'Floats softly and hums rainy lullabies.' },
 ];
 

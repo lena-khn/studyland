@@ -17,7 +17,7 @@ const DEFAULTS: Record<CommunityEmptyKind, { art: EmptyKind; guide: 'panda' | 'l
   messages: { art: 'mailbox', guide: 'llama', title: 'Your mailbox is empty', body: 'Messages from friends land here. Say hi to someone you’ve studied with.', to: '/app/community/friends', cta: 'Find a friend' },
   rooms: { art: 'bench', guide: 'panda', title: 'Every seat is free', body: 'No one is studying in a room right now. Open one and others can join your timer.', to: '/app/community', cta: 'Start a study room' },
   posts: { art: 'noticeboard', guide: 'llama', title: 'The noticeboard is waiting', body: 'Say hello, answer today’s prompt, or share a small win.', to: '/app/community/posts', cta: 'Explore discussions' },
-  gifts: { art: 'gift', guide: 'panda', title: 'No gifts yet', body: 'Little presents from friends will appear here. You can send one from your Friends list.', to: '/app/community/friends', cta: 'Visit friends' },
+  gifts: { art: 'gift', guide: 'panda', title: 'No gifts yet', body: 'Gifts from friends will appear here. You can send one from your Friends list.', to: '/app/community/friends', cta: 'Visit friends' },
   notifications: { art: 'mailbox', guide: 'panda', title: 'All quiet in the garden', body: 'Nothing new right now. We’ll let you know when something blooms.' },
   clubs: { art: 'clubhouse', guide: 'llama', title: 'No clubs yet', body: 'Clubs are small groups that study, build and plan together. Start one around a subject you love.' },
 };

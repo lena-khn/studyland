@@ -13,7 +13,7 @@ export function WorldBackdrop({ zone = 'meadow', children }: { zone?: ZoneId; ch
   const reduced = usePrefersReducedMotion(useSettings((s) => s.reducedMotion));
   const phase = SKY_FOR[useDayPhase('town')];
   return (
-    <div className="relative min-h-dvh">
+    <div className="relative min-h-dvh" data-sky={phase}>
       <WorldScene zone={zoneIndex(zone)} phase={phase} land={0.5} reduced={reduced} className="fixed inset-0" />
       <div className="relative z-10 grid min-h-dvh place-items-center p-4">{children}</div>
     </div>

@@ -96,7 +96,7 @@ export function PlusStage({ focus, className }: { focus?: ReactNode; className?:
         <>
           {/* a companion in a Plus coat, and two pieces from the Atelier */}
           <motion.div className="absolute bottom-[3%] left-[5%] w-[22%]" initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ ...SPRING.bouncy, delay: 0.25 }}>
-            <CritterArt kind={kind} mood="happy" color={COATS[i % COATS.length].color} size={120} className="h-auto w-full drop-shadow-[2px_3px_0_rgba(29,42,36,.18)]" />
+            <CritterArt kind={kind} mood="happy" color={COATS[i % COATS.length].color} size={120} className="h-auto w-full drop-shadow-[var(--sl-drop)]" />
           </motion.div>
           <div className="pointer-events-none absolute bottom-[2%] right-[3%] flex w-[34%] items-end">
             <ItemThumb itemId="plus-glass-lamp" size={70} className="-mr-3 h-auto w-1/2" />
@@ -283,7 +283,7 @@ function PaywallSheet({ ctx, onClose }: { ctx: PaywallContext; onClose: () => vo
   const renewal = useMemo(() => plans[plan].renewal, [plan, plans]);
   return (
     <motion.div className="fixed inset-0 z-[80] grid place-items-end sm:place-items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-      <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 bg-[#1d2a24]/45" onClick={dismiss} />
+      <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 bg-[#303832]/45" onClick={dismiss} />
       <motion.div
         role="dialog"
         aria-modal="true"
@@ -340,7 +340,7 @@ function PaywallSheet({ ctx, onClose }: { ctx: PaywallContext; onClose: () => vo
               called(copy.title)
             ) : (
               <>
-                Let your little world grow <span className="sl-mark">a bit bigger</span>.
+                Give your space <span className="sl-mark">more room to grow</span>.
               </>
             )}
           </h2>

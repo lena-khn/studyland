@@ -44,7 +44,7 @@ function Option({ sky, busy, pick }: { sky: Sky; busy: boolean; pick: (s: Sky) =
         disabled={busy}
         onClick={() => pick(sky)}
         aria-pressed={on}
-        className={cn('relative flex h-full w-full flex-col overflow-hidden rounded-tile bg-card text-left transition', on ? 'shadow-[0_0_0_2.5px_var(--sl-outline),0_0_0_6px_var(--sl-honey)]' : 'shadow-[0_0_0_1.5px_color-mix(in_srgb,var(--sl-outline)_45%,transparent)] hover:-translate-y-0.5')}
+        className={cn('relative flex h-full w-full flex-col overflow-hidden rounded-tile bg-card text-left transition', on ? 'shadow-[0_0_0_2px_var(--sl-accent)]' : 'shadow-[0_0_0_1.5px_color-mix(in_srgb,var(--sl-outline)_45%,transparent)] hover:-translate-y-0.5')}
       >
         <SkyScene sky={sky} className="h-24 w-full shrink-0" />
         {locked && <PlusBadge className="absolute right-2 top-2" size={22} locked />}

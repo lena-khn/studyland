@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils';
 
 /* ═════════════════════════ The StudyLand logo ═════════════════════════
  * One mark everywhere: Bao the panda's face in an ink disc (the landing
- * page's logo), with the lowercase "studyland" wordmark in Bricolage. The
+ * page's logo), with the  "studyland" wordmark in Figtree. The
  * icon-only version is the disc alone. Same art, proportions and colours as
  * public/icon.svg (favicon) and public/og-image.png (social previews).
  */
@@ -81,7 +81,7 @@ export function LogoMark({ size = 38, face = 'look', ring = false, className }: 
 const SIZES = { sm: { mark: 30, text: 'text-lg', gap: 'gap-2' }, md: { mark: 40, text: 'text-xl', gap: 'gap-2.5' }, lg: { mark: 56, text: 'text-[1.7rem]', gap: 'gap-3' } } as const;
 
 /**
- * Full logo: mark + lowercase "studyland" wordmark. `compact` drops the
+ * Full logo: mark +  "studyland" wordmark. `compact` drops the
  * wordmark (icon-only). `tone="paper"` sets the wordmark in cream for dark
  * surfaces; the mark itself never changes colour.
  */

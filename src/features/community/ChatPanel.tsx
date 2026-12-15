@@ -28,7 +28,7 @@ export function ChatPanel({
   className,
   compact,
   onActivity,
-  emptyHint = 'No messages yet. Say hello!',
+  emptyHint = 'No messages yet.',
 }: {
   conversationId: string;
   people: ChatPeople;

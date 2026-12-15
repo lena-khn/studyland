@@ -555,20 +555,20 @@ function Layer({ layer, cam, w, s, night }: { layer: LayerDef; cam: MotionValue<
 
 /* ───────── sky ───────── */
 const SKIES: Record<SkyPhase, string> = {
-  morning: 'linear-gradient(180deg, #6fc0ef 0%, #9fd6f4 32%, #f8e6b8 58%, #fff3d4 70%)',
-  day: 'linear-gradient(180deg, #6cc4f0 0%, #8fd3f4 30%, #c4e9f6 52%, #eaf7f0 66%)',
-  golden: 'linear-gradient(180deg, #78b9ee 0%, #a9d2f0 30%, #f9dfb0 56%, #fff0cf 68%)',
-  sunset: 'linear-gradient(180deg, #7a8fd8 0%, #c79ad4 26%, #f7a9a0 46%, #ffc98e 60%, #ffe2b0 70%)',
-  night: 'linear-gradient(180deg, #1d2754 0%, #2e3a74 34%, #4b5a96 56%, #7181b4 70%)',
-  dawn: 'linear-gradient(180deg, #8cb8ee 0%, #c8c4ec 28%, #ffc9c0 48%, #ffe4b8 62%, #fff4dc 72%)',
+  morning: 'linear-gradient(180deg, #a9c3d0 0%, #c4d6de 32%, #ece3cf 58%, #f6efe0 70%)',
+  day: 'linear-gradient(180deg, #a3bfcd 0%, #bcd1db 30%, #d9e5e8 52%, #f0f2ea 66%)',
+  golden: 'linear-gradient(180deg, #a6bccb 0%, #c3d2da 30%, #eedfc4 56%, #f6ecda 68%)',
+  sunset: 'linear-gradient(180deg, #98a8bf 0%, #bdb3c8 26%, #dcbfb4 46%, #ebd2bb 60%, #f3e3cf 70%)',
+  night: 'linear-gradient(180deg, #1f2738 0%, #2b3549 34%, #3d4960 56%, #56627a 70%)',
+  dawn: 'linear-gradient(180deg, #a5b7cb 0%, #c6c3d4 28%, #e4cdc4 48%, #f0dfcb 62%, #f6eddd 72%)',
 };
 const TINT: Record<SkyPhase, { c: string; o: number }> = {
-  morning: { c: '#ffd9a0', o: 0.1 },
+  morning: { c: '#f3dcb5', o: 0.08 },
   day: { c: '#ffffff', o: 0 },
-  golden: { c: '#ffc070', o: 0.16 },
-  sunset: { c: '#ff8f6a', o: 0.24 },
-  night: { c: '#3a4a8a', o: 0.22 },
-  dawn: { c: '#ffb3a6', o: 0.14 },
+  golden: { c: '#e9c99a', o: 0.1 },
+  sunset: { c: '#d9a08a', o: 0.12 },
+  night: { c: '#2e3a5a', o: 0.2 },
+  dawn: { c: '#e3b9ad', o: 0.08 },
 };
 
 function Cloud({ w, className, style }: { w: number; className?: string; style?: CSSProperties }) {
