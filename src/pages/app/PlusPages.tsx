@@ -6,27 +6,34 @@
  * Everything shown about a subscription comes from the server (my_billing);
  * these pages never decide that someone has Plus.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ArrowLeft, Check, ExternalLink, Minus, RotateCcw } from 'lucide-react';
 import { Button, Card, Confirm, EmptyState, Notice, PageHeader, Skeleton } from '@/components/ui';
 import { CritterArt } from '@/assets/critters';
 import { useGame } from '@/stores/game';
-import { usePlus } from '@/stores/plus';
+import { seesPlus, usePlus } from '@/stores/plus';
 import { useAuth } from '@/stores/auth';
 import { billing, type BillingSnapshot } from '@/services/billing';
-import { COMPARE, PLANS, formatPrice, type PlanId } from '@/game/plans';
-import { CheckoutAction, PlanPicker, PlusStage, taxLine, useLocalPrices } from '@/features/plus/Paywall';
-import { PlusStar, PlusWordmark } from '@/features/plus/PlusMark';
+import { featureOn } from '@/game/features';
+import { track } from '@/services/analytics';
+import { COMPARE, PURCHASE_RULES, formatPrice } from '@/game/plans';
+import { CheckoutAction } from '@/features/plus/Paywall';
+import { quote, taxLine, useLocalPrices, usePlans, type Paid } from '@/features/plus/prices';
+import { TrialOffer, trialDay } from '@/features/plus/TrialOffer';
+import { ExplorePlus, HouseCompare } from '@/features/plus/Explore';
+import { Near } from '@/components/Near';
+import { FeaturePreview } from '@/features/plus/previews';
+import { TrialChip } from '@/features/plus/TrialChip';
+import { tries, type FeatureId } from '@/game/access';
 import { PlaceVignette } from '@/features/studyroom/PlaceVignette';
-import { PLUS_PLACES } from '@/features/studyroom/themes';
-import { ItemThumb } from '@/assets/registry';
-import { CATALOG } from '@/engine/catalog';
 import { COATS } from '@/features/plus/coats';
+import { PlusStar, PlusWordmark } from '@/features/plus/PlusMark';
 import { cn } from '@/lib/utils';
+import { checkoutPath, rememberNext } from '@/lib/returnTo';
+import { cloudEnabled } from '@/services/supabase';
 
-type Paid = Exclude<PlanId, 'free'>;
 const fmtDate = (ms: number | string | null | undefined) => (ms ? format(new Date(ms), 'd MMMM yyyy') : '—');
 
 function Cell({ v }: { v: string | boolean }) {
@@ -58,7 +65,15 @@ export function CompareTable({ current }: { current?: 'free' | 'plus' | null }) 
         </thead>
         <tbody>
           {COMPARE.map((r, i) => (
-            <tr key={r.label}>
+            <Fragment key={r.label}>
+            {(i === 0 || COMPARE[i - 1].group !== r.group) && (
+              <tr>
+                <th colSpan={3} scope="colgroup" className={cn('pb-1 text-left text-[12px] font-semibold uppercase tracking-wide text-muted', i ? 'pt-5' : 'pt-1')}>
+                  {r.group === 'plus' ? 'What Plus adds' : 'In both plans'}
+                </th>
+              </tr>
+            )}
+            <tr>
               <th scope="row" className={cn('py-2.5 pr-3 text-left font-semibold', i && 'border-t border-line')}>
                 {r.label}
               </th>
@@ -69,6 +84,7 @@ export function CompareTable({ current }: { current?: 'free' | 'plus' | null }) 
                 <Cell v={r.plus} />
               </td>
             </tr>
+            </Fragment>
           ))}
         </tbody>
       </table>
@@ -76,194 +92,238 @@ export function CompareTable({ current }: { current?: 'free' | 'plus' | null }) 
   );
 }
 
-/** The full feature lists, grouped the way people think about their world. */
-const FREE_LIST: Array<[string, string[]]> = [
-  ['Focus', ['Unlimited focus sessions', 'Pomodoro, custom focus & break lengths', 'Timer sounds & notifications', '3 animated focus activities', 'Progress for the last 90 days', 'Daily planner, tasks & session history', 'Achievements']],
-  ['Your land & house', ['Your own land, expanded with Study Points', 'Starter houses, paint & essential furniture', 'Standard wallpapers, floors & garden pieces']],
-  ['Characters & companions', ['Avatar with essential hair, clothes & expressions', '10 companions to adopt, 5 of them free']],
-  ['Together', ['Friends, invitations & messages (with safety settings)', 'Community, clubs & gifts', 'Host study rooms for up to 6 people', '13 study places, synced timer & group chat', 'Join any friend’s room, including Plus places', 'Town, day & night']],
+/** What can be tried on Free, and how often: read from the same registry the app enforces. */
+const TRY_FREE: Array<{ feature: FeatureId; title: string; line: string }> = [
+  { feature: 'focus-activities', title: 'Focus activities', line: 'Garden, paint or fish through a whole session.' },
+  { feature: 'study-places', title: 'Plus study places', line: 'Host a session in rainy Tokyo or a winter lodge.' },
+  { feature: 'companion-outings', title: 'Companion outings', line: 'Picnics, stargazing, snow days and the sea.' },
+  { feature: 'custom-weather', title: 'Custom weather', line: 'Rain, snow, mist or shooting stars over your land.' },
+  { feature: 'seasons', title: 'Seasons', line: 'One visit each to spring, summer, autumn and winter.' },
+  { feature: 'exterior-previews', title: 'Plus exteriors', line: 'See them on your own house before anything else.' },
 ];
-const PLUS_LIST: Array<[string, string[]]> = [
-  ['Focus', ['All 9 animated focus activities', 'Plus ambient sound collections & mixer presets', 'A full year of progress, best hours & subject insights']],
-  ['Your land & house', ['The Atelier collection: bureau, velvet sofa, library bookcase…', 'Wisteria Garden: arbour, koi pond, lanterns', 'Plus house exteriors (Forest Lichen, Dusk Rose)']],
-  ['Characters & companions', ['Plus hairstyles, outfits, hats, glasses & bags', 'Extra expressions', '4 Plus companion species: fox, llama, capybara, cloud', '6 Plus coats for any companion']],
-  ['Together', ['9 Plus study places: Rainy Tokyo, Midnight Library, Winter Lodge…', 'Host rooms for up to 12 people', 'Invite Free friends into your Plus places']],
-];
+const ACTIVITY_WORD: Partial<Record<FeatureId, string>> = { seasons: '1 free visit each' };
 
-function FeatureList({ groups, plus }: { groups: Array<[string, string[]]>; plus?: boolean }) {
+function TryFree({ showLeft }: { showLeft: boolean }) {
   return (
-    <div className="grid gap-4">
-      {groups.map(([g, items]) => (
-        <div key={g}>
-          <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted">{g}</p>
-          <ul className="grid gap-1.5">
-            {items.map((t) => (
-              <li key={t} className="flex gap-2 text-[14px] leading-snug">
-                {plus ? <PlusStar size={15} title={null} className="mt-0.5" /> : <Check className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={3} />}
-                <span>{t}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+    <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+      {TRY_FREE.map((t) => (
+        <li key={t.feature} className="sl-surface flex flex-col overflow-hidden !rounded-tile">
+          <FeaturePreview feature={t.feature} className="aspect-[16/10] w-full" />
+          <div className="flex flex-1 flex-col gap-1 px-3.5 py-3">
+            <p className="font-display text-[1.05rem] font-bold leading-tight">{t.title}</p>
+            <p className="text-[13px] leading-snug text-muted">{t.line}</p>
+            <div className="mt-auto pt-1.5">
+              {showLeft && t.feature !== 'seasons' ? <TrialChip feature={t.feature} /> : <span className="inline-flex rounded-full bg-[var(--sl-honey)] px-2.5 py-1 text-[12px] font-semibold leading-none text-[#1d2a24]">{ACTIVITY_WORD[t.feature] ?? tries(t.feature)}</span>}
+            </div>
+          </div>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
 const FAQ: Array<[string, string]> = [
-  ['Does studying ever need Plus?', 'No. Focus sessions, the timer, planner, Study Points, your land and house, Town, study rooms, friends, community, privacy, safety and accessibility are free, with no limits on studying.'],
-  ['Does Plus help me rank higher or earn more?', 'No. Plus members earn Study Points, XP and achievements exactly like everyone else. Plus is about places, collections and looks, never about winning.'],
-  ['How do Plus items work?', 'Plus opens the Plus collections. You still buy pieces with Study Points you earn by studying; Plus never sells points.'],
-  ['Can my friends join my Plus place?', 'Yes. Anyone you invite into a Plus place can study there with you on the free plan.'],
-  ['What happens if Plus ends?', 'Nothing you made disappears. Your houses, placed furniture, saved designs, outfits, companions and coats stay exactly as they are. You just can’t pick new Plus things, and focus activities and sounds go back to the free ones at your next session.'],
-  ['How do I cancel?', 'Settings → Subscription → Cancel, or from Paddle’s billing portal. Plus stays until the end of the period you paid for and won’t renew. No questions, no hoops.'],
+  ['Does studying ever need Plus?', 'No. The focus timer, planner, tasks, Study Points, joining friends’ study rooms, privacy, safety and accessibility are free, with no limit on how much you study.'],
+  ['How do the free tries work?', 'They’re counted on your account, not your device, and you always see how many are left before you start. There’s no card and nothing turns into a subscription. A session you stop in its first five minutes doesn’t count.'],
+  ['Does Plus help me earn more?', 'No. Study Points, hours studied and achievements work the same for everyone. You buy Plus pieces with points you earned by studying; Plus never sells points.'],
+  ['What happens if Plus ends?', 'Nothing you made disappears. Your house with all its rooms and storeys, your land, furniture, companions, outfits and saved designs stay exactly as they are. The Free limits apply again to anything new.'],
+  ['How do I cancel?', 'Settings → Subscription → Cancel, or from Paddle’s billing portal. Plus stays until the end of the period you paid for and won’t renew.'],
   ['Who handles payment and tax?', 'Paddle, our authorised reseller, processes payments, adds the right tax for where you live and sends your receipts. StudyLand never sees or stores your card details.'],
   ['Refunds?', 'If something isn’t right, contact us or Paddle. If a payment is refunded, Plus for that period ends; everything you made stays.'],
   ['Can teens subscribe?', 'A parent or guardian buys Plus from their own adult account. StudyLand never shows a checkout to younger players.'],
 ];
 
+/**
+ * One click to pay: `/app/plus?checkout=plus-yearly` opens the secure checkout by itself as
+ * soon as an adult is signed in (this is where sign-up and onboarding return a buyer to).
+ * Only once per visit, never for someone who already has Plus, never during loading.
+ */
+function useAutoCheckout(setPlan: (p: Paid) => void) {
+  const [params, setParams] = useSearchParams();
+  const want = params.get('checkout');
+  const user = useAuth((s) => s.user);
+  const age = useGame((s) => s.profile.ageGroup);
+  const loaded = usePlus((s) => s.loaded);
+  const start = usePlus((s) => s.startCheckout);
+  useEffect(() => {
+    if (want !== 'plus-monthly' && want !== 'plus-yearly') return;
+    setPlan(want);
+    if (!user || !loaded) return;
+    const next = new URLSearchParams(params);
+    next.delete('checkout');
+    setParams(next, { replace: true });
+    if (!cloudEnabled || !billing.checkoutReady() || !(PURCHASE_RULES.canCheckout as readonly string[]).includes(age ?? '')) return;
+    // re-read this account's entitlements first: what's in memory may still be the guest's
+    void usePlus
+      .getState()
+      .refresh()
+      .then((ent) => {
+        if (!ent.paid && ent.status !== 'paused' && ent.status !== 'past_due') void start(want);
+      })
+      .catch(() => undefined);
+  }, [want, user, loaded, age, params, setParams, setPlan, start]);
+}
+
 /** Pricing: comparison, plans, previews and FAQ. Used in the app (/app/plus) and on the website (/pricing). */
 export function PlusPage({ publicSite = false }: { publicSite?: boolean }) {
+  return publicSite ? <PlusPageBody publicSite /> : <AdultsAndTeens><PlusPageBody /></AdultsAndTeens>;
+}
+
+const FREE_LIST = ['Unlimited studying', 'Your own cozy cottage', 'One adorable companion', 'Starter furniture and outfits', 'Study with friends', 'Your last 7 days of progress, and all-time totals', 'Free tries of most Plus features'];
+const PLUS_LIST = ['Everything in Free', 'Three storeys and a full estate', 'All 14 companions, three out at once', 'Every furniture collection and house style', 'Host study sessions without a limit', 'Nine more places to study', 'Your own weather and seasons', 'Revision planner, reports and full history', ...(featureOn('sharedHomes') ? ['A shared home for you and three friends'] : [])];
+
+function PlanList({ items }: { items: string[] }) {
+  return (
+    <ul className="flex flex-col gap-2 text-[15px]">
+      {items.map((t) => (
+        <li key={t} className="flex gap-2.5">
+          <Check className="mt-1 h-4 w-4 shrink-0 text-[var(--sl-green-deep)]" strokeWidth={3.2} /> {t}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function PlusPageBody({ publicSite = false }: { publicSite?: boolean }) {
   const [plan, setPlan] = useState<Paid>('plus-yearly');
-  const [plans, setPlans] = useState(PLANS);
+  const { plans, ready } = usePlans();
   const local = useLocalPrices();
   const ent = usePlus((s) => s.ent);
   const user = useAuth((s) => s.user);
-  useEffect(() => {
-    billing.plans().then(setPlans).catch(() => undefined);
-  }, []);
-  const items = useMemo(() => CATALOG.filter((i) => i.plus && i.placement !== 'none').slice(0, 8), []);
-  const kind = useGame((s) => s.companion.kind);
+  useAutoCheckout(setPlan);
+  useEffect(() => track('pricing-viewed', { screen: publicSite ? 'website' : 'app' }), [publicSite]);
   const current = user ? (ent.plus ? 'plus' : 'free') : null;
-  const freePrice = new Intl.NumberFormat(undefined, { style: 'currency', currency: local['plus-monthly']?.currency ?? 'USD', minimumFractionDigits: 0 }).format(0);
+  const q = quote(plan, plans, local);
+  const yearly = plan === 'plus-yearly';
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-8 pb-10">
-      <section className="sl-surface grid overflow-hidden !rounded-sheet md:grid-cols-[1.1fr_1fr]">
-        <PlusStage className="min-h-[16rem] border-b-[length:var(--sl-line)] border-[var(--sl-outline)] md:min-h-[26rem] md:border-b-0 md:border-r-[length:var(--sl-line)]" />
-        <div className="flex flex-col gap-4 p-6 md:p-8">
-          <PlusWordmark />
-          {publicSite ? (
-            <h1 className="sl-display text-[2.3rem] md:text-[2.8rem]">
-              Free to study. <span className="sl-mark">Plus</span> to grow your world.
-            </h1>
-          ) : (
-            <h1 className="sl-display text-[2.3rem] md:text-[2.8rem]">
-              More world, <span className="sl-mark">same calm</span>.
-            </h1>
-          )}
-          <p className="text-muted">Plus is for the people who love building their little corner of StudyLand: more places to study with friends, collections for your home, a bigger wardrobe, more companions and a year of progress.</p>
-          {ent.plus ? (
-            <Notice tone="success" title="You have StudyLand Plus" action={<Link to="/app/settings/subscription"><Button size="sm" variant="secondary">manage subscription</Button></Link>}>
-              {ent.cancelAtPeriodEnd ? `It ends on ${fmtDate(ent.periodEnd)} and won’t renew.` : `It renews on ${fmtDate(ent.nextBilledAt ?? ent.periodEnd)}.`}
-            </Notice>
-          ) : publicSite && !user ? (
-            <>
-              <PlanPicker value={plan} onChange={setPlan} plans={plans} local={local} />
-              <Link to="/signup" state={{ next: '/app/plus' }}>
-                <Button size="lg" className="w-full">start free, upgrade any time</Button>
-              </Link>
-              <p className="text-[12.5px] text-muted">{plans[plan].renewal} {taxLine(local)}</p>
-            </>
-          ) : (
-            <>
-              <PlanPicker value={plan} onChange={setPlan} plans={plans} local={local} />
-              <CheckoutAction plan={plan} />
-              <p className="text-[12.5px] text-muted">{plans[plan].renewal} {taxLine(local)}</p>
-            </>
-          )}
+    <div className="mx-auto flex max-w-6xl flex-col gap-12 pb-10">
+      <section className="flex flex-col items-center gap-6">
+        <div className="max-w-2xl text-center">
+          {/* the app's sky goes dark at night; the website's page is always cream */}
+          <h1 className={cn('text-[2.5rem] md:text-[3.4rem]', publicSite ? 'sl-display' : 'sl-world-title font-display font-bold leading-[1.02] tracking-tight')}>
+            Your little world, {publicSite ? <span className="sl-mark">your way</span> : 'your way'}.
+          </h1>
+          <p className={cn('mx-auto mt-3 max-w-xl text-[1.05rem]', !publicSite && 'rounded-2xl bg-card px-4 py-2')}>Start free and grow at your own pace. Unlock even more ways to make StudyLand yours with Plus.</p>
+        </div>
+        {ent.paid && (
+          <Notice tone="success" title="You have StudyLand Plus" action={<Link to="/app/settings/subscription"><Button size="sm" variant="secondary">manage subscription</Button></Link>}>
+            {ent.cancelAtPeriodEnd ? `It ends on ${fmtDate(ent.periodEnd)} and won’t renew.` : `It renews on ${fmtDate(ent.nextBilledAt ?? ent.periodEnd)}.`}
+          </Notice>
+        )}
+        {ent.status === 'trial' && ent.periodEnd && (
+          <Notice tone="success" title="Your free Plus week is on">
+            It ends by itself on {trialDay(ent.periodEnd)}. Nothing is charged unless you choose a plan below.
+          </Notice>
+        )}
+
+        <div role="radiogroup" aria-label="Billing period" className="sl-surface flex gap-1 !rounded-full p-1">
+          {(['plus-monthly', 'plus-yearly'] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              role="radio"
+              aria-checked={plan === p}
+              onClick={() => setPlan(p)}
+              className={cn('min-h-11 rounded-full px-5 font-display text-[1rem] font-bold transition-colors', plan === p ? 'bg-inkfill text-[var(--sl-card)]' : 'hover:bg-ink/5')}
+            >
+              {p === 'plus-monthly' ? 'Monthly' : `Yearly${q.save && ready ? ` · save ${q.save}%` : ''}`}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid w-full max-w-4xl gap-5 md:grid-cols-2">
+          <article className="sl-surface flex flex-col gap-5 !rounded-sheet p-6 md:p-7">
+            <header>
+              <h2 className="font-display text-[1.45rem] font-bold">StudyLand Free</h2>
+              <p className="mt-2 font-display text-[2.7rem] font-bold leading-none">
+                $0 <span className="text-[1rem] font-semibold text-muted">forever</span>
+              </p>
+              <p className="mt-2 text-[14px] text-muted">No credit card required.</p>
+            </header>
+            <PlanList items={FREE_LIST} />
+            <div className="mt-auto">
+              {current === 'free' ? (
+                <p className="rounded-full bg-bg2 py-3 text-center font-semibold">Your plan</p>
+              ) : user ? null : (
+                <Link to="/onboarding">
+                  <Button size="lg" variant="secondary" className="w-full">
+                    Start for free
+                  </Button>
+                </Link>
+              )}
+            </div>
+          </article>
+
+          <article className="sl-surface flex flex-col gap-5 !rounded-sheet !bg-[color-mix(in_srgb,var(--sl-honey)_22%,var(--sl-card))] p-6 md:p-7">
+            <header>
+              <h2 className="flex items-center gap-2 font-display text-[1.45rem] font-bold">
+                <PlusStar size={21} title={null} /> StudyLand Plus
+              </h2>
+              <p className="mt-2 font-display text-[2.7rem] font-bold leading-none tabular-nums" aria-live="polite">
+                {ready ? q.monthly : <Skeleton className="inline-block h-10 w-28" />} <span className="text-[1rem] font-semibold text-muted">{yearly ? '/ month equivalent' : '/ month'}</span>
+              </p>
+              <p className="mt-2 text-[14px] font-semibold">{ready ? (yearly ? `${q.total} billed once a year.` : `${q.total} billed every month.`) : 'One moment…'}</p>
+            </header>
+            <PlanList items={PLUS_LIST} />
+            <div className="mt-auto flex flex-col gap-2.5">
+              {publicSite && !user ? (
+                <>
+                  <Link to="/signup" state={{ next: checkoutPath(plan) }} onClick={() => rememberNext(checkoutPath(plan))}>
+                    <Button size="lg" className="w-full">
+                      <PlusStar size={16} title={null} /> Get Plus {yearly ? 'yearly' : 'monthly'}
+                    </Button>
+                  </Link>
+                  <p className="text-center text-[12.5px] text-muted">You’ll create a free account, then the secure checkout opens.</p>
+                </>
+              ) : (
+                <CheckoutAction plan={plan} />
+              )}
+              <TrialOffer />
+            </div>
+          </article>
+        </div>
+        <p className="max-w-2xl rounded-2xl bg-card px-4 py-2 text-center text-[13px] text-muted">
+          {plans[plan].renewal} {taxLine(local)} When Plus ends you keep everything you made and bought.
+        </p>
+      </section>
+
+      <section aria-labelledby="cottages" className="flex flex-col gap-4">
+        <div>
+          <h2 id="cottages" className="sl-world-title font-display text-[1.9rem] font-bold">One cottage, two ways to grow.</h2>
+          <p className="mt-2 w-fit rounded-2xl bg-card px-3 py-1 text-[14px] text-muted">Drag the handle. Both are built from real pieces, bought with Study Points.</p>
+        </div>
+        <div className="sl-surface overflow-hidden !rounded-sheet">
+          <Near surface="" className="h-[21rem] md:h-[32rem]">
+            <HouseCompare className="h-[21rem] md:h-[32rem]" />
+          </Near>
         </div>
       </section>
 
-      <section aria-labelledby="plans" className="grid gap-4 md:grid-cols-2">
-        <Card className="flex flex-col gap-4 p-5 md:p-6">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 id="plans" className="font-display text-[1.5rem] font-bold">StudyLand Free</h2>
-            {current === 'free' && <span className="sl-sticker px-2 py-0.5 text-[11px]">your plan</span>}
-          </div>
-          <p className="-mt-2 font-display text-[1.25rem] font-bold tabular-nums">
-            {freePrice} <span className="font-sans text-[14px] font-normal text-muted">free forever, no card</span>
-          </p>
-          <FeatureList groups={FREE_LIST} />
-        </Card>
-        <Card className="flex flex-col gap-4 bg-[color-mix(in_srgb,var(--sl-honey)_14%,var(--sl-card))] p-5 md:p-6">
-          <div className="flex items-baseline justify-between gap-3">
-            <PlusWordmark className="text-[1.5rem]" />
-            {current === 'plus' && <span className="sl-sticker px-2 py-0.5 text-[11px]">your plan</span>}
-          </div>
-          <p className="-mt-2 font-display text-[1.25rem] font-bold tabular-nums">
-            {local['plus-monthly']?.total ?? formatPrice(plans['plus-monthly'].amount)}
-            <span className="font-sans text-[14px] font-normal text-muted"> a month, or </span>
-            {local['plus-yearly']?.total ?? formatPrice(plans['plus-yearly'].amount)}
-            <span className="font-sans text-[14px] font-normal text-muted"> a year</span>
-          </p>
-          <p className="-mt-3 text-[13px] text-muted">Everything in Free, plus:</p>
-          <FeatureList groups={PLUS_LIST} plus />
-        </Card>
+      <section aria-labelledby="explore" className="flex flex-col gap-4">
+        <h2 id="explore" className="sl-world-title font-display text-[1.9rem] font-bold">Have a look around.</h2>
+        <Near className="h-[38rem] md:h-[31rem]">
+          <ExplorePlus />
+        </Near>
       </section>
 
-      <section aria-labelledby="cmp" className="grid gap-6 md:grid-cols-[1fr_1.2fr]">
-        <div className="sl-surface flex flex-col gap-3 self-start p-5">
-          <p className="sl-eyebrow"><span className="sl-eyebrow-n">1</span> Free and Plus</p>
-          <h2 id="cmp" className="sl-display text-[1.9rem]">Free is the whole game.</h2>
-          <p className="text-muted">We built Free to be complete. Plus is the extra shelf of things to collect, never a toll on studying, and never an edge in rankings or rewards.</p>
+      <section aria-labelledby="try" className="flex flex-col gap-4">
+        <div>
+          <h2 id="try" className="sl-world-title font-display text-[1.9rem] font-bold">Try it before you decide.</h2>
+          <p className="mt-2 w-fit rounded-2xl bg-card px-3 py-1 text-[14px] text-muted">On every free account. No card, and nothing starts by itself.</p>
         </div>
+        <Near className="h-[44rem] md:h-[36rem]">
+          <TryFree showLeft={!!user && !ent.plus} />
+        </Near>
+      </section>
+
+      <section aria-labelledby="cmp" className="flex flex-col gap-4">
+        <h2 id="cmp" className="sl-world-title font-display text-[1.9rem] font-bold">Free and Plus, side by side.</h2>
         <Card className="p-4 md:p-6">
           <CompareTable current={current} />
         </Card>
       </section>
 
-      <section aria-labelledby="places" className="flex flex-col gap-4">
-        <p className="sl-eyebrow sl-caption self-start"><span className="sl-eyebrow-n">2</span> Plus places</p>
-        <h2 id="places" className="sl-world-title font-display text-[1.9rem] font-bold">Nine more places to study together.</h2>
-        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
-          {PLUS_PLACES.map((p) => (
-            <li key={p.id} className="sl-surface overflow-hidden !rounded-tile">
-              <div className="aspect-[16/10]">
-                <PlaceVignette place={p.id} />
-              </div>
-              <div className="px-3 py-2">
-                <p className="font-display font-bold leading-tight">{p.name}</p>
-                <p className="text-[12.5px] text-muted">{p.blurb}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="coll" className="grid gap-6 md:grid-cols-2">
-        <Card className="flex flex-col gap-3 p-5">
-          <p className="sl-eyebrow"><span className="sl-eyebrow-n">3</span> Atelier & Wisteria Garden</p>
-          <h2 id="coll" className="sl-display text-[1.6rem]">Collections for your home</h2>
-          <ul className="grid grid-cols-4 gap-2">
-            {items.map((i) => (
-              <li key={i.id} className="sl-well grid aspect-square place-items-center p-1" title={i.name}>
-                <ItemThumb itemId={i.id} size={72} />
-              </li>
-            ))}
-          </ul>
-        </Card>
-        <Card className="flex flex-col gap-3 p-5">
-          <p className="sl-eyebrow"><span className="sl-eyebrow-n">4</span> Companions</p>
-          <h2 className="sl-display text-[1.6rem]">New friends, and coats for them</h2>
-          <ul className="grid grid-cols-4 gap-2">
-            {(['fox', 'llama', 'capybara', 'cloud'] as const).map((k) => (
-              <li key={k} className="sl-well flex flex-col items-center p-2 text-center">
-                <CritterArt kind={k} mood="happy" size={56} />
-                <span className="text-[12px] font-semibold capitalize">{k}</span>
-              </li>
-            ))}
-            {COATS.slice(0, 4).map((c) => (
-              <li key={c.id} className="sl-well flex flex-col items-center p-2 text-center">
-                <CritterArt kind={kind} mood="idle" color={c.color} size={56} />
-                <span className="text-[12px] font-semibold">{c.name}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </section>
-
       <section aria-labelledby="faq" className="flex flex-col gap-3">
-        <p className="sl-eyebrow sl-caption self-start"><span className="sl-eyebrow-n">5</span> Plain answers</p>
         <h2 id="faq" className="sl-world-title font-display text-[1.9rem] font-bold">Billing, without the small print.</h2>
         <div className="grid gap-3 md:grid-cols-2">
           {FAQ.map(([q, a]) => (
@@ -284,13 +344,18 @@ export function PlusPage({ publicSite = false }: { publicSite?: boolean }) {
 
 /** /app/plus/checkout?plan= — the details, then Paddle's secure overlay. */
 export function CheckoutPage() {
+  return <AdultsAndTeens><CheckoutPageBody /></AdultsAndTeens>;
+}
+
+function CheckoutPageBody() {
   const [params] = useSearchParams();
   const nav = useNavigate();
   const plan = (params.get('plan') === 'plus-monthly' ? 'plus-monthly' : 'plus-yearly') as Paid;
-  const p = PLANS[plan];
+  const { plans } = usePlans();
+  const p = plans[plan];
   const local = useLocalPrices();
   const ent = usePlus((s) => s.ent);
-  if (ent.plus) return <Navigate2 to="/app/settings/subscription" />;
+  if (ent.paid) return <Navigate2 to="/app/settings/subscription" />;
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-5 pb-10">
       <button type="button" onClick={() => nav(-1)} className="sl-label flex items-center gap-1 self-start text-sm text-muted hover:text-text">
@@ -304,7 +369,7 @@ export function CheckoutPage() {
           <dd className="font-semibold">{p.name}</dd>
           <dt className="text-muted">Price</dt>
           <dd className="font-semibold tabular-nums">
-            {local[plan]?.total ?? formatPrice(p.amount)} every {p.interval}
+            {quote(plan, plans, local).total} every {p.interval}
           </dd>
           <dt className="text-muted">Starts</dt>
           <dd>Today, once your payment is confirmed</dd>
@@ -318,6 +383,12 @@ export function CheckoutPage() {
       </Card>
     </div>
   );
+}
+
+/** Under-13s never see plans or a checkout, even by typing the address. */
+function AdultsAndTeens({ children }: { children: React.ReactNode }) {
+  const age = useGame((s) => s.profile.ageGroup);
+  return seesPlus(age) ? <>{children}</> : <Navigate2 to="/app" />;
 }
 
 function Navigate2({ to }: { to: string }) {
@@ -391,6 +462,7 @@ export function PaymentNotCompletedPage({ failed = false }: { failed?: boolean }
 const STATUS_COPY: Record<string, string> = {
   active: 'Active',
   trialing: 'Trial',
+  trial: 'Your free Plus week',
   scheduled_cancel: 'Cancelled, active until the period ends',
   past_due: 'Payment needs attention',
   paused: 'Paused',
@@ -405,6 +477,10 @@ const BENEFITS = ['9 Plus study places, rooms for 12', 'Atelier & Wisteria Garde
 
 /** /app/settings/subscription — Billing & subscription, honestly. Payment details live in Paddle's portal. */
 export function SubscriptionPage() {
+  return <AdultsAndTeens><SubscriptionPageBody /></AdultsAndTeens>;
+}
+
+function SubscriptionPageBody() {
   const user = useAuth((s) => s.user);
   const refreshEnt = usePlus((s) => s.refresh);
   const live = usePlus((s) => s.ent);
@@ -414,6 +490,7 @@ export function SubscriptionPage() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [confirmSwitch, setConfirmSwitch] = useState(false);
   const local = useLocalPrices();
+  const { plans } = usePlans();
   const load = () => billing.snapshot().then(setSnap);
   useEffect(() => {
     load();
@@ -472,7 +549,7 @@ export function SubscriptionPage() {
   const e = snap?.entitlements;
   const sub = snap?.subscription ?? null;
   const status = e?.status ?? 'none';
-  const plan = sub ? PLANS[sub.plan_id] : null;
+  const plan = sub ? plans[sub.plan_id] : null;
   const interval = sub?.billing_interval ?? plan?.interval ?? null;
   const other: Paid = sub?.plan_id === 'plus-yearly' ? 'plus-monthly' : 'plus-yearly';
   const renews = e?.nextBilledAt ?? e?.periodEnd ?? null;
@@ -493,23 +570,32 @@ export function SubscriptionPage() {
           <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 text-[14px]">
             <dt className="text-muted">Status</dt>
             <dd className="font-semibold">{STATUS_COPY[status] ?? status}</dd>
-            {plan && e?.plus && (
+            {plan && e?.paid && (
               <>
                 <dt className="text-muted">Plan</dt>
                 <dd>
-                  {plan.name} · {local[sub!.plan_id as Paid]?.total ?? formatPrice(plan.amount)} per {interval}
+                  {plan.name} · {sub!.earlier_price || !local[sub!.plan_id as Paid] ? formatPrice(sub!.agreed_amount ?? plan.amount, sub!.agreed_currency ?? plan.currency) : local[sub!.plan_id as Paid]!.total} per {interval}
+                  {sub!.earlier_price && <span className="block text-[12.5px] text-muted">The price you joined at. It stays until you choose a different plan.</span>}
                 </dd>
                 <dt className="text-muted">Billing</dt>
                 <dd>{interval === 'year' ? 'Yearly' : 'Monthly'}</dd>
               </>
             )}
-            {e?.plus && !e.cancelAtPeriodEnd && renews && (
+            {e?.paid && !e.cancelAtPeriodEnd && renews && (
               <>
                 <dt className="text-muted">Renews</dt>
                 <dd>{fmtDate(renews)}</dd>
               </>
             )}
-            {e?.plus && e.cancelAtPeriodEnd && (
+            {status === 'trial' && e?.periodEnd && (
+              <>
+                <dt className="text-muted">Ends</dt>
+                <dd>
+                  {trialDay(e.periodEnd)} <span className="text-muted">(by itself, nothing is charged)</span>
+                </dd>
+              </>
+            )}
+            {e?.paid && e.cancelAtPeriodEnd && (
               <>
                 <dt className="text-muted">Ends</dt>
                 <dd>
@@ -519,6 +605,7 @@ export function SubscriptionPage() {
             )}
           </dl>
           <p className="mt-2 text-[14px] text-muted">
+            {status === 'trial' && 'Everything in Plus is open. There’s no card on file and nothing to cancel. Whatever you make this week is yours to keep.'}
             {status === 'none' && 'You’re on the free plan. Everything you need to study is included.'}
             {status === 'checkout_pending' && 'We’re confirming your payment with Paddle. Plus switches on by itself as soon as it’s confirmed.'}
             {(status === 'canceled' || status === 'expired') && <>Your Plus ended on <b>{fmtDate(sub?.current_period_end)}</b>. Your houses, Plus pieces, outfits, companions and rooms are all still yours; you can’t pick new Plus things until you rejoin.</>}
@@ -549,7 +636,7 @@ export function SubscriptionPage() {
       <Card className="flex flex-col gap-3 p-5">
         <h2 className="font-display text-lg font-bold">Choices</h2>
         <div className="flex flex-wrap gap-2">
-          {!e?.plus && status !== 'paused' && status !== 'past_due' && (
+          {!e?.paid && status !== 'paused' && status !== 'past_due' && (
             <Link to="/app/plus">
               <Button>
                 <PlusStar size={16} title={null} /> {sub ? 'rejoin plus' : 'upgrade to plus'}
@@ -571,12 +658,12 @@ export function SubscriptionPage() {
               switch to {other === 'plus-yearly' ? 'yearly' : 'monthly'}
             </Button>
           )}
-          {e?.plus && e.cancelAtPeriodEnd && (
+          {e?.paid && e.cancelAtPeriodEnd && (
             <Button loading={busy === 'resume'} onClick={() => act('resume', billing.resume, 'Plus will renew as before.')}>
               keep plus
             </Button>
           )}
-          {e?.plus && !e.cancelAtPeriodEnd && status !== 'past_due' && (
+          {e?.paid && !e.cancelAtPeriodEnd && status !== 'past_due' && (
             <Button variant="ghost" onClick={() => setConfirmCancel(true)}>
               cancel subscription
             </Button>
@@ -631,13 +718,13 @@ export function SubscriptionPage() {
         onClose={() => setConfirmSwitch(false)}
         onConfirm={() => {
           setConfirmSwitch(false);
-          act('switch', () => billing.switchPlan(other), `Switched to ${PLANS[other].name}.`);
+          act('switch', () => billing.switchPlan(other), `Switched to ${plans[other].name}.`);
         }}
         title={`Switch to ${other === 'plus-yearly' ? 'yearly' : 'monthly'}?`}
         confirmLabel="switch"
         body={
           <p className="text-[14px]">
-            You’ll move to {PLANS[other].name} ({local[other]?.total ?? formatPrice(PLANS[other].amount)} per {PLANS[other].interval}). Paddle charges or credits the difference for the time left in this period straight away.
+            You’ll move to {plans[other].name} at today’s price ({quote(other, plans, local).total} per {plans[other].interval}).{sub?.earlier_price && ' The price you joined at won’t be available again.'} Paddle charges or credits the difference for the time left in this period straight away.
           </p>
         }
       />

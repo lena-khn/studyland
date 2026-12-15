@@ -14,7 +14,7 @@ type Filter = 'owned' | 'placed' | 'available' | 'locked';
 export default function InventoryPage() {
   const owned = useGame((s) => s.owned);
   const house = useGame((s) => s.house);
-  const xp = useGame((s) => s.wallet.xp);
+  const studyMin = useGame((s) => s.wallet.studyMin);
   const companions = useGame((s) => s.companionsOwned);
   const [filter, setFilter] = useState<Filter>('owned');
   const [cat, setCat] = useState<Category | 'all'>('all');
@@ -27,7 +27,7 @@ export default function InventoryPage() {
     if (cat !== 'all' && i.category !== cat) return false;
     if (q && !i.name.toLowerCase().includes(q.toLowerCase())) return false;
     const have = owned[i.id] ?? 0;
-    const locked = !meetsRequirement(i.id, owned, xp).ok;
+    const locked = !meetsRequirement(i.id, owned, studyMin).ok;
     if (filter === 'owned') return have > 0;
     if (filter === 'placed') return (counts[i.id] ?? 0) > 0;
     if (filter === 'available') return have === 0 && !locked;
@@ -117,7 +117,7 @@ export default function InventoryPage() {
               {items.map((i) => {
                 const have = owned[i.id] ?? 0;
                 const placed = counts[i.id] ?? 0;
-                const req = meetsRequirement(i.id, owned, xp);
+                const req = meetsRequirement(i.id, owned, studyMin);
                 const t = tint[i.id] ?? 0;
                 const stored = Math.max(0, have - placed);
                 const dim = have === 0 && !req.ok;
@@ -152,7 +152,7 @@ export default function InventoryPage() {
                         </Link>
                       ) : (
                         <OwnershipPill tone="locked">
-                          <Lock size={11} /> {req.reason?.replace('Unlocks at level', 'Level')}
+                          <Lock size={11} /> {req.reason?.replace('Unlocks at ', '').replace(/\.$/, '')}
                         </OwnershipPill>
                       )}
                     </div>

@@ -32,7 +32,7 @@ Deno.serve(
       await saveTransaction(db, t);
       if (!['paid', 'completed'].includes(t.status) || !t.subscription_id) return json({ confirmed: false, status: t.status });
       const { result } = await syncSubscription(db, p, t.subscription_id, user.id);
-      const { data: plus } = await db.rpc('has_plus', { u: user.id });
+      const { data: plus } = await db.rpc('has_paid_plus', { u: user.id });
       return json({ confirmed: plus === true, result });
     }
 

@@ -4,6 +4,9 @@
  * SECURITY DEFINER functions in supabase/migrations enforce privacy, blocking, age rules,
  * rate limits and moderation on the server; nothing here is trusted for safety.
  */
+import { limitReached } from '@/services/access';
+import type { FeatureId } from '@/game/access';
+import { openLimit, usePlus } from '@/stores/plus';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { useAuth } from '@/stores/auth';
@@ -18,17 +21,34 @@ export function sb() {
   return { client: supabase, me: user.id };
 }
 export function check<T>(res: { data: T; error: { message: string } | null }): T {
+  const limit = limitReached(res.error?.message);
+  if (limit) {
+    // the host's own limit: say so, and show what Plus adds (never over a running focus session)
+    void usePlus.getState().refreshAccess();
+    openLimit(limit);
+    throw new CloudError(LIMIT_MSG[limit] ?? 'You’ve used your free tries for this.');
+  }
   if (res.error) throw new CloudError(friendly(res.error.message));
   return res.data;
 }
+const LIMIT_MSG: Partial<Record<FeatureId, string>> = {
+  'host-sessions': 'You’ve hosted your free sessions for this week. You can still join any friend’s room.',
+  'study-places': 'Your free sessions in Plus places are used up. Pick a place without a star to keep hosting.',
+  'study-clubs': 'Free accounts can host one club.',
+};
+
 /** Turns server errors into short, kind messages. Server messages prefixed `limit:` are shown as-is. */
 export function friendly(msg: string) {
   const limit = /^(?:limit|insufficient points|insufficient items|blocked): ?(.+)$/i.exec(msg);
   if (limit && !/^blocked$/i.test(msg)) return capitalise(limit[1]);
   if (/rate/i.test(msg)) return 'Slow down a little — please wait a moment before trying again.';
   if (/blocked/i.test(msg)) return 'This action isn’t available.';
+  if (/finish session first/i.test(msg)) return 'Finish this session first, then move to a Plus place.';
   if (/expired/i.test(msg)) return 'This invitation has expired.';
   if (/revoked|invalid invitation/i.test(msg)) return 'This invitation is no longer valid.';
+  if (/different age group/i.test(msg)) return 'This room is for a different age group. Study rooms keep teens and adults apart.';
+  if (/room is full/i.test(msg)) return 'This room is full right now. Ask the host to make space.';
+  if (/no uses left/i.test(msg)) return 'This link has been used as many times as it allows. Ask for a new one.';
   if (/age/i.test(msg)) return 'This isn’t available for your account’s age group.';
   if (/content/i.test(msg)) return 'That couldn’t be sent. Please remove contact details, links or unkind words.';
   if (/insufficient/i.test(msg)) return 'You don’t have enough for that yet.';
@@ -62,7 +82,8 @@ export interface ProfileView extends PublicProfile {
   muted: boolean;
   full: boolean;
   bio: string | null;
-  level: number | null;
+  /** whole hours studied (replaced level, migration 0025) */
+  study_hours: number | null;
   week_minutes: number | null;
   member_since: string | null;
   house_visible: boolean;

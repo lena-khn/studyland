@@ -7,7 +7,7 @@
  * thing a keyboard reaches; no countdowns, no "was" prices, no pre-ticked
  * boxes. Children never see it; teens see it without a checkout.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -16,55 +16,34 @@ import { CritterArt } from '@/assets/critters';
 import { ItemThumb } from '@/assets/registry';
 import { Button } from '@/components/ui';
 import { useGame } from '@/stores/game';
-import { usePlus } from '@/stores/plus';
+import { usePlus, type PaywallContext } from '@/stores/plus';
 import { useAuth } from '@/stores/auth';
 import { cloudEnabled } from '@/services/supabase';
 import { billing, type LocalPrices } from '@/services/billing';
-import { PLANS, PLUS_HIGHLIGHTS, formatPrice, perMonth, yearlySavingPct, type PlanId } from '@/game/plans';
+import { PLANS, PLUS_HIGHLIGHTS } from '@/game/plans';
+import { quote, taxLine, useLocalPrices, usePlans, type Paid } from './prices';
+import { KIND_COPY, rememberDismissed, wasDismissed } from './paywallCopy';
+import { TrialOffer } from './TrialOffer';
 import { PlaceVignette } from '@/features/studyroom/PlaceVignette';
 import { PLUS_PLACES } from '@/features/studyroom/themes';
 import { COATS } from './coats';
 import { LockGlyph, PlusStar, PlusWordmark } from './PlusMark';
 import { useReducedMotion, SPRING } from '@/lib/motion';
 import { cn } from '@/lib/utils';
+import { checkoutPath, rememberNext } from '@/lib/returnTo';
+import { FeaturePreview, LIMIT_COPY, hasPreview } from './previews';
+import { rule, type FeatureId } from '@/game/access';
+import { useAllowance } from '@/stores/plus';
 
 const SHOWCASE = ['tokyo-rain', 'winter-lodge', 'sakura-garden', 'midnight-library'];
 
-/**
- * Prices as Paddle will charge them here (local currency, tax included where it
- * applies). Falls back to the configured USD prices until Paddle answers, or
- * when payments aren't configured on this build.
- */
-let localCache: LocalPrices | null = null;
-export function useLocalPrices() {
-  const [local, setLocal] = useState<LocalPrices>(localCache ?? {});
-  useEffect(() => {
-    if (localCache) return;
-    let live = true;
-    billing.localPrices().then((l) => {
-      if (Object.keys(l).length) localCache = l;
-      if (live) setLocal(l);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-  return local;
-}
-
-/** One honest line about tax/currency under a price. */
-export const taxLine = (local: LocalPrices) =>
-  local['plus-monthly'] ? `Prices in ${local['plus-monthly'].currency}, including tax where it applies.` : 'Prices in USD. Your local currency and any tax are shown at checkout.';
-
 /** Plan choice shared by the paywall and the pricing page. */
-export function PlanPicker({ value, onChange, plans = PLANS, local = {} }: { value: Exclude<PlanId, 'free'>; onChange: (p: Exclude<PlanId, 'free'>) => void; plans?: typeof PLANS; local?: LocalPrices }) {
-  const save = yearlySavingPct(plans);
-  const y = local['plus-yearly'];
-  const m = local['plus-monthly'];
-  const yMonthly = y ? new Intl.NumberFormat(undefined, { style: 'currency', currency: y.currency }).format(y.totalMinor / 12 / 100) : formatPrice(perMonth(plans['plus-yearly']));
-  const opts: Array<{ id: Exclude<PlanId, 'free'>; title: string; price: string; note: string }> = [
-    { id: 'plus-yearly', title: 'Yearly', price: `${y?.total ?? formatPrice(plans['plus-yearly'].amount)} / year`, note: `about ${yMonthly} a month${save ? ` · ${save}% less than paying monthly` : ''}` },
-    { id: 'plus-monthly', title: 'Monthly', price: `${m?.total ?? formatPrice(plans['plus-monthly'].amount)} / month`, note: 'cancel any month' },
+export function PlanPicker({ value, onChange, plans = PLANS, local = {} }: { value: Paid; onChange: (p: Paid) => void; plans?: typeof PLANS; local?: LocalPrices }) {
+  const y = quote('plus-yearly', plans, local);
+  const m = quote('plus-monthly', plans, local);
+  const opts: Array<{ id: Paid; title: string; price: string; note: string }> = [
+    { id: 'plus-yearly', title: 'Yearly', price: `${y.total} / year`, note: `about ${y.monthly} a month${y.save ? ` · ${y.save}% less than paying monthly` : ''}` },
+    { id: 'plus-monthly', title: 'Monthly', price: `${m.total} / month`, note: 'cancel any month' },
   ];
   return (
     <div role="radiogroup" aria-label="Billing period" className="grid gap-2">
@@ -132,6 +111,73 @@ export function PlusStage({ focus, className }: { focus?: ReactNode; className?:
   );
 }
 
+function Ticks({ items }: { items: readonly string[] }) {
+  return (
+    <ul className="grid gap-2">
+      {items.map((t) => (
+        <li key={t} className="flex gap-2.5 text-[0.95rem] leading-snug">
+          <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--sl-honey)] ring-[1.5px] ring-[var(--sl-outline)]">
+            <Check className="h-3 w-3" strokeWidth={3} />
+          </span>
+          {t}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What happened, and what stays free. */
+function LimitNote({ feature }: { feature: FeatureId }) {
+  const c = LIMIT_COPY[feature]!;
+  const a = useAllowance(feature);
+  const day = rule(feature).period === 'week' && a.resetsAt ? new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' }).format(a.resetsAt) : null;
+  return (
+    <div className="-mt-1 grid gap-1 text-[0.95rem]">
+      <p className="font-semibold">{c.used}</p>
+      <p className="text-muted">
+        {c.free}
+        {day && ` Next refill: ${day}.`}
+      </p>
+    </div>
+  );
+}
+
+/** Signed out: trials are free, but they need somewhere to be counted. No card, no subscription. */
+function AccountNeeded({ feature, title, onClose, returnTo }: { feature: FeatureId; title?: string; onClose: () => void; returnTo?: string }) {
+  const nav = useNavigate();
+  const r = rule(feature);
+  const go = (to: '/signup' | '/login') => {
+    const next = returnTo ?? '/app';
+    onClose();
+    rememberNext(next);
+    nav(to, { state: { next } });
+  };
+  const n = r.free ?? 0;
+  const free = r.period === 'total' || !n ? null : r.perKey ? 'Each one has a free visit.' : `You get ${n} free ${n === 1 ? 'go' : 'goes'}${r.period === 'week' ? ' every week' : ''}.`;
+  return (
+    <>
+      <h2 id="pw-title" className="sl-display text-[1.9rem] sm:text-[2.2rem]">
+        {title ?? LIMIT_COPY[feature]?.title ?? r.name}
+      </h2>
+      <p className="text-[0.98rem]">
+        {free} To keep count, {free ? 'they’re' : 'it’s'} saved to a free account, along with your house and your points.
+      </p>
+      <p className="text-[0.95rem] text-muted">No card, and nothing starts by itself. When the free ones are used up, they’re simply used up.</p>
+      <div className="flex flex-col gap-2">
+        <Button size="lg" className="w-full" onClick={() => go('/signup')}>
+          create a free account
+        </Button>
+        <Button variant="secondary" className="w-full" onClick={() => go('/login')}>
+          I already have one
+        </Button>
+        <button type="button" onClick={onClose} className="sl-label py-1 text-sm text-muted hover:text-text">
+          not now
+        </button>
+      </div>
+    </>
+  );
+}
+
 function Highlights() {
   return (
     <ul className="grid gap-2.5">
@@ -151,7 +197,7 @@ function Highlights() {
 }
 
 /** Who may do what at checkout, as one line of honest copy + the action. */
-export function CheckoutAction({ plan, compact }: { plan: Exclude<PlanId, 'free'>; compact?: boolean }) {
+export function CheckoutAction({ plan, compact }: { plan: Paid; compact?: boolean }) {
   const nav = useNavigate();
   const user = useAuth((s) => s.user);
   const age = useGame((s) => s.profile.ageGroup);
@@ -159,7 +205,8 @@ export function CheckoutAction({ plan, compact }: { plan: Exclude<PlanId, 'free'
   const close = usePlus((s) => s.close);
   const start = usePlus((s) => s.startCheckout);
   const phase = usePlus((s) => s.flow.phase);
-  if (ent.plus)
+  // the card-free week has Plus but no subscription: it can still be turned into one
+  if (ent.paid)
     return (
       <Button onClick={() => (close(), nav('/app/settings/subscription'))} variant="secondary" className="w-full">
         manage subscription
@@ -181,8 +228,8 @@ export function CheckoutAction({ plan, compact }: { plan: Exclude<PlanId, 'free'
     return <p className="rounded-tile bg-bg2 p-3 text-[13.5px] text-muted">Payments aren’t switched on for this copy of StudyLand yet. You can preview everything here.</p>;
   if (!user)
     return (
-      <Button onClick={() => (close(), nav('/signup', { state: { next: '/app/plus' } }))} className="w-full" size={compact ? 'md' : 'lg'}>
-        create a free account first
+      <Button onClick={() => (close(), rememberNext(checkoutPath(plan)), nav('/signup', { state: { next: checkoutPath(plan) } }))} className="w-full" size={compact ? 'md' : 'lg'}>
+        <PlusStar size={16} title={null} /> get plus · {plan === 'plus-yearly' ? 'yearly' : 'monthly'}
       </Button>
     );
   const busy = phase === 'opening' || phase === 'paying' || phase === 'verifying';
@@ -202,38 +249,29 @@ export function CheckoutAction({ plan, compact }: { plan: Exclude<PlanId, 'free'
   );
 }
 
-const CONTEXT_LINE: Record<string, string> = {
-  item: 'is part of a Plus collection.',
-  companion: 'is a Plus companion.',
-  activity: 'is a Plus focus activity.',
-  hair: 'is a Plus hairstyle.',
-  outfit: 'is a Plus outfit.',
-  hat: 'is a Plus accessory.',
-  glasses: 'is a Plus accessory.',
-  bag: 'is a Plus accessory.',
-  expression: 'is a Plus expression.',
-  environment: 'is a Plus place.',
-  coat: 'is a Plus coat.',
-  sound: 'is a Plus sound collection.',
-  feature: 'comes with Plus.',
-};
-
 /** The global paywall, mounted once in the app layout. */
 export function Paywall() {
   const ctx = usePlus((s) => s.paywall);
   const close = usePlus((s) => s.close);
-  return createPortal(<AnimatePresence>{ctx && <PaywallSheet key="pw" onClose={close} />}</AnimatePresence>, document.body);
+  // the sheet keeps the context it opened with: while it animates out, the store's paywall is already null
+  return createPortal(<AnimatePresence>{ctx && <PaywallSheet key="pw" ctx={ctx} onClose={close} />}</AnimatePresence>, document.body);
 }
 
-function PaywallSheet({ onClose }: { onClose: () => void }) {
-  const ctx = usePlus((s) => s.paywall)!;
+function PaywallSheet({ ctx, onClose }: { ctx: PaywallContext; onClose: () => void }) {
   const reduced = useReducedMotion();
-  const [plan, setPlan] = useState<Exclude<PlanId, 'free'>>('plus-yearly');
-  const plans = PLANS;
+  const [plan, setPlan] = useState<Paid>('plus-yearly');
+  const { plans } = usePlans();
   const local = useLocalPrices();
-  const contextual = ctx.kind !== 'general' && ctx.title;
+  const [again] = useState(() => wasDismissed(ctx));
+  const dismiss = useCallback(() => {
+    rememberDismissed(ctx);
+    onClose();
+  }, [ctx, onClose]);
+  const limit = ctx.kind === 'limit' && ctx.feature ? { id: ctx.feature, copy: LIMIT_COPY[ctx.feature] } : null;
+  const copy = ctx.kind !== 'general' && ctx.kind !== 'limit' && ctx.title ? KIND_COPY[ctx.kind] : null;
+  const called = (t: string) => t.replace('{name}', ctx.title ?? '');
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && dismiss();
     window.addEventListener('keydown', k);
     const o = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -241,11 +279,11 @@ function PaywallSheet({ onClose }: { onClose: () => void }) {
       window.removeEventListener('keydown', k);
       document.body.style.overflow = o;
     };
-  }, [onClose]);
+  }, [dismiss]);
   const renewal = useMemo(() => plans[plan].renewal, [plan, plans]);
   return (
     <motion.div className="fixed inset-0 z-[80] grid place-items-end sm:place-items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-      <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 bg-[#1d2a24]/45" onClick={onClose} />
+      <button type="button" aria-label="Close" tabIndex={-1} className="absolute inset-0 bg-[#1d2a24]/45" onClick={dismiss} />
       <motion.div
         role="dialog"
         aria-modal="true"
@@ -256,7 +294,7 @@ function PaywallSheet({ onClose }: { onClose: () => void }) {
         exit={reduced ? { opacity: 0 } : { y: 24, opacity: 0 }}
         transition={SPRING.soft}
       >
-        <button type="button" onClick={onClose} autoFocus className="sl-ctl absolute right-3 top-3 z-10 grid place-items-center" aria-label="Close, not now">
+        <button type="button" onClick={dismiss} autoFocus className="sl-ctl absolute right-3 top-3 z-10 grid place-items-center" aria-label="Close, not now">
           <X className="h-5 w-5" />
         </button>
         {/* the window into Plus */}
@@ -266,6 +304,10 @@ function PaywallSheet({ onClose }: { onClose: () => void }) {
             focus={
               ctx.kind === 'environment' && ctx.id ? (
                 <PlaceVignette place={ctx.id} />
+              ) : limit && !ctx.preview && hasPreview(limit.id) ? (
+                <FeaturePreview feature={limit.id} className="h-full w-full" />
+              ) : ctx.kind === 'item' && ctx.id?.startsWith('permit-') ? (
+                <FeaturePreview feature="storeys" className="h-full w-full" />
               ) : ctx.preview ? (
                 <div className="relative grid h-full w-full place-items-center overflow-hidden p-6">
                   {/* the chosen thing, in a warm room: a soft spotlight over a Plus place */}
@@ -286,25 +328,30 @@ function PaywallSheet({ onClose }: { onClose: () => void }) {
         </div>
         {/* the words */}
         <div className="sl-scroll flex flex-col gap-4 overflow-y-auto p-5 sm:p-7">
+          {ctx.need === 'account' && limit ? (
+            <AccountNeeded feature={limit.id} title={ctx.title} onClose={onClose} returnTo={ctx.returnTo} />
+          ) : (
+          <>
           <PlusWordmark className="text-[0.95rem]" />
           <h2 id="pw-title" className="sl-display text-[1.9rem] sm:text-[2.2rem]">
-            {contextual ? (
-              <>
-                {ctx.title} <span className="font-sans text-[1.1rem] font-semibold tracking-normal text-muted [text-shadow:none]">{CONTEXT_LINE[ctx.kind] ?? 'comes with Plus.'}</span>
-              </>
+            {limit ? (
+              limit.copy?.title ?? rule(limit.id).name
+            ) : copy ? (
+              called(copy.title)
             ) : (
               <>
                 Let your little world grow <span className="sl-mark">a bit bigger</span>.
               </>
             )}
           </h2>
-          <p className="-mt-1 text-[0.95rem] text-muted">Studying stays free, always. Plus adds places, collections and keepsakes for the world you’ve built.</p>
-          <Highlights />
+          {limit?.copy ? <LimitNote feature={limit.id} /> : copy ? <p className="-mt-1 text-[0.95rem] text-muted">{called(copy.body)}</p> : <p className="-mt-1 text-[0.95rem] text-muted">Studying stays free, always. Plus is the rest of the world: more to build, more company, more places to go.</p>}
+          {again ? null : limit?.copy ? <Ticks items={limit.copy.plus} /> : copy ? <Ticks items={copy.plus} /> : <Highlights />}
+          <TrialOffer onStarted={onClose} />
           <PlanPicker value={plan} onChange={setPlan} plans={plans} local={local} />
           <div className="flex flex-col gap-2">
             <CheckoutAction plan={plan} />
-            <button type="button" onClick={onClose} className="sl-label py-1 text-sm text-muted hover:text-text">
-              not now
+            <button type="button" onClick={dismiss} className="sl-label min-h-11 py-1 text-sm hover:underline">
+              {copy ? copy.stay : limit ? 'Carry on with Free' : 'Not now'}
             </button>
           </div>
           <p className="text-[12px] leading-snug text-muted">
@@ -321,6 +368,8 @@ function PaywallSheet({ onClose }: { onClose: () => void }) {
               Terms
             </Link>
           </p>
+          </>
+          )}
         </div>
       </motion.div>
     </motion.div>

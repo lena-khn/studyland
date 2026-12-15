@@ -8,7 +8,7 @@
  * supabase/migrations/0005_land_expansion.sql (keep prices & rules in sync).
  */
 import { LAND } from '@/game/config';
-import { levelFromXp } from '@/game/config';
+import { stepFromMinutes, unlockHours } from '@/game/config';
 import type { HouseLayout } from './types';
 
 export const BLOCK = 2; // tiles per block side
@@ -91,18 +91,18 @@ export interface LandTier {
 export const LAND_TIERS: readonly LandTier[] = LAND.tiers;
 
 /** Largest tier the player has unlocked. Legacy plots are always honoured. */
-export function currentTier(xp: number): LandTier {
-  const lvl = levelFromXp(xp);
+export function currentTier(studyMin: number): LandTier {
+  const lvl = stepFromMinutes(studyMin);
   return [...LAND_TIERS].reverse().find((t) => lvl >= t.level) ?? LAND_TIERS[0];
 }
-export function nextTier(xp: number): LandTier | undefined {
-  const lvl = levelFromXp(xp);
+export function nextTier(studyMin: number): LandTier | undefined {
+  const lvl = stepFromMinutes(studyMin);
   return LAND_TIERS.find((t) => t.level > lvl);
 }
 /** Max bounding span (tiles) allowed for this player. */
-export function maxSpan(h: Pick<HouseLayout, 'land' | 'plots'>, xp: number) {
+export function maxSpan(h: Pick<HouseLayout, 'land' | 'plots'>, studyMin: number) {
   const b = landBounds(h);
-  return Math.max(currentTier(xp).span, b.x1 - b.x0, b.y1 - b.y0);
+  return Math.max(currentTier(studyMin).span, b.x1 - b.x0, b.y1 - b.y0);
 }
 
 /* ───────── pricing ───────── */
@@ -151,7 +151,7 @@ function spanAfter(h: Pick<HouseLayout, 'land' | 'plots'>, add: BlockKey[]) {
  * already owned, no duplicates, every block connected to owned land (directly
  * or through other blocks in the same purchase), and within the tier span.
  */
-export function canBuyBlocks(h: Pick<HouseLayout, 'land' | 'plots'>, blocks: BlockKey[], xp: number): LandCheck {
+export function canBuyBlocks(h: Pick<HouseLayout, 'land' | 'plots'>, blocks: BlockKey[], studyMin: number): LandCheck {
   if (!blocks.length) return { ok: false, reason: 'Pick some land first.' };
   if (new Set(blocks).size !== blocks.length) return { ok: false, reason: 'That block is listed twice.' };
   for (const k of blocks) {
@@ -178,16 +178,16 @@ export function canBuyBlocks(h: Pick<HouseLayout, 'land' | 'plots'>, blocks: Blo
   }
   if (left.length) return { ok: false, reason: 'New land has to connect to your plot.' };
   const sp = spanAfter(h, blocks);
-  const limit = maxSpan(h, xp);
+  const limit = maxSpan(h, studyMin);
   if (sp.w > limit || sp.h > limit) {
-    const nt = nextTier(xp);
-    return { ok: false, reason: nt ? `Reach level ${nt.level} to grow past ${limit}×${limit} (${nt.name}).` : `Your plot can be at most ${limit}×${limit}.` };
+    const nt = nextTier(studyMin);
+    return { ok: false, reason: nt ? `Study ${unlockHours(nt.level)} h in total to grow past ${limit}×${limit} (${nt.name}).` : `Your plot can be at most ${limit}×${limit}.` };
   }
   return { ok: true };
 }
 
 /** Neighbouring blocks that can be bought right now (shown with dashed outlines). */
-export function expansionCandidates(h: Pick<HouseLayout, 'land' | 'plots'>, xp: number): BlockKey[] {
+export function expansionCandidates(h: Pick<HouseLayout, 'land' | 'plots'>, studyMin: number): BlockKey[] {
   const owned = ownedBlocks(h);
   const set = new Set(owned);
   const out = new Set<BlockKey>();
@@ -195,17 +195,17 @@ export function expansionCandidates(h: Pick<HouseLayout, 'land' | 'plots'>, xp: 
     const { bx, by } = parseBlockKey(k);
     for (const [dx, dy] of N4) {
       const nk = blockKey(bx + dx, by + dy);
-      if (!set.has(nk) && !out.has(nk) && canBuyBlocks(h, [nk], xp).ok) out.add(nk);
+      if (!set.has(nk) && !out.has(nk) && canBuyBlocks(h, [nk], studyMin).ok) out.add(nk);
     }
   }
   return [...out];
 }
 
 /** Neighbouring blocks blocked only by the tier span (shown as "unlocks at level N"). */
-export function lockedCandidates(h: Pick<HouseLayout, 'land' | 'plots'>, xp: number): BlockKey[] {
+export function lockedCandidates(h: Pick<HouseLayout, 'land' | 'plots'>, studyMin: number): BlockKey[] {
   const owned = ownedBlocks(h);
   const set = new Set(owned);
-  const ok = new Set(expansionCandidates(h, xp));
+  const ok = new Set(expansionCandidates(h, studyMin));
   const out = new Set<BlockKey>();
   for (const k of owned) {
     const { bx, by } = parseBlockKey(k);

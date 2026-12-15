@@ -197,6 +197,31 @@ function Choices<T extends string>({ label, values, value, onPick, thumb, badge 
 type Section = 'face' | 'hair' | 'outfit' | 'shoes' | 'extras';
 const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];
 
+/** A random, complete look. Without Plus it only uses free pieces (onboarding starts everyone here). */
+export function randomAvatar(hasPlus = false): AvatarConfig {
+  const freeOnly = <T extends string>(k: WardrobeKind, xs: readonly T[]) => (hasPlus ? xs : xs.filter((x) => !isPlus(k, x)));
+  return {
+    skin: pick(SKIN_TONES),
+    hair: pick(freeOnly('hair', HAIR_STYLES)),
+    hairColor: pick(HAIR_COLORS),
+    outfit: pick(freeOnly('outfit', OUTFITS)),
+    outfitColor: pick(OUTFIT_COLORS),
+    accessory: pick(ACCESSORIES.filter((a) => a !== 'glasses' && a !== 'beanie')),
+    expression: pick(freeOnly('expression', EXPRESSIONS)),
+    bottom: pick(BOTTOMS),
+    bottomColor: pick(BOTTOM_COLORS),
+    shoes: pick(SHOE_STYLES),
+    shoeColor: pick(ACCENT_COLORS),
+    hat: Math.random() < 0.5 ? 'none' : pick(freeOnly('hat', HATS)),
+    hatColor: pick(ACCENT_COLORS),
+    glasses: Math.random() < 0.6 ? 'none' : pick(freeOnly('glasses', GLASSES)),
+    bag: Math.random() < 0.5 ? 'none' : pick(freeOnly('bag', BAGS)),
+    bagColor: pick(ACCENT_COLORS),
+    eyes: pick(EYE_STYLES),
+    eyeColor: pick(EYE_COLORS),
+  };
+}
+
 export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChange: (a: AvatarConfig) => void }) {
   const set = (p: Partial<AvatarConfig>) => onChange({ ...value, ...p });
   const [tab, setTab] = useState<Section>('hair');
@@ -205,41 +230,26 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
   // choosing a different Plus piece needs Plus. The server enforces the same rule on save.
   const hasPlus = useHasPlus();
   const [orig] = useState(value);
+  // trying on a locked piece dresses the preview only; it never reaches the saved look
+  const [fitting, setFitting] = useState<{ kind: WardrobeKind; v: string; cfg: Partial<AvatarConfig> } | null>(null);
+  const shown: AvatarConfig = fitting ? { ...value, ...fitting.cfg } : value;
   const origOf = (k: WardrobeKind): string | undefined => (k === 'hat' ? wornHat(orig) : k === 'glasses' ? wornGlasses(orig) : (orig[k] as string | undefined));
   const locked = (k: WardrobeKind, v: string) => isPlus(k, v) && !hasPlus && origOf(k) !== v;
   const badge = (k: WardrobeKind) => (v: string) => (isPlus(k, v) ? <PlusBadge className="absolute left-1 top-1" size={20} locked={locked(k, v)} /> : undefined);
   const choose = (k: WardrobeKind, v: string, apply: () => void) => {
     if (locked(k, v)) {
-      const preview = { ...value, [k]: v, ...(k === 'hat' || k === 'glasses' ? { accessory: 'none' as const } : {}) } as AvatarConfig;
-      const label = nice(v);
-      plusGate(k, v, { title: `${label.charAt(0).toUpperCase()}${label.slice(1)} ${k === 'expression' ? 'face' : k === 'hair' ? 'hairstyle' : k}`, preview: <PreviewStage cfg={preview} pose="wave" className="h-72 w-56" /> });
+      setFitting({ kind: k, v, cfg: { [k]: v, ...(k === 'hat' || k === 'glasses' ? { accessory: 'none' as const } : {}) } as Partial<AvatarConfig> });
       return;
     }
+    setFitting(null);
     apply();
   };
-  const freeOnly = <T extends string>(k: WardrobeKind, xs: readonly T[]) => (hasPlus ? xs : xs.filter((x) => !isPlus(k, x)));
-
-  const shuffle = () =>
-    onChange({
-      skin: pick(SKIN_TONES),
-      hair: pick(freeOnly('hair', HAIR_STYLES)),
-      hairColor: pick(HAIR_COLORS),
-      outfit: pick(freeOnly('outfit', OUTFITS)),
-      outfitColor: pick(OUTFIT_COLORS),
-      accessory: pick(ACCESSORIES.filter((a) => a !== 'glasses' && a !== 'beanie')),
-      expression: pick(freeOnly('expression', EXPRESSIONS)),
-      bottom: pick(BOTTOMS),
-      bottomColor: pick(BOTTOM_COLORS),
-      shoes: pick(SHOE_STYLES),
-      shoeColor: pick(ACCENT_COLORS),
-      hat: Math.random() < 0.5 ? 'none' : pick(freeOnly('hat', HATS)),
-      hatColor: pick(ACCENT_COLORS),
-      glasses: Math.random() < 0.6 ? 'none' : pick(freeOnly('glasses', GLASSES)),
-      bag: Math.random() < 0.5 ? 'none' : pick(freeOnly('bag', BAGS)),
-      bagColor: pick(ACCENT_COLORS),
-      eyes: pick(EYE_STYLES),
-      eyeColor: pick(EYE_COLORS),
-    });
+  const fitName = () => {
+    if (!fitting) return '';
+    const label = nice(fitting.v);
+    return `${label.charAt(0).toUpperCase()}${label.slice(1)} ${fitting.kind === 'expression' ? 'face' : fitting.kind === 'hair' ? 'hairstyle' : fitting.kind === 'outfit' || fitting.kind === 'glasses' || fitting.kind === 'hat' ? '' : fitting.kind}`.trim();
+  };
+  const shuffle = () => onChange(randomAvatar(hasPlus));
   const hat = wornHat(value);
   const glasses = wornGlasses(value);
   // choosing a hat/glasses layer retires the old single-slot accessory of the same kind
@@ -249,7 +259,22 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(240px,320px)_1fr]">
       {/* live preview */}
       <div className="flex flex-col gap-3 lg:sticky lg:top-4">
-        <PreviewStage cfg={value} pose={pose.pose} className="aspect-[4/5] w-full shadow-soft" />
+        <PreviewStage cfg={shown} pose={pose.pose} className="aspect-[4/5] w-full shadow-soft" />
+        {fitting && (
+          <div role="status" className="flex flex-col items-center gap-2 rounded-tile bg-card p-3 text-center shadow-[0_0_0_1.5px_var(--sl-outline)]">
+            <p className="text-sm">
+              Trying on <b>{fitName()}</b>. It isn’t saved with your look.
+            </p>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button size="sm" onClick={() => plusGate(fitting.kind, fitting.v, { title: fitName(), preview: <PreviewStage cfg={shown} pose="wave" className="h-72 w-56" /> })}>
+                Keep it with Plus
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => setFitting(null)}>
+                Take it off
+              </Button>
+            </div>
+          </div>
+        )}
         <div role="group" aria-label="Preview pose" className="flex flex-wrap justify-center gap-1.5">
           {PREVIEW_POSES.map((p) => (
             <button
@@ -364,7 +389,7 @@ export function AvatarEditor({ value, onChange }: { value: AvatarConfig; onChang
             />
           </>
         )}
-        <p className="text-xs text-muted">Mix and match as often as you like. Pieces with a little star and lock are StudyLand Plus: you can preview them any time.</p>
+        <p className="text-xs text-muted">Mix and match as often as you like. Pieces with a little star and lock are StudyLand Plus: try them on as much as you like.</p>
       </div>
     </div>
   );

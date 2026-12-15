@@ -112,6 +112,8 @@ export async function openCheckout(transactionId: string, opts: { email?: string
       transactionId,
       settings: {
         displayMode: 'overlay',
+        // single page: email (already filled in from the account), card or wallet, pay
+        variant: 'one-page',
         theme: 'light',
         locale: navigator.language?.split('-')[0] || 'en',
         allowLogout: false,

@@ -2,7 +2,8 @@
 import { STUDY_PLACES, isPlusPlace } from '@/features/studyroom/themes';
 import { PlaceVignette } from '@/features/studyroom/PlaceVignette';
 import { PlusBadge } from '@/features/plus/PlusMark';
-import { plusGate, useHasPlus } from '@/stores/plus';
+import { openLimit, plusGate, useAllowance, useHasPlus } from '@/stores/plus';
+import { TrialChip } from '@/features/plus/TrialChip';
 import { LIMITS } from '@/game/plans';
 import { Input, Select } from '@/components/ui';
 import type { RoomAccess } from '@/services/social';
@@ -39,6 +40,7 @@ export function RoomForm(p: {
   setBrk: (v: number) => void;
 }) {
   const hasPlus = useHasPlus();
+  const places = useAllowance('study-places');
   const max = hasPlus ? LIMITS.plus.roomCapacity : LIMITS.free.roomCapacity;
   return (
     <div className="flex flex-col gap-3">
@@ -57,13 +59,13 @@ export function RoomForm(p: {
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {STUDY_PLACES.map((e) => {
             const plus = isPlusPlace(e.id);
-            const locked = plus && !hasPlus;
+            const locked = plus && !hasPlus && places.left === 0;
             return (
               <li key={e.id}>
                 <button
                   type="button"
                   onClick={() => {
-                    if (locked && !plusGate('environment', e.id, { title: e.name, preview: <PlaceVignette place={e.id} /> })) return;
+                    if (locked) return openLimit('study-places', { id: e.id, title: e.name, preview: <PlaceVignette place={e.id} /> });
                     p.setEnv(e.id);
                     p.setAmbience(e.ambience);
                   }}
@@ -83,7 +85,12 @@ export function RoomForm(p: {
             );
           })}
         </ul>
-        {!hasPlus && <p className="mt-1.5 text-xs text-muted">Places with a star are StudyLand Plus. Friends you invite into a Plus place never need Plus themselves.</p>}
+        {!hasPlus && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+            <TrialChip feature="study-places" />
+            <span>Places with a star are Plus. A try is used when a session starts there, not before, and friends you invite never need Plus.</span>
+          </div>
+        )}
       </fieldset>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <label className="flex flex-col gap-1 text-sm font-bold">

@@ -1,6 +1,6 @@
 /* StudyLand service worker — offline app shell for guest-mode timer, tasks and house.
    Same-origin GET requests only; Supabase/API traffic is never cached. */
-const VERSION = 'sl-v3'; // v3: panda logo favicon + app icons (v2: rendered world sprites)
+const VERSION = 'sl-v4'; // v4: notification taps; v3: panda logo favicon + app icons (v2: rendered world sprites)
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (e) => {
@@ -22,8 +22,11 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(VERSION).then((c) => c.put('/index.html', copy));
+          // never keep an error page as the offline copy
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(VERSION).then((c) => c.put('/index.html', copy));
+          }
           return res;
         })
         .catch(() => caches.match('/index.html')),
@@ -43,5 +46,20 @@ self.addEventListener('fetch', (e) => {
           return res;
         }),
     ),
+  );
+});
+
+// A tapped notification brings StudyLand to the front on the right page (src/app/Wayfinding.tsx listens).
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const asked = e.notification.data && e.notification.data.link;
+  const link = typeof asked === 'string' && /^\/(?![/\\])/.test(asked) ? asked : '/app/notifications';
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((open) => {
+      const tab = open.find((c) => c.visibilityState === 'visible') || open[0];
+      if (!tab) return self.clients.openWindow(link);
+      tab.postMessage({ type: 'sl-open', link });
+      return tab.focus();
+    }),
   );
 });

@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
-import { Download } from 'lucide-react';
+import { Download, Hourglass } from 'lucide-react';
 import { ACHIEVEMENTS, AchievementBadge } from '@/game/achievements';
 import { achievementContext } from '@/features/engine';
 import { useGame } from '@/stores/game';
 import { PageHeader, ProgressBar, ProgressRing, Toggle } from '@/components/ui';
-import { PointCoin, XpLeaf } from '@/components/brand';
+import { PointCoin } from '@/components/brand';
 import { NavIcon } from '@/components/illustrations';
-import { levelProgress } from '@/game/config';
+import { formatStudyTime, studyProgress } from '@/game/config';
 import { cn, downloadBlob } from '@/lib/utils';
 import { SITE_URL } from '@/services/supabase';
 
@@ -64,11 +64,11 @@ async function achievementCard(id: string, title: string, desc: string, name: st
 
 export default function AchievementsPage() {
   const unlocked = useGame((s) => s.achievements);
-  const xp = useGame((s) => s.wallet.xp);
+  const studyMin = useGame((s) => s.wallet.studyMin);
   const name = useGame((s) => s.profile.displayName);
   const [withName, setWithName] = useState(false);
   const ctx = useMemo(() => achievementContext(), []);
-  const lp = levelProgress(xp);
+  const sp = studyProgress(studyMin);
   const count = Object.keys(unlocked).length;
   const all = ACHIEVEMENTS.map((a) => {
     const [v, target] = a.progress(ctx);
@@ -82,7 +82,7 @@ export default function AchievementsPage() {
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <PageHeader mascot={{ who: 'panda', prop: 'trophy' }} art={<NavIcon name="achievements" size={40} />} title="Badges" subtitle="Little stars for every step — breaks never reset them." />
 
-      {/* Reflective moment: one big number, your level, and the shelf of things you've earned. */}
+      {/* Reflective moment: one big number, your hours studied, and the shelf of things you've earned. */}
       <section className="sl-surface overflow-hidden rounded-sheet" aria-labelledby="shelf-title">
         <div className="flex flex-wrap items-center gap-x-8 gap-y-4 px-5 pb-2 pt-5 md:px-7">
           <div className="flex items-baseline gap-2">
@@ -95,16 +95,14 @@ export default function AchievementsPage() {
             </h2>
             <p className="text-sm text-muted">{count === 0 ? 'Your first badge is just one focus session away.' : count === ACHIEVEMENTS.length ? 'Every badge collected. What a journey!' : 'A little progress is still progress — look how far you’ve come.'}</p>
           </div>
-          <div className="flex w-full max-w-[15rem] flex-col gap-1.5">
+          <div className="flex w-full max-w-[19rem] flex-col gap-1.5">
             <span className="flex items-center justify-between font-display text-base font-semibold">
-              <span className="flex items-center gap-1.5">
-                <XpLeaf size={20} /> Level {lp.level}
+              <span className="flex items-center gap-1.5 whitespace-nowrap">
+                <Hourglass size={18} /> {formatStudyTime(studyMin)} studied
               </span>
-              <span className="text-xs font-bold text-muted">
-                {lp.into}/{lp.needed} XP
-              </span>
+              <span className="whitespace-nowrap text-xs font-bold text-muted">next unlock at {sp.nextHours} h</span>
             </span>
-            <ProgressBar value={lp.pct} tone="sage" label="Level progress" />
+            <ProgressBar value={sp.pct} tone="sage" label="Progress toward the next unlock" />
           </div>
         </div>
         <div className="sl-shop-wall px-3 pt-4 md:px-6">

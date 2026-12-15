@@ -66,7 +66,7 @@ export default function ShopPage() {
     .sort((x, y) => CATS.indexOf(x.category) - CATS.indexOf(y.category));
   const d = detail ? getItem(detail) : undefined;
   const oneTime = d && isOneTime(d);
-  const dReq = d ? meetsRequirement(d.id, owned, wallet.xp) : { ok: true };
+  const dReq = d ? meetsRequirement(d.id, owned, wallet.studyMin) : { ok: true };
   const open = (id: string) => {
     setDetail(id);
     setQty(1);
@@ -152,7 +152,7 @@ export default function ShopPage() {
             ) : (
               <ul className="sl-shelves grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {list.map((i, idx) => {
-                  const req = meetsRequirement(i.id, owned, wallet.xp);
+                  const req = meetsRequirement(i.id, owned, wallet.studyMin);
                   const have = owned[i.id] ?? 0;
                   const used = counts[i.id] ?? 0;
                   const t = tint[i.id] ?? 0;
@@ -183,7 +183,7 @@ export default function ShopPage() {
                               </>
                             ) : !req.ok && !req.plus ? (
                               <>
-                                <Lock size={12} /> {req.reason?.replace('Unlocks at level', 'Level').replace(/\.$/, '')}
+                                <Lock size={12} /> {req.reason?.replace('Unlocks at ', '').replace(/\.$/, '')}
                               </>
                             ) : (
                               <PriceChip price={i.price} size="sm" className="!bg-transparent !p-0 !text-[#39473e] !shadow-none" suffix={i.placement !== 'none' && ['floor', 'wall', 'roof'].includes(i.category) ? '/pc' : undefined} />

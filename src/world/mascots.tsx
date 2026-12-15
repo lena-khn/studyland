@@ -177,26 +177,25 @@ export function Bush({ x = 0, y = 0, s = 1, tone = 'deep' }: { x?: number; y?: n
   const dk = tone === 'deep' ? '#25803c' : '#33984a'; // underside / gaps
   const hi = tone === 'deep' ? '#57c06c' : '#6dcf7c'; // sunlit leaf tips
   const lobes: Array<[number, number, number, string]> = [
-    [-78, -30, 44, a],
+    [-78, -34, 44, a],
     [-20, -62, 62, b],
     [52, -48, 54, a],
-    [104, -18, 40, b],
+    [104, -30, 40, b],
   ];
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
-      {/* dark under-layer peeks between lobes for depth */}
-      <ellipse cx={10} cy={-6} rx={136} ry={22} fill={dk} />
+      {/* one soft base under the lobes: dark in the gaps, and the only line along the ground */}
+      <path d="M-120 -38 Q-124 12 -84 12 H108 Q146 12 143 -34 Z" fill={dk} />
       {lobes.map(([cx, cy, r, c], i) => (
         <circle key={i} cx={cx} cy={cy} r={r} fill={c} />
       ))}
-      <rect x={-122} y={-34} width={266} height={44} fill={a} />
       {/* soft shading along the bottom of each lobe */}
-      <path d="M-122 -6 Q-70 6 -20 -4 Q40 8 96 -4 Q130 2 144 -6 V10 H-122Z" fill={dk} opacity={0.55} />
+      <path d="M-117 -8 Q-70 4 -20 -6 Q40 6 96 -6 Q126 0 141 -10 Q136 11 108 11 H-84 Q-112 11 -117 -8Z" fill={dk} opacity={0.55} />
       {/* scalloped leaf edges on the sunny side */}
       <path d="M-104 -52 q8 -10 18 -8 q6 -10 18 -6" stroke={hi} strokeWidth={6} fill="none" strokeLinecap="round" opacity={0.75} />
       <path d="M-62 -100 q10 -14 24 -14 q8 -12 24 -10 q10 -6 22 0" stroke={hi} strokeWidth={7} fill="none" strokeLinecap="round" opacity={0.7} />
       <path d="M18 -86 q10 -12 24 -10 q10 -8 22 -2" stroke={hi} strokeWidth={6} fill="none" strokeLinecap="round" opacity={0.65} />
-      <path d="M86 -42 q10 -8 20 -4" stroke={hi} strokeWidth={5} fill="none" strokeLinecap="round" opacity={0.65} />
+      <path d="M86 -56 q10 -8 20 -4" stroke={hi} strokeWidth={5} fill="none" strokeLinecap="round" opacity={0.65} />
       {/* a few leaf strokes for texture */}
       {[[-70, -24], [-34, -46], [-4, -70], [40, -30], [70, -52], [108, -12], [-96, -10], [12, -20]].map(([lx, ly], i) => (
         <path key={i} d={`M${lx} ${ly} q5 -6 11 -4`} stroke={i % 2 ? hi : dk} strokeOpacity={i % 2 ? 0.55 : 0.45} strokeWidth={3} fill="none" strokeLinecap="round" />
@@ -414,11 +413,10 @@ export function LlamaTea() {
 
 /* ───────── Standalone wrappers ───────── */
 
-export function LlamaArt({ mood = 'idle', className, style, sparks, bush = false }: { mood?: LlamaMood; className?: string; style?: CSSProperties; sparks?: boolean; /** stand behind a bush (its legs tuck into the leaves) */ bush?: boolean }) {
+export function LlamaArt({ mood = 'idle', className, style, sparks }: { mood?: LlamaMood; className?: string; style?: CSSProperties; sparks?: boolean }) {
   return (
     <svg viewBox="-110 -290 240 304" className={className} style={style} aria-hidden overflow="visible">
       <Llama mood={mood} sparks={sparks} />
-      {bush && <Bush x={4} y={30} s={0.92} />}
     </svg>
   );
 }

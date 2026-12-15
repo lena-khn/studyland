@@ -1,17 +1,83 @@
 # StudyLand Plus: billing (Paddle Billing)
 
-Free stays complete. Plus adds places, collections, wardrobe, companions, coats, sounds, focus
-activities, a year of insights and bigger hosted rooms. Plus never changes Study Points, XP,
-rewards or rankings.
+Since Dec 2026 StudyLand is a **limited-access freemium**: studying is free and unlimited, Free
+includes a starter home and a few free tries of most Plus features, and Plus opens the rest. Plus
+never changes Study Points, hours studied, rewards or rankings.
+
+## Limits and free tries (migration 0026)
+
+| What | Where |
+|---|---|
+| Every feature, its tier and its limits | `src/game/access.ts`, mirrored by the `feature_limits` table. **The database wins**; a test fails if they differ. |
+| Which pieces are Plus | `PLUS_CONTENT` in `src/game/plans.ts`, mirrored by `plus_content` and `item_catalog.is_premium` |
+| The ledger of free uses | `feature_uses`: unique per user + feature + ref, counted under a per-user lock, readable by its owner, writable by nobody |
+| What the app calls | `my_feature_access()`, `feature_begin()`, `feature_end()` via `src/services/access.ts`; `startUse`, `endUse` and `withinLimit` in `src/stores/plus.ts` |
+| Tests | `supabase/tests/access.test.ts`, `supabase/tests/webhook.test.ts`, `src/game/plans.test.ts` |
+
+Change a limit with `update feature_limits set free_limit = 5 where feature_id = 'custom-weather';` and
+change the default in `access.ts` to match.
+
+- **Enforced by the database:** hosted sessions, Plus places, rooms, land, storeys, collections,
+  companions, coats, wardrobe, saved designs, clubs.
+- **Counted by the database, drawn on the device:** focus activities, skies and seasons, outings,
+  exterior previews, restyle and duplicate, the focus report. A modified client could draw these
+  anyway; it would change nothing for anyone else.
+- **App only:** the 7-day charts (the history is the person's own and always exportable) and
+  ambient sounds.
+
+Not built, so never shown or sold: more than one property, vacation worlds. Study clubs have a limit,
+but the feature itself is still hidden (`src/game/features.ts`).
+
+**Rolling out 0026:** apply 0024, 0025 and 0026 together with the matching app build. Existing accounts
+keep everything they own. Guests from before the change can still bring what they earned into a new
+account for 60 days (`billing_settings.legacy_guest_import_until`).
 
 | Plan | Price | Paddle |
 |---|---|---|
 | StudyLand Free | $0 | — |
-| StudyLand Plus Monthly | $4.99 / month | a recurring price on the Plus product |
-| StudyLand Plus Yearly | $39.99 / year | a recurring price on the Plus product |
+| StudyLand Plus Monthly | $3.99 / month | a recurring price on the Plus product |
+| StudyLand Plus Yearly | $29.99 / year | a recurring price on the Plus product |
 
 Prices shown in the app come from Paddle (`Paddle.PricePreview`): local currency and tax for the
 visitor. Without Paddle configured the app shows the USD proposal from `src/game/plans.ts`.
+
+## Moving production to the launch price ($3.99 / $29.99)
+
+**Done on 15 December 2026.** Live prices: monthly `pri_01m9v4ptzgkysfg2ytd9jysama`, yearly
+`pri_01m9v4qwy4ykanb9n8d16xy7gv`. The $4.99 / $39.99 prices stay active in Paddle and in `billing_prices`; leave them.
+The steps below are how to change a price next time.
+
+1. In Paddle, **create two new prices** on the Plus product. Don't edit the existing ones: people are, or may be,
+   subscribed to them. (Paddle's docs we could reach don't say what editing does to existing subscriptions.)
+2. Apply 0028, then run both lines together:
+   ```sql
+   select billing_set_price('plus-monthly', 399, 'pri_NEW_MONTHLY');
+   select billing_set_price('plus-yearly', 2999, 'pri_NEW_YEARLY');
+   ```
+   The amount and the Paddle price change in one step, and the old price ids stay in `billing_prices`. **Never update
+   `provider_price_id` without 0028 in place:** renewals at the old price would fail with "unknown price" and paying
+   members would lose Plus.
+3. Check `/pricing` in a private window, and one sandbox checkout.
+
+Existing members keep their agreed price, see it in Settings → Subscription, and only move if they switch plan.
+
+**Regional prices** are country overrides on the same Paddle price; Paddle then quotes and charges them without
+any app change. The proposals are in `src/game/pricing.ts` (`paddleOverrides()` prints the request body). GBP, EUR and
+INR are in Paddle's currency list. PKR and BDT were not in the part we could read, so Pakistan and Bangladesh
+need a USD amount. Confirm with `GET /currencies`. Tax and minimum charges per country are not checked.
+
+## The card-free Plus week (migration 0028)
+
+A row in `plus_trials` with an end date, not a subscription: no card, nothing to cancel, nothing that can charge.
+One per account, after one counted focus session, never for under-13s or anyone who has subscribed before.
+Settings (in `billing_settings`): `trial_enabled`, `trial_days`, `trial_min_sessions`.
+`has_plus()` includes the week; `has_paid_plus()` doesn't, and is what checkout asks, so someone on the week can
+still subscribe. Expiry shows in the app within 15 minutes, or when the tab is next opened; the database stops at once.
+
+## Permanent purchases
+
+Prices are drafted in `src/game/pricing.ts` (`ONE_TIME`) with `ONE_TIME_PURCHASES_ENABLED = false`. Nothing else is
+built: no checkout, no ownership record. Needs your approval first.
 
 ## Where things live
 
@@ -72,7 +138,7 @@ more than 6 people keep their size.
 
 1. Apply migrations `0020` and `0021` (`supabase db push`).
 2. Create a **sandbox** account at <https://sandbox-vendors.paddle.com>.
-3. Catalog → Products: create **StudyLand Plus** with two prices: $4.99 monthly and $39.99
+3. Catalog → Products: create **StudyLand Plus** with two prices: $3.99 monthly and $29.99
    yearly (tax mode: as your account default). Note the `pri_…` ids.
 4. In the SQL editor:
    ```sql
@@ -141,8 +207,8 @@ custom data `app = studyland`, max quantity 1 per price.
 | Plan | Paddle id |
 |---|---|
 | Product: StudyLand Plus | `pro_01m9dsrhq6crw8ftcp3gyhj8t1` |
-| StudyLand Plus Monthly, $4.99 / month | `pri_01m9dssp0par05nrmykz50segp` |
-| StudyLand Plus Yearly, $39.99 / year | `pri_01m9dst7kx918ascttaez9jjhe` |
+| StudyLand Plus Monthly, $4.99 / month (retired 15 Dec 2026) | `pri_01m9dssp0par05nrmykz50segp` |
+| StudyLand Plus Yearly, $39.99 / year (retired 15 Dec 2026) | `pri_01m9dst7kx918ascttaez9jjhe` |
 
 Point the **production** database at them (SQL editor):
 
@@ -154,6 +220,21 @@ update billing_plans set provider_price_id = 'pri_01m9dst7kx918ascttaez9jjhe', p
 Website approval: `studyland-beige.vercel.app` is approved for checkout and Apple Pay (2026-12-09).
 Client-side token: "StudyLand web app" (`live_…322ec`), set as `VITE_PADDLE_CLIENT_TOKEN` with
 `VITE_PADDLE_ENV=production` in `.env` and in the Vercel project's environment variables.
+
+### Production setup status (2026-12-09, project `fqvunsbuoxookthifnqp`)
+
+- Migrations 0018, 0019, 0020, 0021 and 0023 applied; 0001–0017 recorded as already applied.
+  0022 (community starters) deliberately **not** applied yet.
+- Edge Functions deployed: `billing-checkout`, `billing-manage`, `billing-webhook` (no JWT),
+  `billing-reconcile` (no JWT).
+- Function secrets set: `PADDLE_ENV=production`, `SITE_URL=https://studyland-beige.vercel.app`,
+  `BILLING_CRON_SECRET`, `PADDLE_API_KEY`, `PADDLE_WEBHOOK_SECRET` (set by the owner) and
+  `BILLING_ALLOW_LIVE=true`.
+- `billing_plans` points at the live price ids above. **Live payments enabled 2026-12-09**
+  (`billing_settings.live_enabled = 'true'`, `environment = 'production'`).
+- Paddle notification destination: `https://fqvunsbuoxookthifnqp.supabase.co/functions/v1/billing-webhook`
+  (14 events, platform + simulation).
+- Reconciler cron (step 10) not scheduled yet.
 
 ## Going live (production)
 

@@ -13,6 +13,8 @@ export interface ActiveTimer {
   taskId: string | null;
   location: string;
   createdAt: number;
+  /** the Plus focus activity this session was started with on a free try (it plays to the end, whatever happens) */
+  activity?: string;
 }
 
 export const isBreak = (m: TimerMode) => m === 'short' || m === 'long';

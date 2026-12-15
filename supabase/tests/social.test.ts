@@ -84,9 +84,10 @@ describe('profiles and privacy', () => {
     const s = await db.rpc<Record<string, unknown>>(stranger, 'get_profile', [owner]);
     expect(s.display_name).toBe('Owner');
     expect(s.bio).toBeNull();
-    expect(s.level).toBeNull();
+    expect(s.study_hours).toBeNull(); // hours studied replaced level (0025), same privacy
     const f = await db.rpc<Record<string, unknown>>(friend, 'get_profile', [owner]);
     expect(f.bio).toBe('I love tea');
+    expect(f.study_hours).toBe(0);
     expect(f.relationship).toBe('friend');
     expect(JSON.stringify(f)).not.toMatch(/example\.test|email/);
   });

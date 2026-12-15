@@ -160,3 +160,29 @@ describe('synced timer and verified points', () => {
     await rejects(db.as(a, `update room_attendance set focus_seconds = 9999`), /permission denied/);
   });
 });
+
+describe('invite links and age groups (0027)', () => {
+  const noAge = async () => {
+    const u = await db.user({ age: 'adult' });
+    await db.admin(`update public.profiles set age_group = null where id = $1`, [u]);
+    return u;
+  };
+  it('a room opened before giving an age opens to adult friends once the host says they are one', async () => {
+    const host = await noAge();
+    const friend = await db.user({ age: 'adult' });
+    const room = await db.rpc<string>(host, 'create_study_room', ['Mine', 'cafe', 25, 5]);
+    const link = await db.rpc<string>(host, 'create_room_invite', [room, 24, 5]);
+    await rejects(db.rpc(friend, 'join_room_with_invite', [link]), /different age group/);
+    await db.rpc(host, 'update_my_profile', [JSON.stringify({ age_group: 'adult' })]);
+    expect(await db.rpc<string>(friend, 'join_room_with_invite', [link])).toBe(room);
+  });
+  it('a room that already has teens in it never becomes an adult room', async () => {
+    const host = await noAge();
+    const teen = await db.user({ age: 'teen' });
+    const room = await db.rpc<string>(host, 'create_study_room', ['Mixed', 'cafe', 25, 5]);
+    await db.rpc(teen, 'join_room_with_invite', [await db.rpc<string>(host, 'create_room_invite', [room, 24, 5])]);
+    await db.rpc(host, 'update_my_profile', [JSON.stringify({ age_group: 'adult' })]);
+    const [r] = await db.admin<{ age_group: string }>(`select age_group from public.study_rooms where id = $1`, [room]);
+    expect(r.age_group).toBe('teen');
+  });
+});

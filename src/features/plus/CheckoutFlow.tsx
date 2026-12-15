@@ -100,7 +100,7 @@ function Welcome({ onDone }: { onDone: (goBack: boolean) => void }) {
           Your world just <span className="sl-mark">grew</span>.
         </h2>
         <p className="max-w-sm text-[14.5px] text-muted">
-          Payment confirmed. {title ? <><b className="text-text">{title}</b> is unlocked, and so is everything else in Plus.</> : 'Plus places, collections, coats and the wardrobe are all unlocked.'}
+          Payment confirmed. {title ? <><b className="text-text">{title}</b> is unlocked, and so is everything else in Plus.</> : 'Every collection, companion, place and sky is open.'}
         </p>
         <div className="flex flex-wrap justify-center gap-2">
           <Button autoFocus onClick={() => onDone(true)}>{title ? `back to ${title.toLowerCase()}` : 'carry on'}</Button>

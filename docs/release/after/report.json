@@ -1,0 +1,803 @@
+{
+  "pages": [
+    {
+      "size": "desktop",
+      "name": "landing",
+      "at": "/",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "pricing",
+      "at": "/pricing",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "onboarding",
+      "at": "/onboarding",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "login",
+      "at": "/login",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "signup",
+      "at": "/signup",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "terms",
+      "at": "/terms",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "privacy",
+      "at": "/privacy",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "refunds",
+      "at": "/refunds",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "not-found",
+      "at": "/nope",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "my-land",
+      "at": "/app",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "build",
+      "at": "/app/build",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "focus",
+      "at": "/app/focus",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 0,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "companions",
+      "at": "/app/companions",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "shared-home",
+      "at": "/app/community/home",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "friends",
+      "at": "/app/community/friends",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "rooms",
+      "at": "/app/community",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "planner",
+      "at": "/app/planner",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "progress",
+      "at": "/app/stats",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "shop",
+      "at": "/app/shop",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "exterior",
+      "at": "/app/exterior",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "badges",
+      "at": "/app/achievements",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "settings",
+      "at": "/app/settings",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "subscription",
+      "at": "/app/settings/subscription",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "plus",
+      "at": "/app/plus",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "desktop",
+      "name": "insights",
+      "at": "/app/insights",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "landing",
+      "at": "/",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "pricing",
+      "at": "/pricing",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "onboarding",
+      "at": "/onboarding",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "login",
+      "at": "/login",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "signup",
+      "at": "/signup",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "terms",
+      "at": "/terms",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "privacy",
+      "at": "/privacy",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "refunds",
+      "at": "/refunds",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "not-found",
+      "at": "/nope",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "my-land",
+      "at": "/app",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "build",
+      "at": "/app/build",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "focus",
+      "at": "/app/focus",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 0,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "companions",
+      "at": "/app/companions",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "shared-home",
+      "at": "/app/community/home",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "friends",
+      "at": "/app/community/friends",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "rooms",
+      "at": "/app/community",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": [
+        "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+      ]
+    },
+    {
+      "size": "tablet",
+      "name": "planner",
+      "at": "/app/planner",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "progress",
+      "at": "/app/stats",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "shop",
+      "at": "/app/shop",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "exterior",
+      "at": "/app/exterior",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "badges",
+      "at": "/app/achievements",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "settings",
+      "at": "/app/settings",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "subscription",
+      "at": "/app/settings/subscription",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "plus",
+      "at": "/app/plus",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "tablet",
+      "name": "insights",
+      "at": "/app/insights",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "landing",
+      "at": "/",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "pricing",
+      "at": "/pricing",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "onboarding",
+      "at": "/onboarding",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "login",
+      "at": "/login",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "signup",
+      "at": "/signup",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "terms",
+      "at": "/terms",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "privacy",
+      "at": "/privacy",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "refunds",
+      "at": "/refunds",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "not-found",
+      "at": "/nope",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "my-land",
+      "at": "/app",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "build",
+      "at": "/app/build",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "focus",
+      "at": "/app/focus",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 0,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "companions",
+      "at": "/app/companions",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "shared-home",
+      "at": "/app/community/home",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "friends",
+      "at": "/app/community/friends",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "rooms",
+      "at": "/app/community",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "planner",
+      "at": "/app/planner",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "progress",
+      "at": "/app/stats",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "shop",
+      "at": "/app/shop",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "exterior",
+      "at": "/app/exterior",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "badges",
+      "at": "/app/achievements",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "settings",
+      "at": "/app/settings",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "subscription",
+      "at": "/app/settings/subscription",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "plus",
+      "at": "/app/plus",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    },
+    {
+      "size": "phone",
+      "name": "insights",
+      "at": "/app/insights",
+      "overflow": 0,
+      "unnamed": 0,
+      "h1": 1,
+      "errors": []
+    }
+  ],
+  "vitals": [
+    {
+      "label": "desktop",
+      "path": "/",
+      "visit": "first",
+      "lcp": 2780,
+      "cls": 0,
+      "fcp": 164,
+      "usable": 651,
+      "kb": 643
+    },
+    {
+      "label": "desktop",
+      "path": "/",
+      "visit": "return",
+      "lcp": 316,
+      "cls": 0,
+      "fcp": 168,
+      "usable": 603,
+      "kb": 0
+    },
+    {
+      "label": "desktop",
+      "path": "/pricing",
+      "visit": "first",
+      "lcp": 408,
+      "cls": 0.005,
+      "fcp": 172,
+      "usable": 676,
+      "kb": 456
+    },
+    {
+      "label": "desktop",
+      "path": "/pricing",
+      "visit": "return",
+      "lcp": 268,
+      "cls": 0.005,
+      "fcp": 136,
+      "usable": 521,
+      "kb": 0
+    },
+    {
+      "label": "desktop",
+      "path": "/onboarding",
+      "visit": "first",
+      "lcp": 968,
+      "cls": 0,
+      "fcp": 168,
+      "usable": 571,
+      "kb": 454
+    },
+    {
+      "label": "desktop",
+      "path": "/onboarding",
+      "visit": "return",
+      "lcp": 864,
+      "cls": 0,
+      "fcp": 128,
+      "usable": 498,
+      "kb": 0
+    },
+    {
+      "label": "phone, 4× slower CPU, slow 4G",
+      "path": "/",
+      "visit": "first",
+      "lcp": 9400,
+      "cls": 0,
+      "fcp": 2848,
+      "usable": 7735,
+      "kb": 642
+    },
+    {
+      "label": "phone, 4× slower CPU, slow 4G",
+      "path": "/",
+      "visit": "return",
+      "lcp": 1696,
+      "cls": 0,
+      "fcp": 532,
+      "usable": 2200,
+      "kb": 0
+    },
+    {
+      "label": "phone, 4× slower CPU, slow 4G",
+      "path": "/pricing",
+      "visit": "first",
+      "lcp": 4200,
+      "cls": 0.002,
+      "fcp": 2568,
+      "usable": 4464,
+      "kb": 456
+    },
+    {
+      "label": "phone, 4× slower CPU, slow 4G",
+      "path": "/pricing",
+      "visit": "return",
+      "lcp": 1432,
+      "cls": 0.002,
+      "fcp": 396,
+      "usable": 1727,
+      "kb": 0
+    },
+    {
+      "label": "phone, 4× slower CPU, slow 4G",
+      "path": "/onboarding",
+      "visit": "first",
+      "lcp": 4688,
+      "cls": 0,
+      "fcp": 2756,
+      "usable": 4520,
+      "kb": 454
+    },
+    {
+      "label": "phone, 4× slower CPU, slow 4G",
+      "path": "/onboarding",
+      "visit": "return",
+      "lcp": 1768,
+      "cls": 0,
+      "fcp": 400,
+      "usable": 1625,
+      "kb": 0
+    }
+  ]
+}

@@ -24,7 +24,19 @@ import { markRevealed, onBoot } from './boot';
 import { useSettings } from '@/stores/settings';
 import './loading.css';
 
-const SHOW_AFTER = 220; // ms after mount: anything faster just fades the first frame away
+/**
+ * The film is for a first visit. After that, anything under about a second just fades the first frame away,
+ * and a page that turns out to be ready never waits for the ending.
+ */
+const SEEN_KEY = 'sl-film-seen';
+const seenBefore = (() => {
+  try {
+    return localStorage.getItem(SEEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+})();
+const SHOW_AFTER = seenBefore ? 900 : 220; // ms after mount
 
 const LINES = ['Growing your little world', 'Planting a little happiness', 'Preparing your adventure', 'Getting your world ready', 'Opening the doors to StudyLand'];
 
@@ -105,6 +117,13 @@ export function WorldLoader({ exit, first, onDone }: { exit: ExitMode; first: st
         decided = true;
         window.clearTimeout(showTimer);
         e.quickExit();
+      } else if (s.status === 'ready' && (seenBefore || exit === 'clouds')) e.quickExit();
+      if (s.status === 'ready') {
+        try {
+          localStorage.setItem(SEEN_KEY, '1');
+        } catch {
+          /* private mode: the film simply plays again */
+        }
       }
     });
     showTimer = window.setTimeout(() => {
@@ -117,6 +136,7 @@ export function WorldLoader({ exit, first, onDone }: { exit: ExitMode; first: st
       off();
       window.clearTimeout(showTimer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // a new line now and then, only while we are genuinely still waiting

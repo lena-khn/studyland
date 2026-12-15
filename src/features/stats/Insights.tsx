@@ -1,18 +1,20 @@
 /**
- * Progress → Insights (StudyLand Plus): when you focus best, how your week
+ * Progress → Focus report: when you focus best, how your week
  * tends to go, how long your sessions really are, and a full year as a garden.
  * All of it is computed on the device from your own history; nothing is sent
- * anywhere. Free keeps every chart it had before Plus existed.
+ * anywhere.
  *
- * Without Plus, the tab shows one honest headline from the person's own data
- * and a short description of the rest. No blurred fake charts.
+ * On Free you can make one report. It covers everything up to that day and stays readable for good;
+ * with Plus it is always up to date. Before that, the tab shows one honest headline from the person's
+ * own data and a short description of the rest. No blurred fake charts.
  */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { addDays, format, startOfWeek, subDays } from 'date-fns';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useTimer } from '@/stores/timer';
 import { usePlan } from '@/stores/plan';
-import { plusGate, useHasPlus } from '@/stores/plus';
+import { openLimit, startUse, useAllowance, useHasPlus, useOpened } from '@/stores/plus';
+import { TrialChip } from '@/features/plus/TrialChip';
 import { Button, Card, EmptyState } from '@/components/ui';
 import { PlusStar } from '@/features/plus/PlusMark';
 import { GrowingPlant } from '@/features/stats/GrowingPlant';
@@ -25,11 +27,12 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const HEAT = ['color-mix(in srgb, var(--sl-text) 7%, transparent)', 'var(--sl-mint)', '#9ddc7f', 'var(--sl-green)', 'var(--sl-green-edge)'];
 const hourLabel = (h: number) => format(new Date(2026, 0, 1, h), 'ha').toLowerCase();
 
-export function useInsights() {
+/** `until`: a kept report only counts sessions from before it was made. */
+export function useInsights(until: number | null = null) {
   const history = useTimer((s) => s.history);
   const subjects = usePlan((s) => s.subjects);
   return useMemo(() => {
-    const focus = history.filter((h) => h.kind === 'focus');
+    const focus = history.filter((h) => h.kind === 'focus' && (until === null || h.endedAt <= until));
     const hours = Array.from({ length: 24 }, (_, h) => ({ h, label: hourLabel(h), minutes: 0 }));
     const weekdays = DAYS.map((d) => ({ d, minutes: 0, days: new Set<string>() }));
     const lengths = [
@@ -59,7 +62,7 @@ export function useInsights() {
     const wk = weekdays.map((w) => ({ d: w.d, avg: Math.round(w.minutes / Math.max(1, w.days.size)) }));
     const bestDay = [...wk].sort((a, b) => b.avg - a.avg)[0];
     const avg = focus.length ? focus.reduce((a, s) => a + s.durationMs, 0) / focus.length / 60000 : 0;
-    const now = new Date();
+    const now = until === null ? new Date() : new Date(until);
     const start = startOfWeek(subDays(now, 7 * 52), { weekStartsOn: 1 });
     const year = Array.from({ length: 53 }).map((_, w) =>
       Array.from({ length: 7 }).map((__, d) => {
@@ -85,12 +88,16 @@ export function useInsights() {
       .sort((a, b) => b.now - a.now)
       .slice(0, 6);
     return { count: focus.length, hours: hours.map((x) => ({ ...x, minutes: Math.round(x.minutes) })), weekdays: wk, lengths, best, bestDay, avg, year, activeDays, trends };
-  }, [history, subjects]);
+  }, [history, subjects, until]);
 }
 
 export function InsightsTab() {
   const plus = useHasPlus();
-  const ins = useInsights();
+  const made = useOpened('focus-report', 'report');
+  const { left } = useAllowance('focus-report');
+  const [busy, setBusy] = useState(false);
+  const kept = !plus && made !== null ? made : null;
+  const ins = useInsights(kept);
   if (ins.count < 3)
     return <EmptyState art={<GrowingPlant value={0.2} size={84} />} title="Insights need a few sessions" body="After three or four focus sessions, this is where you’ll see when you focus best." />;
 
@@ -109,18 +116,27 @@ export function InsightsTab() {
     </section>
   );
 
-  if (!plus)
+  if (!plus && kept === null)
     return (
       <div className="flex flex-col gap-4">
         {headline}
         <Card className="flex flex-wrap items-center gap-4 p-5">
           <PlusStar size={26} title={null} />
           <div className="min-w-[14rem] flex-1">
-            <p className="font-display text-lg font-bold">The rest of your insights come with Plus</p>
-            <p className="text-sm text-muted">Hour-by-hour focus, your week’s rhythm, session lengths, subject trends over 12 weeks and a full year as a garden. Everything you see on the other tabs stays free.</p>
+            <p className="font-display text-lg font-bold">Your full focus report</p>
+            <p className="text-sm text-muted">Hour-by-hour focus, your week’s rhythm, session lengths, subject trends over 12 weeks and a full year as a garden. Make one for free and keep it; with Plus it’s always up to date.</p>
+            <TrialChip feature="focus-report" className="mt-2" />
           </div>
-          <Button variant="secondary" onClick={() => plusGate('feature', 'advanced-stats', { title: 'A year of insights' })}>
-            see plus
+          <Button
+            loading={busy}
+            onClick={async () => {
+              if (left === 0) return openLimit('focus-report');
+              setBusy(true);
+              await startUse('focus-report', { ref: 'report' });
+              setBusy(false);
+            }}
+          >
+            Make my report
           </Button>
         </Card>
       </div>
@@ -130,6 +146,16 @@ export function InsightsTab() {
   return (
     <div className="flex flex-col gap-4">
       {headline}
+      {kept !== null && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-tile bg-card px-4 py-3 text-sm shadow-[var(--sl-surface-ring)]">
+          <span>
+            Your report from <b>{format(kept, 'd MMMM yyyy')}</b>. It’s yours to keep.
+          </span>
+          <button type="button" className="font-semibold underline underline-offset-2" onClick={() => openLimit('focus-report')}>
+            Keep it up to date with Plus
+          </button>
+        </div>
+      )}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-5">
           <h3 className="mb-3 font-display text-lg font-bold">Focus by hour</h3>

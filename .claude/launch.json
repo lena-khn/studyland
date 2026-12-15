@@ -43,6 +43,60 @@
         "vite.worktree.config.ts"
       ],
       "port": 5179
+    },
+    {
+      "name": "studyland-trialtest",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--mode",
+        "trialtest",
+        "--port",
+        "5190",
+        "--strictPort"
+      ],
+      "port": 5190
+    },
+    {
+      "name": "studyland-sandbox",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--mode",
+        "sandbox",
+        "--port",
+        "5191",
+        "--strictPort"
+      ],
+      "port": 5191
+    },
+    {
+      "name": "studyland-localtest",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--mode",
+        "localtest",
+        "--port",
+        "5192",
+        "--strictPort"
+      ],
+      "port": 5192
+    },
+    {
+      "name": "studyland-local-backend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "local-backend"
+      ],
+      "port": 54400
     }
   ]
 }

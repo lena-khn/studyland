@@ -1,3 +1,4 @@
+import { PERSONALITY } from '@/game/companions';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getItem } from './catalog';
 import { HALF_W, LEVEL_H, WALL_H, STUB_H, iso, unIso } from './iso';
@@ -50,7 +51,9 @@ interface Props {
   ghost?: Ghost | null;
   selectedId?: string | null;
   avatar?: { cfg: AvatarConfig; pose: Pose } | null;
-  companion?: { kind: CompanionKind; mood: Mood; accessory?: string; coat?: string } | null;
+  companion?: PetLook | null;
+  /** companions out beside the main one */
+  pals?: PetLook[];
   onGrid?: (e: GridEvent) => void;
   panMode?: boolean;
   interactive?: boolean;
@@ -165,6 +168,7 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
     selectedId,
     avatar,
     companion,
+    pals = NO_PALS,
     onGrid,
     panMode = false,
     interactive = true,
@@ -289,23 +293,29 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
 
   /* ───── companion wandering ───── */
   const avatarTile = useMemo(() => pickAvatarTile(house, maxVisible), [house, maxVisible]);
-  const [petTile, setPetTile] = useState<{ L: number; x: number; y: number } | null>(null);
-  const [petJoy, setPetJoy] = useState(0);
-  const [petHappy, setPetHappy] = useState(false);
+  const [spots, setSpots] = useState<PetSpot[]>([]);
   useEffect(() => {
-    if (!petJoy) return;
-    setPetHappy(true);
-    const t = window.setTimeout(() => setPetHappy(false), 1600);
-    return () => window.clearTimeout(t);
-  }, [petJoy]);
-  useEffect(() => {
-    if (!companion) return;
-    const choose = () => setPetTile(pickPetTile(house, avatarTile));
+    const crew = companion ? [companion, ...pals] : [];
+    if (!crew.length) return setSpots([]);
+    const choose = () =>
+      setSpots(() => {
+        const out: PetSpot[] = [];
+        for (const c of crew) {
+          let tile = pickPetTile(house, avatarTile);
+          // a few tries to not stand in a friend's spot
+          for (let n = 0; n < 6 && tile && out.some((o) => o.tile?.L === tile!.L && o.tile.x === tile!.x && o.tile.y === tile!.y); n++) tile = pickPetTile(house, avatarTile);
+          // idle companions get on with something of their own
+          const habits = PERSONALITY[c.kind]?.habits;
+          const mood = c.mood === 'idle' && !reducedMotion && habits && Math.random() < 0.7 ? habits[Math.floor(Math.random() * habits.length)] : c.mood;
+          out.push({ tile, mood });
+        }
+        return out;
+      });
     choose();
-    if (reducedMotion || companion.mood === 'sleep' || companion.mood === 'focus') return;
-    const t = window.setInterval(choose, 7000);
+    if (reducedMotion || companion?.mood === 'sleep' || companion?.mood === 'focus') return;
+    const t = window.setInterval(choose, 9000);
     return () => window.clearInterval(t);
-  }, [house, avatarTile, companion, reducedMotion]);
+  }, [house, avatarTile, companion, pals, reducedMotion]);
 
   /* ───── construction feedback: pieces that just appeared ───── */
   // pure during render (StrictMode-safe): diff against the pieces seen at the last commit
@@ -499,44 +509,19 @@ export const HouseScene = forwardRef<SceneHandle, Props>(function HouseScene(
         d: { key: avatarTile.x + avatarTile.y + 1.02, id: 'avatar', node: <g key="avatar" transform={`translate(${sx} ${sy})`}><g className="anim-breathe"><Avatar cfg={avatar.cfg} pose={avatar.pose} /></g></g> },
       });
     }
-    if (companion && petTile) {
-      const z = hasBuildingFloor(house, petTile.L, petTile.x, petTile.y) ? floorTop(petTile.L) : 0;
-      const [sx, sy] = iso(petTile.x + 0.5, petTile.y + 0.6, z);
+    (companion ? [companion, ...pals] : []).forEach((c, i) => {
+      const tile = spots[i]?.tile;
+      if (!tile) return;
+      const z = hasBuildingFloor(house, tile.L, tile.x, tile.y) ? floorTop(tile.L) : 0;
+      const [sx, sy] = iso(tile.x + 0.5, tile.y + 0.6, z);
       res.push({
-        L: petTile.L,
-        d: {
-          key: petTile.x + petTile.y + 1.03,
-          id: 'pet',
-          node: (
-            <g key="pet" style={{ transform: `translate(${sx}px, ${sy}px)`, transition: reducedMotion ? undefined : 'transform 2.5s ease-in-out' }}>
-              {/* Pet your companion: a little hop and a few hearts. Purely affectionate — no rewards attached. */}
-              <g
-                onPointerDown={(e) => {
-                  if (companion.mood === 'sleep') return;
-                  e.stopPropagation();
-                  setPetJoy((n) => n + 1);
-                }}
-                style={{ cursor: companion.mood === 'sleep' ? undefined : 'pointer' }}
-              >
-                <ellipse cx={0} cy={-8} rx={14} ry={14} fill="transparent" />
-                <g key={petJoy} className={petJoy && !reducedMotion ? 'm-hop' : undefined}>
-                  <Companion kind={companion.kind} mood={petJoy && petHappy ? 'happy' : companion.mood} accessory={companion.accessory} coat={companion.coat} />
-                </g>
-              </g>
-              {petJoy > 0 && petHappy && (
-                <g key={`h${petJoy}`} pointerEvents="none" aria-hidden>
-                  {[-9, 2, 11].map((dx, i) => (
-                    <path key={i} className="sl-heart-rise" style={{ animationDelay: `${i * 0.12}s` }} transform={`translate(${dx} ${-30 - i * 3}) scale(${0.55 + (i % 2) * 0.15})`} d="M0 3 C-6 -2 -6 -7 -2.5 -7 C-1 -7 0 -6 0 -5 C0 -6 1 -7 2.5 -7 C6 -7 6 -2 0 3Z" fill="#f27a9b" stroke="#fff" strokeWidth={1} />
-                  ))}
-                </g>
-              )}
-            </g>
-          ),
-        },
+        L: tile.L,
+        // a mood that came from the app (studying, celebrating, asleep) always wins over a habit
+        d: { key: tile.x + tile.y + 1.03 + i * 0.001, id: `pet-${c.kind}`, node: <Pet key={`pet-${c.kind}`} look={c.mood === 'idle' ? { ...c, mood: spots[i].mood } : c} x={sx} y={sy} still={!!reducedMotion} /> },
       });
-    }
+    });
     return res;
-  }, [avatar, avatarTile, companion, petTile, house, reducedMotion, petJoy, petHappy]);
+  }, [avatar, avatarTile, companion, pals, spots, house, reducedMotion]);
 
   /* ───── ghost ───── */
   const ghostNode = useMemo(() => {
@@ -770,6 +755,54 @@ function tileFree(h: HouseLayout, L: number, x: number, y: number) {
     if (getItem(o.item)?.placement === 'rug') return false;
     return objectTiles(o).some(([a, b]) => a === x && b === y);
   });
+}
+
+export interface PetLook {
+  kind: CompanionKind;
+  mood: Mood;
+  accessory?: string;
+  coat?: string;
+}
+interface PetSpot {
+  tile: { L: number; x: number; y: number } | null;
+  mood: Mood;
+}
+const NO_PALS: PetLook[] = [];
+
+/** One companion on the land. Tap them: a little hop and a few hearts. Purely affectionate, no rewards attached. */
+function Pet({ look, x, y, still }: { look: PetLook; x: number; y: number; still: boolean }) {
+  const [joy, setJoy] = useState(0);
+  const [happy, setHappy] = useState(false);
+  useEffect(() => {
+    if (!joy) return;
+    setHappy(true);
+    const t = window.setTimeout(() => setHappy(false), 1600);
+    return () => window.clearTimeout(t);
+  }, [joy]);
+  return (
+    <g style={{ transform: `translate(${x}px, ${y}px)`, transition: still ? undefined : 'transform 2.5s ease-in-out' }}>
+      <g
+        onPointerDown={(e) => {
+          if (look.mood === 'sleep') return;
+          e.stopPropagation();
+          setJoy((n) => n + 1);
+        }}
+        style={{ cursor: look.mood === 'sleep' ? undefined : 'pointer' }}
+      >
+        <ellipse cx={0} cy={-8} rx={14} ry={14} fill="transparent" />
+        <g key={joy} className={joy && !still ? 'm-hop' : undefined}>
+          <Companion kind={look.kind} mood={joy && happy ? 'happy' : look.mood} accessory={look.accessory} coat={look.coat} />
+        </g>
+      </g>
+      {joy > 0 && happy && (
+        <g key={`h${joy}`} pointerEvents="none" aria-hidden>
+          {[-9, 2, 11].map((dx, i) => (
+            <path key={i} className="sl-heart-rise" style={{ animationDelay: `${i * 0.12}s` }} transform={`translate(${dx} ${-30 - i * 3}) scale(${0.55 + (i % 2) * 0.15})`} d="M0 3 C-6 -2 -6 -7 -2.5 -7 C-1 -7 0 -6 0 -5 C0 -6 1 -7 2.5 -7 C6 -7 6 -2 0 3Z" fill="#f27a9b" stroke="#fff" strokeWidth={1} />
+          ))}
+        </g>
+      )}
+    </g>
+  );
 }
 
 function pickPetTile(h: HouseLayout, avoid: { L: number; x: number; y: number } | null) {

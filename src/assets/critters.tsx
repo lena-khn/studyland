@@ -549,7 +549,7 @@ function BackParts({ kind, s, mood }: { kind: CritterKind; s: Spec; mood: Critte
     case 'bear':
     case 'panda':
     case 'hamster':
-      return <circle cx={40} cy={-24} r={9} fill={kind === 'panda' ? '#2d2b2e' : s.shade} {...ol(kind === 'panda' ? '#2d2b2e' : s.base)} />;
+      return <circle cx={40} cy={-24} r={9} fill={kind === 'panda' ? s.arms : s.shade} {...ol(kind === 'panda' ? s.arms! : s.base)} />;
     case 'llama':
       return <path d={fluffPath(42, -40, 13, 15, 6, 0.7)} fill={s.shade} className="m-tail" {...ol(s.base)} />;
     case 'duckling':
@@ -621,8 +621,8 @@ function Ears({ kind, s, top }: { kind: CritterKind; s: Spec; top: number }) {
     case 'panda': {
       const r = kind === 'hamster' ? 14 : 19;
       const ox = kind === 'hamster' ? 40 : 46;
-      const c = kind === 'panda' ? '#2d2b2e' : s.shade;
-      const inner = kind === 'panda' ? '#4a474b' : s.inner!;
+      const c = kind === 'panda' ? s.arms! : s.shade;
+      const inner = kind === 'panda' ? tone(s.arms!, 0.14) : s.inner!;
       return (
         <>
           <g className="m-ear m-ear-far">
@@ -667,7 +667,7 @@ function FaceMarks({ kind, s, cy }: { kind: CritterKind; s: Spec; cy: number }) 
       return <path d={`M-62 ${cy + 4} C-40 ${cy - 6} -18 ${cy + 4} -2 ${cy + 18} C14 ${cy + 4} 36 ${cy - 6} 58 ${cy + 4} C52 ${cy + 40} 24 ${cy + 50} -2 ${cy + 50} C-28 ${cy + 50} -56 ${cy + 40} -62 ${cy + 4}Z`} fill={s.belly} />;
     case 'panda':
       return (
-        <g fill="#2d2b2e">
+        <g fill={s.arms}>
           <ellipse cx={-24} cy={cy + 4} rx={14} ry={17} transform={`rotate(28 -24 ${cy + 4})`} />
           <ellipse cx={20} cy={cy + 4} rx={14} ry={17} transform={`rotate(-28 20 ${cy + 4})`} />
         </g>
@@ -874,7 +874,8 @@ function Arms({ pose, c, cFar, kind }: { pose: ArmPose; c: string; cFar: string;
 
 export function Critter({ kind, mood = 'idle', color, accessory }: { kind: CritterKind; mood?: CritterMood; color?: string; accessory?: string }) {
   const base = SPECS[kind] ?? SPECS.cat;
-  const s: Spec = color && kind !== 'panda' && kind !== 'penguin' ? { ...base, base: color, shade: tone(color, -0.12) } : base;
+  // a panda's coat colours its markings (deep enough that it still reads as a panda); everyone else's colours their fur
+  const s: Spec = !color ? base : kind === 'panda' ? { ...base, arms: tone(color, -0.3), feet: tone(color, -0.3) } : { ...base, base: color, shade: tone(color, -0.12) };
   if (kind === 'star' || kind === 'cloud') return <Floaty kind={kind} s={s} mood={mood} accessory={accessory} />;
 
   const clip = `cr${useId().replace(/[^a-zA-Z0-9]/g, '')}`;

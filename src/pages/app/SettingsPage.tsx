@@ -1,3 +1,4 @@
+import { analyticsBuilt, analyticsOff, setAnalyticsOff } from '@/services/analytics';
 import { usePlus } from '@/stores/plus';
 import { PlusStar } from '@/features/plus/PlusMark';
 import { useEffect, useState } from 'react';
@@ -22,13 +23,13 @@ import { friends } from '@/services/social';
 
 const CATS: Array<[NotifCategory, string]> = [
   ['session', 'Focus session completed'],
-  ['break', 'Break reminders'],
+  ['break', 'Breaks that have ended'],
   ['deadline', 'Upcoming assignments'],
   ['exam', 'Upcoming exams'],
   ['achievement', 'Achievements unlocked'],
-  ['friend', 'Friend invitations'],
-  ['unlock', 'New decorations & levels'],
-  ['weekly', 'Weekly progress summary'],
+  ['friend', 'Friends, invites and gifts'],
+  ['unlock', 'New pieces unlocked'],
+  ['weekly', 'Balanced week bonus'],
 ];
 
 /** Grouped settings card with an illustrated section badge (one tint per section). */
@@ -63,7 +64,9 @@ function SubscriptionGroup() {
       <div className="min-w-[12rem] flex-1">
         <p className="font-display text-lg font-bold">{ent.plus ? 'StudyLand Plus' : 'Billing & subscription'}</p>
         <p className="text-muted">
-          {ent.plus
+          {ent.status === 'trial'
+            ? 'Your free week is on. It ends by itself and nothing is charged.'
+            : ent.plus
             ? ent.cancelAtPeriodEnd
               ? 'Cancelled. Plus stays until the end of your paid period.'
               : 'Thank you for supporting StudyLand.'
@@ -79,6 +82,11 @@ function SubscriptionGroup() {
       </Link>
     </Card>
   );
+}
+
+function UsageToggle() {
+  const [on, setOn] = useState(() => !analyticsOff());
+  return <Toggle checked={on} onChange={(v) => (setAnalyticsOff(!v), setOn(v))} label="Help improve StudyLand" description="Counts which features get used. Never what you write, study or say." />;
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -304,10 +312,10 @@ export default function SettingsPage() {
       <Group id="notifications" title="Notifications" icon="bell" tint="bg-peach" hint="Gentle nudges only — keep the ones that help.">
         <Toggle checked={s.notifEnabled} onChange={(v) => s.set({ notifEnabled: v })} label="All notifications" />
         <Toggle
-          checked={s.browserNotifs}
+          checked={s.browserNotifs && typeof Notification !== 'undefined' && Notification.permission === 'granted'}
           onChange={async (v) => {
             if (!v) return s.set({ browserNotifs: false });
-            if (typeof Notification === 'undefined') return setMsg('This browser doesn’t support notifications.');
+            if (typeof Notification === 'undefined') return setMsg('This browser can’t show pop-ups. On an iPhone or iPad, add StudyLand to your Home Screen first, then turn this on from there.');
             const p = await Notification.requestPermission();
             s.set({ browserNotifs: p === 'granted' });
             if (p !== 'granted') setMsg('Notification permission was not granted. You can change this in your browser settings.');
@@ -336,6 +344,7 @@ export default function SettingsPage() {
       </Group>
 
       <Group id="privacy" title="Privacy" icon="friends" tint="bg-mint" hint="Everything is private by default. Your email, schedule and statistics are never shown publicly.">
+        {analyticsBuilt && <UsageToggle />}
         <Row label="Who can see my profile">
           <Select value={s.privacy.profileVisibility} onChange={(e) => setPrivacy({ profileVisibility: e.target.value as 'private' | 'friends' })} className="w-48">
             <option value="private">Only me</option>

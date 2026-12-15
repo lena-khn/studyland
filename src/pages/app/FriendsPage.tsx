@@ -3,6 +3,7 @@
  * (profile, message, gift, visit, mute, remove, block, report). Gifts & wishlist live in a
  * second tab.
  */
+import { featureOn } from '@/game/features';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { formatDistanceToNowStrict } from 'date-fns';
@@ -27,7 +28,8 @@ export { ReportDialog } from '@/features/community/ReportDialog';
 
 export default function FriendsTab() {
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'gifts' ? 'gifts' : 'friends';
+  const tab = featureOn('gifting') && params.get('tab') === 'gifts' ? 'gifts' : 'friends';
+  if (!featureOn('gifting')) return <FriendsInner />;
   return (
     <div className="flex flex-col gap-4">
       <Tabs
@@ -266,12 +268,16 @@ function FriendCard({
         </div>
       </div>
       <div className="flex items-center gap-1">
-        <Button size="sm" variant="secondary" onClick={onMessage} disabled={!f.can_message} title={f.can_message ? 'Message' : 'Messages are off'} aria-label={`Message ${f.display_name}`}>
-          <MessageCircle size={14} />
-        </Button>
-        <Button size="sm" variant="secondary" onClick={onGift} aria-label={`Send ${f.display_name} a gift`}>
-          <Gift size={14} />
-        </Button>
+        {featureOn('messages') && (
+          <Button size="sm" variant="secondary" onClick={onMessage} disabled={!f.can_message} title={f.can_message ? 'Message' : 'Messages are off'} aria-label={`Message ${f.display_name}`}>
+            <MessageCircle size={14} />
+          </Button>
+        )}
+        {featureOn('gifting') && (
+          <Button size="sm" variant="secondary" onClick={onGift} aria-label={`Send ${f.display_name} a gift`}>
+            <Gift size={14} />
+          </Button>
+        )}
         <Button size="sm" variant="secondary" onClick={onVisit} aria-label={`Visit ${f.display_name}’s house`}>
           <Home size={14} />
         </Button>

@@ -10,6 +10,7 @@
  * first) → start a session / invite someone → see who's around → the rest of the commons.
  * Every room opens the one shared study café (/app/study/:id) — there is no second room.
  */
+import { featureOn } from '@/game/features';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -326,6 +327,7 @@ export default function RoomsTab() {
       )}
 
       {/* the rest of the commons */}
+      {AROUND.length > 0 && (
       <section aria-labelledby="around-h">
         <Heading id="around-h" title="Around the commons" />
         <ul className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -345,6 +347,7 @@ export default function RoomsTab() {
           ))}
         </ul>
       </section>
+      )}
 
       <CreateRoom
         open={!!creating}
@@ -359,12 +362,12 @@ export default function RoomsTab() {
 }
 
 const AROUND: Array<{ to: string; label: string; meta: string; art: EmptyKind }> = [
-  { to: '/app/community/posts', label: 'Discussions', meta: 'Questions, wins, study tips', art: 'noticeboard' },
-  { to: '/app/community/messages', label: 'Messages', meta: 'Just you and a friend', art: 'mailbox' },
-  { to: '/app/community/clubs', label: 'Study clubs', meta: 'Small groups, shared goals', art: 'clubhouse' },
-  { to: '/app/community/showcases', label: 'Houses & gardens', meta: 'Homes people chose to share', art: 'gallery' },
-  { to: '/app/community/friends', label: 'Gifts & points', meta: 'Send something to a friend', art: 'gift' },
-];
+  featureOn('discussions') && { to: '/app/community/posts', label: 'Discussions', meta: 'Questions, wins, study tips', art: 'noticeboard' as EmptyKind },
+  featureOn('messages') && { to: '/app/community/messages', label: 'Messages', meta: 'Just you and a friend', art: 'mailbox' as EmptyKind },
+  featureOn('clubs') && { to: '/app/community/clubs', label: 'Study clubs', meta: 'Small groups, shared goals', art: 'clubhouse' as EmptyKind },
+  featureOn('showcases') && { to: '/app/community/showcases', label: 'Houses & gardens', meta: 'Homes people chose to share', art: 'gallery' as EmptyKind },
+  featureOn('gifting') && { to: '/app/community/friends?tab=gifts', label: 'Gifts & points', meta: 'Send something to a friend', art: 'gift' as EmptyKind },
+].filter((a): a is { to: string; label: string; meta: string; art: EmptyKind } => !!a);
 
 function Heading({ id, title, meta, live }: { id: string; title: string; meta?: ReactNode; live?: boolean }) {
   return (

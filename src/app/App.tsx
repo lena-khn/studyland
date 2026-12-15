@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, useCallback, useState, type ReactNode } from 'react';
+import { featureOn } from '@/game/features';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useGame } from '@/stores/game';
 import { useTimer } from '@/stores/timer';
@@ -13,7 +14,9 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { RewardToast } from '@/components/Toast';
 import { CompletionDialog } from '@/features/focus/CompletionDialog';
 import { CloudSync } from '@/features/social/CloudSync';
+import { AgeGate } from '@/features/social/AgeGate';
 import { CommunityLive } from '@/features/community/CommunityLive';
+import { Wayfinding } from '@/app/Wayfinding';
 import { PlusSync } from '@/features/plus/PlusSync';
 
 const loadLanding = () => import('@/pages/public/LandingPage');
@@ -39,6 +42,8 @@ const RoomsTab = lazy(() => import('@/pages/app/community/RoomsTab'));
 const MessagesTab = lazy(() => import('@/pages/app/community/MessagesTab'));
 const ProfileTab = lazy(() => import('@/pages/app/community/ProfileTab'));
 const ShowcasesTab = lazy(() => import('@/pages/app/ShowcasePage').then((m) => ({ default: m.ShowcasesTab })));
+const SharedHomeTab = lazy(() => import('@/pages/app/community/SharedHomeTab'));
+const Insights = lazy(() => import('@/pages/app/InsightsPage'));
 const ClubsTab = lazy(() => import('@/pages/app/community/ClubsTab'));
 const ClubPage = lazy(() => import('@/pages/app/community/ClubsTab').then((m) => ({ default: m.ClubPage })));
 const Shop = lazy(() => import('@/pages/app/ShopPage'));
@@ -138,8 +143,10 @@ function Routed() {
       <BrowserRouter>
         <Engines />
         <CloudSync />
+        <AgeGate />
         <CommunityLive />
         <PlusSync />
+        <Wayfinding />
         <Suspense fallback={<Loading />}>
           <TopSettled />
           <Routes>
@@ -178,23 +185,24 @@ function Routed() {
               <Route path="build" element={<Build />} />
               <Route path="upgrades" element={<Upgrades />} />
               <Route path="exterior" element={<Exterior />} />
-              <Route path="town" element={<Town />} />
+              <Route path="town" element={featureOn('town') ? <Town /> : <Navigate to="/app" replace />} />
               <Route path="focus" element={<Focus />} />
               <Route path="study/:id" element={<StudyRoom />} />
               <Route path="friends" element={<Navigate to="/app/community/friends" replace />} />
               <Route path="community" element={<CommunityHub />}>
                 <Route index element={<RoomsTab />} />
-                <Route path="posts" element={<Community />} />
-                <Route path="c/:slug" element={<Community />} />
+                <Route path="posts" element={featureOn('discussions') ? <Community /> : <Navigate to="/app/community" replace />} />
+                <Route path="c/:slug" element={featureOn('discussions') ? <Community /> : <Navigate to="/app/community" replace />} />
                 <Route path="rooms" element={<Navigate to="/app/community" replace />} />
                 <Route path="friends" element={<Friends />} />
-                <Route path="clubs" element={<ClubsTab />} />
-                <Route path="clubs/:id" element={<ClubPage />} />
-                <Route path="messages" element={<MessagesTab />} />
-                <Route path="messages/:id" element={<MessagesTab />} />
-                <Route path="showcases" element={<ShowcasesTab />} />
+                <Route path="clubs" element={featureOn('clubs') ? <ClubsTab /> : <Navigate to="/app/community" replace />} />
+                <Route path="clubs/:id" element={featureOn('clubs') ? <ClubPage /> : <Navigate to="/app/community" replace />} />
+                <Route path="messages" element={featureOn('messages') ? <MessagesTab /> : <Navigate to="/app/community/friends" replace />} />
+                <Route path="messages/:id" element={featureOn('messages') ? <MessagesTab /> : <Navigate to="/app/community/friends" replace />} />
+                <Route path="showcases" element={featureOn('showcases') ? <ShowcasesTab /> : <Navigate to="/app/community" replace />} />
+                <Route path="home" element={featureOn('sharedHomes') ? <SharedHomeTab /> : <Navigate to="/app/community" replace />} />
                 <Route path="u/:id" element={<ProfileTab />} />
-                <Route path=":slug" element={<Community />} />
+                <Route path=":slug" element={featureOn('discussions') ? <Community /> : <Navigate to="/app/community" replace />} />
               </Route>
               <Route path="showcase" element={<Navigate to="/app/community/showcases" replace />} />
               <Route path="shop" element={<Shop />} />
@@ -208,6 +216,7 @@ function Routed() {
               <Route path="profile" element={<Profile />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="moderation" element={<Moderation />} />
+              <Route path="insights" element={<Insights />} />
               <Route path="plus" element={<PlusPage />} />
               <Route path="plus/checkout" element={<PlusCheckout />} />
               <Route path="plus/success" element={<PlusSuccess />} />

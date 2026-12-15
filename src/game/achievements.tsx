@@ -19,7 +19,6 @@ export interface AchContext {
   together: number;
   communityPosts: number;
   returnedAfterBreak: boolean;
-  houseScore: number;
   avatarCustomized: boolean;
 }
 
@@ -33,7 +32,7 @@ export interface AchievementDef {
 }
 
 export const ACHIEVEMENTS: AchievementDef[] = [
-  { id: 'first-steps', title: 'First Steps', desc: 'Complete your first focus session.', points: 10, color: '#f5b9cc', progress: (c) => [c.focusSessions, 1] },
+  { id: 'first-steps', title: 'First Steps', desc: 'Complete your first focus session.', points: 20, color: '#f5b9cc', progress: (c) => [c.focusSessions, 1] },
   { id: 'first-task', title: 'Ticked Off', desc: 'Complete your first task.', points: 5, color: '#b9d8b5', progress: (c) => [c.tasksDone, 1] },
   { id: 'groundbreaking', title: 'Groundbreaking', desc: 'Lay your very first floor tile.', points: 5, color: '#ffe5a3', progress: (c) => [c.floorTiles, 1] },
   { id: 'cozy-beginning', title: 'Cozy Beginning', desc: 'Buy your first item.', points: 5, color: '#ffd8c2', progress: (c) => [c.purchases, 1] },
@@ -51,7 +50,6 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'town-regular', title: 'Town Regular', desc: 'Share your first post in the community.', points: 10, color: '#d8c9f1', progress: (c) => [c.communityPosts, 1] },
   { id: 'fresh-start', title: 'Fresh Start', desc: 'Come back after a few days off. Rest is part of the journey!', points: 5, color: '#bfe6d6', progress: (c) => [c.returnedAfterBreak ? 1 : 0, 1] },
   { id: 'looking-good', title: 'Looking Good', desc: 'Customize your avatar.', points: 5, color: '#f7c1d3', progress: (c) => [c.avatarCustomized ? 1 : 0, 1] },
-  { id: 'dream-home', title: 'Dream Home', desc: 'Grow your house score to 300.', points: 50, color: '#ef9db7', progress: (c) => [c.houseScore, 300] },
 ];
 
 const ICONS: Record<string, React.ReactNode> = {
@@ -84,7 +82,6 @@ const ICONS: Record<string, React.ReactNode> = {
   'town-regular': <path d="M-10 -8 h20 v12 h-12 l-6 5 v-5 h-2 z" fill="#fffaf3" {...ol} />,
   'fresh-start': <path d="M0 -10 a10 10 0 1 1 -10 10 M0 -10 l-4 -3 M0 -10 l-3 4" stroke="#fffaf3" strokeWidth={3} fill="none" strokeLinecap="round" />,
   'looking-good': <path d="M0 -8 l3 6 6 1 -4.5 4 1 6 -5.5 -3 -5.5 3 1 -6 -4.5 -4 6 -1z" fill="#fffaf3" {...ol} />,
-  'dream-home': <path d="M-12 10 V-2 L-4 -8 L4 -2 V-8 h4 V2 L12 -2 V10 Z" fill="#fffaf3" {...ol} />,
 };
 
 const LOCK_RIM = '#eee7dc';

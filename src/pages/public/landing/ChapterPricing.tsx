@@ -1,29 +1,31 @@
 /**
  * Pricing on the landing page: Free and StudyLand Plus side by side, told
- * plainly. Prices come from src/game/plans.ts (the same config the app and
- * the database use). No countdowns, no "was" prices, no fake scarcity.
+ * plainly. Prices come from `usePlans` (what checkout really sells). No countdowns, no "was" prices, no fake scarcity.
  */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
-import { PLANS, formatPrice, perMonth, yearlySavingPct } from '@/game/plans';
+import { freeLimit } from '@/game/access';
+import { quote, usePlans } from '@/features/plus/prices';
 import { PlusStar } from '@/features/plus/PlusMark';
+import { checkoutPath, rememberNext } from '@/lib/returnTo';
+import { useAuth } from '@/stores/auth';
+import { cloudEnabled } from '@/services/supabase';
 
 const FREE = [
-  'Unlimited focus sessions and planner',
-  'Your own land, house and garden',
-  'Town, friends and study rooms (host up to 6)',
-  'Community, achievements and Study Points',
-  'Progress for the last 90 days',
+  'Unlimited focus sessions, planner and tasks',
+  `A cottage with up to ${freeLimit('house-rooms')} rooms and a starter collection`,
+  'One companion, yours for good',
+  `Join any friend’s study room, host ${freeLimit('host-sessions')} a week`,
+  'Free tries of Plus activities, places, weather and more',
 ];
 const PLUS = [
-  'Everything in Free',
-  '9 more study places, and friends join free',
-  'Atelier and Wisteria Garden collections',
-  'Plus wardrobe, companions, coats and sounds',
-  'All 9 animated focus activities',
-  'A year of progress and insights',
-  'Host study rooms for up to 12 people',
+  'Three storeys, unlimited rooms and a full estate',
+  'Every furniture, garden and exterior collection',
+  'All 14 companions, their coats and outings',
+  'Weather and seasons over your land',
+  '9 more study places, and unlimited hosting',
+  'The whole wardrobe, every sound, your full history',
 ];
 
 function List({ items }: { items: string[] }) {
@@ -43,23 +45,26 @@ function List({ items }: { items: string[] }) {
 
 export function ChapterPricing({ start }: { start: string }) {
   const [yearly, setYearly] = useState(true);
-  const plan = yearly ? PLANS['plus-yearly'] : PLANS['plus-monthly'];
-  const save = yearlySavingPct();
+  const { plans, ready } = usePlans();
+  const q = quote(yearly ? 'plus-yearly' : 'plus-monthly', plans);
+  const save = ready ? q.save : 0;
+  const user = useAuth((s) => s.user);
+  const buy = checkoutPath(yearly ? 'plus-yearly' : 'plus-monthly');
   return (
     <section id="pricing" aria-labelledby="pricing-h" className="relative z-[5] bg-[#fff6ee] px-5 pb-28 pt-6">
       <div className="mx-auto max-w-5xl">
         <div className="mx-auto max-w-2xl text-center [&_.lw-eyebrow]:justify-center">
           <p className="lw-eyebrow"><span className="lw-eyebrow-n" aria-hidden>✦</span><span className="lw-eyebrow-t">pricing</span></p>
           <h2 id="pricing-h" className="lw-title-ink lw-h2">
-            Free to study. <span className="sl-mark">Plus</span> if you love it.
+            Your little world, <span className="sl-mark">your way</span>.
           </h2>
-          <p className="lw-lede mx-auto mt-4 text-[#3b4a42]">Everything you need to study is free, forever. Plus adds places, collections and keepsakes, and helps us keep StudyLand growing.</p>
+          <p className="lw-lede mx-auto mt-4 text-[#3b4a42]">Start free and grow at your own pace. Unlock even more ways to make StudyLand yours with Plus.</p>
         </div>
 
         <div className="mt-8 flex justify-center">
           <div role="radiogroup" aria-label="Billing period" className="lw-paper flex gap-1 rounded-full p-1">
             {[
-              [true, `yearly${save ? ` · ${save}% less` : ''}`],
+              [true, `yearly${save ? ` · save ${save}%` : ''}`],
               [false, 'monthly'],
             ].map(([v, label]) => (
               <button
@@ -84,7 +89,7 @@ export function ChapterPricing({ start }: { start: string }) {
                 $0
                 <span className="ml-1 text-[1rem] font-semibold text-[#5b6a62]">forever</span>
               </p>
-              <p className="mt-2 text-[14px] text-[#5b6a62]">No card, no trial, no limits on studying.</p>
+              <p className="mt-2 text-[14px] text-[#5b6a62]">No card, and no limits on studying.</p>
             </div>
             <List items={FREE} />
             <Link to={start} className="lw-btn lw-btn-ghost mt-auto h-14 justify-center">
@@ -98,23 +103,29 @@ export function ChapterPricing({ start }: { start: string }) {
                 <PlusStar size={22} title={null} /> StudyLand Plus
               </h3>
               <p className="mt-1 font-display text-[2.6rem] font-bold leading-none tabular-nums">
-                {formatPrice(plan.amount)}
-                <span className="ml-1 text-[1rem] font-semibold text-[#5b6a62]">/ {plan.interval}</span>
+                {ready ? q.monthly : '…'}
+                <span className="ml-1 text-[1rem] font-semibold text-[#5b6a62]">{yearly ? '/ month equivalent' : '/ month'}</span>
               </p>
-              <p className="mt-2 text-[14px] text-[#5b6a62]">{yearly ? `About ${formatPrice(perMonth(plan))} a month, billed once a year.` : 'Billed monthly. Cancel any month.'}</p>
+              <p className="mt-2 text-[14px] text-[#5b6a62]">{!ready ? 'One moment…' : yearly ? `${q.total} billed once a year. Cancel any time.` : 'Billed monthly. Cancel any month.'}</p>
             </div>
             <List items={PLUS} />
-            {/* Plus is added from inside the app (it needs an account), so this starts the world first */}
-            <Link to={start} className="lw-btn lw-btn-primary mt-auto h-14 justify-center">
-              start, add plus anytime
-            </Link>
+            {/* Plus needs an account: signed-out buyers make one first, then checkout opens by itself */}
+            {cloudEnabled ? (
+              <Link to={user ? buy : '/signup'} state={user ? undefined : { next: buy }} onClick={() => !user && rememberNext(buy)} className="lw-btn lw-btn-primary mt-auto h-14 justify-center">
+                get plus · {yearly ? 'yearly' : 'monthly'}
+              </Link>
+            ) : (
+              <Link to={start} className="lw-btn lw-btn-primary mt-auto h-14 justify-center">
+                start, add plus anytime
+              </Link>
+            )}
           </article>
         </div>
 
         <p className="mx-auto mt-6 max-w-2xl text-center text-[13px] leading-relaxed text-[#5b6a62]">
           Prices in USD; your local currency and any tax are shown at checkout. Plus renews automatically until you cancel, and you can cancel any time in Settings. When Plus ends you keep everything you made. Plus is bought by an adult; younger players can enjoy everything free.{' '}
           <Link to="/pricing" className="underline underline-offset-2">
-            See every feature, side by side
+            Look around Plus and compare every feature
           </Link>
         </p>
       </div>

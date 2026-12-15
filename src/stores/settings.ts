@@ -16,6 +16,8 @@ export interface Settings {
   focusActivity: string;
   uiScale: number;
   focusMin: number;
+  /** timers the person saved (Free keeps 2, see game/access.ts) */
+  timerPresets: Array<{ id: string; name: string; focusMin: number; shortMin: number; longMin: number }>;
   shortMin: number;
   longMin: number;
   longEvery: number;
@@ -61,6 +63,7 @@ export const DEFAULT_SETTINGS: Settings = {
   focusActivity: 'baking',
   uiScale: 1,
   focusMin: 25,
+  timerPresets: [],
   shortMin: 5,
   longMin: 15,
   longEvery: 4,
@@ -127,6 +130,13 @@ export const useSettings = create<S>()(
     },
   ),
 );
+
+/** Whether a kind of notice is switched on. StudyLand's own notes (welcome, moderators) always arrive. */
+export function wantsNotification(type: NotifCategory | 'system') {
+  if (type === 'system') return true;
+  const s = useSettings.getState();
+  return s.notifEnabled && s.notifCategories[type] !== false;
+}
 
 export function inQuietHours(s: Settings, d = new Date()) {
   if (!s.quietHours.enabled) return false;

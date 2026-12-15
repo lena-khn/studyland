@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { emptyWallet, focusReward, grant, spend } from './economy';
-import { ECONOMY, levelFromXp, xpForLevel } from './config';
+import { isCountedSession } from './economy';
+import { ECONOMY, stepFromMinutes, studyProgress, unlockHours } from './config';
 
-const req = (key: string, points = 25, kind: 'focus' | 'task' = 'focus') => ({ key, kind, points, xp: 10, label: 't', id: key });
+const req = (key: string, points = 25, kind: 'focus' | 'task' = 'focus') => ({ key, kind, points, studyMin: 10, label: 't', id: key });
 
 describe('economy', () => {
   it('grants a reward only once per idempotency key', () => {
@@ -18,7 +19,7 @@ describe('economy', () => {
     let w = emptyWallet();
     for (let i = 0; i < 20; i++) w = grant(w, req(`focus:${i}`)).wallet;
     expect(w.points).toBe(ECONOMY.dailyCaps.focus);
-    expect(w.xp).toBe(200); // XP still accrues when points are capped
+    expect(w.studyMin).toBe(200); // study time still counts when points are capped
   });
 
   it('caps task rewards separately', () => {
@@ -27,12 +28,14 @@ describe('economy', () => {
     expect(w.points).toBe(ECONOMY.dailyCaps.task);
   });
 
-  it('does not reward longer sessions more than healthy ones', () => {
+  it('gives a point a minute, never less than before, and nothing extra for marathons', () => {
     expect(focusReward(5).points).toBe(0);
-    expect(focusReward(12).points).toBe(ECONOMY.focus.shortPoints);
+    expect(focusReward(12).points).toBe(12);
+    expect(focusReward(15).points).toBe(15);
+    expect(focusReward(20).points).toBe(25);
+    expect(focusReward(50).points).toBe(50);
     expect(focusReward(25).points).toBe(ECONOMY.focus.fullPoints);
-    expect(focusReward(180).points).toBe(ECONOMY.focus.fullPoints);
-    expect(focusReward(180).xp).toBe(focusReward(60).xp);
+    expect(focusReward(180).points).toBe(ECONOMY.focus.maxPoints);
   });
 
   it('rejects purchases without enough points and never goes negative', () => {
@@ -46,9 +49,31 @@ describe('economy', () => {
     }
   });
 
-  it('levels follow the XP curve', () => {
-    expect(levelFromXp(0)).toBe(1);
-    expect(levelFromXp(xpForLevel(2))).toBe(2);
-    expect(levelFromXp(xpForLevel(5) - 1)).toBe(4);
+  it('only focus time counts toward unlocks', () => {
+    const w = grant(emptyWallet(), req('task:1', 5, 'task')).wallet;
+    expect(w.studyMin).toBe(0);
+    expect(w.points).toBe(5);
+  });
+
+  it('unlock steps follow hours studied, and report the step just reached', () => {
+    expect(stepFromMinutes(0)).toBe(1);
+    expect(stepFromMinutes(unlockHours(2) * 60)).toBe(2);
+    expect(stepFromMinutes(unlockHours(5) * 60 - 1)).toBe(4);
+    expect(unlockHours(3)).toBe(5);
+    expect(unlockHours(14)).toBe(120);
+    expect(studyProgress(90).nextHours).toBe(2);
+    const near = { ...emptyWallet(), studyMin: 110 };
+    expect(grant(near, { ...req('focus:x'), studyMin: 25 }).unlocked).toBe(2);
+    expect(grant(near, { ...req('focus:y'), studyMin: 5 }).unlocked).toBe(null);
+  });
+});
+
+describe('isCountedSession', () => {
+  it('counts focus sessions from the short-reward length up, never breaks', () => {
+    const min = 60_000;
+    expect(isCountedSession({ kind: 'focus', durationMs: 7_000 })).toBe(false);
+    expect(isCountedSession({ kind: 'focus', durationMs: 9.9 * min })).toBe(false);
+    expect(isCountedSession({ kind: 'focus', durationMs: 10 * min })).toBe(true);
+    expect(isCountedSession({ kind: 'break', durationMs: 30 * min })).toBe(false);
   });
 });

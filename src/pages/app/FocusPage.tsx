@@ -31,25 +31,29 @@ import { usePlan } from '@/stores/plan';
 import { useGame } from '@/stores/game';
 import { Button, Input, Modal, Select, Toggle } from '@/components/ui';
 import { PointCoin } from '@/components/brand';
-import { cn, formatDuration } from '@/lib/utils';
+import { cn, formatDuration, uid } from '@/lib/utils';
 import { useNow, usePrefersReducedMotion } from '@/lib/hooks';
 import { mixer } from '@/lib/audio';
 import { useDayPhase } from '@/world/daynight';
 import { elapsed, isBreak, remaining, type TimerMode } from '@/game/timer';
 import { durationFor, finishNow, skipBreak, startTimer } from '@/features/engine';
 import { ECONOMY } from '@/game/config';
+import { focusReward, isCountedSession } from '@/game/economy';
 import { STUDY_ENVIRONMENTS } from '@/features/focus/environments';
 import { CloudGate } from '@/features/social/CloudGate';
 import { rooms, type StudyRoom } from '@/services/social';
 import { SCENE_ACTIVITIES, sceneActivity } from '@/features/focus/scene/activities';
 import { Seeds, Vine } from '@/features/focus/scene/Vine';
 import { FinaleActions, RewardTally } from '@/features/focus/scene/Finale';
+import { SubjectChip } from '@/features/focus/SubjectChip';
 import { FocusWorld, SKY } from '@/features/focus/world/FocusWorld';
 import type { WorldMode } from '@/features/focus/world/acts';
 import { CompanionPortrait } from '@/assets/characters';
 import { isPlus } from '@/game/plans';
-import { plusGate, useHasPlus } from '@/stores/plus';
+import { openLimit, startUse, useAllowance, useHasPlus, withinLimit } from '@/stores/plus';
+import { cleanText } from '@/lib/sanitize';
 import { PlusBadge } from '@/features/plus/PlusMark';
+import { TrialChip } from '@/features/plus/TrialChip';
 import { WorldNav } from '@/components/layout/AppLayout';
 import { createField } from '@/pages/public/landing/field';
 import { createAlive } from '@/pages/public/landing/alive';
@@ -76,16 +80,16 @@ const MORE_MODES: Array<{ id: TimerMode; label: string }> = [
 function expectedReward(mode: TimerMode, minutes: number) {
   if (mode === 'short' || mode === 'long') return minutes >= 3 ? ECONOMY.breakTaken.points : 0;
   if (mode === 'stopwatch') return ECONOMY.focus.fullPoints;
-  return minutes >= ECONOMY.focus.fullMinutes ? ECONOMY.focus.fullPoints : minutes >= ECONOMY.focus.shortMinutes ? ECONOMY.focus.shortPoints : 0;
+  return focusReward(minutes).points;
 }
 
 type Sheet = null | 'activity' | 'sounds' | 'settings' | 'together';
 
 export default function FocusPage() {
-  useTimerShortcuts();
   const active = useTimer((s) => s.active);
   const cycle = useTimer((s) => s.cycle);
   const summary = useTimer((s) => s.summary);
+  const subject = usePlan((s) => s.subjects.find((x) => x.id === active?.subjectId));
   const label = useTimer((s) => s.label);
   const pause = useTimer((s) => s.pause);
   const resume = useTimer((s) => s.resume);
@@ -116,13 +120,19 @@ export default function FocusPage() {
   const progress = active ? Math.min(1, active.targetMs ? el / active.targetMs : (el % 3600000) / 3600000) : 0;
   const display = shownMode === 'stopwatch' ? formatDuration(el) : formatDuration(rem ?? 0);
   const finished = !active && !!summary && summary.kind === 'focus' && now - summary.endedAt < 90_000;
+  // ended before the short-reward length: acknowledged quietly, never celebrated
+  const early = finished && !isCountedSession(summary!);
   const hasPlus = useHasPlus();
-  // a Plus activity only plays with Plus (after Plus ends it falls back to a free one, see DOWNGRADE_POLICY)
-  const activity = sceneActivity(isPlus('activity', settings.focusActivity) && !hasPlus ? 'studying' : settings.focusActivity);
+  // A Plus activity plays with Plus, or for one session on a free try. A try belongs to the session it
+  // was started with (`active.activity`), so it always plays to the end; `picked` is the one lined up next.
+  const [picked, setPicked] = useState<string | null>(null);
+  const trial = !hasPlus && !!picked && !active;
+  const ownActivity = isPlus('activity', settings.focusActivity) && !hasPlus ? 'studying' : settings.focusActivity;
+  const activity = sceneActivity(active?.activity ?? (!active && !picked && summary?.kind === 'focus' ? summary.activity : undefined) ?? (trial ? picked! : ownActivity));
   const reward = finished ? summary!.points : expectedReward(shownMode, targetMin);
-  const worldMode: WorldMode = finished ? 'done' : brk && active ? (shownMode === 'long' ? 'long' : 'short') : running ? 'focus' : active ? 'paused' : 'idle';
+  const worldMode: WorldMode = finished && !early ? 'done' : early ? 'idle' : brk && active ? (shownMode === 'long' ? 'long' : 'short') : running ? 'focus' : active ? 'paused' : 'idle';
   // during a break the piece rests where the last focus session left it
-  const pieceP = finished ? 1 : brk ? 0.55 : progress;
+  const pieceP = early ? 0 : finished ? 1 : brk ? 0.55 : progress;
   const longEvery = Math.max(2, settings.longEvery || 4);
   const roundsDone = Math.min(cycle, longEvery);
   const name = companion.name || 'Your companion';
@@ -187,19 +197,31 @@ export default function FocusPage() {
     return () => window.removeEventListener('keydown', on);
   }, [sheet]);
 
-  const begin = () => {
+  const [starting, setStarting] = useState(false);
+  const begin = async () => {
+    if (starting) return;
     try {
       mixer.apply({}, 0, true); // unlock audio on a user gesture for the completion chime
     } catch {
       /* ignore */
     }
-    startTimer(mode);
+    if (!trial || isBreak(mode)) return void startTimer(mode);
+    setStarting(true);
+    const id = uid('ses');
+    const ok = await startUse('focus-activities', { ref: id, title: activity.label, preview: <CompanionPortrait kind={companion.kind} mood={PICK_MOOD[activity.id]} size={220} /> });
+    setStarting(false);
+    setPicked(null);
+    // used up, or offline: nothing starts by surprise; Begin now starts the usual free activity
+    if (ok && !useTimer.getState().active) startTimer(mode, { id, activity: activity.id });
   };
+  useTimerShortcuts(true, mode === 'focus' ? () => void begin() : undefined);
 
   const [hello, setHello] = useState(0);
   const onPoke = useCallback(() => setHello((n) => n + 1), []);
 
-  const caption = finished
+  const caption = early
+    ? `${name} will be ${activity.busy}`
+    : finished
     ? activity.done
     : brk
       ? shownMode === 'long' || mode === 'long'
@@ -215,6 +237,7 @@ export default function FocusPage() {
 
   return (
     <div ref={root} className={cn('sl-landing fixed inset-0 z-30 overflow-hidden', reduced && 'fw-still')} style={{ background: SKY[phase] }}>
+      <h1 className="sr-only">Focus</h1>
       {/* ── the place ── */}
       <FocusWorld activity={activity.id} mode={worldMode} p={pieceP} kind={companion.kind} phase={phase} onPoke={onPoke} />
       <div className="lw-grain" aria-hidden />
@@ -228,6 +251,7 @@ export default function FocusPage() {
             <span className="sl-sticker h-9 gap-2 px-3.5 text-sm">
               <span className={cn('h-2 w-2 rounded-full', running ? 'bg-accent' : 'bg-ink/30')} aria-hidden />
               {brk ? (shownMode === 'long' ? 'Long break' : 'Short break') : shownMode === 'stopwatch' ? 'Stopwatch' : shownMode === 'custom' ? 'Custom' : 'Focus'}
+              {!brk && subject && <span className="max-w-[12rem] truncate">· {subject.name}</span>}
               <span className="text-muted">· Round {Math.min(roundsDone + (brk ? 0 : 1), longEvery)} of {longEvery}</span>
             </span>
           </div>
@@ -235,7 +259,11 @@ export default function FocusPage() {
 
         <div role="timer" aria-live="off" aria-label={finished ? 'Session complete' : `${display} ${shownMode === 'stopwatch' ? 'elapsed' : 'remaining'}`}>
           <AnimatePresence mode="wait" initial={false}>
-            {finished ? (
+            {early ? (
+              <motion.h1 key="early" className="lw-title fw-clock text-[clamp(3rem,8vw,6.5rem)]" initial={reduced ? false : { opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
+                Stopped early
+              </motion.h1>
+            ) : finished ? (
               <motion.h1 key="done" className="lw-title fw-clock text-[clamp(4rem,11vw,9rem)]" initial={reduced ? false : { scale: 0.6, opacity: 0, rotate: -4 }} animate={{ scale: 1, opacity: 1, rotate: -2 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 13 }}>
                 Well <span className="lw-title-gold">done!</span>
               </motion.h1>
@@ -247,7 +275,11 @@ export default function FocusPage() {
           </AnimatePresence>
         </div>
 
-        {finished ? (
+        {early ? (
+          <p className={cn('fw-lede pointer-events-auto mt-4 max-w-md text-center', night && 'is-night')}>
+            That’s fine. Sessions of {ECONOMY.focus.shortMinutes}+ minutes grow your land, and these minutes still count in Progress.
+          </p>
+        ) : finished ? (
           <div className="pointer-events-auto mt-4">
             <RewardTally done={activity.done} reduced={reduced} night={night} />
           </div>
@@ -287,7 +319,11 @@ export default function FocusPage() {
               current={activity.id}
               kind={companion.kind}
               onPick={(id) => {
-                setS({ focusActivity: id });
+                if (isPlus('activity', id) && !hasPlus) setPicked(id);
+                else {
+                  setPicked(null);
+                  setS({ focusActivity: id });
+                }
                 setSheet(null);
               }}
             />
@@ -323,7 +359,7 @@ export default function FocusPage() {
       {/* ── bottom dock, like Town's: modes and one primary action ── */}
       <nav aria-label="Timer controls" className={cn('fw-chrome pointer-events-none absolute inset-x-3 bottom-0 z-30 flex flex-col items-center gap-2.5 pb-[max(1rem,env(safe-area-inset-bottom))]', chromeOut && 'is-out')}>
         {finished ? (
-          <FinaleActions reduced={reduced} />
+          <FinaleActions reduced={reduced} early={early} />
         ) : active ? (
           <div className="sl-hud pointer-events-auto flex items-center gap-1 rounded-full p-1.5" role="toolbar" aria-label="Session">
             <DockBtn label="Reset (discard this session)" onClick={reset}>
@@ -349,8 +385,17 @@ export default function FocusPage() {
           </div>
         ) : (
           <>
+            {!isBreak(mode) && <SubjectChip />}
+            {trial && !isBreak(mode) && (
+              <span className="pointer-events-auto flex flex-wrap items-center justify-center gap-2">
+                <TrialChip feature="focus-activities" />
+                <button type="button" onClick={() => setPicked(null)} className="rounded-full bg-card px-2.5 py-1 text-[12px] font-semibold text-muted underline underline-offset-2 hover:text-ink">
+                  use a free activity
+                </button>
+              </span>
+            )}
             <ModeTabs mode={mode} setMode={setMode} />
-            <Button size="lg" className="pointer-events-auto" onClick={begin} aria-label={`Start ${isBreak(mode) ? 'break' : mode === 'stopwatch' ? 'stopwatch' : 'focus'}`}>
+            <Button size="lg" className="pointer-events-auto" onClick={() => void begin()} loading={starting} aria-label={`Start ${isBreak(mode) ? 'break' : mode === 'stopwatch' ? 'stopwatch' : 'focus'}`}>
               <Play size={18} fill="currentColor" strokeWidth={0} />
               {isBreak(mode) ? 'Take a break' : 'Begin'}
               {reward > 0 && (
@@ -374,7 +419,7 @@ export default function FocusPage() {
         Say hello to {name}
       </button>
       <p className="sr-only" aria-live="polite">
-        {finished ? `Session complete. ${activity.done}.` : brk && active ? 'Break time.' : running ? 'Focus session running.' : hello ? `${name} waves back.` : ''}
+        {early ? 'Session stopped early.' : finished ? `Session complete. ${activity.done}.` : brk && active ? 'Break time.' : running ? 'Focus session running.' : hello ? `${name} waves back.` : ''}
       </p>
 
       <Modal open={sheet === 'together'} onClose={() => setSheet(null)} title="Study together" wide>
@@ -522,12 +567,20 @@ function Popover({ open, onClose, label, width, side = 'right', children }: { op
 const PICK_MOOD = { studying: 'focus', reading: 'read', gardening: 'garden', cooking: 'cook', baking: 'cook', painting: 'paint', building: 'build', knitting: 'focus', fishing: 'idle' } as const;
 function ActivityPicker({ current, kind, onPick }: { current: string; kind: Parameters<typeof CompanionPortrait>[0]['kind']; onPick: (id: string) => void }) {
   const hasPlus = useHasPlus();
+  const { left } = useAllowance('focus-activities');
   return (
+    <>
+    {!hasPlus && (
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
+        <TrialChip feature="focus-activities" />
+        <span>{left > 0 ? 'A try is one whole session. Stop in the first 5 minutes and it doesn’t count.' : 'Studying, reading and baking are always free.'}</span>
+      </div>
+    )}
     <div role="radiogroup" aria-label="Activities" className="grid grid-cols-3 gap-2.5">
       {SCENE_ACTIVITIES.map((a, i) => {
         const on = current === a.id;
         const plus = isPlus('activity', a.id);
-        const locked = plus && !hasPlus;
+        const locked = plus && !hasPlus && left === 0;
         return (
           <motion.button
             key={a.id}
@@ -535,7 +588,7 @@ function ActivityPicker({ current, kind, onPick }: { current: string; kind: Para
             aria-checked={on}
             aria-label={locked ? `${a.label}, StudyLand Plus, locked` : a.label}
             onClick={() => {
-              if (locked && !plusGate('activity', a.id, { title: a.label, preview: <CompanionPortrait kind={kind} mood={PICK_MOOD[a.id]} size={200} /> })) return;
+              if (locked) return openLimit('focus-activities', { title: a.label, preview: <CompanionPortrait kind={kind} mood={PICK_MOOD[a.id]} size={200} /> });
               onPick(a.id);
             }}
             initial={{ opacity: 0, y: 8, scale: 0.9 }}
@@ -555,6 +608,7 @@ function ActivityPicker({ current, kind, onPick }: { current: string; kind: Para
         );
       })}
     </div>
+    </>
   );
 }
 
@@ -575,6 +629,65 @@ function Stepper({ label, value, onChange, min = 1, max = 180 }: { label: string
         </button>
       </div>
     </div>
+  );
+}
+
+/** Your own timers. Free keeps two; ones saved on Plus stay usable afterwards. */
+function SavedTimers({ locked }: { locked: boolean }) {
+  const settings = useSettings();
+  const setS = useSettings((s) => s.set);
+  const [name, setName] = useState('');
+  const mine = settings.timerPresets ?? [];
+  return (
+    <div className="mt-3 flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-[13px] font-bold">Your timers</h3>
+        <TrialCount used={mine.length} />
+      </div>
+      {mine.length > 0 && (
+        <ul className="flex flex-col gap-1.5">
+          {mine.map((p) => {
+            const on = settings.focusMin === p.focusMin && settings.shortMin === p.shortMin && settings.longMin === p.longMin;
+            return (
+              <li key={p.id} className="flex items-center gap-1">
+                <button type="button" aria-pressed={on} disabled={locked} onClick={() => setS({ focusMin: p.focusMin, shortMin: p.shortMin, longMin: p.longMin })} className={cn('flex min-h-10 flex-1 items-center justify-between rounded-2xl px-3 text-left transition-colors disabled:opacity-50', on ? 'bg-[var(--sl-honey)] text-[#1d2a24] shadow-[inset_0_0_0_1.5px_var(--sl-outline)]' : 'bg-ink/[0.035] hover:bg-ink/[0.07]')}>
+                  <span className="truncate font-bold">{p.name}</span>
+                  <span className="text-[12px] tabular-nums">
+                    {p.focusMin}·{p.shortMin}·{p.longMin}
+                  </span>
+                </button>
+                <button type="button" aria-label={`Delete ${p.name}`} onClick={() => setS({ timerPresets: mine.filter((x) => x.id !== p.id) })} className="grid h-10 w-10 place-items-center rounded-full hover:bg-ink/10">
+                  <X size={15} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!withinLimit('timer-presets', mine.length + 1)) return;
+          const n = cleanText(name, 24) || `${settings.focusMin} minutes`;
+          setS({ timerPresets: [...mine, { id: uid('timer'), name: n, focusMin: settings.focusMin, shortMin: settings.shortMin, longMin: settings.longMin }] });
+          setName('');
+        }}
+      >
+        <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} placeholder="Name these lengths" aria-label="Timer name" className="py-1.5" />
+        <Button type="submit" size="sm" variant="secondary">
+          Save
+        </Button>
+      </form>
+    </div>
+  );
+}
+function TrialCount({ used }: { used: number }) {
+  const a = useAllowance('timer-presets');
+  return a.unlimited ? null : (
+    <span className="text-[12px]">
+      {used} of {a.limit} saved
+    </span>
   );
 }
 
@@ -616,6 +729,7 @@ function SessionSettings({ locked }: { locked: boolean }) {
           </div>
         </div>
         {locked && <p className="mt-1 text-[12px] opacity-60">Durations apply from the next session.</p>}
+        <SavedTimers locked={locked} />
       </div>
 
       <div>

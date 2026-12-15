@@ -7,7 +7,8 @@
  */
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useAuth } from '@/stores/auth';
-import { usePlus } from '@/stores/plus';
+import { endUse, usePlus } from '@/stores/plus';
+import { isCountedSession } from '@/game/economy';
 import { useTimer } from '@/stores/timer';
 import { supabase } from '@/services/supabase';
 import { useSettings } from '@/stores/settings';
@@ -42,7 +43,7 @@ export function PlusSync() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'subscriptions', filter: `user_id=eq.${user}` }, async () => {
         const ent = await refresh();
         const s = usePlus.getState();
-        if (ent.plus && s.flow.phase === 'verifying') usePlus.setState({ flow: { ...s.flow, phase: 'success' } });
+        if (ent.paid && s.flow.phase === 'verifying') usePlus.setState({ flow: { ...s.flow, phase: 'success' } });
       })
       .subscribe();
     return () => {
@@ -62,6 +63,22 @@ export function PlusSync() {
     const snd = useSound.getState();
     for (const [id, v] of Object.entries(snd.volumes)) if (v && isPlus('sound', id)) snd.setVolume(id as SoundId, 0);
   }, [known, plus, running]);
+
+  // a session started with a free try of a Plus activity: when it ends, tell the server. One that was
+  // reset or stopped in its first minutes is given back there; a finished one is used.
+  useEffect(
+    () =>
+      useTimer.subscribe((now, before) => {
+        const was = before.active;
+        // a first counted session opens the free week: ask again once the server has saved it
+        const last = now.history[0];
+        if (last && last !== before.history[0] && isCountedSession(last) && usePlus.getState().ent.trial?.blocked === 'study-first') window.setTimeout(() => void usePlus.getState().refresh(), 2500);
+        if (!was?.activity || now.active?.id === was.id) return;
+        const rec = now.history.find((h) => h.id === was.id);
+        void endUse('focus-activities', was.id, !rec || !isCountedSession(rec));
+      }),
+    [],
+  );
 
   // a choice deferred during focus is offered again only when the person returns to it;
   // we just forget it once focus ends so it never pops up on its own

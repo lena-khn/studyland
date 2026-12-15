@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Pause, Play, Save, Trash2, Volume2, VolumeX } from 'lucide-react';
 import { SOUNDS, mixer } from '@/lib/audio';
-import { BUILTIN_PRESETS, PLUS_PRESETS, useSound } from '@/stores/sound';
+import { BUILTIN_PRESETS, PLUS_PRESETS, useSound, type SoundPreset } from '@/stores/sound';
 import { isPlus } from '@/game/plans';
-import { plusGate, useHasPlus } from '@/stores/plus';
+import { openLimit, startUse, useHasPlus } from '@/stores/plus';
+import { TrialChip } from '@/features/plus/TrialChip';
 import { PlusLockInline, PlusStar } from '@/features/plus/PlusMark';
 import { Button, Input, Slider } from '@/components/ui';
 import { cn } from '@/lib/utils';
@@ -36,6 +37,8 @@ export function SoundMixer({ compact = false }: { compact?: boolean }) {
       setSampling((x) => (x === id ? null : x));
     }, 8000);
   };
+  const [sampled, setSampled] = useState<string | null>(null);
+  const free = (p: SoundPreset) => Object.keys(p.volumes).every((id) => !isPlus('sound', id));
   const start = () => {
     s.setPlaying(true);
     mixer.apply(s.volumes, s.master, s.muted);
@@ -89,7 +92,7 @@ export function SoundMixer({ compact = false }: { compact?: boolean }) {
                   <button type="button" className="rounded-full bg-card px-2.5 py-1 ring-1 ring-line hover:ring-[var(--sl-outline)]" onClick={() => sample({ [snd.id]: 0.5 }, snd.id)} disabled={sampling === snd.id}>
                     {sampling === snd.id ? 'playing…' : 'listen'}
                   </button>
-                  <button type="button" className="text-muted underline underline-offset-2 hover:text-ink" onClick={() => plusGate('sound', snd.id, { title: snd.name })}>
+                  <button type="button" className="text-muted underline underline-offset-2 hover:text-ink" onClick={() => openLimit('ambient-sounds', { title: snd.name })}>
                     part of plus
                   </button>
                 </div>
@@ -108,7 +111,7 @@ export function SoundMixer({ compact = false }: { compact?: boolean }) {
         })}
       </div>
       <div className="flex flex-wrap gap-2">
-        {PLUS_PRESETS.map((p) => (
+        {[...BUILTIN_PRESETS.filter((p) => !free(p)), ...PLUS_PRESETS].map((p) => (
           <button
             key={p.id}
             type="button"
@@ -116,26 +119,30 @@ export function SoundMixer({ compact = false }: { compact?: boolean }) {
             onClick={() => {
               if (!hasPlus) {
                 sample(p.volumes, p.id);
-                plusGate('sound', p.id, { title: `${p.name} sound collection` });
+                setSampled(p.id);
                 return;
               }
               s.loadPreset(p.id);
               mixer.apply(p.volumes, s.master, false);
             }}
           >
-            {hasPlus ? <PlusStar size={13} title={null} /> : <PlusLockInline />} {p.name}
+            {hasPlus ? <PlusStar size={13} title={null} /> : <PlusLockInline />} {sampling === p.id ? 'playing…' : p.name}
           </button>
         ))}
-        {[...BUILTIN_PRESETS, ...s.presets].map((p) => (
+        {[...BUILTIN_PRESETS.filter(free), ...s.presets].map((p) => (
           <span key={p.id} className="inline-flex items-center rounded-full bg-card shadow-[0_2px_0_var(--sl-border)] ring-1 ring-line transition hover:-translate-y-0.5">
             <button
               className="rounded-full px-3.5 py-1.5 text-sm font-extrabold"
               onClick={() => {
-                s.loadPreset(p.id);
-                mixer.apply(p.volumes, s.master, false);
+                // a mix saved on Plus still opens: its free sounds play, the rest can be heard for a moment
+                if (!hasPlus && !free(p)) sample(p.volumes, p.id);
+                else {
+                  s.loadPreset(p.id);
+                  mixer.apply(p.volumes, s.master, false);
+                }
               }}
             >
-              {p.name}
+              {sampling === p.id ? 'playing…' : p.name}
             </button>
             {!BUILTIN_PRESETS.includes(p) && (
               <button className="pr-2.5 text-muted hover:text-danger" onClick={() => s.deletePreset(p.id)} aria-label={`Delete preset ${p.name}`}>
@@ -154,11 +161,20 @@ export function SoundMixer({ compact = false }: { compact?: boolean }) {
           Peaceful silence
         </button>
       </div>
+      {!hasPlus && sampled && (
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted" role="status">
+          That was a few seconds of a Plus mix.
+          <button type="button" className="font-semibold text-ink underline underline-offset-2" onClick={() => openLimit('ambient-sounds', { title: [...BUILTIN_PRESETS, ...PLUS_PRESETS].find((p) => p.id === sampled)?.name })}>
+            See what’s in Plus
+          </button>
+        </p>
+      )}
       {!compact && (
         <form
           className="flex gap-2"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
+            if (!(await startUse('sound-mixes'))) return;
             s.savePreset(name);
             setName('');
           }}
@@ -167,6 +183,7 @@ export function SoundMixer({ compact = false }: { compact?: boolean }) {
           <Button type="submit" variant="secondary">
             <Save size={16} /> Save
           </Button>
+          <TrialChip feature="sound-mixes" short className="self-center" />
         </form>
       )}
       <p className="text-sm text-muted">All sounds are made live in your browser. StudyLand is lovely in silence too.</p>

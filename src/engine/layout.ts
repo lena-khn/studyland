@@ -404,3 +404,39 @@ export function rectTiles(a: { x: number; y: number }, b: { x: number; y: number
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) out.push([x, y]);
   return out;
 }
+
+/**
+ * Rooms in a house: patches of indoor floor closed in by full-height walls (a door counts as
+ * wall). Fences and railings don't close a room, so terraces and half-built houses aren't counted.
+ * The same rule as `count_rooms()` in supabase/migrations/0026_feature_access.sql.
+ */
+export function countRooms(h: Pick<HouseLayout, 'floors' | 'walls'>): number {
+  const indoor = (k: string) => !!h.floors[k] && !h.floors[k].m.startsWith('path-');
+  const seen = new Set<string>();
+  let rooms = 0;
+  for (const start of Object.keys(h.floors)) {
+    if (seen.has(start) || !indoor(start)) continue;
+    seen.add(start);
+    const todo = [start];
+    let closed = true;
+    while (todo.length) {
+      const { L, x, y } = parseTileKey(todo.pop()!);
+      const sides: Array<[string, string]> = [
+        [wallKey(L, 'v', x + 1, y), tileKey(L, x + 1, y)],
+        [wallKey(L, 'v', x, y), tileKey(L, x - 1, y)],
+        [wallKey(L, 'h', x, y + 1), tileKey(L, x, y + 1)],
+        [wallKey(L, 'h', x, y), tileKey(L, x, y - 1)],
+      ];
+      for (const [w, next] of sides) {
+        if (h.walls[w] && !isLowWall(h.walls[w])) continue;
+        if (!indoor(next)) closed = false;
+        else if (!seen.has(next)) {
+          seen.add(next);
+          todo.push(next);
+        }
+      }
+    }
+    if (closed) rooms++;
+  }
+  return rooms;
+}

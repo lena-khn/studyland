@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { blockPrice, canBuyBlocks, expansionCandidates, landArea, landBounds, ownsTile, quote, squareBlocks, tierBundle, withBlocks } from './land';
 import { emptyHouse } from './types';
 import { canPlaceFloor, canPlaceObject, canPlaceWall } from './layout';
-import { xpForLevel } from '@/game/config';
+import { unlockHours } from '@/game/config';
 
-const lvl = (n: number) => xpForLevel(n);
+const lvl = (n: number) => unlockHours(n) * 60; // study minutes that reach unlock step n
 
 describe('land blocks', () => {
   it('new players start with an empty 6×6 plot', () => {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { addDays, addMonths, differenceInCalendarDays, endOfMonth, endOfWeek, format, isSameMonth, parseISO, startOfMonth, startOfWeek } from 'date-fns';
+import { addDays, addMonths, endOfMonth, endOfWeek, format, isSameMonth, parseISO, startOfMonth, startOfWeek } from 'date-fns';
 import { Archive, ChevronDown, ChevronLeft, ChevronRight, GripVertical, NotebookPen, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { occursOn, usePlan, type CalEvent, type EventType, type Priority, type Recurrence, type Task } from '@/stores/plan';
 import { completeTask } from '@/features/engine';
@@ -7,6 +7,7 @@ import { TaskCheck } from '@/features/tasks/TodayTasks';
 import { GoalsCard } from '@/features/tasks/GoalsCard';
 import { Button, Card, Confirm, EmptyState, Input, Modal, PageHeader, Pill, SectionTitle, Select, Tabs, Textarea } from '@/components/ui';
 import { NavIcon } from '@/components/illustrations';
+import { ExamsTab } from '@/features/planner/Exams';
 import { NotebookPage, NotebookTabs, Washi } from '@/features/planner/NotebookTabs';
 import { cn, dayKey } from '@/lib/utils';
 import { cleanText } from '@/lib/sanitize';
@@ -19,6 +20,7 @@ const EVENT_COLORS: Record<EventType, string> = { exam: 'var(--sl-pink)', assign
 export default function PlannerPage() {
   const [tab, setTab] = useState<Tab>('tasks');
   const [day, setDay] = useState(dayKey());
+  const [addExam, setAddExam] = useState(false);
   return (
     <div className="mx-auto flex max-w-6xl flex-col">
       <PageHeader mascot={{ who: 'panda', prop: 'clipboard' }} art={<NavIcon name="planner" size={40} />} title="Planner" subtitle="Plan gently. Deadlines are little reminders, not pressure." />
@@ -40,7 +42,8 @@ export default function PlannerPage() {
       {tab === 'tasks' && <TasksTab />}
       {(tab === 'day' || tab === 'week' || tab === 'month') && <CalendarTab mode={tab} day={day} setDay={setDay} onOpenDay={(d) => { setDay(d); setTab('day'); }} />}
       {tab === 'subjects' && <SubjectsTab />}
-      {tab === 'exams' && <ExamsTab />}
+      {tab === 'exams' && <ExamsTab onAdd={() => setAddExam(true)} />}
+      {addExam && <EventEditor init={{ date: dayKey(addDays(new Date(), 7)) }} type="exam" onClose={() => setAddExam(false)} />}
       {tab === 'notes' && <NotesTab />}
       </div>
     </div>
@@ -551,7 +554,7 @@ function shiftTime(end: string, oldStart: string, newStart: string) {
   return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`;
 }
 
-function EventEditor({ init, onClose }: { init: CalEvent | { date: string; start?: string }; onClose: () => void }) {
+function EventEditor({ init, onClose, type = 'study' }: { init: CalEvent | { date: string; start?: string }; onClose: () => void; type?: EventType }) {
   const subjects = usePlan((s) => s.subjects);
   const add = usePlan((s) => s.addEvent);
   const update = usePlan((s) => s.updateEvent);
@@ -559,7 +562,7 @@ function EventEditor({ init, onClose }: { init: CalEvent | { date: string; start
   const existing = 'id' in init ? init : null;
   const [e, setE] = useState({
     title: existing?.title ?? '',
-    type: existing?.type ?? ('study' as EventType),
+    type: existing?.type ?? type,
     date: init.date,
     start: existing?.start ?? ('start' in init ? init.start ?? '' : ''),
     end: existing?.end ?? '',
@@ -685,57 +688,6 @@ function SubjectsTab() {
       )}
       <Confirm open={!!confirm} onClose={() => setConfirm(null)} onConfirm={() => confirm && del(confirm)} title="Delete subject?" body="Tasks and events keep existing, just without this subject." confirmLabel="Delete" danger />
     </NotebookPage>
-  );
-}
-
-/* ───────────────────────── Exams & deadlines ───────────────────────── */
-function ExamsTab() {
-  const events = usePlan((s) => s.events);
-  const subjects = usePlan((s) => s.subjects);
-  const today = dayKey();
-  const [edit, setEdit] = useState(false);
-  const upcoming = events.filter((e) => (e.type === 'exam' || e.type === 'assignment') && e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-sheet rounded-tl-none bg-card p-4 shadow-soft ring-1 ring-line/60">
-        <p className="text-sm font-semibold text-muted">Gentle countdowns for the big days, with a friendly nudge a couple of days before.</p>
-        <Button onClick={() => setEdit(true)}>
-          <Plus size={16} /> Add exam or deadline
-        </Button>
-      </div>
-      {upcoming.length === 0 ? (
-        <EmptyState title="No upcoming exams or deadlines" body="Add them here to see gentle countdowns and get a reminder a couple of days before." />
-      ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {upcoming.map((e) => {
-            const n = differenceInCalendarDays(parseISO(e.date), new Date());
-            const sub = subjects.find((s) => s.id === e.subjectId);
-            return (
-              <li key={e.id}>
-                <Card className="flex h-full items-center gap-4 transition-transform duration-200 hover:-translate-y-1 hover:rotate-[-0.5deg]">
-                  <div className="grid h-20 w-20 shrink-0 -rotate-3 place-items-center rounded-3xl text-center shadow-[inset_0_-4px_0_rgba(57,71,62,.08)]" style={{ background: EVENT_COLORS[e.type] }}>
-                    <span>
-                      <span className="block font-display text-3xl font-semibold leading-none">{n}</span>
-                      <span className="text-xs font-bold">{n === 1 ? 'day' : 'days'}</span>
-                    </span>
-                  </div>
-                  <div className="min-w-0">
-                    <Pill tone={e.type === 'exam' ? 'pink' : 'butter'}>{e.type === 'exam' ? 'Exam' : 'Assignment'}</Pill>
-                    <h3 className="mt-1 truncate">{e.title}</h3>
-                    <p className="text-sm text-muted">
-                      {format(parseISO(e.date), 'EEEE, MMM d')}
-                      {sub ? ` · ${sub.name}` : ''}
-                    </p>
-                    <p className="text-xs text-muted">{n === 0 ? 'Today — you’ve prepared, trust yourself.' : n <= 3 ? 'Coming up soon. Small, steady sessions help.' : 'Plenty of time to prepare calmly.'}</p>
-                  </div>
-                </Card>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {edit && <EventEditor init={{ date: dayKey(addDays(new Date(), 7)) }} onClose={() => setEdit(false)} />}
-    </div>
   );
 }
 

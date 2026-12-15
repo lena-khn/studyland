@@ -6,18 +6,16 @@ export const ECONOMY = {
   starterPoints: 60, // welcome gift so the tutorial can place a first few tiles
   focus: {
     fullMinutes: 20, // sessions >= this earn the full reward
-    fullPoints: 25,
-    shortMinutes: 10, // sessions >= this earn the short reward
+    fullPoints: 25, // at least this; then one point per minute…
+    maxPoints: 50, // …up to this, so a 50-minute session earns 50 and marathons earn nothing extra
+    shortMinutes: 10, // sessions >= this earn the short reward, and count as study time
     shortPoints: 10,
-    xpPerMinute: 1,
-    xpCapMinutes: 60, // no extra XP beyond an hour — long sessions aren't "better"
-    xpBonus: 5,
   },
-  task: { points: 5, xp: 3 },
-  breakTaken: { points: 2, xp: 1 },
-  dailyGoal: { points: 15, xp: 10 },
-  weeklyBalance: { points: 50, xp: 30, daysRequired: 4 },
-  together: { points: 10, xp: 5 },
+  task: { points: 5 },
+  breakTaken: { points: 2 },
+  dailyGoal: { points: 15 },
+  weeklyBalance: { points: 50, daysRequired: 4 },
+  together: { points: 10 },
   dailyCaps: {
     focus: 200, // ~8 full sessions
     task: 50,
@@ -25,21 +23,47 @@ export const ECONOMY = {
   },
 } as const;
 
-/** XP needed to reach level n (n >= 1): gentle quadratic curve. */
-export function xpForLevel(n: number) {
-  return 50 * (n - 1) * n;
+/* ───────────── unlocks by hours studied (replaced XP and levels, Dec 2026) ───────────── */
+
+/**
+ * New pieces and bigger plots open as your total study time grows. Only focus
+ * sessions that count (10+ minutes, see `isCountedSession`) add to it; tasks,
+ * breaks, goals and achievements give Study Points but never time.
+ *
+ * Catalog `requires.level` and `LAND.tiers[].level` name an *unlock step*; this
+ * table says how many hours each step needs. Mirrored by `unlock_hours()` in
+ * supabase/migrations/0025_hours_unlocks.sql (the server keeps the minutes in
+ * `coin_wallets.xp`).
+ */
+const STEP_HOURS = [0, 0, 2, 5, 10, 15, 20, 30, 40, 50, 60] as const; // index = step
+export function unlockHours(step: number): number {
+  if (step <= 1) return 0;
+  if (step < STEP_HOURS.length) return STEP_HOURS[step];
+  return 60 + 15 * (step - 10);
 }
-export function levelFromXp(xp: number) {
+/** The highest unlock step reached with this many counted study minutes. */
+export function stepFromMinutes(minutes: number): number {
   let n = 1;
-  while (xpForLevel(n + 1) <= xp) n++;
+  while (n < 100 && unlockHours(n + 1) * 60 <= minutes) n++;
   return n;
 }
-export function levelProgress(xp: number) {
-  const lvl = levelFromXp(xp);
-  const cur = xpForLevel(lvl);
-  const next = xpForLevel(lvl + 1);
-  return { level: lvl, into: xp - cur, needed: next - cur, pct: (xp - cur) / (next - cur) };
+/** Hours studied, and how far along the way to the next unlock step. */
+export function studyProgress(minutes: number) {
+  const step = stepFromMinutes(minutes);
+  const from = unlockHours(step) * 60;
+  const to = unlockHours(step + 1) * 60;
+  return { step, hours: minutes / 60, nextHours: to / 60, pct: (minutes - from) / Math.max(1, to - from) };
 }
+/** "2 h 30 min", "45 min", "12 h" */
+export function formatStudyTime(minutes: number) {
+  const m = Math.max(0, Math.floor(minutes));
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  if (!h) return `${r} min`;
+  return r && h < 10 ? `${h} h ${r} min` : `${h} h`;
+}
+/** "Unlocks at 5 h studied" */
+export const unlockLabel = (step: number) => `Unlocks at ${unlockHours(step)} h studied`;
 
 /**
  * Land expansion (configurable). Mirrored by `land_block_price()` and the tier
@@ -61,7 +85,7 @@ export const LAND = {
   /** Milestone bundles of at least this many blocks get a small discount. */
   bundleMin: 4,
   bundleDiscountPct: 10,
-  /** Milestones: the max bounding size (tiles) of a plot unlocks with level. */
+  /** Milestones: the max bounding size (tiles) of a plot grows with hours studied (`level` = unlock step). */
   tiers: [
     { id: 'starter', name: 'Starter Plot', span: 6, level: 1 },
     { id: 'small', name: 'Small Property', span: 8, level: 2 },

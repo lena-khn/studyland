@@ -3,7 +3,7 @@
  * equivalent SECURITY DEFINER functions in PostgreSQL; the browser is never
  * trusted with a balance.
  */
-import { ECONOMY, levelFromXp } from './config';
+import { ECONOMY, stepFromMinutes } from './config';
 import { dayKey } from '@/lib/utils';
 
 export type RewardKind = 'focus' | 'task' | 'break' | 'daily-goal' | 'weekly' | 'achievement' | 'together' | 'starter' | 'purchase' | 'refund';
@@ -13,27 +13,37 @@ export interface Txn {
   key: string; // idempotency key
   kind: RewardKind;
   points: number; // + earned / − spent
-  xp: number;
+  /** counted study minutes this added (focus sessions only) */
+  studyMin?: number;
   label: string;
   at: number;
 }
 
 export interface Wallet {
   points: number;
-  xp: number;
+  /** total counted study minutes: what unlocks new pieces and bigger plots (replaced XP) */
+  studyMin: number;
   txns: Txn[];
   keys: Record<string, true>;
 }
 
-export const emptyWallet = (): Wallet => ({ points: 0, xp: 0, txns: [], keys: {} });
+export const emptyWallet = (): Wallet => ({ points: 0, studyMin: 0, txns: [], keys: {} });
 
-export function focusReward(minutes: number): { points: number; xp: number } {
+/** Study Points for a focus session: one per minute, up to `maxPoints`. Mirrored by focus_points() in migration 0028. */
+export function focusReward(minutes: number): { points: number } {
   const f = ECONOMY.focus;
-  if (minutes < f.shortMinutes) return { points: 0, xp: Math.floor(Math.max(0, minutes) * f.xpPerMinute) };
-  const points = minutes >= f.fullMinutes ? f.fullPoints : f.shortPoints;
-  const xp = Math.floor(Math.min(minutes, f.xpCapMinutes) * f.xpPerMinute) + f.xpBonus;
-  return { points, xp };
+  if (minutes < f.shortMinutes) return { points: 0 };
+  const m = Math.floor(minutes);
+  return { points: minutes >= f.fullMinutes ? Math.max(f.fullPoints, Math.min(m, f.maxPoints)) : Math.max(f.shortPoints, m) };
 }
+
+/**
+ * A focus session "counts" (toward session totals, achievements, focus days and
+ * rounds) only once it reaches the short-reward length. Shorter ones still add
+ * their minutes to stats, but they are never celebrated or counted as a session.
+ * Mirrored on the server by migration 0024.
+ */
+export const isCountedSession = (h: { kind: string; durationMs: number }) => h.kind === 'focus' && h.durationMs >= ECONOMY.focus.shortMinutes * 60_000;
 
 export function earnedToday(w: Wallet, kind: RewardKind, now = Date.now()) {
   const today = dayKey(now);
@@ -50,15 +60,16 @@ export interface RewardResult {
   wallet: Wallet;
   granted: boolean;
   points: number;
-  xp: number;
+  studyMin: number;
   capped: boolean;
   duplicate: boolean;
-  levelUp: number | null;
+  /** the unlock step just reached, when this reward crossed one */
+  unlocked: number | null;
 }
 
 /** Grants a reward exactly once per key, applying the daily cap for its kind. */
-export function grant(w: Wallet, req: { key: string; kind: RewardKind; points: number; xp: number; label: string; id: string; at?: number }): RewardResult {
-  if (w.keys[req.key]) return { wallet: w, granted: false, points: 0, xp: 0, capped: false, duplicate: true, levelUp: null };
+export function grant(w: Wallet, req: { key: string; kind: RewardKind; points: number; studyMin?: number; label: string; id: string; at?: number }): RewardResult {
+  if (w.keys[req.key]) return { wallet: w, granted: false, points: 0, studyMin: 0, capped: false, duplicate: true, unlocked: null };
   const at = req.at ?? Date.now();
   let points = Math.max(0, Math.floor(req.points));
   let capped = false;
@@ -70,17 +81,18 @@ export function grant(w: Wallet, req: { key: string; kind: RewardKind; points: n
       capped = true;
     }
   }
-  const xp = Math.max(0, Math.floor(req.xp));
-  const before = levelFromXp(w.xp);
-  const txn: Txn = { id: req.id, key: req.key, kind: req.kind, points, xp, label: req.label, at };
+  // only focus time counts toward unlocks
+  const studyMin = req.kind === 'focus' ? Math.max(0, Math.floor(req.studyMin ?? 0)) : 0;
+  const before = stepFromMinutes(w.studyMin);
+  const txn: Txn = { id: req.id, key: req.key, kind: req.kind, points, studyMin, label: req.label, at };
   const wallet: Wallet = {
     points: w.points + points,
-    xp: w.xp + xp,
+    studyMin: w.studyMin + studyMin,
     txns: [txn, ...w.txns].slice(0, 2000),
     keys: { ...w.keys, [req.key]: true },
   };
-  const after = levelFromXp(wallet.xp);
-  return { wallet, granted: true, points, xp, capped, duplicate: false, levelUp: after > before ? after : null };
+  const after = stepFromMinutes(wallet.studyMin);
+  return { wallet, granted: true, points, studyMin, capped, duplicate: false, unlocked: after > before ? after : null };
 }
 
 /** Atomic purchase: fails without side-effects when the balance is too low. */
@@ -88,6 +100,6 @@ export function spend(w: Wallet, amount: number, label: string, id: string, key:
   if (!Number.isFinite(amount) || amount < 0) return { ok: false, reason: 'Invalid price.' };
   if (w.keys[key]) return { ok: false, reason: 'This purchase was already processed.' };
   if (w.points < amount) return { ok: false, reason: `You need ${amount - w.points} more Study Points.` };
-  const txn: Txn = { id, key, kind: 'purchase', points: -amount, xp: 0, label, at: Date.now() };
+  const txn: Txn = { id, key, kind: 'purchase', points: -amount, label, at: Date.now() };
   return { ok: true, wallet: { ...w, points: w.points - amount, txns: [txn, ...w.txns].slice(0, 2000), keys: { ...w.keys, [key]: true } } };
 }

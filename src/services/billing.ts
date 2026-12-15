@@ -11,7 +11,7 @@
 import { supabase } from './supabase';
 import { openCheckout, paddleConfigured, previewPrices, type CheckoutOutcome, type LocalPrice } from './paddle';
 import { useAuth } from '@/stores/auth';
-import { FREE_ENTITLEMENTS, PLANS, type BillingInterval, type Entitlements, type PlanDef, type PlanId, type SubStatus } from '@/game/plans';
+import { FREE_ENTITLEMENTS, PLANS, type BillingInterval, type Entitlements, type PlanDef, type PlanId, type SubStatus, type TrialBlock } from '@/game/plans';
 
 const active = () => (supabase && useAuth.getState().user ? supabase : null);
 
@@ -55,6 +55,10 @@ export interface BillingSnapshot {
     canceled_at: string | null;
     revoked_at: string | null;
     revoke_reason: string | null;
+    /** the price this member agreed to (kept when the plan's price changes) */
+    agreed_amount?: number | null;
+    agreed_currency?: string | null;
+    earlier_price?: boolean;
   } | null;
   invoices: BillingInvoice[];
   adjustments: BillingAdjustment[];
@@ -63,6 +67,8 @@ export interface BillingSnapshot {
 
 type RawEnt = {
   plus: boolean;
+  paid?: boolean;
+  trial?: { days: number; ends_at: string | null; blocked: TrialBlock | null };
   plan: PlanId;
   status: SubStatus;
   interval?: BillingInterval | null;
@@ -85,6 +91,9 @@ function readEnt(e: RawEnt | null | undefined): ClientEntitlements {
   if (!e) return GUEST_ENTITLEMENTS;
   return {
     plus: !!e.plus,
+    // a server from before migration 0028 has no trials: Plus there always means paid
+    paid: e.paid ?? !!e.plus,
+    trial: e.trial ? { days: e.trial.days, endsAt: ms(e.trial.ends_at), blocked: e.trial.blocked } : undefined,
     plan: e.plan ?? 'free',
     status: e.status ?? 'none',
     interval: e.interval ?? null,
@@ -169,6 +178,15 @@ export const billing = {
     if (error || !data) return null;
     const d = data as { entitlements: RawEnt; subscription: BillingSnapshot['subscription']; invoices: BillingInvoice[]; adjustments?: BillingAdjustment[]; has_customer: boolean };
     return { entitlements: readEnt(d.entitlements), subscription: d.subscription, invoices: d.invoices ?? [], adjustments: d.adjustments ?? [], hasCustomer: d.has_customer };
+  },
+
+  /** Start the card-free Plus week. Resolves with the new entitlements; throws when it can't start. */
+  async startTrial(): Promise<ClientEntitlements> {
+    const sb = active();
+    if (!sb) throw new BillingUnavailable('Sign in first, so your week is saved to your account.');
+    const { data, error } = await sb.rpc('start_plus_trial');
+    if (error) throw new Error(/study-first/.test(error.message) ? 'Finish one focus session first, then your week can start.' : 'Your free week couldn’t start just now. Nothing was used.');
+    return readEnt(data as RawEnt);
   },
 
   /** Server prices (fall back to the configured USD proposal when offline). */

@@ -18,7 +18,8 @@ import { PlusBadge } from '@/features/plus/PlusMark';
 import { PriceChip } from '@/features/shop/ShopBits';
 import { demoStages } from '@/features/house/demo';
 import { exteriorOpenings, hasExterior, isEquipped, openingKind, withChoice, type ExteriorChoice } from '@/features/exterior/apply';
-import { plusGate, useHasPlus } from '@/stores/plus';
+import { openLimit, plusGate, startUse, useAllowance, useHasPlus, usePlus } from '@/stores/plus';
+import { TrialChip } from '@/features/plus/TrialChip';
 import { meetsRequirement, useGame } from '@/stores/game';
 import { Button } from '@/components/ui';
 import { cn } from '@/lib/utils';
@@ -66,6 +67,10 @@ export default function ExteriorPage() {
   const commitHouse = useGame((s) => s.commitHouse);
   const hasPlus = useHasPlus();
   const reduced = useReducedMotion();
+  // trying a Plus piece on your own house uses one of the free previews; once opened it stays open
+  const opened = usePlus((s) => s.access['exterior-previews']?.refs);
+  const previews = useAllowance('exterior-previews');
+  const [asking, setAsking] = useState(false);
 
   const [tab, setTab] = useState<Tab>('roof');
   const [choice, setChoice] = useState<ExteriorChoice | null>(null);
@@ -77,7 +82,9 @@ export default function ExteriorPage() {
   const sample = useMemo(() => demoStages()[4], []);
   // the sample cottage wears the player's own exterior choices
   const base = own ? house : { ...sample, paint: house.paint, facade: house.facade, roofColor: house.roofColor, decor: house.decor };
-  const preview = choice ? withChoice(base, choice) : base;
+  // (the sample cottage, before there is a house, is always free to dress up)
+  const held = own && !!choice && !!getItem(choice.id)?.plus && !hasPlus && !owned[choice.id] && !opened?.[choice.id];
+  const preview = choice && !held ? withChoice(base, choice) : base;
   const ctx = useMemo(() => contextSpec(base), [base]);
   const items = itemsFor(tab);
   const info = TABS.find((t) => t.id === tab)!;
@@ -108,9 +115,17 @@ export default function ExteriorPage() {
     return null;
   };
 
+  const needsPreview = (id: string) => own && !!getItem(id)?.plus && !hasPlus && !owned[id] && !opened?.[id];
+  const tryOn = async (c: ExteriorChoice) => {
+    const item = getItem(c.id)!;
+    setAsking(true);
+    await startUse('exterior-previews', { ref: c.id, title: item.name, preview: <MiniHouse spec={thumbSpec(item)} className="h-56 w-56" /> });
+    setAsking(false);
+  };
+
   const apply = (c: ExteriorChoice) => {
     const item = c.id === 'roofc-none' ? STYLE_COLOUR : getItem(c.id)!;
-    const req = c.id === 'roofc-none' ? { ok: true } : meetsRequirement(c.id, owned, wallet.xp);
+    const req = c.id === 'roofc-none' ? { ok: true } : meetsRequirement(c.id, owned, wallet.studyMin);
     if (!req.ok) {
       if ('plus' in req && req.plus) plusGate('item', c.id, { title: item.name, preview: <MiniHouse spec={thumbSpec(item)} className="h-56 w-56" /> });
       else setMsg({ text: req.reason ?? 'Not yet.', ok: false });
@@ -140,7 +155,7 @@ export default function ExteriorPage() {
   const current = choice ? (choice.id === 'roofc-none' ? STYLE_COLOUR : getItem(choice.id)) : undefined;
   const currentCost = choice ? costOf(choice) : 0;
   const currentOn = choice ? isEquipped(house, choice) : false;
-  const currentReq = choice && choice.id !== 'roofc-none' ? meetsRequirement(choice.id, owned, wallet.xp) : { ok: true };
+  const currentReq = choice && choice.id !== 'roofc-none' ? meetsRequirement(choice.id, owned, wallet.studyMin) : { ok: true };
   const currentBlocked = choice ? blockedFor(choice) : null;
 
   return (
@@ -184,8 +199,8 @@ export default function ExteriorPage() {
             </AnimatePresence>
             <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
               <span className="flex items-center gap-1 rounded-full bg-card/95 px-2.5 py-1 text-xs font-extrabold shadow-[var(--sl-surface-ring)]">
-                {choice ? <Eye size={13} /> : <Check size={13} />}
-                {choice ? 'Previewing' : own ? 'Your house' : 'Sample cottage'}
+                {choice && !held ? <Eye size={13} /> : <Check size={13} />}
+                {choice && !held ? 'Previewing' : own ? 'Your house' : 'Sample cottage'}
               </span>
               {!own && <span className="rounded-full bg-card/95 px-2.5 py-1 text-xs font-bold text-muted shadow-[var(--sl-surface-ring)]">Build walls and a roof to see your own</span>}
             </div>
@@ -204,7 +219,7 @@ export default function ExteriorPage() {
             >
               {choice && current ? (
                 <>
-                  <div className="min-w-0 flex-1">
+                  <div className={cn('min-w-0 flex-1', needsPreview(choice.id) && 'basis-full')}>
                     <p className="flex items-center gap-2 font-display text-lg font-semibold leading-tight">
                       {current.name}
                       {current.plus && <PlusBadge size={18} locked={!hasPlus && !owned[current.id]} />}
@@ -214,9 +229,21 @@ export default function ExteriorPage() {
                   <Button variant="ghost" size="sm" onClick={() => setChoice(null)}>
                     Cancel
                   </Button>
+                  {needsPreview(choice.id) ? (
+                    <span className="flex flex-wrap items-center gap-2">
+                      <TrialChip feature="exterior-previews" />
+                      <Button
+                        size="md"
+                        loading={asking}
+                        onClick={() => (previews.left > 0 ? void tryOn(choice) : openLimit('exterior-previews', { title: current.name, preview: <MiniHouse spec={thumbSpec(current)} className="h-56 w-56" /> }))}
+                      >
+                        <Eye size={15} /> {previews.left > 0 ? 'Try it on my house' : 'See with Plus'}
+                      </Button>
+                    </span>
+                  ) : (
                   <Button
                     size="md"
-                    disabled={currentOn && choice.category !== 'exdecor' ? true : !!currentBlocked || (currentReq.ok && currentCost > wallet.points)}
+                    disabled={currentOn && choice.category !== 'exdecor' ? true : currentReq.ok && (!!currentBlocked || currentCost > wallet.points)}
                     onClick={() => apply(choice)}
                   >
                     {!currentReq.ok ? (
@@ -233,13 +260,14 @@ export default function ExteriorPage() {
                       'Equip'
                     )}
                   </Button>
+                  )}
                 </>
               ) : msg ? (
                 <p className={cn('flex items-center gap-2 text-sm font-bold', msg.ok ? 'text-accent-ink' : 'text-ink')}>
                   {msg.ok ? <Check size={16} /> : <Lock size={14} />} {msg.text}
                 </p>
               ) : (
-                <p className="text-sm text-muted">Tap any option to try it on your house. Nothing is bought until you equip it.</p>
+                <p className="text-sm text-muted">Tap any option to try it on your house. Nothing is bought until you equip it.{!hasPlus && ' Pieces with a star are Plus; you can try some on your own house for free.'}</p>
               )}
             </motion.div>
           </AnimatePresence>
@@ -276,7 +304,7 @@ export default function ExteriorPage() {
               const c = choiceFor(i);
               const on = isEquipped(house, c);
               const sel = choice?.id === i.id && choice.category === tab;
-              const req = i.id === 'roofc-none' ? { ok: true } : meetsRequirement(i.id, owned, wallet.xp);
+              const req = i.id === 'roofc-none' ? { ok: true } : meetsRequirement(i.id, owned, wallet.studyMin);
               const plusLocked = i.plus && !hasPlus && !owned[i.id];
               const have = i.id === 'roofc-none' || i.price === 0 || (tab !== 'roof' && tab !== 'door' && tab !== 'window' && !!owned[i.id]);
               const cost = costOf(c);
@@ -317,7 +345,7 @@ export default function ExteriorPage() {
                         </span>
                         {!req.ok && !('plus' in req && req.plus) ? (
                           <span className="flex shrink-0 items-center gap-1 text-[11px] font-bold text-muted" title={req.reason}>
-                            <Lock size={11} /> {req.reason?.replace('Unlocks at level', 'Lv').replace(/\.$/, '')}
+                            <Lock size={11} /> {req.reason?.replace('Unlocks at ', '').replace(/\.$/, '')}
                           </span>
                         ) : !on && cost > 0 ? (
                           <PriceChip price={cost} size="sm" className="shrink-0" />

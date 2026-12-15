@@ -259,7 +259,7 @@ export function ChapterTown() {
             You&apos;re not building <span className="lw-title-gold">alone.</span>
           </h2>
           <p data-copy className="lw-lede mx-auto mt-4">
-            Visit friends&apos; homes, swap gifts, grow a garden together.
+            Visit friends&apos; homes, share a study room, take your breaks together.
           </p>
         </div>
         <div data-night className="pointer-events-none absolute inset-x-0 top-[14svh] z-10 px-6 text-center">

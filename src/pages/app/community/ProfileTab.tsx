@@ -1,4 +1,5 @@
 /** Someone's profile, shown exactly as their privacy settings allow (decided by get_profile on the server). */
+import { featureOn } from '@/game/features';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -84,12 +85,12 @@ export default function ProfileTab() {
                 <UserPlus size={14} /> Add friend
               </Button>
             ) : null}
-            {p.can_message && (
+            {featureOn('messages') && p.can_message && (
               <Button size="sm" variant="secondary" onClick={() => messages.openDirect(p.id).then((c) => nav(`/app/community/messages/${c}`)).catch((e) => setMsg({ text: e.message, tone: 'danger' }))}>
                 <MessageCircle size={14} /> Message
               </Button>
             )}
-            {p.relationship === 'friend' && (
+            {featureOn('gifting') && p.relationship === 'friend' && (
               <Button size="sm" variant="secondary" onClick={() => setGift(true)}>
                 <Gift size={14} /> Gift
               </Button>
@@ -121,7 +122,7 @@ export default function ProfileTab() {
         ) : (
           <>
             <div className="grid grid-cols-3 gap-3">
-              <Stat label="Level" value={p.level ?? '—'} tint="bg-card2" />
+              <Stat label="Hours studied" value={p.study_hours ?? '—'} tint="bg-card2" />
               <Stat label="Focus this week" value={p.week_minutes != null ? `${p.week_minutes} min` : '—'} tint="bg-mint" />
               <Stat label="Joined" value={p.member_since ? format(new Date(p.member_since), 'MMM yyyy') : '—'} tint="bg-card2" />
             </div>

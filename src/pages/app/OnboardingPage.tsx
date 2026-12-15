@@ -13,39 +13,32 @@
  * age group and timer preferences → completeOnboarding().
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { takeNext, peekNext, safeNext } from '@/lib/returnTo';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
 import { SiteLogoLink } from '@/components/site/SiteChrome';
 import { PointCoin } from '@/components/brand';
-import { AvatarEditor } from '@/features/avatar/AvatarEditor';
-import { COMPANIONS, Companion, DEFAULT_AVATAR, type AvatarConfig, type CompanionKind } from '@/assets/characters';
+import { randomAvatar } from '@/features/avatar/AvatarEditor';
+import { Avatar, COMPANIONS, Companion, type AvatarConfig, type CompanionKind } from '@/assets/characters';
 import { useGame } from '@/stores/game';
+import { useAuth } from '@/stores/auth';
 import { useSettings } from '@/stores/settings';
 import { NEIGHBORHOODS, PLOTS } from '@/game/town';
 import { HouseScene } from '@/engine/HouseScene';
 import { emptyHouse } from '@/engine/types';
 import { ownedBlocks } from '@/engine/land';
 import { ECONOMY } from '@/game/config';
+import { isPlus } from '@/game/plans';
 import { cn } from '@/lib/utils';
 import { cleanText } from '@/lib/sanitize';
 import { usePrefersReducedMotion } from '@/lib/hooks';
 import { type LandTheme } from '@/components/GardenBackdrop';
-import { ThemeThumb } from '@/components/ThemeThumb';
-import { NavIcon, type NavIconName } from '@/components/illustrations';
 import { WorldScene, type SkyPhase } from '@/world/WorldScene';
 import { LlamaArt, type LlamaMood } from '@/world/mascots';
 import { PeekingPanda } from '@/world/PeekingPanda';
+import { FirstMinute } from '@/features/onboarding/FirstMinute';
 import { OptionTile, PillInput, Sparkle, SparkBurst, StepRail, WorldBody, WorldButton, WorldTitle } from '@/world/WorldUI';
-
-const GOALS: Array<{ id: string; label: string; blurb: string; icon: NavIconName }> = [
-  { id: 'Study consistently', label: 'Study consistently', blurb: 'A little every day', icon: 'planner' },
-  { id: 'Complete assignments', label: 'Complete assignments', blurb: 'Tick things off', icon: 'achievements' },
-  { id: 'Read more', label: 'Read more', blurb: 'Cozy pages', icon: 'community' },
-  { id: 'Stay focused', label: 'Stay focused', blurb: 'Fewer distractions', icon: 'focus' },
-  { id: 'Build better habits', label: 'Build better habits', blurb: 'Grow gently', icon: 'stats' },
-  { id: 'Work on personal projects', label: 'Personal projects', blurb: 'Make something', icon: 'build' },
-];
 
 const THEMES: Array<{ id: LandTheme; name: string; blurb: string }> = [
   { id: 'meadow', name: 'Flower Meadow', blurb: 'Wildflowers everywhere' },
@@ -56,26 +49,40 @@ const THEMES: Array<{ id: LandTheme; name: string; blurb: string }> = [
 ];
 
 /** step → camera zone & sky. Steps 0–1 share the meadow, exactly like the designs. */
+// Short on purpose: a name, how you like to study, a look (one tap to skip), a buddy and the one
+// safety question, then your land. Everything has a sensible default and can be changed later.
 const STEPS = [
   { id: 'welcome', zone: 0, phase: 'day' },
   { id: 'name', zone: 0.05, phase: 'day' },
-  { id: 'companion', zone: 1, phase: 'day' },
-  { id: 'character', zone: 2, phase: 'day' },
-  { id: 'home', zone: 3, phase: 'day' },
-  { id: 'goals', zone: 4, phase: 'golden' },
-  { id: 'rhythm', zone: 5, phase: 'sunset' },
+  { id: 'rhythm', zone: 1, phase: 'day' },
+  { id: 'look', zone: 2, phase: 'day' },
+  { id: 'companion', zone: 3, phase: 'day' },
+  { id: 'age', zone: 5, phase: 'sunset' },
   { id: 'reveal', zone: 6, phase: 'night' },
 ] as const satisfies ReadonlyArray<{ id: string; zone: number; phase: SkyPhase }>;
-const RAIL = ['Your name', 'Study buddy', 'Your character', 'Your home', 'Your goals', 'Your rhythm'];
+const RAIL = ['Your name', 'Your rhythm', 'Your look', 'Study buddy', 'Your age'];
 
-const FREE_COMPANIONS = COMPANIONS.filter((c) => c.price === 0);
+/** Study goal → a daily target. Gentle numbers: the goal can be reached in one sitting or two. */
+const GOALS = [
+  { id: 'habit', name: 'Build a habit', body: 'A little most days', daily: 25 },
+  { id: 'keep-up', name: 'Keep up with classes', body: 'About an hour a day', daily: 60 },
+  { id: 'exams', name: 'Get ready for exams', body: 'An hour and a half', daily: 90 },
+] as const;
+const LENGTHS = [
+  { min: 15, rest: 3, name: 'Gentle' },
+  { min: 25, rest: 5, name: 'Classic' },
+  { min: 50, rest: 10, name: 'Deep' },
+] as const;
+
+const FREE_COMPANIONS = COMPANIONS.filter((c) => !isPlus('companion', c.kind));
 const EASE = [0.62, 0, 0.3, 1] as const;
 
 export default function OnboardingPage() {
   const onboarded = useGame((s) => s.profile.onboarded);
+  // only someone with an account can go on to checkout; guests start on their land
+  const signedIn = useAuth((s) => !!s.user);
   const complete = useGame((s) => s.completeOnboarding);
   const updateProfile = useGame((s) => s.updateProfile);
-  const setSettings = useSettings((s) => s.set);
   const settings = useSettings();
   const reduced = usePrefersReducedMotion(settings.reducedMotion);
   const nav = useNavigate();
@@ -88,12 +95,13 @@ export default function OnboardingPage() {
   const [nameShake, setNameShake] = useState(0);
 
   const [name, setName] = useState('');
-  const [goals, setGoals] = useState<string[]>([]);
-  const [avatar, setAvatar] = useState<AvatarConfig>(DEFAULT_AVATAR);
+  // everyone starts with a random free look; the wardrobe is one tap away later
+  const [avatar, setAvatar] = useState<AvatarConfig>(() => randomAvatar(false));
+  const [goal, setGoal] = useState<(typeof GOALS)[number]['id']>('habit');
+  const [length, setLength] = useState<number>(25);
   const [companion, setCompanion] = useState<CompanionKind>(FREE_COMPANIONS[0]?.kind ?? 'cat');
-  const [theme, setTheme] = useState<LandTheme>('meadow');
+  const theme: LandTheme = 'meadow';
   const [age, setAge] = useState<'teen' | 'adult' | 'child' | ''>('');
-  const [prefs, setPrefs] = useState({ focusMin: settings.focusMin, shortMin: settings.shortMin, dailyGoalMin: settings.dailyGoalMin });
 
   const cur = STEPS[step];
 
@@ -110,7 +118,7 @@ export default function OnboardingPage() {
     }
   };
 
-  if (onboarded && cur.id !== 'reveal') return <Navigate to="/app" replace />;
+  if (onboarded && cur.id !== 'reveal') return <BackToWhere />;
 
   const go = (d: number) => {
     const next = Math.max(0, Math.min(STEPS.length - 1, step + d));
@@ -130,12 +138,13 @@ export default function OnboardingPage() {
   };
 
   const finish = () => {
-    setSettings({ ...prefs });
     const themeIdx = THEMES.findIndex((t) => t.id === theme);
     const hood = NEIGHBORHOODS[Math.max(0, themeIdx) % NEIGHBORHOODS.length];
     const plot = PLOTS.find((p) => p.neighborhood === hood.id) ?? PLOTS[0];
-    complete({ displayName: cleanText(name, 30) || 'Friend', goals, avatar, companion, plotId: plot.id, ageGroup: age === 'adult' ? 'adult' : age === 'child' ? 'child' : 'teen' });
+    complete({ displayName: cleanText(name, 30) || 'Friend', goals: [goal], avatar, companion, plotId: plot.id, ageGroup: age === 'adult' ? 'adult' : age === 'child' ? 'child' : 'teen' });
     updateProfile({ landTheme: theme });
+    const pace = LENGTHS.find((l) => l.min === length)!;
+    useSettings.getState().set({ focusMin: pace.min, shortMin: pace.rest, dailyGoalMin: GOALS.find((g) => g.id === goal)!.daily });
     if (age === 'child') useSettings.getState().setPrivacy({ discoverable: false, friendRequests: 'nobody' });
     go(1);
   };
@@ -161,7 +170,7 @@ export default function OnboardingPage() {
           </div>
         )}
         {/* back + progress rail */}
-        {step >= 2 && step <= 6 && (
+        {step >= 2 && cur.id !== 'reveal' && (
           <button
             onClick={() => go(-1)}
             className="fixed left-4 top-4 z-20 grid h-12 w-12 place-items-center rounded-full border-[2.5px] border-[#1d2a24] bg-[#fff8ec] text-[#1d2a24] shadow-[3px_4px_0_#1d2a24] transition-transform hover:-translate-x-0.5 active:scale-95"
@@ -171,7 +180,7 @@ export default function OnboardingPage() {
           </button>
         )}
         <AnimatePresence>
-          {step >= 1 && step <= 6 && (
+          {step >= 1 && cur.id !== 'reveal' && (
             <motion.div
               className="fixed right-3 top-1/2 z-20 -translate-y-1/2 sm:right-5"
               initial={{ opacity: 0, x: 30 }}
@@ -231,6 +240,52 @@ export default function OnboardingPage() {
                 </>
               )}
 
+              {cur.id === 'rhythm' && (
+                <Step title="How do you like to study?" body="This sets your timer and a small daily goal.">
+                  <div className="flex w-full flex-col gap-5 rounded-sheet border-[2.5px] border-[#1d2a24] bg-[#fff8ec] p-5 shadow-[4px_6px_0_#1d2a24]">
+                    <fieldset>
+                      <legend className="mb-2 font-display text-lg font-semibold">I’d like to</legend>
+                      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Study goal">
+                        {GOALS.map((g) => (
+                          <OptionTile key={g.id} on={goal === g.id} onClick={() => (setGoal(g.id), react())} className="px-3 py-3">
+                            <span className="font-display text-base font-semibold leading-tight">{g.name}</span>
+                            <span className="text-sm">{g.body}</span>
+                          </OptionTile>
+                        ))}
+                      </div>
+                    </fieldset>
+                    <fieldset>
+                      <legend className="mb-2 font-display text-lg font-semibold">One session is</legend>
+                      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Session length">
+                        {LENGTHS.map((l) => (
+                          <Pill key={l.min} on={length === l.min} onClick={() => (setLength(l.min), react())}>
+                            {l.name} · {l.min} min
+                          </Pill>
+                        ))}
+                      </div>
+                    </fieldset>
+                  </div>
+                  <Next onClick={() => go(1)} />
+                </Step>
+              )}
+
+              {cur.id === 'look' && (
+                <Step title="This is you!" body="Shuffle until it feels right. The full wardrobe is waiting in your profile.">
+                  <motion.svg key={JSON.stringify(avatar)} viewBox="-32 -66 64 72" className="h-[min(36vh,18rem)] w-auto overflow-visible" initial={reduced ? false : { scale: 0.86, y: 14 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 18 }} role="img" aria-label="Your avatar">
+                    <ellipse cx={0} cy={1} rx={18} ry={4} fill="#2f4a3a" opacity={0.14} />
+                    <Avatar cfg={avatar} pose="wave" />
+                  </motion.svg>
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                    <button type="button" onClick={() => (setAvatar(randomAvatar(false)), react())} className="min-h-12 rounded-full border-[2.5px] border-[#1d2a24] bg-[#fff8ec] px-5 font-display text-lg font-bold text-[#1d2a24] shadow-[3px_4px_0_#1d2a24] transition-transform hover:-translate-y-0.5 active:translate-y-0.5">
+                      Shuffle
+                    </button>
+                    <WorldButton size="md" onClick={() => go(1)}>
+                      That’s me
+                    </WorldButton>
+                  </div>
+                </Step>
+              )}
+
               {cur.id === 'companion' && (
                 <Step title="Meet your study buddy!" body="They keep you company while you study, and they never mind if you take a day off.">
                   {/* The chosen buddy takes the stage — big, happy and reacting to being picked. */}
@@ -257,7 +312,7 @@ export default function OnboardingPage() {
                       <span className="ml-2 text-sm font-bold text-[#6b786f]">{FREE_COMPANIONS.find((c) => c.kind === companion)?.blurb}</span>
                     </p>
                   </div>
-                  <div className="mt-3 grid w-full grid-cols-4 gap-2 sm:gap-3" role="radiogroup" aria-label="Companion">
+                  <div className="mt-3 grid w-full max-w-md grid-cols-3 gap-2 sm:gap-3" role="radiogroup" aria-label="Companion">
                     {FREE_COMPANIONS.map((c) => {
                       const on = companion === c.kind;
                       return (
@@ -275,62 +330,11 @@ export default function OnboardingPage() {
                 </Step>
               )}
 
-              {cur.id === 'character' && (
-                <Step title="Make it you!" body="Dress up however feels most like you. Everything can change later.">
-                  <div className="w-full rounded-sheet border-[2.5px] border-[#1d2a24] bg-[#fff8ec] p-4 shadow-[4px_6px_0_#1d2a24] sm:p-5" onClickCapture={react}>
-                    <AvatarEditor value={avatar} onChange={setAvatar} />
-                  </div>
-                  <Next onClick={() => go(1)} />
-                </Step>
-              )}
-
-              {cur.id === 'home' && (
-                <Step title="Where should home be?" body="Every place has the same cozy building plot. Just pick the view you love.">
-                  <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Land surroundings">
-                    {THEMES.map((t) => (
-                      <OptionTile key={t.id} on={theme === t.id} onClick={() => (setTheme(t.id), react())} className="overflow-hidden p-0 text-left">
-                        <ThemeThumb theme={t.id} className="pointer-events-none h-24 w-full rounded-t-tile" />
-                        <span className="block w-full px-3 py-2 text-left">
-                          <span className="block font-display text-small font-semibold leading-tight">{t.name}</span>
-                          <span className="text-xs text-[#6b786f]">{t.blurb}</span>
-                        </span>
-                      </OptionTile>
-                    ))}
-                  </div>
-                  <Next onClick={() => go(1)} />
-                </Step>
-              )}
-
-              {cur.id === 'goals' && (
-                <Step title="What would you like to grow?" body="Pick as many as you like, or none at all.">
-                  <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3">
-                    {GOALS.map((g) => {
-                      const on = goals.includes(g.id);
-                      return (
-                        <OptionTile key={g.id} role="checkbox" on={on} onClick={() => (setGoals((gs) => (on ? gs.filter((x) => x !== g.id) : [...gs, g.id])), !on && react())} className="gap-1 px-3 py-4">
-                          <span className={cn('grid h-14 w-14 place-items-center rounded-2xl bg-accent-wash transition-transform duration-300', on && 'rotate-[-6deg] scale-110')}>
-                            <NavIcon name={g.icon} size={38} />
-                          </span>
-                          <span className="font-display text-[1rem] font-semibold leading-tight">{g.label}</span>
-                          <span className="text-xs text-[#6b786f]">{g.blurb}</span>
-                        </OptionTile>
-                      );
-                    })}
-                  </div>
-                  <Next onClick={() => go(1)} label={goals.length ? 'Next' : 'Skip for now'} />
-                </Step>
-              )}
-
-              {cur.id === 'rhythm' && (
-                <Step title="Your study rhythm" body="Short and steady is wonderful. Tweak it any time in Settings.">
+              {cur.id === 'age' && (
+                <Step title="One last thing" body="How old are you? We only use this to keep friends and study rooms safe.">
                   <div className="w-full rounded-sheet border-[2.5px] border-[#1d2a24] bg-[#fff8ec] p-5 shadow-[4px_6px_0_#1d2a24]">
-                    <Choice label="Focus sessions" options={[15, 20, 25, 30, 45, 50]} value={prefs.focusMin} onChange={(v) => (setPrefs({ ...prefs, focusMin: v }), react())} suffix="min" />
-                    <Choice label="Cozy breaks" options={[3, 5, 10, 15]} value={prefs.shortMin} onChange={(v) => (setPrefs({ ...prefs, shortMin: v }), react())} suffix="min" />
-                    <Choice label="Daily goal (optional)" options={[0, 30, 60, 90, 120]} value={prefs.dailyGoalMin} onChange={(v) => (setPrefs({ ...prefs, dailyGoalMin: v }), react())} suffix="min" zeroLabel="No goal" />
-                    <fieldset className="mt-4">
-                      <legend className="mb-1.5 font-display text-lg font-semibold">
-                        Your age group <span className="text-sm font-normal text-[#6b786f]">(only used to keep community spaces safe)</span>
-                      </legend>
+                    <fieldset>
+                      <legend className="mb-1.5 font-display text-lg font-semibold">Your age group</legend>
                       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Age group">
                         {(
                           [
@@ -346,6 +350,7 @@ export default function OnboardingPage() {
                       </div>
                     </fieldset>
                     {age === 'child' && <p className="mt-3 rounded-tile bg-[#fff3c4] p-3 text-sm">Welcome! You can build, study and use every personal feature. Community spaces and friend discovery stay switched off for under-13s.</p>}
+                    
                   </div>
                   <div className="relative mt-7">
                     <Sparkle className="-left-6 -top-4" delay={0.3} />
@@ -354,12 +359,12 @@ export default function OnboardingPage() {
                       Reveal my land
                     </WorldButton>
                   </div>
-                  {!age && <p className="mt-3 text-sm font-bold text-[#3f4a44]">Choose an age group to continue.</p>}
+                  {!age && <p className="mt-3 rounded-full bg-[#fff8ec] px-3 py-1 text-sm font-bold text-[#3f4a44] shadow-[0_0_0_2px_#1d2a24]">Choose an age group to continue.</p>}
                 </Step>
               )}
 
               {cur.id === 'reveal' && (
-                <Reveal name={welcomeName} avatar={avatar} companion={companion} reduced={reduced} ready={settled} night={phase === 'night'} onExplore={() => nav('/app')} />
+                <Reveal name={welcomeName} avatar={avatar} companion={companion} reduced={reduced} ready={settled} onExplore={() => nav((signedIn && takeNext()) || '/app')} />
               )}
             </motion.section>
           </AnimatePresence>
@@ -367,6 +372,15 @@ export default function OnboardingPage() {
       </div>
     </WorldScene>
   );
+}
+
+/** Already set up: on to wherever sign-in started from (an invite link, a plan), or home. */
+function BackToWhere() {
+  const from = (useLocation().state as { from?: unknown } | null)?.from;
+  // the page they were opening when we found out they hadn't loaded yet
+  const [to] = useState(() => peekNext() ?? safeNext(from) ?? '/app');
+  useEffect(() => void takeNext(), []);
+  return <Navigate to={to} replace />;
 }
 
 /* ───────── characters on stage ───────── */
@@ -382,8 +396,7 @@ function Mascots({ step, dir, settled, hero, llamaMood, cheer, reduced, reveal }
         style={{ aspectRatio: '240 / 304' }}
       >
         <div key={cheer} className={cn('relative h-full w-full', cheer > 0 && 'm-hop')}>
-          {/* in front of the scenery bush: its own bush, so the llama stands behind the leaves, not on top of them */}
-          <LlamaArt mood={cheer > 0 && settled ? 'happy' : llamaMood} bush className="sl-inked h-full w-full" />
+          <LlamaArt mood={cheer > 0 && settled ? 'happy' : llamaMood} className="sl-inked h-full w-full" />
           {cheer > 0 && <SparkBurst className="left-[62%] top-[14%]" />}
         </div>
       </motion.div>
@@ -413,14 +426,14 @@ function Mascots({ step, dir, settled, hero, llamaMood, cheer, reduced, reveal }
 }
 
 /* ───────── final reveal ───────── */
-function Reveal({ name, avatar, companion, reduced, ready, night, onExplore }: { name: string; avatar: AvatarConfig; companion: CompanionKind; reduced: boolean; ready: boolean; night: boolean; onExplore: () => void }) {
+function Reveal({ name, avatar, companion, reduced, ready, onExplore }: { name: string; avatar: AvatarConfig; companion: CompanionKind; reduced: boolean; ready: boolean; onExplore: () => void }) {
   const starter = emptyHouse(6);
   return (
     <div className="flex w-full flex-col items-center">
       <WorldTitle className="max-w-[18ch]">{`Welcome to your little world${name ? `, ${name}` : ''}!`}</WorldTitle>
-      <WorldBody className={cn('mt-3 transition-colors duration-[1600ms]', night && 'text-white/90')}>This patch of land is all yours. Every focus session helps it grow.</WorldBody>
+      <WorldBody className="mt-3">This patch of land is all yours. Every focus session helps it grow.</WorldBody>
       <motion.div
-        className="mx-auto -mt-2 h-[50vh] w-full max-w-3xl [mask-image:radial-gradient(closest-side,#000_78%,transparent)]"
+        className="mx-auto -mt-2 h-[38vh] w-full max-w-3xl [mask-image:radial-gradient(closest-side,#000_78%,transparent)]"
         initial={{ opacity: 0, scale: 0.9, y: 30 }}
         animate={ready ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.9, y: 30 }}
         transition={{ duration: reduced ? 0 : 1, ease: [0.2, 0.8, 0.3, 1], delay: reduced ? 0 : 0.4 }}
@@ -452,7 +465,7 @@ function Reveal({ name, avatar, companion, reduced, ready, night, onExplore }: {
           <Sparkle className="-left-4 -top-3" />
           <PointCoin size={28} /> {ECONOMY.starterPoints} Study Points welcome gift
         </span>
-        <WorldButton onClick={onExplore}>Explore my land</WorldButton>
+        <FirstMinute companion={companion} reduced={reduced} onDone={onExplore} />
       </motion.div>
     </div>
   );
@@ -496,17 +509,3 @@ function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   );
 }
 
-function Choice({ label, options, value, onChange, suffix, zeroLabel }: { label: string; options: number[]; value: number; onChange: (v: number) => void; suffix: string; zeroLabel?: string }) {
-  return (
-    <fieldset className="mb-3">
-      <legend className="mb-1.5 font-display text-lg font-semibold">{label}</legend>
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={label}>
-        {options.map((m) => (
-          <Pill key={m} on={value === m} onClick={() => onChange(m)}>
-            {m === 0 && zeroLabel ? zeroLabel : `${m} ${suffix}`}
-          </Pill>
-        ))}
-      </div>
-    </fieldset>
-  );
-}

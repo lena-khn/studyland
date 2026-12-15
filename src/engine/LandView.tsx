@@ -4,6 +4,7 @@
  * details (tufts, clover, flowers, pebbles), and — in Build Mode — the
  * construction grid and purchasable neighbouring blocks.
  */
+import { unlockHours } from '@/game/config';
 import { memo, useId, useMemo } from 'react';
 import { BLOCK, blockKey, landBounds, ownedBlocks, parseBlockKey, type BlockKey } from './land';
 import { HALF_H, HALF_W, iso } from './iso';
@@ -434,6 +435,7 @@ export const BuildGrid = memo(function BuildGrid({ house }: { house: Pick<HouseL
 export interface ExpansionOverlay {
   candidates: BlockKey[];
   locked: BlockKey[];
+  /** unlock step of the next land tier (shown as hours studied) */
   lockedLevel?: number;
   selected: BlockKey[];
   nextPrice: number;
@@ -502,7 +504,7 @@ export function ExpansionLayer({ o, z = -RIM + 0.5 }: { o: ExpansionOverlay; z?:
           <g key={`ll${k}`} transform={`translate(${sx} ${sy - 2})`} opacity={0.85}>
             <rect x={-17} y={-8} width={34} height={16} rx={8} fill="#ffffff" fillOpacity={0.75} />
             <text x={0} y={3.5} textAnchor="middle" fontSize={9} fontWeight={800} fill="#6b786f" fontFamily="Figtree Variable, sans-serif">
-              {o.lockedLevel ? `Lv ${o.lockedLevel}` : 'Locked'}
+              {o.lockedLevel ? `${unlockHours(o.lockedLevel)} h` : 'Locked'}
             </text>
           </g>
         );

@@ -1,23 +1,26 @@
 import { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { addDays, format, startOfDay, startOfMonth, startOfWeek, subDays } from 'date-fns';
-import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Download } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Download, Hourglass } from 'lucide-react';
 import { useTimer } from '@/stores/timer';
+import { isCountedSession } from '@/game/economy';
+import { formatStudyTime } from '@/game/config';
 import { usePlan } from '@/stores/plan';
 import { useGame } from '@/stores/game';
 import { Button, Card, EmptyState, PageHeader, SectionTitle, Tabs } from '@/components/ui';
 import { NavIcon } from '@/components/illustrations';
 import { useSettings } from '@/stores/settings';
 import { GrowingPlant, SproutRow } from '@/features/stats/GrowingPlant';
-import { PointCoin, XpLeaf } from '@/components/brand';
+import { PointCoin } from '@/components/brand';
 import { cn, dayKey, downloadBlob, formatMinutes, weekKey } from '@/lib/utils';
 import { HouseScene, type SceneHandle } from '@/engine/HouseScene';
 import { renderCard } from '@/lib/exportImage';
 import { getItem } from '@/engine/catalog';
 import { InsightsTab } from '@/features/stats/Insights';
+import { SubjectBreakdown } from '@/features/stats/SubjectBreakdown';
 import { PlusLockInline, PlusStar } from '@/features/plus/PlusMark';
-import { useHasPlus } from '@/stores/plus';
+import { openLimit, useHasPlus } from '@/stores/plus';
 
 type Range = 7 | 30 | 90;
 
@@ -43,7 +46,7 @@ export default function StatsPage() {
         art={<NavIcon name="stats" size={40} />}
         title="Progress"
         subtitle="Private to you. Rest days are welcome."
-        actions={<Tabs label="Progress section" value={tab} onChange={setTab} tabs={[{ id: 'focus', label: 'Focus & tasks' }, { id: 'insights', label: <span className="inline-flex items-center gap-1">Insights {hasPlus ? <PlusStar size={13} /> : <PlusLockInline />}</span> }, { id: 'points', label: 'Points history' }]} className="bg-card shadow-soft" />}
+        actions={<Tabs label="Progress section" value={tab} onChange={setTab} tabs={[{ id: 'focus', label: 'Focus & tasks' }, { id: 'insights', label: <span className="inline-flex items-center gap-1">Focus report {hasPlus && <PlusStar size={13} />}</span> }, { id: 'points', label: 'Points history' }]} className="bg-card shadow-soft" />}
       />
       {tab === 'focus' ? <FocusStats /> : tab === 'insights' ? <InsightsTab /> : <PointsHistory />}
     </div>
@@ -53,8 +56,10 @@ export default function StatsPage() {
 function FocusStats() {
   const history = useTimer((s) => s.history);
   const tasks = usePlan((s) => s.tasks);
-  const subjects = usePlan((s) => s.subjects);
   const [range, setRange] = useState<Range>(7);
+  const hasPlus = useHasPlus();
+  const more = () => openLimit('progress-history', { title: 'Your full history' });
+  const locked = (label: string) => (hasPlus ? label : <span className="inline-flex items-center gap-1">{label} <PlusLockInline /></span>);
   const goal = useSettings((s) => s.dailyGoalMin);
   const focus = useMemo(() => history.filter((h) => h.kind === 'focus'), [history]);
   const breaks = useMemo(() => history.filter((h) => h.kind === 'break'), [history]);
@@ -68,15 +73,16 @@ function FocusStats() {
     all: focus.reduce((a, h) => a + h.durationMs / 60000, 0),
   };
 
+  const days = hasPlus ? range : 7; // a lapsed member's range falls back too
   const daily = useMemo(() => {
     const map = new Map<string, number>();
     focus.forEach((h) => map.set(dayKey(h.endedAt), (map.get(dayKey(h.endedAt)) ?? 0) + h.durationMs / 60000));
-    return Array.from({ length: range }).map((_, i) => {
-      const d = subDays(now, range - 1 - i);
+    return Array.from({ length: days }).map((_, i) => {
+      const d = subDays(now, days - 1 - i);
       return { day: format(d, range > 30 ? 'MMM d' : 'EEE d'), minutes: Math.round(map.get(dayKey(d)) ?? 0) };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focus, range]);
+  }, [focus, days]);
 
   const weekly = useMemo(() => {
     const map = new Map<string, number>();
@@ -88,16 +94,6 @@ function FocusStats() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus]);
 
-  const bySubject = useMemo(() => {
-    const from = subDays(now, range).getTime();
-    const map = new Map<string, number>();
-    focus.filter((h) => h.endedAt >= from).forEach((h) => map.set(h.subjectId ?? 'none', (map.get(h.subjectId ?? 'none') ?? 0) + h.durationMs / 60000));
-    return Array.from(map.entries()).map(([id, m]) => {
-      const s = subjects.find((x) => x.id === id);
-      return { name: s?.name ?? 'No subject', value: Math.round(m), color: s?.color ?? '#e7ddd2' };
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focus, subjects, range]);
 
   const lastWeek = useMemo(() => {
     const map = new Map<string, number>();
@@ -145,7 +141,7 @@ function FocusStats() {
             {([
               ['This week', formatMinutes(totals.week)],
               ['All time', formatMinutes(totals.all)],
-              ['Sessions', String(focus.length)],
+              ['Sessions', String(focus.filter(isCountedSession).length)],
             ] as const).map(([k, v], i) => (
               <div key={k} className={cn(i > 0 && 'border-l border-line pl-6')}>
                 <dt className="text-label font-bold text-muted">{k}</dt>
@@ -163,7 +159,7 @@ function FocusStats() {
         </p>
       </section>
       <Card>
-        <SectionTitle action={<Tabs label="Date range" value={String(range) as '7' | '30' | '90'} onChange={(v) => setRange(Number(v) as Range)} tabs={[{ id: '7', label: '7 days' }, { id: '30', label: '30 days' }, { id: '90', label: '90 days' }]} />}>Daily focus (minutes)</SectionTitle>
+        <SectionTitle action={<Tabs label="Date range" value={(hasPlus ? String(range) : '7') as '7' | '30' | '90'} onChange={(v) => (hasPlus || v === '7' ? setRange(Number(v) as Range) : more())} tabs={[{ id: '7', label: '7 days' }, { id: '30', label: locked('30 days') }, { id: '90', label: locked('90 days') }]} />}>Daily focus (minutes)</SectionTitle>
         <div className="h-64 rounded-card bg-bg2/60 p-2 pt-4">
           <ResponsiveContainer>
             <BarChart data={daily} barCategoryGap={range > 30 ? '15%' : '28%'}>
@@ -176,8 +172,8 @@ function FocusStats() {
           </ResponsiveContainer>
         </div>
       </Card>
-      <div className="grid gap-5 md:grid-cols-2">
-        <Card>
+      <div className={cn('grid gap-5', hasPlus && 'md:grid-cols-2')}>
+        {hasPlus && <Card>
           <SectionTitle>Weekly trend (hours)</SectionTitle>
           <div className="h-56 rounded-card bg-bg2/60 p-2 pt-4">
             <ResponsiveContainer>
@@ -190,39 +186,22 @@ function FocusStats() {
               </LineChart>
             </ResponsiveContainer>
           </div>
-        </Card>
-        <Card>
-          <SectionTitle>Subjects (last {range} days)</SectionTitle>
-          {bySubject.length === 0 ? (
-            <p className="rounded-card bg-bg2 p-4 text-sm text-muted">No focus sessions in this range — a restful stretch.</p>
-          ) : (
-            <div className="flex items-center gap-4">
-              <div className="h-48 w-48 shrink-0">
-                <ResponsiveContainer>
-                  <PieChart>
-                    <Pie data={bySubject} dataKey="value" nameKey="name" innerRadius={48} outerRadius={80} paddingAngle={4} cornerRadius={8}>
-                      {bySubject.map((s) => (
-                        <Cell key={s.name} fill={s.color} stroke="var(--sl-card)" strokeWidth={3} />
-                      ))}
-                    </Pie>
-                    <Tooltip contentStyle={tooltipStyle} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <ul className="flex min-w-0 flex-col gap-1.5 text-sm">
-                {bySubject.map((s) => (
-                  <li key={s.name} className="flex items-center gap-2 rounded-xl bg-bg2 px-2.5 py-1">
-                    <span className="h-3 w-3 shrink-0 rounded-full ring-2 ring-white" style={{ background: s.color }} />
-                    <span className="font-bold">{s.name}</span>
-                    <span className="text-muted">{formatMinutes(s.value)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </Card>
+        </Card>}
+        <SubjectBreakdown />
       </div>
-      <Card>
+      {!hasPlus && (
+        <Card className="flex flex-wrap items-center gap-4">
+          <PlusStar size={26} title={null} />
+          <div className="min-w-[14rem] flex-1">
+            <p className="font-display text-lg font-bold">Your whole history, charted</p>
+            <p className="text-sm text-muted">Free shows the last 7 days and your all-time totals. Plus adds 30 and 90 day charts, the weekly trend and your study calendar. Every session is kept either way, and you can export them all in Settings.</p>
+          </div>
+          <Button variant="secondary" onClick={more}>
+            See what’s in Plus
+          </Button>
+        </Card>
+      )}
+      {hasPlus && <Card>
         <SectionTitle>Study calendar</SectionTitle>
         <div className="sl-scroll flex gap-1.5 overflow-x-auto rounded-card bg-bg2/60 p-3" role="grid" aria-label="Focus minutes per day, last 16 weeks">
           {heat.map((week, i) => (
@@ -248,7 +227,7 @@ function FocusStats() {
           <span>Lots</span>
           <span className="ml-1">· Every bit counts, and empty days are rest days.</span>
         </div>
-      </Card>
+      </Card>}
       <Wrapped />
       <Card>
         <SectionTitle>Break history</SectionTitle>
@@ -343,10 +322,10 @@ function PointsHistory() {
           </div>
         </Card>
         <Card className="flex items-center gap-4 p-5 transition-transform duration-200 hover:-translate-y-1">
-          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-tile bg-mint"><XpLeaf size={40} className="anim-sway" /></span>
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-tile bg-mint"><Hourglass size={34} strokeWidth={2.2} /></span>
           <div>
-            <p className="text-sm font-bold text-muted">Experience (permanent)</p>
-            <p className="font-display text-[1.8rem] font-semibold leading-tight">{wallet.xp}</p>
+            <p className="text-sm font-bold text-muted">Hours studied (unlocks new pieces)</p>
+            <p className="font-display text-[1.8rem] font-semibold leading-tight">{formatStudyTime(wallet.studyMin)}</p>
           </div>
         </Card>
       </div>
@@ -360,7 +339,7 @@ function PointsHistory() {
               <li key={t.id} className="flex items-center justify-between gap-3 rounded-2xl px-3 py-2 text-sm font-semibold transition-colors odd:bg-bg2/70 hover:bg-mint/50">
                 <span className="min-w-0 flex-1 truncate">{t.label.replace(/^Construction materials$/, 'Construction materials') || getItem(t.key)?.name}</span>
                 <span className="shrink-0 text-xs text-muted">{format(t.at, 'MMM d, HH:mm')}</span>
-                {t.xp > 0 && <span className="shrink-0 font-bold text-leaf">+{t.xp} XP</span>}
+                {!!t.studyMin && <span className="shrink-0 font-bold text-leaf">+{t.studyMin} min</span>}
                 <span className={`w-16 shrink-0 text-right font-extrabold ${t.points < 0 ? 'text-muted' : 'text-ink'}`}>
                   {t.points > 0 ? '+' : ''}
                   {t.points}

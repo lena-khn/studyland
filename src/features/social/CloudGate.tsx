@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { rememberNext } from '@/lib/returnTo';
 import { cloudEnabled } from '@/services/supabase';
 import { useAuth } from '@/stores/auth';
 import { useOnline } from '@/lib/hooks';
@@ -65,6 +66,10 @@ function Badge({ children }: { children: ReactNode }) {
 export function CloudGate({ children, feature, compact }: { children: ReactNode; feature: string; compact?: boolean }) {
   const user = useAuth((s) => s.user);
   const online = useOnline();
+  const loc = useLocation();
+  // come back here after signing in (an invite link would otherwise be lost)
+  const next = loc.pathname + loc.search;
+  const keep = { state: { next }, onClick: () => rememberNext(next) };
   if (!cloudEnabled)
     return compact ? (
       <p className="text-sm text-muted">{feature} needs StudyLand Cloud, which isn’t set up on this site yet.</p>
@@ -94,7 +99,7 @@ export function CloudGate({ children, feature, compact }: { children: ReactNode;
   if (!user)
     return compact ? (
       <p className="text-sm text-muted">
-        <Link to="/login" className="font-bold text-leaf underline">
+        <Link to="/login" {...keep} className="font-bold text-leaf underline">
           Sign in
         </Link>{' '}
         to see {feature.toLowerCase()}.
@@ -107,13 +112,13 @@ export function CloudGate({ children, feature, compact }: { children: ReactNode;
           </Badge>
         }
         title={`Sign in for ${feature.toLowerCase()}`}
-        body="Create a free account to study with friends and join the town. Your guest progress can come with you."
+        body="Create a free account to study with friends in shared rooms. Your guest progress can come with you."
         action={
           <div className="flex flex-wrap justify-center gap-2">
-            <Link to="/signup">
+            <Link to="/signup" {...keep}>
               <Button>Create account</Button>
             </Link>
-            <Link to="/login">
+            <Link to="/login" {...keep}>
               <Button variant="secondary">Sign in</Button>
             </Link>
           </div>

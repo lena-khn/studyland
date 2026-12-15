@@ -19,7 +19,7 @@ export const CHAPTERS = [
   ['build', 'Build your home'],
   ['yours', 'Make it yours'],
   ['cafe', 'Study together'],
-  ['town', 'A living town'],
+  ['town', 'With your friends'],
   ['finale', 'Enter StudyLand'],
 ] as const;
 
@@ -29,6 +29,7 @@ export function LandingNav({ start }: { start: string }) {
   const [active, setActive] = useState('top');
   const [face, setFace] = useState<Face>('look');
   const [hover, setHover] = useState(false);
+  const [away, setAway] = useState(false);
   // the active chapter's name is announced on arrival, then tucks away so it
   // never sits on top of the illustration
   const [announce, setAnnounce] = useState(false);
@@ -40,7 +41,14 @@ export function LandingNav({ start }: { start: string }) {
   }, [active]);
 
   useEffect(() => {
+    let last = window.scrollY;
     const onScroll = () => {
+      // the header steps aside while you read down the page and comes back the moment you scroll up
+      const y = window.scrollY;
+      if (Math.abs(y - last) > 6) {
+        setAway(y > last && y > window.innerHeight * 0.6);
+        last = y;
+      }
       const mid = window.innerHeight * 0.5;
       let cur = 'top';
       for (const [id] of CHAPTERS) {
@@ -65,7 +73,7 @@ export function LandingNav({ start }: { start: string }) {
 
   return (
     <>
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-4 pt-4 md:px-7 md:pt-5">
+      <header className={cn('pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-4 pt-4 transition-transform duration-300 focus-within:translate-y-0 md:px-7 md:pt-5', away && '-translate-y-[120%]')}>
         <Link
           to="/"
           aria-label="StudyLand home"
@@ -77,11 +85,11 @@ export function LandingNav({ start }: { start: string }) {
           <span className="hidden font-display text-xl font-semibold tracking-tight text-[#1d2a24] [text-shadow:0_0_10px_#fff8ec,0_0_4px_#fff8ec] sm:inline">studyland</span>
         </Link>
         <nav className="pointer-events-auto flex items-center gap-1 md:gap-2" aria-label="Site">
-          <a href="#land" className={cn(link, 'hidden sm:inline-block')}>
-            chapters
+          <a href="#demo" className={cn(link, 'hidden sm:inline-block')}>
+            how it works
           </a>
-          <a href="#try-focus" className={cn(link, 'hidden md:inline-block')}>
-            try a timer
+          <a href="#companions" className={cn(link, 'hidden md:inline-block')}>
+            companions
           </a>
           <a href="#pricing" className={cn(link, 'hidden sm:inline-block')}>
             pricing

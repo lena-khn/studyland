@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useGame } from '@/stores/game';
 import { useTimer } from '@/stores/timer';
 import { isBreak } from '@/game/timer';
@@ -34,5 +35,13 @@ export function useCharacters(clock: 'town' | 'local' = 'town') {
     pose = 'sleep';
     mood = 'sleep';
   }
-  return { avatar: { cfg: avatar, pose }, companion: { kind: companion.kind, mood, accessory: companion.accessory, coat: companion.coat } };
+  // stable between renders, so the scene only re-places a companion when something really changed
+  return useMemo(
+    () => ({
+      avatar: { cfg: avatar, pose },
+      companion: { kind: companion.kind, mood, accessory: companion.accessory, coat: companion.coat },
+      pals: (companion.pals ?? []).map((p) => ({ kind: p.kind, mood, accessory: p.accessory, coat: p.coat })),
+    }),
+    [avatar, pose, companion, mood],
+  );
 }

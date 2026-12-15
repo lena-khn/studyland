@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { CheckCircle2, ChevronDown, Circle, CloudRain, Eye, EyeOff, Home, LocateFixed, Maximize2, Minimize2, Minus, MoreHorizontal, PanelTop, Plus, Share2, Sun, X } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Circle, CloudSun, Eye, EyeOff, Home, LocateFixed, Maximize2, Minimize2, Minus, MoreHorizontal, PanelTop, Plus, Share2, X } from 'lucide-react';
 import { useGame } from '@/stores/game';
 import { useSettings } from '@/stores/settings';
 import { HouseScene, type SceneHandle, type ViewMode, type WallMode } from '@/engine/HouseScene';
@@ -14,8 +14,9 @@ import { TodayTasks } from '@/features/tasks/TodayTasks';
 import { GoalsCard } from '@/features/tasks/GoalsCard';
 import { SoundMixer } from '@/features/sound/SoundMixer';
 import { FriendsStudying } from '@/features/social/FriendsStudying';
-import { Rain } from '@/features/land/LandWorld';
-import type { LandWeather } from '@/features/land/LandSky';
+import { SkyLayer } from '@/features/sky/SkyLayer';
+import { SkyPicker } from '@/features/sky/SkyPicker';
+import { skyById, useSky } from '@/features/sky/sky';
 import { WorldNav, WorldStatus } from '@/components/layout/AppLayout';
 import { Button, ProgressBar } from '@/components/ui';
 import { NavIcon, type NavIconName } from '@/components/illustrations';
@@ -26,19 +27,20 @@ import { usePrefersReducedMotion } from '@/lib/hooks';
 import { useDayPhase } from '@/world/daynight';
 import { houseStats } from '@/engine/layout';
 import { useTimer } from '@/stores/timer';
+import { isCountedSession } from '@/game/economy';
 import { PointCoin } from '@/components/brand';
 
 export function useTutorial() {
   const house = useGame((s) => s.house);
   const step = useGame((s) => s.profile.tutorialStep);
-  const sessions = useTimer((s) => s.history.filter((h) => h.kind === 'focus').length);
+  const sessions = useTimer((s) => s.history.filter(isCountedSession).length);
   const steps = useMemo(() => {
     const walls = Object.values(house.walls).filter((w) => w.m !== 'wall-fence').length;
     const openings = Object.values(house.walls).filter((w) => w.open).length;
     const furniture = house.objects.length;
     return [
       { title: 'Complete a focus session', body: 'Study for 10+ minutes to earn Study Points.', done: sessions > 0, to: '/app/focus', cta: 'Start focusing' },
-      { title: 'Lay your first floor', body: 'Open Build mode, pick a floor and drag across your land.', done: Object.keys(house.floors).length > 0, to: '/app/build', cta: 'Open Build mode' },
+      { title: 'Lay your first floor', body: 'Open Build: your first room is ready to place, one step at a time.', done: Object.keys(house.floors).length > 0, to: '/app/build', cta: 'Open Build mode' },
       { title: 'Raise some walls', body: 'Use the Walls tool and drag along the edges of your floor.', done: walls >= 3, to: '/app/build', cta: 'Build walls' },
       { title: 'Add a door or window', body: 'Openings go into existing walls.', done: openings > 0, to: '/app/build', cta: 'Add openings' },
       { title: 'Place your first furniture', body: 'A desk is a great start — your avatar will study at it!', done: furniture > 0, to: '/app/build', cta: 'Decorate' },
@@ -82,7 +84,8 @@ export default function HomePage() {
   const [hud, setHud] = useState(true);
   const [view, setView] = useState<ViewMode>('interior');
   const [wallMode, setWallMode] = useState<WallMode>('cutaway');
-  const [weather, setWeather] = useState<LandWeather>('clear');
+  const sky = skyById(useSky((s) => s.current));
+  const [skies, setSkies] = useState(false);
   const [full, setFull] = useState(false);
   const maxLevel = useMemo(() => Object.keys(house.floors).reduce((m, k) => Math.max(m, parseTileKey(k).L), 0), [house.floors]);
   const [level, setLevel] = useState(2);
@@ -92,7 +95,7 @@ export default function HomePage() {
   const stats = houseStats(house);
   const empty = Object.keys(house.floors).length === 0;
   const roofless = useMemo(() => unroofedTiles(house).length > 0, [house]);
-  const goal = nextGoal(house, owned, wallet.points, wallet.xp);
+  const goal = nextGoal(house, owned, wallet.points, wallet.studyMin);
   const area = landArea(house);
 
   // H hides / shows the interface (never while typing)
@@ -116,7 +119,9 @@ export default function HomePage() {
   }, []);
 
   // the town's own colour grade, so the lot is lit exactly like the Town map at this hour
-  const grade = weather === 'rain' && phase !== 'night' ? 'sl-rain-grade' : `tw-grade tw-${phase}`;
+  // a chosen sky sits on top of it; shooting stars bring their own dusk, which the real night already has
+  const skyGrade = sky && !(sky.id === 'stars' && phase === 'night') ? sky.grade : undefined;
+  const grade = `tw-grade tw-${phase}`;
   const [more, setMore] = useState(false);
   const hasWalls = Object.keys(house.walls).length > 0;
 
@@ -124,6 +129,7 @@ export default function HomePage() {
 
   return (
     <div className="fixed inset-0 z-10 overflow-hidden bg-[#8fc873]">
+      <div className="absolute inset-0 transition-[filter] duration-[1600ms]" style={{ filter: skyGrade }}>
       <HouseScene
         ref={scene}
         house={house}
@@ -132,6 +138,7 @@ export default function HomePage() {
         wallMode={wallMode}
         avatar={chars.avatar}
         companion={chars.companion}
+        pals={chars.pals}
         reducedMotion={still}
         freshLand={freshLand}
         fit="land"
@@ -140,9 +147,10 @@ export default function HomePage() {
         className={cn('absolute inset-0 h-full w-full', grade)}
         ariaLabel="Your lot in StudyLand town"
       />
+      </div>
       {/* air: a whisper of haze toward the top of the screen, a soft vignette at the edges */}
       <div aria-hidden className="sl-lot-air pointer-events-none absolute inset-0" />
-      {weather === 'rain' && !still && <Rain />}
+      {sky && <SkyLayer sky={sky} still={still} />}
 
       <h1 className="sr-only">My Land</h1>
 
@@ -152,7 +160,12 @@ export default function HomePage() {
             {/* top-left: places + this land */}
             <div className="absolute left-3 top-3 flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-2 md:left-4 md:top-4">
               <WorldNav wallet={false} />
-              {showTut && <NextStep tut={tut} points={wallet.points} onDismiss={() => updateProfile({ tutorialStep: -1 })} />}
+              {showTut && (
+                // phones: the third row, under the status bar it used to slide beneath
+                <div className="max-w-full max-sm:mt-[3.4rem]">
+                  <NextStep tut={tut} points={wallet.points} onDismiss={() => updateProfile({ tutorialStep: -1 })} />
+                </div>
+              )}
             </div>
 
             {/* top-right: status */}
@@ -194,7 +207,7 @@ export default function HomePage() {
                       onClick={() => setMore(false)}
                       onKeyDown={(e) => e.key === 'Escape' && setMore(false)}
                     >
-                      <MenuItem icon={weather === 'rain' ? <Sun size={16} /> : <CloudRain size={16} />} label={weather === 'rain' ? 'Clear skies' : 'Let it rain'} onClick={() => setWeather((w) => (w === 'clear' ? 'rain' : 'clear'))} />
+                      <MenuItem icon={<CloudSun size={16} />} label="Skies & seasons" onClick={() => setSkies(true)} />
                       <MenuItem icon={full ? <Minimize2 size={16} /> : <Maximize2 size={16} />} label={full ? 'Exit fullscreen' : 'Fullscreen'} onClick={toggleFull} />
                       <MenuItem icon={<Share2 size={16} />} label="Share my land" onClick={() => setShare(true)} />
                       <MenuItem icon={<EyeOff size={16} />} label="Hide interface" hint="H" onClick={() => setHud(false)} />
@@ -328,6 +341,7 @@ export default function HomePage() {
           </motion.aside>
         )}
       </AnimatePresence>
+      <SkyPicker open={skies} onClose={() => setSkies(false)} />
       <ShareDialog open={share} onClose={() => setShare(false)} />
     </div>
   );

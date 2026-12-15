@@ -564,12 +564,13 @@ svg.sl-inked-fine { --sl-ink-w: 1.5px; }
  * A moonlit colour grade for isometric scenes, with windows and lamps that
  * genuinely light up (picked out by their glass/bulb colours).
  */
-.sl-night-grade { filter: brightness(.68) saturate(.82) hue-rotate(-14deg) contrast(1.04); transition: filter 1.6s ease; }
+/* moonlight, not mud: night leans blue-green and stays light enough to read the lawn */
+.sl-night-grade { filter: brightness(.76) saturate(.78) hue-rotate(16deg) contrast(1.02); transition: filter 1.6s ease; }
 .sl-sunset-grade { filter: sepia(.18) saturate(1.12) hue-rotate(-8deg) brightness(.98); transition: filter 1.6s ease; }
 .sl-morning-grade { filter: sepia(.08) saturate(1.05) brightness(1.03); transition: filter 1.6s ease; }
 /* Town: the grade applies to the scenery only; lighting.tsx draws the light sources on top. */
 .tw-grade { transition: filter 1.6s ease; }
-.tw-night { filter: brightness(.56) saturate(.78) hue-rotate(-18deg) contrast(1.06); }
+.tw-night { filter: brightness(.7) saturate(.74) hue-rotate(18deg) contrast(1.03); }
 .tw-sunset { filter: sepia(.24) saturate(.98) hue-rotate(-10deg) brightness(.95); }
 .tw-morning { filter: sepia(.07) saturate(.86) brightness(1.03); }
 /* The illustrated world behind content pages: same art, calmer colour so panels stay in front. */

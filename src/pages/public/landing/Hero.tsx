@@ -96,15 +96,35 @@ export function Hero({ start, ready }: { start: string; ready: boolean }) {
   const portrait = w / h < 0.9;
   // room for the promise beside the window (near-square screens have none: it goes above the buttons)
   const sideW = dome.x - dome.r - Math.max(24, w * 0.035) - 28;
-  const sideSub = !portrait && sideW >= 200;
-  const fs = portrait ? Math.min(w * 0.135, dome.r * 0.3) : dome.r * 0.205;
-  const titleTop = portrait ? dome.y - dome.r * 0.7 : dome.y - dome.r * 0.8;
+  const sideSub = !portrait && sideW >= 150;
+  // too narrow for the side: print it on the paper above the dome when the nav leaves room,
+  // so it never lands on the cast (last resort: above the buttons)
+  const topSub = !portrait && !sideSub && dome.y - dome.r >= 150;
+  const fs = portrait ? Math.min(w * 0.118, dome.r * 0.24) : dome.r * 0.168;
+  const titleTop = portrait ? dome.y - dome.r * 0.76 : dome.y - dome.r * 0.86;
   // phones: lift and enlarge the world so the cast fills the window under the
-  // title instead of huddling at the bottom of a tall sky
-  const FIT_S = portrait ? 1.16 : 1;
-  const FIT_Y = portrait ? -h * 0.15 : 0;
-  const fit = portrait ? { transform: `translateY(${FIT_Y.toFixed(1)}px) scale(${FIT_S})`, transformOrigin: '50% 100%' } : undefined;
-  const foreFit = portrait ? { transform: `translateY(${(-h * 0.035).toFixed(1)}px) scale(1.65)`, transformOrigin: '50% 100%' } : undefined;
+  // title instead of huddling at the bottom of a tall sky. Tablets in portrait already show the
+  // world large (the stage only narrows to 620 units), so the lift eases off toward 3:4 or it
+  // pushes the panda up over the title.
+  const lift = portrait ? 1 - Math.min(1, Math.max(0, (w / h - 0.5) / 0.25)) : 0;
+  const FIT_S = 1 + 0.16 * lift;
+  const FIT_Y = -h * 0.15 * lift;
+  // ultra-wide screens: the stage slices by width there (it stops widening at 1600 units), which
+  // blew the cast up past the title. Shrink the hero's world back to height-based scale; the art
+  // runs from x = -400 to 2000, so the wider view still has scenery at the edges.
+  const wideS = portrait ? 1 : Math.min(1, h / box.h / (w / box.w));
+  const wide = wideS < 0.999 ? { transform: `scale(${wideS.toFixed(4)})`, transformOrigin: '50% 100%' } : undefined;
+  const fit = portrait ? { transform: `translateY(${FIT_Y.toFixed(1)}px) scale(${FIT_S})`, transformOrigin: '50% 100%' } : wide;
+  // the buttons ride the foreground clouds: placed and sized in stage units, so they land on the
+  // same spot of the art (below the book stack, between the friends) on every screen size
+  const k = h / box.h;
+  const ctaS = portrait ? 1 : Math.min(1.1, Math.max(0.78, k / 0.9));
+  const cta = {
+    bottom: portrait ? 'max(1.4rem, 3.6svh)' : Math.max(16, Math.round(30 * k)),
+    transform: ctaS === 1 ? undefined : `scale(${ctaS.toFixed(3)})`,
+    transformOrigin: '50% 100%',
+  };
+  const foreFit = portrait ? { transform: `translateY(${(-h * 0.035 * lift).toFixed(1)}px) scale(${(1.2 + 0.45 * lift).toFixed(3)})`, transformOrigin: '50% 100%' } : wide;
 
   useLayoutEffect(() => {
     const el = root.current!;
@@ -280,12 +300,13 @@ export function Hero({ start, ready }: { start: string; ready: boolean }) {
           <div data-out="title" className="absolute inset-0">
             <div data-fx="layer" data-depth={1} className="pointer-events-none absolute inset-x-0 px-4 text-center" style={{ top: titleTop }}>
               <h1 data-title className="lw-title lw-hero-title mx-auto font-display font-semibold" style={{ fontSize: fs }}>
-                <span className="block">Study. Build.</span>
-                <span className="lw-title-gold block">Belong.</span>
+                <span className="block">Build your{' '}</span>
+                <span className="block">dream world{' '}</span>
+                <span className="lw-title-gold block">by studying.</span>
               </h1>
               {portrait && (
-                <p data-sub className="lw-halo mx-auto mt-3 max-w-[17rem] font-display text-[1.05rem] font-semibold leading-snug text-[#1d2a24]">
-                  Turn your study time into a little world of your own.
+                <p data-sub className="lw-halo mx-auto mt-5 max-w-[15rem] font-display sm:mt-3 sm:max-w-none text-[1.05rem] font-semibold leading-snug text-[#1d2a24]">
+                  Every minute you focus earns something for your home.
                 </p>
               )}
             </div>
@@ -403,42 +424,63 @@ export function Hero({ start, ready }: { start: string; ready: boolean }) {
           data-seal
           className="pointer-events-auto absolute"
           style={{
-            width: portrait ? 76 : Math.round(Math.max(96, dome.r * 0.3)),
-            height: portrait ? 76 : Math.round(Math.max(96, dome.r * 0.3)),
-            // phones: in the open sky beside the panda, clear of the title
-            left: portrait ? w - 76 - 12 : dome.x + dome.r * 0.74,
-            top: portrait ? titleTop + fs * 2.45 + 70 : dome.y - dome.r * 0.86,
+            width: portrait ? 62 : Math.round(Math.max(96, dome.r * 0.3)),
+            height: portrait ? 62 : Math.round(Math.max(96, dome.r * 0.3)),
+            // on the dome's shoulder everywhere, clear of the title and the words under it
+            left: portrait ? w - 62 - 10 : dome.x + dome.r * 0.74,
+            top: portrait ? Math.max(76, dome.y - dome.r * 1.02) : dome.y - dome.r * 0.86,
           }}
         >
           <Seal className="h-full w-full" />
         </div>
 
-        {/* the promise, printed on the paper beside the window (phones: above the button) */}
+        {/* the promise, printed on the paper beside the window (phones: above the button); anchored by
+            its last line so a longer wrap grows upward, clear of the cloud shoulder below it */}
+        {topSub && (
+          <p
+            data-sub
+            className="pointer-events-none absolute inset-x-0 mx-auto max-w-[24rem] px-5 text-center font-display text-[1.05rem] font-semibold leading-snug text-[#1d2a24]"
+            style={{ bottom: h - (dome.y - dome.r) + 14 }}
+          >
+            Every minute you focus earns you rewards. Build your home, adopt adorable companions and study alongside your friends.
+          </p>
+        )}
         {sideSub && (
           <p
             data-sub
             className="pointer-events-none absolute font-display font-semibold leading-snug text-[#1d2a24]"
-            style={{ left: Math.max(24, w * 0.035), top: dome.y - dome.r * 0.42, width: Math.min(300, sideW), fontSize: 'clamp(1.05rem, 1.35vw, 1.3rem)' }}
+            style={{ left: Math.max(24, w * 0.035), bottom: h - (dome.y - dome.r * 0.36), width: Math.min(300, sideW), fontSize: sideW < 200 ? '1rem' : 'clamp(1.05rem, 1.35vw, 1.3rem)' }}
           >
-            Turn your study time into a little world of your own.
+            Every minute you focus earns you rewards. Build your home, adopt adorable companions and study alongside your friends.
           </p>
         )}
-        <div className="pointer-events-none absolute inset-x-0 bottom-[max(1.4rem,3.6svh)] flex flex-col items-center px-5 text-center">
-          {!portrait && !sideSub && (
+        <div className="pointer-events-none absolute inset-x-0 flex flex-col items-center px-5 text-center" style={cta}>
+          {!portrait && !sideSub && !topSub && (
             <p data-sub className="lw-halo mb-3 max-w-[22rem] font-display text-[1.05rem] font-semibold leading-snug text-[#1d2a24]">
-              Turn your study time into a little world of your own.
+              Every minute you focus earns you rewards. Build your home, adopt adorable companions and study alongside your friends.
             </p>
           )}
-          <div className="pointer-events-auto flex items-center gap-3">
-            <Link data-cta to={start} className="lw-btn lw-btn-primary lw-btn-glow">
-              Start your journey
-            </Link>
-            <span data-cta className="hidden sm:block">
-              <a href="#land" className="lw-btn lw-btn-ghost">
-                Explore
+          <div className="pointer-events-auto flex items-center justify-center gap-3">
+            {/* the intro animates these wrappers, never the buttons: .lw-btn has a CSS
+                transform transition, and GSAP reading a mid-transition transform could
+                leave a button stuck at its small "from" size */}
+            <span data-cta className="flex">
+              <Link to={start} className="lw-btn lw-btn-primary lw-btn-glow">
+                Start studying for free
+              </Link>
+            </span>
+            <span data-cta className="hidden sm:flex">
+              <a href="#demo" className="lw-btn lw-btn-ghost">
+                See how it works
               </a>
             </span>
           </div>
+          <a data-sub href="#demo" className="lw-halo pointer-events-auto mt-3 px-3 py-1 font-display text-[1.05rem] font-bold text-[#1d2a24] underline underline-offset-4 sm:hidden">
+            See how it works
+          </a>
+          <p data-sub className="lw-halo mt-1 font-display text-[0.95rem] sm:mt-3 font-semibold text-[#1d2a24]">
+            Free forever · No credit card required
+          </p>
         </div>
 
         {/* scroll cue, bottom left like a page corner */}

@@ -4,20 +4,21 @@
  * another, and the points are tied back to something real on your land.
  * Never guilt, streak pressure or "don't stop now" — the suggested next step is a break.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Coffee, Hammer } from 'lucide-react';
+import { Coffee, Hammer, Hourglass } from 'lucide-react';
 import { useTimer } from '@/stores/timer';
 import { usePlan } from '@/stores/plan';
 import { useSettings } from '@/stores/settings';
 import { Button, Modal, ProgressBar } from '@/components/ui';
-import { PointCoin, XpLeaf } from '@/components/brand';
+import { PointCoin } from '@/components/brand';
 import { formatMinutes } from '@/lib/utils';
 import { completeTask, startTimer } from '@/features/engine';
 import { useFocusTotals } from '@/features/tasks/GoalsCard';
 import { Companion } from '@/assets/characters';
 import { useGame } from '@/stores/game';
 import { ECONOMY } from '@/game/config';
+import { isCountedSession } from '@/game/economy';
 import { nextGoal } from '@/features/house/nextGoal';
 import { usePrefersReducedMotion } from '@/lib/hooks';
 
@@ -41,6 +42,19 @@ export function CompletionDialog() {
   const onFocus = useLocation().pathname.startsWith('/app/focus');
   const [ready, setReady] = useState(false);
   const key = summary?.endedAt;
+  // the Focus page already told this ending in its scene: leaving Focus must not tell it twice
+  // (kept for the tab, so a reload doesn't tell it again either)
+  const toldOnFocus = useRef<number | null>(Number(sessionStorage.getItem('sl-told')) || null);
+  if (onFocus && key && toldOnFocus.current !== key) {
+    toldOnFocus.current = key;
+    sessionStorage.setItem('sl-told', String(key));
+  }
+  const repeat = !onFocus && !!key && toldOnFocus.current === key;
+  // sessions under the short-reward length are never celebrated
+  const early = !!summary && summary.kind === 'focus' && !isCountedSession(summary);
+  useEffect(() => {
+    if (!onFocus && (repeat || early)) dismiss();
+  }, [onFocus, repeat, early, dismiss]);
   useEffect(() => {
     if (!key) return setReady(false);
     if (!onFocus || reduced) return setReady(true);
@@ -49,11 +63,11 @@ export function CompletionDialog() {
     return () => window.clearTimeout(t);
   }, [key, onFocus, reduced]);
   // the Focus page tells this ending inside its scene (see scene/Finale)
-  if (!summary || summary.kind !== 'focus' || !ready || onFocus) return null;
+  if (!summary || summary.kind !== 'focus' || !ready || onFocus || repeat || early) return null;
   const min = summary.durationMs / 60000;
   const longNext = cycle >= settings.longEvery;
   const shortSession = min < ECONOMY.focus.shortMinutes;
-  const goal = nextGoal(house, owned, wallet.points, wallet.xp);
+  const goal = nextGoal(house, owned, wallet.points, wallet.studyMin);
   const name = companion.name || 'Your companion';
 
   return (
@@ -99,16 +113,17 @@ export function CompletionDialog() {
           <span className="anim-coin flex items-center gap-1.5 rounded-full bg-butter px-4 py-2 font-display text-lg font-semibold" style={{ animationDelay: '.45s' }}>
             <PointCoin size={22} /> +{summary.points}
           </span>
-          <span className="anim-coin flex items-center gap-1.5 rounded-full bg-sage px-4 py-2 font-display text-lg font-semibold" style={{ animationDelay: '.6s' }}>
-            <XpLeaf size={20} /> +{summary.xp} XP
+          {/* time that counts toward unlocks (replaced XP) */}
+          <span className="anim-coin flex items-center gap-1.5 rounded-full bg-sage px-4 py-2 font-display text-lg font-semibold" style={{ animationDelay: '.6s' }} title="Hours studied unlock new pieces">
+            <Hourglass size={18} /> +{Math.floor(min)} min
           </span>
         </div>
         {shortSession && <p className="mt-3 text-sm text-muted">Sessions of {ECONOMY.focus.shortMinutes}+ minutes earn Study Points. Every minute still counts toward your stats.</p>}
-        {summary.points === 0 && !shortSession && <p className="mt-3 text-sm text-muted">You’ve reached today’s point limit — what a day! Your time still counts toward XP and stats. Rest is welcome.</p>}
+        {summary.points === 0 && !shortSession && <p className="mt-3 text-sm text-muted">You’ve reached today’s point limit — what a day! Your time still counts toward unlocks and stats. Rest is welcome.</p>}
 
         {/* Reflective: what this session means for your little world */}
         <div className="mt-5 w-full rounded-tile bg-card p-3.5 text-left shadow-[var(--sl-surface-ring)]">
-          <p className="text-xs font-black uppercase tracking-wide text-muted">Growing toward</p>
+          <p className="text-xs font-black uppercase tracking-wide text-muted">{goal.progress >= 1 ? 'Ready to build' : 'Growing toward'}</p>
           <p className="font-display text-lead font-semibold leading-tight">{goal.label}</p>
           <div className="mt-2 flex items-center gap-2">
             <ProgressBar value={goal.progress} tone="butter" label="Points toward your next goal" />

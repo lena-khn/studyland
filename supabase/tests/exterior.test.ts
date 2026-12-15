@@ -27,8 +27,8 @@ describe('exterior unlocks', () => {
   it('saves once they are bought, and free siding needs nothing', async () => {
     const u = await db.user();
     await db.admin(`update coin_wallets set points = 500 where user_id = $1`, [u]);
-    for (const id of ['facade-brick', 'roofc-sage', 'decor-chimney']) await db.rpc(u, 'purchase_item', [id, 1, crypto.randomUUID()]);
-    await db.rpc(u, 'save_house', [layout({ facade: 'facade-brick', roofColor: 'roofc-sage', decor: ['decor-chimney'] })]);
+    for (const id of ['facade-plaster', 'roofc-sage', 'decor-chimney']) await db.rpc(u, 'purchase_item', [id, 1, crypto.randomUUID()]);
+    await db.rpc(u, 'save_house', [layout({ facade: 'facade-plaster', roofColor: 'roofc-sage', decor: ['decor-chimney'] })]);
     await db.rpc(u, 'save_house', [layout({ facade: 'facade-siding' })]);
     const [row] = await db.admin<{ layout: { facade: string } }>(`select layout from user_houses where user_id = $1`, [u]);
     expect(row.layout.facade).toBe('facade-siding');
@@ -37,7 +37,7 @@ describe('exterior unlocks', () => {
   it('sells each exterior unlock only once', async () => {
     const u = await db.user();
     await db.admin(`update coin_wallets set points = 500 where user_id = $1`, [u]);
-    await db.rpc(u, 'purchase_item', ['roofc-plum', 1, crypto.randomUUID()]);
-    await rejects(db.rpc(u, 'purchase_item', ['roofc-plum', 1, crypto.randomUUID()]), /already owned/);
+    await db.rpc(u, 'purchase_item', ['roofc-cream', 1, crypto.randomUUID()]);
+    await rejects(db.rpc(u, 'purchase_item', ['roofc-cream', 1, crypto.randomUUID()]), /already owned/);
   });
 });

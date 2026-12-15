@@ -1,7 +1,7 @@
 /**
  * StudyLand public landing page: one continuous walk through a little world.
  *
- *   opening → hero (wonder) → 1 your little world (possibility)
+ *   opening → hero (wonder) → 1 your little world (possibility) → try it, watch it grow
  *   → 2 study & grow (peace) → 3 build your home (accomplishment)
  *   → 4 make it yours (creativity) → 5 study café (companionship)
  *   → 6 living town (belonging) → day-to-night (tranquility) → finale (inspiration)
@@ -11,9 +11,10 @@
  * Everything here is a demonstration; nothing reads or writes the visitor's
  * real progress, timers or balances.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { useGame } from '@/stores/game';
 import { useSettings } from '@/stores/settings';
+import { track } from '@/services/analytics';
 import { usePrefersReducedMotion } from '@/lib/hooks';
 import { LandingCtx } from './landing/stage';
 import { SkyCanvas, sky } from './landing/SkyGL';
@@ -28,7 +29,7 @@ import { ChapterLand } from './landing/ChapterLand';
 import { ChapterStudy } from './landing/ChapterStudy';
 import { ChapterBuild } from './landing/ChapterBuild';
 import { ChapterCustomize } from './landing/ChapterCustomize';
-import { ChapterTimer } from './landing/ChapterTimer';
+import { HowItWorks, MeetCompanions, Questions, WatchItGrow } from './landing/Bands';
 import { ChapterPricing } from './landing/ChapterPricing';
 import { ChapterCafe } from './landing/ChapterCafe';
 import { ChapterTown } from './landing/ChapterTown';
@@ -41,6 +42,9 @@ import './landing/landing.css';
 /** On a first visit the boot tracker preloads the world's sprites (the loading island grows with them). */
 export const prepare: Prepare = (track) => preloadLanding(track);
 
+/** Everything under the first screen, in order. */
+const BELOW: Array<ComponentType<{ start: string }>> = [ChapterLand, HowItWorks, WatchItGrow, ChapterStudy, ChapterBuild, ChapterCustomize, MeetCompanions, ChapterCafe, ChapterTown, ChapterPricing, Questions, Finale];
+
 export default function LandingPage() {
   const onboarded = useGame((s) => s.profile.onboarded);
   const start = onboarded ? '/app' : '/onboarding';
@@ -50,6 +54,7 @@ export default function LandingPage() {
   // the hero's opening plays once the loading screen hands over and the sprites are in
   const [ready, setReady] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  useEffect(() => track('landing-viewed'), []);
   useEffect(() => {
     let live = true;
     const wasRevealed = isRevealed();
@@ -61,6 +66,23 @@ export default function LandingPage() {
       window.clearTimeout(t);
     };
   }, []);
+
+  // The page below the hero is ten illustrated scenes. They're added one at a time once the first screen is
+  // up, so a slower phone can read the headline and press the button while the rest is drawn.
+  const [built, setBuilt] = useState(0);
+  useEffect(() => {
+    if (!ready || built >= BELOW.length) return;
+    const go = () => setBuilt((n) => Math.max(n, built + 1));
+    const t = window.setTimeout(go, built ? 30 : 250);
+    return () => window.clearTimeout(t);
+  }, [ready, built]);
+  useEffect(() => {
+    if (built < BELOW.length) return;
+    ScrollTrigger.refresh();
+    // arriving at /#pricing: the section wasn't there yet when the browser looked for it
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, [built]);
 
   useEffect(() => {
     sky.phase = 0;
@@ -82,7 +104,11 @@ export default function LandingPage() {
       (es) => es.forEach((e) => e.target.classList.toggle('lw-asleep', !e.isIntersecting)),
       { rootMargin: '25% 0px' },
     );
-    root.current!.querySelectorAll('.sl-chapter').forEach((c) => io.observe(c));
+    const watched = new Set<Element>();
+    const watch = () => root.current?.querySelectorAll('.sl-chapter').forEach((c) => !watched.has(c) && (watched.add(c), io.observe(c)));
+    watch();
+    const added = new MutationObserver(watch);
+    added.observe(root.current!.querySelector('main')!, { childList: true });
     // fonts and sprite images change layout once loaded
     const refresh = () => ScrollTrigger.refresh();
     document.fonts?.ready.then(refresh);
@@ -93,6 +119,7 @@ export default function LandingPage() {
       gsap.ticker.remove(tick);
       lenis.destroy();
       io.disconnect();
+      added.disconnect();
       window.removeEventListener('load', refresh);
     };
   }, [reduced, ctx.touch]);
@@ -106,17 +133,11 @@ export default function LandingPage() {
         <LandingNav start={start} />
         <main id="main">
           <Hero start={start} ready={ready} />
-          <ChapterLand />
-          <ChapterStudy />
-          <ChapterBuild />
-          <ChapterCustomize />
-          <ChapterTimer start={start} />
-          <ChapterPricing start={start} />
-          <ChapterCafe />
-          <ChapterTown />
-          <Finale start={start} />
+          {BELOW.slice(0, built).map((C, i) => (
+            <C key={i} start={start} />
+          ))}
         </main>
-        <LandingFooter />
+        {built === BELOW.length && <LandingFooter />}
       </div>
     </LandingCtx.Provider>
   );

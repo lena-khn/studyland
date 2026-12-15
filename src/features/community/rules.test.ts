@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { giftAmountIssue, mergeMessages, projectStage, requestId, roomPhase, sessionMinutes } from './rules';
+import { giftAmountIssue, livePhase, mergeMessages, projectStage, requestId, roomPhase, sessionMinutes } from './rules';
 
 const T0 = Date.parse('2026-12-01T10:00:00Z');
 const session = { started_at: new Date(T0).toISOString(), duration_min: sessionMinutes(25, 5, 2), focus_min: 25, break_min: 5, cycles: 2 };
@@ -18,6 +18,12 @@ describe('roomPhase (mirrors public.room_phase)', () => {
   it('stops at ended_at and before start', () => {
     expect(roomPhase({ ...session, ended_at: new Date(T0 + 60_000).toISOString() }, T0 + 120_000).phase).toBe('done');
     expect(roomPhase(session, T0 - 1000).phase).toBe('done');
+  });
+  it('reads a session that starts a moment in the future as just started (clock skew)', () => {
+    const p = livePhase(session, T0 - 3000);
+    expect(p.phase).toBe('focus');
+    expect(p.phaseLeftMs).toBe(25 * 60_000);
+    expect(livePhase(session, T0 + 55 * 60_000).phase).toBe('done');
   });
   it('freezes while paused and leaves paused time out after resuming', () => {
     const paused = { ...session, paused_at: new Date(T0 + 10 * 60_000).toISOString() };

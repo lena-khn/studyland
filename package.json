@@ -12,7 +12,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "gen:seed": "vite-node scripts/gen-seed.ts"
+    "gen:seed": "vite-node scripts/gen-seed.ts",
+    "local-backend": "vite-node tools/local-backend/server.ts",
+    "dev:local": "vite --mode localtest --port 5192 --strictPort"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",

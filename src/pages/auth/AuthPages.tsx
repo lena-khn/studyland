@@ -2,7 +2,8 @@ import { WorldBackdrop } from '@/world/WorldBackdrop';
 import { WorldBody, WorldButton, WorldTitle } from '@/world/WorldUI';
 import { PandaArt } from '@/world/mascots';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { peekNext, rememberNext, safeNext, takeNext } from '@/lib/returnTo';
 import { CloudOff, MailCheck } from 'lucide-react';
 import { supabase, cloudEnabled, SITE_URL } from '@/services/supabase';
 import { useAuth } from '@/stores/auth';
@@ -33,9 +34,14 @@ export default function AuthPages({ mode }: { mode: Mode }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // where this visit was headed (e.g. checkout); kept across the email-confirmation round trip
+  const next = safeNext((useLocation().state as { next?: string } | null)?.next) ?? peekNext();
+  useEffect(() => {
+    if (next) rememberNext(next);
+  }, [next]);
 
   useEffect(() => {
-    if (user && (mode === 'login' || mode === 'signup')) nav(onboarded ? '/app' : '/onboarding', { replace: true });
+    if (user && (mode === 'login' || mode === 'signup')) nav(onboarded ? (takeNext() ?? '/app') : '/onboarding', { replace: true });
   }, [user, mode, nav, onboarded]);
 
   if (!cloudEnabled || !supabase)
@@ -89,7 +95,7 @@ export default function AuthPages({ mode }: { mode: Mode }) {
             <Link to="/forgot" className="text-[#2f7d24] underline decoration-2 underline-offset-2">
               Forgot password?
             </Link>
-            <Link to="/signup" className="text-[#2f7d24] underline decoration-2 underline-offset-2">
+            <Link to="/signup" state={{ next }} className="text-[#2f7d24] underline decoration-2 underline-offset-2">
               Create account
             </Link>
           </div>
@@ -149,7 +155,7 @@ export default function AuthPages({ mode }: { mode: Mode }) {
           </WorldButton>
           <p className="text-center text-sm">
             Already have one?{' '}
-            <Link to="/login" className="font-bold text-[#2f7d24] underline decoration-2 underline-offset-2">
+            <Link to="/login" state={{ next }} className="font-bold text-[#2f7d24] underline decoration-2 underline-offset-2">
               Sign in
             </Link>
           </p>
@@ -203,7 +209,7 @@ function Callback() {
   const nav = useNavigate();
   useEffect(() => {
     if (user) {
-      const t = window.setTimeout(() => nav(onboarded ? '/app' : '/onboarding', { replace: true }), 1200);
+      const t = window.setTimeout(() => nav(onboarded ? (takeNext() ?? '/app') : '/onboarding', { replace: true }), 1200);
       return () => window.clearTimeout(t);
     }
   }, [user, onboarded, nav]);

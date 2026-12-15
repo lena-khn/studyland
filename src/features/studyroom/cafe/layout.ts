@@ -54,9 +54,9 @@ const LONG = { x0: 5.2, x1: 10.2, y0: 4.4, y1: 5.75, h: 34 };
 const BAR = { x0: 5.4, x1: 10.6, y0: 0.12, y1: 0.78, h: 46 };
 const ROUND_A = { cx: 2.4, cy: 4.9, r: 0.55, h: 30 };
 const ROUND_B = { cx: 2.4, cy: 8.4, r: 0.55, h: 30 };
-/** sprite footprints (origin = back corner), sizes from the rendered Furniture Kit pieces */
-const SOFA = { x: 15.1, y: 0.95, w: 2.17, d: 0.91 };
-const ARMCHAIR = { x: 13.55, y: 2.55, w: 0.91, d: 1.08 };
+/** upholstered footprints (origin = back corner): the sofa faces +y and the armchair +x, both toward the coffee table */
+const SOFA = { x: 15.1, y: 1.2, w: 2.17, d: 0.91 };
+const ARMCHAIR = { x: 13.75, y: 2.7, w: 0.91, d: 1.08 };
 const COFFEE = { x: 15.25, y: 2.75, w: 1.72, d: 1.04, h: 18 };
 const BARISTA = { x: 0.4, y: 0, w: 4.47, d: 1.17, h: 46 };
 /** the reading nook by the door: an armchair facing +y, one facing +x, and a little marble table */

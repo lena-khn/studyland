@@ -4,7 +4,7 @@ import { useGame } from '@/stores/game';
 import { Companion } from '@/assets/characters';
 import { useSettings } from '@/stores/settings';
 import { usePrefersReducedMotion } from '@/lib/hooks';
-import { PointCoin, XpLeaf } from './brand';
+import { PointCoin } from './brand';
 
 /** Reward toast with a little coin pop. Announced politely to screen readers. */
 export function RewardToast() {
@@ -41,11 +41,6 @@ export function RewardToast() {
             {!!toast.points && (
               <span className="anim-coin flex items-center gap-1 rounded-full bg-butter px-2.5 py-1 text-sm font-extrabold shadow-[inset_0_-2px_0_var(--sl-yellow-strong)]">
                 <PointCoin size={18} />+{toast.points}
-              </span>
-            )}
-            {!!toast.xp && (
-              <span className="anim-coin flex items-center gap-1 rounded-full bg-mint px-2.5 py-1 text-sm font-extrabold shadow-[inset_0_-2px_0_#b8dfb4]">
-                <XpLeaf size={16} />+{toast.xp} XP
               </span>
             )}
           </motion.div>

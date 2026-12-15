@@ -27,6 +27,7 @@ interface SoundState {
 }
 
 export const BUILTIN_PRESETS: SoundPreset[] = [
+  { id: 'rainy-window', name: 'Rainy café window', volumes: { rain: 0.5, cafe: 0.25 } },
   { id: 'rainy-study', name: 'Rainy study', volumes: { rain: 0.6, thunder: 0.25, fireplace: 0.2 } },
   { id: 'cozy-cafe', name: 'Cozy café', volumes: { cafe: 0.55, keyboard: 0.2, rain: 0.15 } },
   { id: 'seaside', name: 'Seaside', volumes: { ocean: 0.6, wind: 0.2, birds: 0.15 } },

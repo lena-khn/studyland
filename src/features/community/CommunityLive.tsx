@@ -13,7 +13,7 @@ import { supabase, cloudEnabled } from '@/services/supabase';
 import { messages, notifications, presence, type ServerNotification } from '@/services/community';
 import { cloud } from '@/services/cloud';
 import { useAuth } from '@/stores/auth';
-import { useGame } from '@/stores/game';
+import { useGame, type Notif } from '@/stores/game';
 import { useSettings } from '@/stores/settings';
 import { useTimer } from '@/stores/timer';
 import { isBreak } from '@/game/timer';
@@ -32,14 +32,22 @@ export const useCommunityBadges = create<{ unreadMessages: number; refresh: () =
 
 const HEARTBEAT_MS = 60_000;
 
-function deliver(n: ServerNotification) {
+/** Puts a server notice in the inbox. False when it's already there or its kind is switched off. */
+function deliver(n: ServerNotification): boolean {
   // a study-room invitation: surface it live with a one-tap Join (see InviteToast)
   if (n.type === 'room') refreshInvites();
-  if (n.type === 'system') {
-    useGame.getState().notify({ type: 'system', title: n.title, body: n.body ?? undefined, link: n.link ?? undefined });
-  } else {
-    alertUser('friend', n.title, n.body ?? undefined, n.link ?? undefined);
-  }
+  return alertUser(n.type === 'system' ? 'system' : 'friend', n.title, n.body ?? undefined, { link: n.link ?? undefined, sid: n.id, at: Date.parse(n.created_at) || undefined });
+}
+
+/** Notices whose local copy was just read or deleted: the server should know, so other devices do too. */
+export function justRead(now: Notif[], before: Notif[]): string[] {
+  const waiting = new Set(now.filter((n) => n.sid && !n.read).map((n) => n.sid));
+  return before.filter((n) => n.sid && !n.read && !waiting.has(n.sid)).map((n) => n.sid!);
+}
+
+/** Local copies that were read on another device since: still unread here, no longer unread there. */
+export function readElsewhere(local: Notif[], unreadOnServer: string[], askedAt: number): string[] {
+  return local.filter((n) => n.sid && !n.read && n.at < askedAt - 10_000 && !unreadOnServer.includes(n.sid)).map((n) => n.id);
 }
 
 export function CommunityLive() {
@@ -87,19 +95,38 @@ export function CommunityLive() {
   // server notifications → local inbox
   useEffect(() => {
     if (!enabled || !user) return;
+    const tell = (ids: string[]) => void notifications.markRead(ids).catch(() => undefined);
     const take = (list: ServerNotification[]) => {
       const fresh = list.filter((n) => !seen.current.has(n.id));
       fresh.forEach((n) => seen.current.add(n.id));
       fresh.reverse().forEach(deliver);
-      void notifications.markRead(fresh.map((n) => n.id)).catch(() => undefined);
+      // a notice stays unread on the server until it's read somewhere; ones you switched off don't wait
+      const local = useGame.getState().notifications;
+      tell(list.filter((n) => !local.some((l) => l.sid === n.id && !l.read)).map((n) => n.id));
     };
-    const catchUp = () => void notifications.unread().then(take).catch(() => undefined);
+    const catchUp = () => {
+      const askedAt = Date.now();
+      void notifications
+        .unread()
+        .then((list) => {
+          take(list);
+          if (list.length < 50) useGame.getState().markRead(readElsewhere(useGame.getState().notifications, list.map((n) => n.id), askedAt));
+        })
+        .catch(() => undefined);
+    };
     catchUp();
+    const offRead = useGame.subscribe((s, prev) => {
+      if (s.notifications !== prev.notifications) tell(justRead(s.notifications, prev.notifications));
+    });
+    const onVisible = () => document.visibilityState === 'visible' && catchUp();
+    document.addEventListener('visibilitychange', onVisible);
     const off = notifications.subscribe(user.id, (n) => take([n]), catchUp);
     const onOnline = () => catchUp();
     window.addEventListener('online', onOnline);
     return () => {
       off();
+      offRead();
+      document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onOnline);
     };
   }, [enabled, user]);

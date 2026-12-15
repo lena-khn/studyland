@@ -15,10 +15,11 @@
  * reloads everything and re-claims the same chair if it is still free; the timer
  * is recomputed from server timestamps, so it is right the moment we're back.
  */
+import { usePlus } from '@/stores/plus';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { rooms, type RoomPerson, type RoomSession, type SessionSummaryRow, type StudyRoom } from '@/services/social';
-import { roomPhase, type PhaseInfo } from '@/features/community/rules';
+import { livePhase, type PhaseInfo } from '@/features/community/rules';
 import { useAuth } from '@/stores/auth';
 import { useGame } from '@/stores/game';
 import { useNow } from '@/lib/hooks';
@@ -88,7 +89,8 @@ export function useStudyRoom(id: string) {
   const now = useNow(1000);
   const serverNow = now + offset;
 
-  const phase: PhaseInfo | null = session ? roomPhase(session, serverNow) : null;
+  // clock skew never reads as "finished" (see livePhase)
+  const phase: PhaseInfo | null = session ? livePhase(session, serverNow) : null;
   const running = !!phase && phase.phase !== 'done';
   const isHost = !!room && (room.is_public || room.owner === me);
   const canControl = !!room && (isHost || session?.started_by === me);
@@ -246,7 +248,10 @@ export function useStudyRoom(id: string) {
   useEffect(() => {
     if (!session || phaseName !== 'done' || celebrated.current === session.id) return;
     const end = new Date(session.started_at).getTime() + (session.duration_min * 60 + (session.paused_sec ?? 0)) * 1000;
-    if (serverNow - end > 10 * 60_000) return; // an old session, not one that just ended
+    // only a session that has really finished: its time ran out, or the host ended it
+    const endedAt = session.ended_at ? new Date(session.ended_at).getTime() : null;
+    if (endedAt === null && serverNow < end) return;
+    if (serverNow - (endedAt ?? end) > 10 * 60_000) return; // an old session, not one that just ended
     celebrated.current = session.id;
     void (async () => {
       await rooms.heartbeat(id, 'available').catch(() => undefined);
@@ -254,7 +259,7 @@ export function useStudyRoom(id: string) {
       const rows = await rooms.summary(session.id).catch(() => [] as SessionSummaryRow[]);
       if (r?.wallet) {
         const g = useGame.getState();
-        useGame.setState({ wallet: { ...g.wallet, points: r.wallet.points, xp: r.wallet.xp } });
+        useGame.setState({ wallet: { ...g.wallet, points: r.wallet.points, studyMin: r.wallet.xp } });
       }
       setSummary({ rows, minutes: r?.minutes ?? 0, points: r?.points ?? 0 });
     })();
@@ -289,13 +294,14 @@ export function useStudyRoom(id: string) {
     start: (focus: number, brk: number, cycles: number) =>
       guard(async () => {
         setSession(await rooms.startTimer(id, focus, brk, cycles));
+        void usePlus.getState().refreshAccess();
         celebrated.current = null;
         setSummary(null);
         ping('session');
       }),
     pause: () => guard(async () => (setSession(await rooms.pause(id)), ping('session'))),
     resume: () => guard(async () => (setSession(await rooms.resume(id)), ping('session'))),
-    end: () => guard(async () => (await rooms.endSession(id), ping('session'), await load())),
+    end: () => guard(async () => (await rooms.endSession(id), ping('session'), void usePlus.getState().refreshAccess(), await load())),
     leave: async () => {
       const r = await rooms.leave(id).catch(() => null);
       ping('members');

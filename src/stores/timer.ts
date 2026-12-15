@@ -16,8 +16,9 @@ export interface SessionRecord {
   taskId: string | null;
   location: string;
   points: number;
-  xp: number;
   together?: boolean;
+  /** the Plus focus activity this session was started with on a free try */
+  activity?: string;
 }
 
 interface TimerState {
@@ -30,7 +31,7 @@ interface TimerState {
   taskId: string | null;
   customMin: number;
   location: string;
-  start: (mode: TimerMode, targetMin: number | null) => ActiveTimer;
+  start: (mode: TimerMode, targetMin: number | null, opts?: { id?: string; activity?: string }) => ActiveTimer;
   pause: () => void;
   resume: () => void;
   reset: () => void;
@@ -52,10 +53,10 @@ export const useTimer = create<TimerState>()(
       taskId: null,
       customMin: 45,
       location: 'home',
-      start: (mode, targetMin) => {
+      start: (mode, targetMin, opts) => {
         const s = get();
         const t: ActiveTimer = {
-          id: uid('ses'),
+          id: opts?.id ?? uid('ses'),
           mode,
           targetMs: targetMin === null ? null : Math.round(targetMin * 60_000),
           startedAt: Date.now(),
@@ -66,6 +67,7 @@ export const useTimer = create<TimerState>()(
           taskId: s.taskId,
           location: s.location,
           createdAt: Date.now(),
+          ...(opts?.activity ? { activity: opts.activity } : {}),
         };
         set({ active: t, summary: null });
         return t;

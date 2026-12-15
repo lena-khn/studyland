@@ -9,6 +9,9 @@
  * server credits only continuous presence during focus, so Study Points can't
  * be claimed by the client. Leaving, resting or taking breaks never costs anything.
  */
+import { rememberNext } from '@/lib/returnTo';
+import { isPlusPlace } from '@/features/studyroom/themes';
+import { featureOn } from '@/game/features';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Copy, Flag, Gift, Link2, ShieldOff, UserMinus, X } from 'lucide-react';
@@ -267,7 +270,7 @@ function Room() {
             {r.phase && r.running ? (
               <TimerHud phase={r.phase} canControl={r.canControl} onPause={r.actions.pause} onResume={r.actions.resume} onEnd={r.actions.end} />
             ) : (
-              <WaitingHud here={here} canStart={r.isHost} hostName={host?.display_name ?? null} defaults={{ focus: room.focus_min ?? 25, brk: room.break_min ?? 5 }} onStart={r.actions.start} />
+              <WaitingHud plusPlace={isPlusPlace(room.environment)} here={here} canStart={r.isHost} hostName={host?.display_name ?? null} defaults={{ focus: room.focus_min ?? 25, brk: room.break_min ?? 5 }} onStart={r.actions.start} />
             )}
             {choosing && <HudNotice>Pick a glowing chair · Esc to cancel</HudNotice>}
             {r.err && (
@@ -404,7 +407,7 @@ function PeopleList({ r, room, onGift, onReport, onClose }: { r: RoomState; room
               </span>
               {!me && (
                 <span className="flex items-center">
-                  {!room.is_public && (
+                  {featureOn('gifting') && !room.is_public && (
                     <button className={iconBtn} aria-label={`Send ${p.display_name} a gift`} title="Send a gift" onClick={() => onGift({ id: p.user_id, name: p.display_name })}>
                       <Gift size={15} strokeWidth={1.75} />
                     </button>
@@ -673,18 +676,31 @@ export function JoinInvite() {
   const nav = useNavigate();
   const [state, setState] = useState<'idle' | 'joining' | 'error'>('idle');
   const [msg, setMsg] = useState('');
+  const age = useAuth((s) => s.serverAge);
   const valid = /^[A-Za-z0-9_-]{20,80}$/.test(token);
   useEffect(() => {
-    if (!user || !valid || state !== 'idle') return;
+    // rooms are kept to one age group, so the server has to know it first: wait for it, and for anyone
+    // who hasn't finished setting up, do that and come straight back to this link
+    if (!user || !valid || state !== 'idle' || age === undefined) return;
+    if (age === null) {
+      if (!onboarded) {
+        rememberNext(`/join/${token}`);
+        nav('/onboarding', { replace: true });
+      }
+      return; // AgeGate is asking
+    }
     setState('joining');
     rooms
       .join(token)
-      .then((roomId) => nav(onboarded ? `/app/study/${roomId}` : '/onboarding', { replace: true }))
+      .then((roomId) => {
+        if (!onboarded) rememberNext(`/app/study/${roomId}`);
+        nav(onboarded ? `/app/study/${roomId}` : '/onboarding', { replace: true });
+      })
       .catch((e) => {
         setMsg(e.message);
         setState('error');
       });
-  }, [user, token, valid, state, nav, onboarded]);
+  }, [user, token, valid, state, nav, onboarded, age]);
   return (
     <div className="sl-paper grid min-h-dvh place-items-center p-6">
       <Card className="max-w-md text-center">

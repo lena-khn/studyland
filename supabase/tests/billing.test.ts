@@ -123,7 +123,9 @@ describe('Plus content is enforced by the database', () => {
   it('Plus places need Plus to choose, and invited free friends can join', async () => {
     const host = await db.user({ age: 'adult' });
     const friend = await db.user({ age: 'adult' });
-    await rejects(db.rpc(host, 'create_study_room', ['Tokyo', 'tokyo-rain', 25, 5]), /plus required/);
+    // Free hosts may try Plus places three times (access.test.ts); here the tries are used up
+    for (const r of ['a', 'b', 'c']) await db.admin(`insert into public.feature_uses (user_id, feature_id, ref) values ($1, 'study-places', $2)`, [host, r]);
+    await rejects(db.rpc(host, 'create_study_room', ['Tokyo', 'tokyo-rain', 25, 5]), /limit reached: study-places/);
     await subscribe(host);
     const room = await db.rpc<string>(host, 'create_study_room', ['Tokyo', 'tokyo-rain', 25, 5]);
     await db.befriend(host, friend);
@@ -251,17 +253,17 @@ describe('wardrobe and companions are enforced by the database', () => {
     const look = (a: Record<string, string>) => db.rpc(u, 'update_my_profile', [{ avatar: { hair: 'bob', outfit: 'hoodie', ...a } }]);
     const now = async () => (await db.admin<{ a: Record<string, string> }>(`select avatar as a from public.profiles where id = $1`, [u]))[0].a;
     await look({});
-    await look({ hair: 'braids', hat: 'beret' });
+    await look({ hair: 'buns', hat: 'beret' });
     expect((await now()).hair).toBe('bob');
     expect((await now()).hat).toBeUndefined();
     const sub = `sub_av_${u.slice(0, 6)}`;
     await subscribe(u, { sub });
-    await look({ hair: 'braids', hat: 'beret' });
-    expect((await now()).hair).toBe('braids');
+    await look({ hair: 'buns', hat: 'beret' });
+    expect((await now()).hair).toBe('buns');
     await subscribe(u, { sub, status: 'canceled', days: -1, at: new Date(Date.now() + 1000).toISOString() });
-    await look({ hair: 'braids', hat: 'beret', outfit: 'pajamas' });
+    await look({ hair: 'buns', hat: 'beret', outfit: 'pajamas' });
     const a = await now();
-    expect(a.hair).toBe('braids');
+    expect(a.hair).toBe('buns');
     expect(a.hat).toBe('beret');
     expect(a.outfit).toBe('hoodie');
     const mirror = await db.admin<{ c: Record<string, string> }>(`select config as c from public.avatars where user_id = $1`, [u]);
@@ -275,7 +277,7 @@ describe('wardrobe and companions are enforced by the database', () => {
     await db.rpc(u, 'update_my_profile', [{ companion: { kind: 'fox' } }]);
     const c = await db.admin<{ c: Record<string, string> }>(`select companion as c from public.profiles where id = $1`, [u]);
     expect(c[0].c.kind).not.toBe('fox');
-    // free companions stay free
-    await db.rpc(u, 'purchase_item', ['companion-hamster', 1, crypto.randomUUID()]);
+    // since 0026 every companion after the starter is adopted with Plus
+    await rejects(db.rpc(u, 'purchase_item', ['companion-hamster', 1, crypto.randomUUID()]), /plus required/);
   });
 });

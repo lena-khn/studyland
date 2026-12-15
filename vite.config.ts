@@ -12,7 +12,13 @@ function siteUrl(mode: string): Plugin {
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss(), siteUrl(mode)],
-  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  resolve: {
+    alias: [
+      { find: /^@\//, replacement: fileURLToPath(new URL('./src/', import.meta.url)) },
+      // the Edge Functions import supabase-js by URL; tests and tools/local-backend run them on the in-process database instead
+      { find: /^https:\/\/esm\.sh\/@supabase\/supabase-js@.*$/, replacement: fileURLToPath(new URL('./supabase/tests/functions-db.ts', import.meta.url)) },
+    ],
+  },
   // Tailwind runs as a Vite plugin; an inline (empty) PostCSS config stops Vite from
   // picking up stray postcss configs in parent folders.
   css: { postcss: { plugins: [] } },

@@ -12,7 +12,8 @@
  *
  * Secondary choices live in panels that open from their button and close on Esc.
  */
-import { useState, type ReactNode } from 'react';
+import { TrialChip } from '@/features/plus/TrialChip';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Armchair, BookOpen, Check, Eye, EyeOff, Locate, LogOut, MessageCircle, Minus, Music2, Pause, Play, Plus, Settings2, SmilePlus, Square, UserPlus, X } from 'lucide-react';
 import type { PhaseInfo } from '@/features/community/rules';
 import { sessionMinutes } from '@/features/community/rules';
@@ -91,6 +92,13 @@ export function TimerHud({ phase, canControl, onPause, onResume, onEnd }: { phas
   const label = phase.paused ? 'Paused' : focus ? 'Focus' : 'Break';
   const color = phase.paused ? 'var(--hud-faint)' : focus ? 'var(--hud-focus)' : 'var(--hud-break)';
   const ink = phase.paused ? 'var(--hud-muted)' : focus ? 'var(--sl-accent-ink)' : '#3f6573';
+  // ending stops everyone's session, so it takes a second tap (it sits right next to pause)
+  const [arming, setArming] = useState(false);
+  useEffect(() => {
+    if (!arming) return;
+    const t = window.setTimeout(() => setArming(false), 4000);
+    return () => window.clearTimeout(t);
+  }, [arming]);
   return (
     <div
       className={cn('hud-surface hud-clock group pointer-events-auto flex items-center gap-3.5', !phase.paused && 'hud-live')}
@@ -122,9 +130,23 @@ export function TimerHud({ phase, canControl, onPause, onResume, onEnd }: { phas
           <HudButton label={phase.paused ? 'Resume for everyone' : 'Pause for everyone'} onClick={phase.paused ? onResume : onPause} small className="hud-round">
             {phase.paused ? <Play /> : <Pause />}
           </HudButton>
-          <HudButton label="End the session for everyone" onClick={onEnd} small className="hud-round">
-            <Square />
-          </HudButton>
+          {arming ? (
+            <button
+              type="button"
+              onClick={() => {
+                setArming(false);
+                onEnd();
+              }}
+              className="hud-btn hud-btn-danger h-8 w-auto whitespace-nowrap rounded-full px-3 text-[12px] font-bold"
+              autoFocus
+            >
+              End for everyone?
+            </button>
+          ) : (
+            <HudButton label="End the session for everyone" onClick={() => setArming(true)} small className="hud-round">
+              <Square />
+            </HudButton>
+          )}
         </div>
       )}
     </div>
@@ -154,7 +176,7 @@ function Choice({ label, value, options, onChange, unit }: { label: string; valu
   );
 }
 
-export function WaitingHud({ here, canStart, hostName, defaults, onStart }: { here: number; canStart: boolean; hostName: string | null; defaults: { focus: number; brk: number }; onStart: (focus: number, brk: number, cycles: number) => void }) {
+export function WaitingHud({ here, canStart, hostName, defaults, onStart, plusPlace = false }: { plusPlace?: boolean; here: number; canStart: boolean; hostName: string | null; defaults: { focus: number; brk: number }; onStart: (focus: number, brk: number, cycles: number) => void }) {
   const [open, setOpen] = useState(false);
   const [focus, setFocus] = useState(defaults.focus);
   const [brk, setBrk] = useState(defaults.brk);
@@ -188,6 +210,10 @@ export function WaitingHud({ here, canStart, hostName, defaults, onStart }: { he
             >
               Start together · {sessionMinutes(focus, brk, cycles)} min
             </button>
+            <div className="flex flex-col items-center gap-1.5">
+              <TrialChip feature="host-sessions" />
+              {plusPlace && <TrialChip feature="study-places" />}
+            </div>
           </div>
         </HudPanel>
       )}

@@ -5,9 +5,10 @@
  * Furniture, Decorations, Garden, Pets). All placement rules live in
  * src/engine/layout.ts and land rules in src/engine/land.ts.
  */
+import { STARTER_STEPS, starterStep, type StarterStep } from '@/features/house/starterRoom';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, ChevronDown, ChevronUp, Eraser, Eye, Hand, Home, LocateFixed, Lock, Minus, MousePointer2, Plus, Redo2, RotateCw, Sparkles, Trash2, Undo2, X } from 'lucide-react';
+import { ArrowLeft, Bookmark, Check, ChevronDown, ChevronUp, Copy, Eraser, Eye, Hand, Home, LocateFixed, Lock, Minus, MousePointer2, PaintRoller, Plus, Redo2, RotateCw, Sparkles, Trash2, Undo2, X } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { HouseScene, type Ghost, type GridEvent, type SceneHandle, type WallMode } from '@/engine/HouseScene';
 import { CATALOG, getItem, type CatalogItem } from '@/engine/catalog';
@@ -40,18 +41,22 @@ import {
   withoutWall,
   type Check as Chk,
 } from '@/engine/layout';
-import { BLOCK, LAND_TIERS, blockKey, canBuyBlocks, currentTier, expansionCandidates, landArea, landBounds, lockedCandidates, nextTier, quote, tierBundle, withBlocks } from '@/engine/land';
+import { BLOCK, LAND_TIERS, blockKey, canBuyBlocks, currentTier, expansionCandidates, landArea, landBounds, lockedCandidates, nextTier, purchasedCount, quote, tierBundle, withBlocks } from '@/engine/land';
 import type { HouseLayout, PlacedObject } from '@/engine/types';
 import { PLUS_REASON, meetsRequirement, useGame } from '@/stores/game';
 import { PlusBadge } from '@/features/plus/PlusMark';
-import { plusGate } from '@/stores/plus';
+import { endUse, plusGate, startUse, withinLimit } from '@/stores/plus';
+import { TrialChip } from '@/features/plus/TrialChip';
+import { Designs } from '@/features/house/Designs';
+import { HouseStyles } from '@/features/house/HouseStyles';
+import { duplicate, restyle } from '@/features/house/tools';
 import { ItemThumb, variantColor } from '@/assets/registry';
 import { COMPANIONS, Companion } from '@/assets/characters';
 import { PointCoin } from '@/components/brand';
 import { Button, Pill } from '@/components/ui';
 import { NavIcon } from '@/components/illustrations';
 import { cn, uid } from '@/lib/utils';
-import { levelFromXp } from '@/game/config';
+import { stepFromMinutes, unlockHours } from '@/game/config';
 import { usePrefersReducedMotion } from '@/lib/hooks';
 import { useSettings } from '@/stores/settings';
 import { useDayPhase } from '@/world/daynight';
@@ -156,6 +161,39 @@ function costOf(next: HouseLayout, owned: Record<string, number>) {
   return { cost, buys };
 }
 
+/** The guided first room card: what the next step is, what it costs, one button to preview it. */
+function StarterGuide({ step, cost, points, onShow, onDismiss }: { step: StarterStep; cost: number; points: number; onShow: () => void; onDismiss: () => void }) {
+  const short = cost > points;
+  return (
+    <div className="anim-rise sl-surface flex max-w-[min(94vw,36rem)] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" role="region" aria-label="Your first room">
+      <div className="min-w-0 flex-1 basis-60">
+        <p className="text-[11px] font-black uppercase tracking-wider text-muted">
+          Your first room · step {step.index} of {STARTER_STEPS}
+        </p>
+        <p className="font-display text-lg font-semibold leading-tight">{step.title}</p>
+        <p className="text-sm text-muted">{short ? `${cost - points} more Study Points needed. One focus session will cover it.` : step.body}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={cn('flex items-center gap-1 rounded-full px-3 py-1 font-extrabold', short ? 'bg-ink/[0.06] text-muted' : 'bg-butter')}>
+          <PointCoin size={16} /> {cost}
+        </span>
+        {short ? (
+          <Link to="/app/focus">
+            <Button size="sm">Start focusing</Button>
+          </Link>
+        ) : (
+          <Button size="sm" onClick={onShow}>
+            Show me
+          </Button>
+        )}
+        <button onClick={onDismiss} className="rounded-full px-2 py-1 text-xs font-bold text-muted hover:text-ink" title="Hide this guide; build freely instead">
+          I’ll build my own way
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function BuildPage() {
   const { house, owned, wallet, commitHouse, undo, redo, past, future } = useGame(
     useShallow((s) => ({ house: s.house, owned: s.owned, wallet: s.wallet, commitHouse: s.commitHouse, undo: s.undo, redo: s.redo, past: s.past.length, future: s.future.length })),
@@ -183,15 +221,28 @@ export default function BuildPage() {
   const [dragStart, setDragStart] = useState<{ x: number; y: number } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [moving, setMoving] = useState<{ id: string; dx: number; dy: number } | null>(null);
-  const [pending, setPending] = useState<{ next: HouseLayout; cost: number; label: string } | null>(null);
+  const [pending, setPending] = useState<{ next: HouseLayout; cost: number; label: string; /** an advanced tool: confirming uses a free try */ tool?: boolean } | null>(null);
+  const [designs, setDesigns] = useState(false);
+  const [styles, setStyles] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [saved, setSaved] = useState(true);
+  // the guided first room: one proposed step at a time (see features/house/starterRoom)
+  const guideOff = useGame((s) => s.profile.tutorialStep === -1);
+  const updateProfile = useGame((s) => s.updateProfile);
+  const guide = useMemo(() => (guideOff ? null : starterStep(house, maxLevels)), [house, maxLevels, guideOff]);
+  const showGuideStep = () => {
+    if (!guide) return;
+    // roofs and the front door read best from outside
+    if (guide.id === 'roof' || guide.id === 'door') setView('exterior');
+    setPending({ next: guide.next, cost: costOf(guide.next, owned).cost, label: guide.label });
+  };
 
   const itemId = itemByTool[tool];
   const item = itemId ? getItem(itemId) : undefined;
   const L = Math.min(level, maxLevels - 1);
   const effectiveView = tool === 'roof' ? 'exterior' : view;
-  const xp = wallet.xp;
+  const studyMin = wallet.studyMin;
 
   useEffect(() => setColor(0), [itemId]);
   useEffect(() => {
@@ -320,7 +371,7 @@ export default function BuildPage() {
 
   const { cost } = candidate.next ? costOf(candidate.next, owned) : { cost: 0 };
   const affordable = cost <= wallet.points;
-  const locked = item ? !meetsRequirement(item.id, owned, wallet.xp).ok : false;
+  const locked = item ? !meetsRequirement(item.id, owned, wallet.studyMin).ok : false;
 
   const apply = useCallback(
     (next: HouseLayout, label: string, c: number) => {
@@ -375,7 +426,7 @@ export default function BuildPage() {
         return;
       }
       if (candidate.next && !locked) apply(candidate.next, candidate.label, cost);
-      else if (candidate.check.reason) setMsg(locked ? meetsRequirement(item!.id, owned, wallet.xp).reason ?? 'Locked' : candidate.check.reason);
+      else if (candidate.check.reason) setMsg(locked ? meetsRequirement(item!.id, owned, wallet.studyMin).reason ?? 'Locked' : candidate.check.reason);
       setDragStart(null);
     }
   };
@@ -426,6 +477,25 @@ export default function BuildPage() {
   };
   const recolor = (i: number) => sel && commitHouse(withObject(house, { ...sel, color: i }), { label: 'Recolor' });
 
+  /* ───── advanced tools: previewed first, a free try is used only when you confirm ───── */
+  const propose = (next: HouseLayout | null, label: string, none: string) => {
+    if (!next) return setMsg(none);
+    setPending({ next, cost: costOf(next, owned).cost, label, tool: true });
+  };
+  const restyled = useMemo(() => (item && (tool === 'wall' || tool === 'floor') ? restyle(house, L, item) : null), [item, tool, house, L]);
+  const confirmPending = async () => {
+    if (!pending || confirming) return;
+    const p = pending;
+    setConfirming(true);
+    const ref = p.tool ? await startUse('build-tools', { title: p.label }) : null;
+    setConfirming(false);
+    setPending(null);
+    if (p.tool && !ref) return;
+    const r = commitHouse(p.next, { label: p.label });
+    if (ref) void endUse('build-tools', ref, !r.ok);
+    setMsg(r.ok ? (r.spent ? `Built! −${r.spent} Study Points` : 'Done. Undo brings it back.') : r.reason ?? 'Could not build');
+  };
+
   const counts = useMemo(() => placedCounts(house), [house]);
   const phase = useDayPhase('town');
   const timerActive = useTimer((st) => !!st.active);
@@ -462,28 +532,29 @@ export default function BuildPage() {
     if (c === 'floors') setLevel((l) => (l === 0 ? Math.min(1, maxLevels - 1) : l));
     const def = CATS.find((x) => x.id === c)!;
     const current = CATALOG.find((i) => i.id && def.filter(i) && Object.values(itemByTool).includes(i.id));
-    const first = current ?? CATALOG.find((i) => !i.retired && def.filter(i) && !meetsRequirement(i.id, owned, wallet.xp).reason) ?? CATALOG.find((i) => def.filter(i));
+    const first = current ?? CATALOG.find((i) => !i.retired && def.filter(i) && !meetsRequirement(i.id, owned, wallet.studyMin).reason) ?? CATALOG.find((i) => def.filter(i));
     if (first) pickItem(first);
   };
 
   /* ───── land expansion ───── */
   const preview = useMemo(() => (landSel.length ? withBlocks(house, landSel) : house), [house, landSel]);
-  const landCheck = useMemo(() => (landSel.length ? canBuyBlocks(house, landSel, xp) : { ok: false as boolean, reason: undefined as string | undefined }), [house, landSel, xp]);
+  const landCheck = useMemo(() => (landSel.length ? canBuyBlocks(house, landSel, studyMin) : { ok: false as boolean, reason: undefined as string | undefined }), [house, landSel, studyMin]);
   const landQuote = quote(house, landSel.length);
-  const candidates = useMemo(() => (tool === 'land' ? Array.from(new Set([...expansionCandidates(preview, xp), ...landSel])) : []), [tool, preview, xp, landSel]);
-  const lockedBlocks = useMemo(() => (tool === 'land' ? lockedCandidates(preview, xp).filter((k) => !landSel.includes(k)) : []), [tool, preview, xp, landSel]);
-  const nt = nextTier(xp);
+  const candidates = useMemo(() => (tool === 'land' ? Array.from(new Set([...expansionCandidates(preview, studyMin), ...landSel])) : []), [tool, preview, studyMin, landSel]);
+  const lockedBlocks = useMemo(() => (tool === 'land' ? lockedCandidates(preview, studyMin).filter((k) => !landSel.includes(k)) : []), [tool, preview, studyMin, landSel]);
+  const nt = nextTier(studyMin);
   const toggleBlock = (k: string) => {
     if (landSel.includes(k)) {
       // keep the rest of the selection connected
       const rest = landSel.filter((x) => x !== k);
-      setLandSel(rest.filter((_, i) => canBuyBlocks(house, rest.slice(0, i + 1), xp).ok));
+      setLandSel(rest.filter((_, i) => canBuyBlocks(house, rest.slice(0, i + 1), studyMin).ok));
       return;
     }
     if (!candidates.includes(k)) {
-      setMsg(lockedBlocks.includes(k) ? (nt ? `Reach level ${nt.level} to unlock ${nt.name}.` : 'That land is out of reach.') : null);
+      setMsg(lockedBlocks.includes(k) ? (nt ? `Study ${unlockHours(nt.level)} h in total to unlock ${nt.name}.` : 'That land is out of reach.') : null);
       return;
     }
+    if (!withinLimit('land-blocks', purchasedCount(house) + landSel.length + 1, { title: 'More land' })) return;
     setMsg(null);
     setLandSel((s) => [...s, k]);
   };
@@ -581,7 +652,7 @@ export default function BuildPage() {
                     onClick={() => setLevel(l)}
                     className={cn('flex h-9 min-w-9 items-center justify-center gap-1 rounded-full px-2.5 text-sm font-extrabold transition-colors disabled:opacity-40', L === l ? 'bg-lav text-ink' : 'text-muted hover:text-ink')}
                     aria-pressed={L === l}
-                    title={unlocked ? `Build on floor ${l + 1}` : 'Needs a construction permit'}
+                    title={unlocked ? `Build on floor ${l + 1}` : 'Extra storeys come with Plus'}
                   >
                     {!unlocked && <Lock size={13} />}
                     {l === 0 ? 'Ground' : <span aria-label={`Floor ${l + 1}`}>{l + 1}F</span>}
@@ -602,6 +673,12 @@ export default function BuildPage() {
                 Walls: {wallMode === 'cutaway' ? 'peek' : wallMode}
               </button>
             )}
+            <button type="button" onClick={() => setStyles(true)} className="sl-glass-bar flex h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold text-ink/80 hover:text-ink" title="House styles">
+              <PaintRoller size={16} /> <span className="max-lg:sr-only">Styles</span>
+            </button>
+            <button type="button" onClick={() => setDesigns(true)} className="sl-glass-bar flex h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold text-ink/80 hover:text-ink" title="Saved designs">
+              <Bookmark size={16} /> <span className="max-lg:sr-only">Designs</span>
+            </button>
             <span className="sl-glass-bar flex h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold tabular-nums" title="Study Points to spend">
               <PointCoin size={18} /> {wallet.points.toLocaleString()}
             </span>
@@ -689,6 +766,14 @@ export default function BuildPage() {
                 <Trash2 size={14} /> Store
               </Button>
             </div>
+            {!sel.wall && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="secondary" onClick={() => propose(duplicate(house, sel, maxLevels, uid('obj')), `Another ${selItem.name}`, 'There’s no free spot nearby.')}>
+                  <Copy size={14} /> Duplicate
+                </Button>
+                <TrialChip feature="build-tools" short />
+              </div>
+            )}
             <p className="mt-2 text-xs text-muted">Drag to move — moving is always free.</p>
           </div>
         )}
@@ -696,10 +781,13 @@ export default function BuildPage() {
         {/* ── bottom construction dock ── */}
         <div className="absolute inset-x-2 bottom-2 md:inset-x-3 md:bottom-3">
           {/* confirm / status above the dock */}
+          <HouseStyles open={styles} onClose={() => setStyles(false)} onDone={setMsg} />
+          <Designs open={designs} onClose={() => setDesigns(false)} onDone={setMsg} />
           <div className="mb-2 flex justify-center">
             {pending ? (
               <div className="anim-pop sl-surface flex flex-wrap items-center gap-3 px-4 py-3" role="dialog" aria-label="Confirm purchase">
                 <span className="font-bold">{pending.label}</span>
+                {pending.tool && <TrialChip feature="build-tools" />}
                 <span className={cn('flex items-center gap-1 rounded-full bg-butter px-3 py-1 font-extrabold', pending.cost > wallet.points && 'bg-danger/15 text-danger')}>
                   <PointCoin size={18} /> {pending.cost}
                 </span>
@@ -707,11 +795,8 @@ export default function BuildPage() {
                 <Button
                   size="sm"
                   disabled={pending.cost > wallet.points}
-                  onClick={() => {
-                    const r = commitHouse(pending.next, { label: pending.label });
-                    setMsg(r.ok ? `Built! −${r.spent ?? 0} Study Points` : r.reason ?? 'Could not build');
-                    setPending(null);
-                  }}
+                  loading={confirming}
+                  onClick={() => void confirmPending()}
                 >
                   <Check size={16} /> Build it
                 </Button>
@@ -719,11 +804,24 @@ export default function BuildPage() {
                   <X size={16} /> Cancel
                 </Button>
               </div>
-            ) : msg ? (
-              <div className="anim-rise sl-glass-bar rounded-full px-4 py-2 text-sm font-bold" role="status">
-                {msg}
+            ) : (
+              <div className="flex flex-col items-center gap-2">
+                {msg && (
+                  <div className="anim-rise sl-glass-bar rounded-full px-4 py-2 text-sm font-bold" role="status">
+                    {msg}
+                  </div>
+                )}
+                {guide && (
+                  <StarterGuide
+                    step={guide}
+                    cost={costOf(guide.next, owned).cost}
+                    points={wallet.points}
+                    onShow={showGuideStep}
+                    onDismiss={() => updateProfile({ tutorialStep: -1 })}
+                  />
+                )}
               </div>
-            ) : null}
+            )}
           </div>
 
           <section className="sl-glass-bar mx-auto max-w-[1100px] rounded-[1.25rem]" aria-label="Construction dock">
@@ -767,6 +865,16 @@ export default function BuildPage() {
                       <input type="checkbox" defaultChecked onChange={(e) => (askBeforeSpend.current = e.target.checked)} className="accent-[var(--sl-accent)]" /> Ask before spending
                     </label>
                   )}
+                  {restyled && cat !== 'land' && item && (
+                    <button
+                      type="button"
+                      onClick={() => propose(restyled.next, `${item.name} on ${restyled.changed} ${tool === 'wall' ? 'walls' : 'tiles'}`, '')}
+                      className="flex items-center gap-1.5 rounded-full bg-ink/[0.05] px-2.5 py-1 text-xs font-bold hover:bg-ink/[0.09]"
+                    >
+                      <PaintRoller size={13} /> Use {item.name} on {L === 0 ? 'the whole ground floor' : `all of floor ${L + 1}`}
+                      <TrialChip feature="build-tools" short className="!py-0.5" />
+                    </button>
+                  )}
                   {catDef.subs && (
                     <div className="ml-auto flex flex-wrap gap-1">
                       {catDef.subs.map((s) => (
@@ -788,10 +896,11 @@ export default function BuildPage() {
                     quote={landQuote}
                     points={wallet.points}
                     check={landCheck}
-                    xp={xp}
+                    studyMin={studyMin}
                     onClear={() => setLandSel([])}
                     onConfirm={confirmLand}
                     onBundle={(blocks) => {
+                      if (!withinLimit('land-blocks', purchasedCount(house) + blocks.length, { title: 'More land' })) return;
                       setLandSel(blocks);
                       setMsg(null);
                     }}
@@ -800,12 +909,18 @@ export default function BuildPage() {
                 ) : cat === 'floors' && maxLevels < 2 ? (
                   <div className="flex items-center gap-3 rounded-tile bg-lav/60 p-3">
                     <Lock size={18} />
-                    <p className="flex-1 text-sm font-bold">Building upstairs needs a Second Floor Permit.</p>
-                    <Link to="/app/upgrades">
-                      <Button size="sm" variant="secondary">
-                        See permits
+                    <p className="flex-1 text-sm font-bold">{meetsRequirement('permit-floor-2', owned, studyMin).plus ? 'A second and third storey come with Plus.' : 'Building upstairs needs a Second Floor Permit.'}</p>
+                    {meetsRequirement('permit-floor-2', owned, studyMin).plus ? (
+                      <Button size="sm" variant="secondary" onClick={() => plusGate('item', 'permit-floor-2', { title: 'A second storey' })}>
+                        See what’s in Plus
                       </Button>
-                    </Link>
+                    ) : (
+                      <Link to="/app/upgrades">
+                        <Button size="sm" variant="secondary">
+                          See permits
+                        </Button>
+                      </Link>
+                    )}
                   </div>
                 ) : (
                   <div className="flex gap-3">
@@ -837,7 +952,7 @@ export default function BuildPage() {
                           item={i}
                           active={itemByTool[toolForItem(i)] === i.id && tool === toolForItem(i)}
                           available={(owned[i.id] ?? 0) - (counts[i.id] ?? 0)}
-                          lockReason={meetsRequirement(i.id, owned, wallet.xp).reason}
+                          lockReason={meetsRequirement(i.id, owned, wallet.studyMin).reason}
                           color={itemByTool[toolForItem(i)] === i.id ? color : 0}
                           onPick={() => pickItem(i)}
                           onColor={(n) => {
@@ -920,7 +1035,7 @@ function ItemCard({
               <span className="text-ink">Plus</span>
             ) : lockReason ? (
               <>
-                <Lock size={11} /> {lockReason.replace('Unlocks at level', 'Level').replace(/\.$/, '')}
+                <Lock size={11} /> {lockReason.replace('Unlocks at ', '').replace(/\.$/, '')}
               </>
             ) : available > 0 ? (
               'Free to place'
@@ -952,7 +1067,7 @@ function LandPanel({
   quote: q,
   points,
   check,
-  xp,
+  studyMin,
   onClear,
   onConfirm,
   onBundle,
@@ -966,15 +1081,15 @@ function LandPanel({
   quote: { total: number; before: number; discount: number };
   points: number;
   check: { ok: boolean; reason?: string };
-  xp: number;
+  studyMin: number;
   onClear: () => void;
   onConfirm: () => void;
   onBundle: (blocks: string[]) => void;
   house: HouseLayout;
 }) {
-  const tier = currentTier(xp);
-  const nt = nextTier(xp);
-  const lvl = levelFromXp(xp);
+  const tier = currentTier(studyMin);
+  const nt = nextTier(studyMin);
+  const lvl = stepFromMinutes(studyMin);
   const w = bounds.x1 - bounds.x0;
   const h = bounds.y1 - bounds.y0;
   const afford = q.total <= points;
@@ -986,6 +1101,7 @@ function LandPanel({
             {tier.name} · {w}×{h}
           </span>
           <span className="font-bold text-muted">{area} tiles now</span>
+          <TrialChip feature="land-blocks" />
           {selected > 0 && (
             <>
               <span className="text-muted">→</span>
@@ -1034,8 +1150,8 @@ function LandPanel({
               </span>
               <span className="ml-auto">
                 {!unlocked ? (
-                  `Level ${t.level}`
-                ) : bundle && bundle.length > 0 && canBuyBlocks(house, bundle, xp).ok ? (
+                  `${unlockHours(t.level)} h studied`
+                ) : bundle && bundle.length > 0 && canBuyBlocks(house, bundle, studyMin).ok ? (
                   <button onClick={() => onBundle(bundle)} className="rounded-full bg-mint px-2 py-0.5 font-extrabold text-ink hover:brightness-95">
                     Fill to {t.span}×{t.span} · {quote(house, bundle.length).total}
                   </button>
@@ -1046,7 +1162,7 @@ function LandPanel({
             </div>
           );
         })}
-        {nt && <p className="text-[11px] text-muted">Reach level {nt.level} to grow toward a {nt.name}.</p>}
+        {nt && <p className="text-[11px] text-muted">Study {unlockHours(nt.level)} h in total to grow toward a {nt.name}.</p>}
       </div>
     </div>
   );

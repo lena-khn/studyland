@@ -1,12 +1,13 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { MotionConfig, motion } from 'motion/react';
-import { Award, Bell, BookOpen, ChartNoAxesColumn, ChevronsLeft, ChevronsRight, House, Map as MapIcon, Moon, NotebookPen, Package, Settings, Store, Sun, Timer, Users, WifiOff, type LucideIcon } from 'lucide-react';
-import { Logo, PointCoin, XpLeaf } from '@/components/brand';
+import { Award, Bell, BookOpen, ChartNoAxesColumn, ChevronsLeft, ChevronsRight, House, Map as MapIcon, NotebookPen, Settings, Store, Timer, Users, WifiOff, type LucideIcon } from 'lucide-react';
+import { featureOn } from '@/game/features';
+import { Logo, PointCoin } from '@/components/brand';
 import { useGame } from '@/stores/game';
 import { useSettings } from '@/stores/settings';
 import { useTimer } from '@/stores/timer';
-import { levelProgress } from '@/game/config';
+import { formatStudyTime, studyProgress } from '@/game/config';
 import { Avatar } from '@/assets/characters';
 import { cn, formatDuration } from '@/lib/utils';
 import { elapsed, remaining } from '@/game/timer';
@@ -25,23 +26,25 @@ import { SKY_FOR, useDayPhase } from '@/world/daynight';
 import { BootSettled, SceneLoader, sceneFor } from '@/features/loading';
 
 /**
- * Navigation follows Hick's Law: five places you visit (primary), a quiet shelf of
+ * Navigation follows Hick's Law: three places you visit (primary), a quiet shelf of
  * things you check now and then (secondary), and Settings at the foot. Build lives
- * inside My Land; Study Rooms and Messages live inside Community.
+ * inside My Land; study rooms live inside Friends. The same list, with the same
+ * labels, drives the sidebar, the floating world bar and the phone bar.
+ * Town only appears when its launch flag is on (src/game/features.ts).
  */
 export const NAV: Array<{ to: string; label: string; icon: NavIconName; glyph: LucideIcon; end?: boolean; group: 'primary' | 'secondary' | 'settings'; tint: string; match?: string[] }> = [
   { to: '/app', label: 'My Land', icon: 'home', glyph: House, end: true, group: 'primary', tint: '#dfe7d9', match: ['/app/build', '/app/upgrades', '/app/exterior', '/app/companions', '/app/avatar'] },
   { to: '/app/focus', label: 'Focus', icon: 'focus', glyph: Timer, group: 'primary', tint: '#f2e4bb' },
-  { to: '/app/town', label: 'Town', icon: 'town', glyph: MapIcon, group: 'primary', tint: '#d5e3e6' },
-  { to: '/app/community', label: 'Together', icon: 'community', glyph: Users, group: 'primary', tint: '#ecd6d2', match: ['/app/study'] },
-  { to: '/app/shop', label: 'Shop', icon: 'shop', glyph: Store, group: 'primary', tint: '#f0dccb' },
+  ...(featureOn('town') ? [{ to: '/app/town', label: 'Town', icon: 'town' as NavIconName, glyph: MapIcon, group: 'primary' as const, tint: '#d5e3e6' }] : []),
+  { to: '/app/community', label: 'Friends', icon: 'community', glyph: Users, group: 'primary', tint: '#ecd6d2', match: ['/app/study'] },
+  // the catalogue: also reachable from Build, where most buying happens; Storage lives inside it ("Mine only")
+  { to: '/app/shop', label: 'Shop', icon: 'shop', glyph: Store, group: 'secondary', tint: '#f0dccb', match: ['/app/inventory'] },
   { to: '/app/planner', label: 'Planner', icon: 'planner', glyph: NotebookPen, group: 'secondary', tint: '#dfe7d9' },
   { to: '/app/stats', label: 'Progress', icon: 'stats', glyph: ChartNoAxesColumn, group: 'secondary', tint: '#d5e3e6' },
   { to: '/app/achievements', label: 'Badges', icon: 'achievements', glyph: Award, group: 'secondary', tint: '#f2e4bb' },
-  { to: '/app/inventory', label: 'Storage', icon: 'inventory', glyph: Package, group: 'secondary', tint: '#f0dccb' },
   { to: '/app/settings', label: 'Settings', icon: 'settings', glyph: Settings, group: 'settings', tint: '#e2deea' },
 ];
-const MOBILE = ['/app', '/app/focus', '/app/town', '/app/community'];
+const MOBILE = ['/app', '/app/focus', '/app/community', '/app/shop'];
 const isNavActive = (n: (typeof NAV)[number], path: string) => (n.end ? path === n.to || path === `${n.to}/` : path.startsWith(n.to)) || !!n.match?.some((m) => path.startsWith(m));
 
 /** Each page lives in a fitting corner of the world; navigating pans the camera there. */
@@ -283,12 +286,9 @@ function TopBar() {
   const avatar = useGame((s) => s.avatar);
   const name = useGame((s) => s.profile.displayName);
   const unread = useGame((s) => s.notifications.filter((n) => !n.read).length);
-  const theme = useSettings((s) => s.theme);
-  const setS = useSettings((s) => s.set);
-  const lp = levelProgress(wallet.xp);
+  const sp = studyProgress(wallet.studyMin);
   const reducedHud = usePrefersReducedMotion(useSettings((s) => s.reducedMotion));
   const { value: points, gain } = useCountUp(wallet.points, reducedHud);
-  const isDark = theme === 'dark' || (theme === 'system' && typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   return (
     <header className="pointer-events-none sticky top-0 z-30 flex items-center gap-2 px-2 pt-2 md:px-3 md:pl-0 md:pt-3 [&>*]:pointer-events-auto">
@@ -298,16 +298,13 @@ function TopBar() {
       <ActiveTimerChip />
       <div className="sl-hud ml-auto flex h-11 items-center gap-1 rounded-full p-1">
         <Link
-          to="/app/achievements"
+          to="/app/stats"
           className="flex h-9 items-center gap-1.5 rounded-full pl-0.5 pr-2.5 text-sm font-semibold transition-colors hover:bg-ink/[0.05]"
-          title={`Level ${lp.level} · ${lp.into}/${lp.needed} XP to the next level · ${wallet.xp.toLocaleString()} XP in total`}
-          aria-label={`Level ${lp.level}, ${Math.round(lp.pct * 100)} percent to the next level`}
+          title={studyTitle(wallet.studyMin, sp.nextHours)}
+          aria-label={`${formatStudyTime(wallet.studyMin)} studied. Next unlock at ${sp.nextHours} hours`}
         >
-          <LevelRing level={lp.level} pct={lp.pct} />
-          <span className="hidden items-center gap-1 text-muted sm:flex">
-            <XpLeaf size={16} />
-            <span className="tabular-nums">{wallet.xp.toLocaleString()}</span>
-          </span>
+          <HoursRing minutes={wallet.studyMin} pct={sp.pct} />
+          <span className="hidden text-xs font-semibold text-muted md:inline">studied</span>
         </Link>
         <span className="h-5 w-px bg-line" aria-hidden />
         <Link to="/app/stats?tab=points" className="flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold transition-colors hover:bg-ink/[0.05]" title="Study Points — spend them on building">
@@ -325,9 +322,6 @@ function TopBar() {
         </Link>
       </div>
       <div className="sl-hud flex h-11 items-center gap-0.5 rounded-full p-1">
-        <button className="hidden h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-ink/5 hover:text-ink sm:grid" aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'} title={isDark ? 'Light theme' : 'Dark theme'} onClick={() => setS({ theme: isDark ? 'light' : 'dark' })}>
-          {isDark ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
         <Link to="/app/notifications" className="relative grid h-9 w-9 place-items-center rounded-full text-ink/75 transition-colors hover:bg-ink/5 hover:text-ink" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
           <Bell size={18} strokeWidth={1.8} />
           {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-terra px-1 text-[10px] font-bold text-white ring-2 ring-card">{unread > 9 ? '9+' : unread}</span>}
@@ -342,8 +336,10 @@ function TopBar() {
   );
 }
 
-/** Level number inside a small progress ring. */
-function LevelRing({ level, pct }: { level: number; pct: number }) {
+const studyTitle = (min: number, next: number) => `${formatStudyTime(min)} studied · new pieces unlock at ${next} h`;
+
+/** Whole hours studied inside a ring that fills toward the next unlock (replaced the XP level ring). */
+function HoursRing({ minutes, pct }: { minutes: number; pct: number }) {
   const r = 13;
   const c = 2 * Math.PI * r;
   return (
@@ -352,7 +348,8 @@ function LevelRing({ level, pct }: { level: number; pct: number }) {
         <circle cx={16} cy={16} r={r} fill="var(--sl-card-2)" stroke="color-mix(in srgb, var(--sl-text) 10%, transparent)" strokeWidth={2.5} />
         <circle cx={16} cy={16} r={r} fill="none" stroke="var(--sl-accent)" strokeWidth={3} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0.04, Math.min(1, pct)))} style={{ transition: 'stroke-dashoffset .7s var(--sl-ease-out)' }} />
       </svg>
-      <span className="relative text-label font-semibold leading-none tabular-nums">{level}</span>
+      {/* minutes for the first hour, so the first session shows up straight away */}
+      <span className="relative text-[10.5px] font-semibold leading-none tabular-nums">{minutes < 60 ? `${Math.floor(minutes)}m` : `${Math.floor(minutes / 60)}h`}</span>
     </span>
   );
 }
@@ -438,14 +435,11 @@ export function WorldNav({ className, wallet: showWallet = true }: { className?:
           <Link
             key={n.to}
             to={n.to}
-            aria-label={n.label}
             aria-current={on ? 'page' : undefined}
-            className={cn('group relative grid h-10 w-10 place-items-center rounded-[0.7rem] transition-colors', on ? 'bg-[var(--sl-honey)] text-[#1d2a24] shadow-[inset_0_0_0_1.5px_var(--sl-outline)]' : 'text-ink/60 hover:bg-ink/[0.05] hover:text-ink')}
+            className={cn('group relative flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-[0.7rem] px-2.5 text-sm font-semibold transition-colors max-md:px-0', on ? 'bg-[var(--sl-honey)] text-[#1d2a24] shadow-[inset_0_0_0_1.5px_var(--sl-outline)]' : 'text-ink/60 hover:bg-ink/[0.05] hover:text-ink')}
           >
             <n.glyph size={18} strokeWidth={on ? 2.1 : 1.8} aria-hidden />
-            <span className="pointer-events-none absolute left-1/2 top-[calc(100%+6px)] -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[11px] font-medium text-bg opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
-              {n.label}
-            </span>
+            <span className="max-md:sr-only">{n.label}</span>
           </Link>
         );
       })}
@@ -488,7 +482,7 @@ export function WorldNav({ className, wallet: showWallet = true }: { className?:
 }
 
 /**
- * Top-right status cluster for full-screen worlds: level, Study Points (counting up, with a
+ * Top-right status cluster for full-screen worlds: hours studied, Study Points (counting up, with a
  * floating "+N" when they arrive), notifications and profile.
  */
 export function WorldStatus({ className }: { className?: string }) {
@@ -497,12 +491,12 @@ export function WorldStatus({ className }: { className?: string }) {
   const name = useGame((s) => s.profile.displayName);
   const unread = useGame((s) => s.notifications.filter((n) => !n.read).length);
   const reduced = usePrefersReducedMotion(useSettings((s) => s.reducedMotion));
-  const lp = levelProgress(wallet.xp);
+  const sp = studyProgress(wallet.studyMin);
   const { value: points, gain } = useCountUp(wallet.points, reduced);
   return (
     <div className={cn('sl-glass-bar pointer-events-auto flex h-12 items-center gap-0.5 rounded-[0.95rem] p-1', className)}>
-      <Link to="/app/achievements" className="grid h-10 w-10 place-items-center rounded-[0.7rem] transition-colors hover:bg-ink/[0.05] max-sm:hidden" title={`Level ${lp.level} · ${lp.into}/${lp.needed} XP to the next level`} aria-label={`Level ${lp.level}, ${Math.round(lp.pct * 100)} percent to the next level`}>
-        <LevelRing level={lp.level} pct={lp.pct} />
+      <Link to="/app/stats" className="grid h-10 w-10 place-items-center rounded-[0.7rem] transition-colors hover:bg-ink/[0.05]" title={studyTitle(wallet.studyMin, sp.nextHours)} aria-label={`${formatStudyTime(wallet.studyMin)} studied. Next unlock at ${sp.nextHours} hours`}>
+        <HoursRing minutes={wallet.studyMin} pct={sp.pct} />
       </Link>
       <Link to="/app/stats?tab=points" className="flex h-10 items-center gap-1.5 rounded-[0.7rem] px-2.5 text-sm font-semibold transition-colors hover:bg-ink/[0.05]" title="Study Points — spend them on building">
         <PointCoin size={19} className={cn(gain && 'anim-coin')} key={gain?.id} />
@@ -516,8 +510,8 @@ export function WorldStatus({ className }: { className?: string }) {
         </span>
         <span className="sr-only">Study Points</span>
       </Link>
-      <span className="mx-0.5 h-5 w-px bg-line max-sm:hidden" aria-hidden />
-      <Link to="/app/notifications" className="relative grid h-10 w-10 place-items-center rounded-[0.7rem] text-ink/65 max-sm:hidden transition-colors hover:bg-ink/[0.05] hover:text-ink" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
+      <span className="mx-0.5 h-5 w-px bg-line" aria-hidden />
+      <Link to="/app/notifications" className="relative grid h-10 w-10 place-items-center rounded-[0.7rem] text-ink/65 transition-colors hover:bg-ink/[0.05] hover:text-ink" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
         <Bell size={17} strokeWidth={1.8} />
         {unread > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-terra ring-2 ring-card" aria-hidden />}
       </Link>

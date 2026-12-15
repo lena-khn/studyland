@@ -27,6 +27,7 @@ import {
   ChairBack,
   ChairBase,
   ChalkSign,
+  Couch,
   Floor,
   FloorDefs,
   Ladder,
@@ -511,11 +512,12 @@ const StudySceneInner = memo(function StudySceneInner({ people, phase, mood, clo
   dyn.push({ id: 'coffee', x0: COFFEE.x, x1: COFFEE.x + COFFEE.w, y0: COFFEE.y, y1: COFFEE.y + COFFEE.d, node: <g><Sprite name="cafe/coffee-table" x={COFFEE.x} y={COFFEE.y} />{sittersIn('lounge')}</g> });
   // upholstered pieces (sprites) carry their sitters, drawn on the cushion
   const inside = (r: { x: number; y: number; w: number; d: number }) => CAFE_SEATS.map((s, i) => ({ s, i })).filter(({ s }) => s.kind !== 'chair' && s.kind !== 'stool' && s.x > r.x && s.x < r.x + r.w && s.y > r.y && s.y < r.y + r.d);
-  for (const [id, sprite, r] of [
-    ['sofa', 'cafe/sofa', SOFA],
-    ['armchair', 'cafe/armchair', ARMCHAIR],
-    ['nook-y', 'cafe/armchair-y', NOOK.ay],
-    ['nook-x', 'cafe/armchair-mustard', NOOK.ax],
+  // each faces its table: the sofa and the nook's first chair toward +y, the other two toward +x
+  for (const [id, facing, r] of [
+    ['sofa', '+y', SOFA],
+    ['armchair', '+x', ARMCHAIR],
+    ['nook-y', '+y', NOOK.ay],
+    ['nook-x', '+x', NOOK.ax],
   ] as const) {
     dyn.push({
       id,
@@ -525,7 +527,7 @@ const StudySceneInner = memo(function StudySceneInner({ people, phase, mood, clo
       y1: r.y + r.d,
       node: (
         <g>
-          <Sprite name={sprite} x={r.x} y={r.y} />
+          <Couch {...r} facing={facing} pillow={id === 'sofa'} />
           {inside(r).map(({ s, i }) => (
             <g key={i}>{sitterNode(s, i).person}</g>
           ))}

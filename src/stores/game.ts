@@ -1,17 +1,20 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { idbStorage } from '@/lib/idbStorage';
-import { usePlus } from '@/stores/plus';
+import { wantsNotification } from '@/stores/settings';
+import { allowanceOf, openLimit, usePlus, withinLimit } from '@/stores/plus';
 import { uid } from '@/lib/utils';
-import { emptyWallet, grant, spend, type RewardKind, type RewardResult, type Wallet } from '@/game/economy';
-import { ECONOMY, levelFromXp } from '@/game/config';
+import { emptyWallet, grant, spend, type RewardKind, type RewardResult, type Txn, type Wallet } from '@/game/economy';
+import { ECONOMY, stepFromMinutes, unlockHours, unlockLabel } from '@/game/config';
 import { CATALOG_BY_ID, LAND_UPGRADES, getItem, isOneTime } from '@/engine/catalog';
-import { placedCounts } from '@/engine/layout';
+import { countRooms, placedCounts } from '@/engine/layout';
 import { emptyHouse, starterPlots, type HouseLayout } from '@/engine/types';
-import { canBuyBlocks, quote, withBlocks, type BlockKey } from '@/engine/land';
+import { canBuyBlocks, purchasedCount, quote, withBlocks, type BlockKey } from '@/engine/land';
 import { DEFAULT_AVATAR, type AvatarConfig, type CompanionKind } from '@/assets/characters';
 import { cloud } from '@/services/cloud';
-import { isPlus } from '@/game/plans';
+import { setAnalyticsChild, track, trackOnce } from '@/services/analytics';
+import { studiedTogether, type CompanionBook, type Pal } from '@/game/companions';
+import { landLimitReason, roomLimitReason } from '@/game/access';
 
 export type NotifType = 'session' | 'break' | 'deadline' | 'exam' | 'achievement' | 'friend' | 'unlock' | 'weekly' | 'system';
 export interface Notif {
@@ -22,6 +25,10 @@ export interface Notif {
   at: number;
   read: boolean;
   link?: string;
+  /** one notice per topic: a newer one replaces the older ("exam in 2 days" → "exam tomorrow") */
+  topic?: string;
+  /** the server's id for notices that came from other people; kept so one is never shown twice */
+  sid?: string;
 }
 
 export interface Profile {
@@ -48,7 +55,17 @@ export interface HouseSnapshot {
 interface GameState {
   profile: Profile;
   avatar: AvatarConfig;
-  companion: { kind: CompanionKind; name: string; accessory: string; /** StudyLand Plus coat (kept after Plus ends) */ coat?: string };
+  companion: {
+    kind: CompanionKind;
+    name: string;
+    accessory: string;
+    /** StudyLand Plus coat (kept after Plus ends) */
+    coat?: string;
+    /** companions out beside the main one (up to two, with Plus) */
+    pals?: Pal[];
+    /** names you gave and minutes studied together, for every companion you've had out */
+    book?: CompanionBook;
+  };
   companionsOwned: CompanionKind[];
   accessoriesOwned: string[];
   wallet: Wallet;
@@ -57,7 +74,9 @@ interface GameState {
   snapshots: HouseSnapshot[];
   achievements: Record<string, number>;
   notifications: Notif[];
-  lastToast: { id: string; text: string; points?: number; xp?: number } | null;
+  /** reminders already given, so deleting one doesn't bring it back */
+  reminded: string[];
+  lastToast: { id: string; text: string; points?: number } | null;
 
   // transient (not persisted)
   past: HouseLayout[];
@@ -67,7 +86,13 @@ interface GameState {
   updateProfile: (p: Partial<Profile>) => void;
   setAvatar: (a: AvatarConfig) => void;
   setCompanion: (c: Partial<GameState['companion']>) => void;
-  reward: (req: { key: string; kind: RewardKind; points: number; xp: number; label: string; meta?: { minutes?: number } }) => RewardResult;
+  /** Make another adopted companion the main one; they keep the name you gave them. */
+  chooseCompanion: (kind: CompanionKind) => void;
+  /** Bring an adopted companion out beside the main one, or send them in for a rest. */
+  togglePal: (kind: CompanionKind) => void;
+  /** A counted focus session with whoever is out. */
+  studiedWithCompanions: (minutes: number) => void;
+  reward: (req: { key: string; kind: RewardKind; points: number; studyMin?: number; label: string; meta?: { minutes?: number } }) => RewardResult;
   buy: (itemId: string, qty?: number) => { ok: boolean; reason?: string };
   /** Buy one or more connected land blocks (Build Mode → Land). Validated locally and on the server. */
   buyLand: (blocks: BlockKey[]) => { ok: boolean; reason?: string; spent?: number };
@@ -82,10 +107,14 @@ interface GameState {
   /** Apply house-wide exterior choices (paint, wall material, roof colour, decorations). Everything must be owned. */
   setExterior: (patch: { paint?: string; facade?: string; roofColor?: string | null; decor?: string[] }) => { ok: boolean; reason?: string };
   unlockAchievement: (id: string, title: string, points: number) => void;
-  notify: (n: Omit<Notif, 'id' | 'at' | 'read'>) => void;
+  /** Adds a notice unless its kind is switched off in Settings. Returns whether it was added. */
+  notify: (n: Omit<Notif, 'id' | 'at' | 'read'> & { at?: number }) => boolean;
+  markRead: (ids: string[]) => void;
   markAllRead: () => void;
+  clearRead: () => void;
+  markReminded: (key: string) => void;
   clearNotification: (id: string) => void;
-  toast: (text: string, points?: number, xp?: number) => void;
+  toast: (text: string, points?: number) => void;
   dismissToast: () => void;
   takeSnapshot: (label: string) => void;
   importState: (s: Partial<GameState>) => void;
@@ -116,6 +145,7 @@ const initial = () => ({
   snapshots: [] as HouseSnapshot[],
   achievements: {} as Record<string, number>,
   notifications: [] as Notif[],
+  reminded: [] as string[],
   lastToast: null,
   past: [] as HouseLayout[],
   future: [] as HouseLayout[],
@@ -123,15 +153,15 @@ const initial = () => ({
 
 export const PLUS_REASON = 'Part of StudyLand Plus.';
 /**
- * Can this item be used (bought, or placed beyond what you own)? Plus pieces you
- * already own always stay usable, with or without Plus.
+ * Can this item be used (bought, or placed beyond what you own)? Plus pieces you already own always
+ * stay usable, with or without Plus; `need` is how many a layout wants, when that's known.
  */
-export function meetsRequirement(itemId: string, owned: Record<string, number>, xp: number): { ok: boolean; reason?: string; plus?: boolean } {
+export function meetsRequirement(itemId: string, owned: Record<string, number>, studyMin: number, need = 1): { ok: boolean; reason?: string; plus?: boolean } {
   const item = getItem(itemId);
   if (!item) return { ok: false, reason: 'Unknown item.' };
-  if (item.plus && !usePlus.getState().ent.plus && !((owned[itemId] ?? 0) > 0)) return { ok: false, reason: PLUS_REASON, plus: true };
+  if (item.plus && !usePlus.getState().ent.plus && !((owned[itemId] ?? 0) >= need)) return { ok: false, reason: PLUS_REASON, plus: true };
   const req = item.requires;
-  if (req?.level && levelFromXp(xp) < req.level) return { ok: false, reason: `Unlocks at level ${req.level}.` };
+  if (req?.level && stepFromMinutes(studyMin) < req.level) return { ok: false, reason: `${unlockLabel(req.level)}.` };
   if (req?.upgrade && !owned[req.upgrade]) return { ok: false, reason: `Requires ${getItem(req.upgrade)?.name ?? req.upgrade}.` };
   return { ok: true };
 }
@@ -150,22 +180,66 @@ export const useGame = create<GameState>()(
           companion: { kind: companion, name, accessory: 'none' },
           companionsOwned: Array.from(new Set([...s.companionsOwned, companion])),
         });
-        get().reward({ key: 'starter', kind: 'starter', points: ECONOMY.starterPoints, xp: 0, label: 'Welcome gift' });
+        // signed in? the server needs these too (age group decides community access and who may buy Plus)
+        void cloud.saveProfile({ display_name: displayName, avatar, companion: { kind: companion, name, accessory: 'none' }, age_group: ageGroup, plot_id: plotId });
+        get().reward({ key: 'starter', kind: 'starter', points: ECONOMY.starterPoints, label: 'Welcome gift' });
+        setAnalyticsChild(ageGroup === 'child');
+        track('onboarding-finished');
+        track('companion-chosen', { feature: companion });
         get().takeSnapshot('Empty land');
         get().notify({ type: 'system', title: 'Welcome to your land!', body: 'Finish a focus session to earn Study Points, then start building.', link: '/app' });
       },
 
       updateProfile: (p) => set({ profile: { ...get().profile, ...p } }),
       setAvatar: (a) => set({ avatar: a }),
-      setCompanion: (c) => set({ companion: { ...get().companion, ...c } }),
+      setCompanion: (c) => {
+        const companion = { ...get().companion, ...c };
+        // a new name is remembered, so switching companions never loses it
+        if (c.name) companion.book = { ...companion.book, [companion.kind]: [c.name, companion.book?.[companion.kind]?.[1] ?? 0] };
+        set({ companion });
+        void cloud.saveProfile({ companion });
+      },
+
+      chooseCompanion: (kind) => {
+        const { companion: c, companionsOwned } = get();
+        if (kind === c.kind || !companionsOwned.includes(kind)) return;
+        const pal = c.pals?.find((p) => p.kind === kind);
+        const name = c.book?.[kind]?.[0] ?? pal?.name ?? COMPANION_NAMES[kind];
+        // if they were already out, the two simply swap places
+        const pals = (c.pals ?? []).map((p) => (p.kind === kind ? { kind: c.kind, name: c.name, accessory: c.accessory, ...(c.coat ? { coat: c.coat } : {}) } : p));
+        const book = { ...c.book, [c.kind]: [c.name, c.book?.[c.kind]?.[1] ?? 0], [kind]: [name, c.book?.[kind]?.[1] ?? 0] } as CompanionBook;
+        const companion = { kind, name, accessory: pal?.accessory ?? c.accessory, coat: pal ? pal.coat : c.coat, pals, book };
+        set({ companion });
+        void cloud.saveProfile({ companion });
+      },
+      togglePal: (kind) => {
+        const { companion: c, companionsOwned } = get();
+        const out = c.pals ?? [];
+        const on = out.some((p) => p.kind === kind);
+        if (!on && (kind === c.kind || !companionsOwned.includes(kind) || out.length + 2 > allowanceOf('active-companions').limit)) return;
+        const pals = on ? out.filter((p) => p.kind !== kind) : [...out, { kind, name: c.book?.[kind]?.[0] ?? COMPANION_NAMES[kind], accessory: 'none' }];
+        const companion = { ...c, pals };
+        set({ companion });
+        void cloud.saveProfile({ companion });
+      },
+      studiedWithCompanions: (minutes) => {
+        const c = get().companion;
+        const { book, reached } = studiedTogether(c.book ?? {}, [{ kind: c.kind, name: c.name }, ...(c.pals ?? [])], minutes);
+        const companion = { ...c, book };
+        set({ companion });
+        void cloud.saveProfile({ companion });
+        for (const r of reached) get().notify({ type: 'unlock', title: `A new photo with ${r.name}`, body: r.title, link: '/app/companions' });
+      },
 
       reward: (req) => {
-        const res = grant(get().wallet, { key: req.key, kind: req.kind, points: req.points, xp: req.xp, label: req.label, id: uid('txn') });
+        const res = grant(get().wallet, { key: req.key, kind: req.kind, points: req.points, studyMin: req.studyMin, label: req.label, id: uid('txn') });
         if (res.granted) {
           set({ wallet: res.wallet });
-          if (res.points > 0 || res.xp > 0) get().toast(req.label, res.points, res.xp);
-          if (res.levelUp) get().notify({ type: 'unlock', title: `You reached level ${res.levelUp}!`, body: 'New items may be unlocked in the shop.', link: '/app/shop' });
-          cloud.reward(req).then((server) => server && set({ wallet: { ...get().wallet, points: server.points, xp: server.xp } }));
+          if (res.points > 0) get().toast(req.label, res.points);
+          if (res.points > 0 && req.kind === 'focus') trackOnce('first-reward');
+          if (res.unlocked) get().notify({ type: 'unlock', title: 'New pieces unlocked', body: `${unlockHours(res.unlocked)} hours of focus. Have a look in Build.`, link: '/app/build' });
+          // the server keeps counted study minutes in its `xp` column
+          cloud.reward(req).then((server) => server && set({ wallet: { ...get().wallet, points: server.points, studyMin: server.xp } }));
         }
         return res;
       },
@@ -176,7 +250,7 @@ export const useGame = create<GameState>()(
         if (!item) return { ok: false, reason: 'Unknown item.' };
         // buying more Plus pieces needs Plus (the server checks this again)
         if (item.plus && !usePlus.getState().ent.plus) return { ok: false, reason: PLUS_REASON };
-        const req = meetsRequirement(itemId, s.owned, s.wallet.xp);
+        const req = meetsRequirement(itemId, s.owned, s.wallet.studyMin);
         if (!req.ok) return req;
         if (item.retired) return { ok: false, reason: 'Land now grows block by block — open Build mode → Land.' };
         if (isOneTime(item) && s.owned[itemId]) return { ok: false, reason: 'Already unlocked.' };
@@ -194,8 +268,9 @@ export const useGame = create<GameState>()(
 
       buyLand: (blocks) => {
         const s = get();
-        const chk = canBuyBlocks(s.house, blocks, s.wallet.xp);
+        const chk = canBuyBlocks(s.house, blocks, s.wallet.studyMin);
         if (!chk.ok) return chk;
+        if (!withinLimit('land-blocks', purchasedCount(s.house) + blocks.length)) return { ok: false, reason: landLimitReason() };
         const { total } = quote(s.house, blocks.length);
         const label = blocks.length === 1 ? 'Land expansion' : `Land expansion ×${blocks.length}`;
         const request = uid('land');
@@ -215,8 +290,8 @@ export const useGame = create<GameState>()(
       buyCompanion: (kind, price) => {
         const s = get();
         if (s.companionsOwned.includes(kind)) return { ok: false, reason: 'Already adopted.' };
-        // Plus species need Plus to adopt (the server checks this again in purchase_item)
-        if (isPlus('companion', kind) && !usePlus.getState().ent.plus) return { ok: false, reason: PLUS_REASON };
+        // your starter is yours for good; everyone after that is adopted with Plus (purchase_item checks again)
+        if (!usePlus.getState().ent.plus) return { ok: false, reason: PLUS_REASON };
         const r = spend(s.wallet, price, `Adopted ${COMPANION_NAMES[kind]}`, uid('txn'), `companion:${kind}`);
         if (!r.ok) return r;
         set({ wallet: r.wallet, companionsOwned: [...s.companionsOwned, kind] });
@@ -241,6 +316,15 @@ export const useGame = create<GameState>()(
        */
       commitHouse: (next, opts) => {
         const s = get();
+        // a new room past the Free limit; houses that already have more keep them (save_house checks again)
+        const cap = allowanceOf('house-rooms');
+        if (!cap.unlimited) {
+          const rooms = countRooms(next);
+          if (rooms > cap.limit && rooms > countRooms(s.house)) {
+            openLimit('house-rooms');
+            return { ok: false, reason: roomLimitReason() };
+          }
+        }
         const used = placedCounts(next);
         const missing: Array<[string, number]> = [];
         let cost = 0;
@@ -249,7 +333,7 @@ export const useGame = create<GameState>()(
           if (n > have) {
             const item = getItem(id);
             if (!item) return { ok: false, reason: 'Unknown item in layout.' };
-            const req = meetsRequirement(id, s.owned, s.wallet.xp);
+            const req = meetsRequirement(id, s.owned, s.wallet.studyMin, n);
             if (!req.ok) return req;
             missing.push([id, n - have]);
             cost += item.price * (n - have);
@@ -271,6 +355,7 @@ export const useGame = create<GameState>()(
           past: opts?.skipHistory ? s.past : [...s.past.slice(-49), s.house],
           future: opts?.skipHistory ? s.future : [],
         });
+        if (missing.length) trackOnce('first-decoration');
         if (firstBuild) get().notify({ type: 'unlock', title: 'Your first floor tile!', body: 'Every great home starts with a single tile.' });
         missing.forEach(([id, n]) => cloud.purchase(id, n));
         cloud.saveHouse(next);
@@ -321,14 +406,24 @@ export const useGame = create<GameState>()(
         if (get().achievements[id]) return;
         set({ achievements: { ...get().achievements, [id]: Date.now() } });
         get().notify({ type: 'achievement', title: `Achievement unlocked: ${title}`, link: '/app/achievements' });
-        if (points > 0) get().reward({ key: `ach:${id}`, kind: 'achievement', points, xp: 10, label: `Achievement · ${title}` });
+        if (points > 0) get().reward({ key: `ach:${id}`, kind: 'achievement', points, label: `Achievement · ${title}` });
         cloud.unlockAchievement(id);
       },
 
-      notify: (n) => set({ notifications: [{ ...n, id: uid('n'), at: Date.now(), read: false }, ...get().notifications].slice(0, 200) }),
+      notify: (n) => {
+        if (!wantsNotification(n.type)) return false;
+        const list = get().notifications;
+        if (n.sid && list.some((x) => x.sid === n.sid)) return false;
+        const rest = n.topic ? list.filter((x) => x.topic !== n.topic) : list;
+        set({ notifications: [{ ...n, id: uid('n'), at: n.at ?? Date.now(), read: false }, ...rest].slice(0, 200) });
+        return true;
+      },
+      markRead: (ids) => set({ notifications: get().notifications.map((n) => (ids.includes(n.id) && !n.read ? { ...n, read: true } : n)) }),
+      clearRead: () => set({ notifications: get().notifications.filter((n) => !n.read) }),
+      markReminded: (key) => set({ reminded: [...get().reminded.filter((k) => k !== key), key].slice(-200) }),
       markAllRead: () => set({ notifications: get().notifications.map((n) => ({ ...n, read: true })) }),
       clearNotification: (id) => set({ notifications: get().notifications.filter((n) => n.id !== id) }),
-      toast: (text, points, xp) => set({ lastToast: { id: uid(), text, points, xp } }),
+      toast: (text, points) => set({ lastToast: { id: uid(), text, points } }),
       dismissToast: () => set({ lastToast: null }),
       takeSnapshot: (label) => set({ snapshots: [...get().snapshots, { at: Date.now(), label, house: get().house }].slice(-30) }),
       importState: (s) => set(s),
@@ -336,13 +431,25 @@ export const useGame = create<GameState>()(
     }),
     {
       name: 'sl-game',
-      version: 3,
+      version: 5,
       // v2: land became block-based. Existing square plots keep every tile they had.
       migrate: (persisted, version) => {
         const p = (persisted ?? {}) as Partial<GameState>;
         if (version < 2 && p.house && !p.house.plots) p.house = { ...p.house, plots: starterPlots(p.house.land || 8) };
         // v3: separate exterior categories; everyone starts with lap siding
         if (version < 3 && p.owned && !p.owned['facade-siding']) p.owned = { ...p.owned, 'facade-siding': 1 };
+        // v4: XP became hours studied. Minutes are rebuilt from the session history on start (see engine.ts).
+        if (version < 4 && p.wallet) {
+          const { xp, ...w } = p.wallet as typeof p.wallet & { xp?: number };
+          void xp;
+          p.wallet = { ...w, studyMin: 0, txns: (w.txns ?? []).map(({ xp: _x, ...t }: Txn & { xp?: number }) => (void _x, t)) };
+        }
+        // v5: reminders used to carry their own key in the text ("… (remind:ev-1:2)")
+        if (version < 5 && p.notifications)
+          p.notifications = p.notifications.map((n) => {
+            const m = n.body?.match(/\s*\(remind:(.+):\d+\)/);
+            return m ? { ...n, body: n.body!.replace(m[0], ''), topic: `remind:${m[1]}` } : n;
+          });
         return p as GameState;
       },
       storage: createJSONStorage(() => idbStorage),

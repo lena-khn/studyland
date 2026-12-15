@@ -23,7 +23,9 @@ const KIND: Record<NotifType, { icon: NavIconName; tint: string }> = {
 export default function NotificationsPage() {
   const list = useGame((s) => s.notifications);
   const markAll = useGame((s) => s.markAllRead);
+  const markRead = useGame((s) => s.markRead);
   const clear = useGame((s) => s.clearNotification);
+  const clearRead = useGame((s) => s.clearRead);
   const unread = list.filter((n) => !n.read).length;
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
@@ -36,6 +38,11 @@ export default function NotificationsPage() {
             <Button variant="secondary" onClick={markAll} disabled={!list.some((n) => !n.read)}>
               <CheckCheck size={16} /> Mark all read
             </Button>
+            {list.some((n) => n.read) && (
+              <Button variant="soft" onClick={clearRead}>
+                <Trash2 size={16} /> Clear read
+              </Button>
+            )}
             <Link to="/app/settings#notifications">
               <Button variant="soft">
                 <Settings size={16} /> Preferences
@@ -67,16 +74,16 @@ export default function NotificationsPage() {
                       {!n.read && <span className="sr-only">Unread: </span>}
                       {n.title}
                     </p>
-                    {n.body && <p className="mt-0.5 text-muted">{n.body.replace(/\s*\(remind:[^)]+\)/, '')}</p>}
+                    {n.body && <p className="mt-0.5 text-muted">{n.body}</p>}
                     <p className="mt-1.5 text-sm font-bold text-muted">{formatDistanceToNow(n.at, { addSuffix: true })}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     {n.link && (
-                      <Link to={n.link} className="rounded-xl bg-mint px-3 py-1.5 text-sm font-extrabold text-ink shadow-[0_3px_0_#9fd3a6] transition hover:-translate-y-px">
+                      <Link to={n.link} onClick={() => markRead([n.id])} aria-label={`Open: ${n.title}`} className="rounded-xl bg-mint px-3 py-1.5 text-sm font-extrabold text-ink shadow-[0_3px_0_#9fd3a6] transition hover:-translate-y-px">
                         Open
                       </Link>
                     )}
-                    <button onClick={() => clear(n.id)} className="grid h-9 w-9 place-items-center rounded-xl text-muted transition hover:bg-danger/10 hover:text-danger" aria-label="Delete notification">
+                    <button onClick={() => clear(n.id)} className="grid h-9 w-9 place-items-center rounded-xl text-muted transition hover:bg-danger/10 hover:text-danger" aria-label={`Delete: ${n.title}`}>
                       <Trash2 size={16} />
                     </button>
                   </div>

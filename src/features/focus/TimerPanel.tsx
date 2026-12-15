@@ -22,7 +22,10 @@ const MODES: Array<{ id: TimerMode; label: string; dot: string }> = [
   { id: 'stopwatch', label: 'Stopwatch', dot: 'var(--sl-pink-strong)' },
 ];
 
-export function useTimerShortcuts(enabled = true) {
+/** `onStart` replaces the plain start (the Focus screen asks for a free try first when one is chosen). */
+export function useTimerShortcuts(enabled = true, onStart?: () => void) {
+  const go = useRef(onStart);
+  go.current = onStart;
   useEffect(() => {
     if (!enabled) return;
     const on = (e: KeyboardEvent) => {
@@ -31,7 +34,7 @@ export function useTimerShortcuts(enabled = true) {
       const s = useTimer.getState();
       if (e.code === 'Space') {
         e.preventDefault();
-        if (!s.active) startTimer('focus');
+        if (!s.active) (go.current ?? (() => startTimer('focus')))();
         else if (s.active.running) s.pause();
         else s.resume();
       } else if (e.key === 'r' && s.active) s.reset();

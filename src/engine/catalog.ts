@@ -3,6 +3,8 @@
  * The same ids are seeded into `item_catalog` by supabase/migrations/0002_seed.sql —
  * keep both in sync (a unit test checks that every catalog id exists in the seed).
  */
+import { isPlus } from '@/game/plans';
+
 export type Category =
   | 'floor'
   | 'wall'
@@ -288,6 +290,9 @@ export const CATALOG: CatalogItem[] = [
   { id: 'permit-floor-2', name: 'Second Floor Permit', category: 'upgrade', price: 150, placement: 'none', requires: { level: 2 }, blurb: 'Build a second storey, stairs and balconies.' },
   { id: 'permit-floor-3', name: 'Third Floor Permit', category: 'upgrade', price: 350, placement: 'none', requires: { upgrade: 'permit-floor-2', level: 5 }, blurb: 'Reach for the clouds with a third storey.' },
 ];
+
+// what is in the Plus collections is decided in one place (game/plans PLUS_CONTENT), not per row
+for (const i of CATALOG) i.plus = isPlus('item', i.id) || undefined;
 
 export const CATALOG_BY_ID: Record<string, CatalogItem> = Object.fromEntries(CATALOG.map((i) => [i.id, i]));
 export const getItem = (id: string): CatalogItem | undefined => CATALOG_BY_ID[id];

@@ -22,7 +22,8 @@ Deno.serve(
     if (!row || !row.active || !row.provider_price_id || row.id === 'free') throw new BillingError('plan', 'That plan isn’t available yet.', 400);
 
     // already subscribed (or paused / past due) → manage instead of buying twice
-    const { data: ent } = await db.rpc('has_plus', { u: user.id });
+    // (the card-free Plus week doesn't count: someone on it must be able to subscribe)
+    const { data: ent } = await db.rpc('has_paid_plus', { u: user.id });
     if (ent === true) throw new BillingError('already', 'You already have StudyLand Plus. Change plans from Settings → Subscription.', 409);
     const { data: open } = await db.from('subscriptions').select('status').eq('user_id', user.id).in('status', ['paused', 'past_due']).limit(1);
     if (open?.length) throw new BillingError('already', 'You have a subscription that needs attention. Open Settings → Subscription to resume it or update your card.', 409);

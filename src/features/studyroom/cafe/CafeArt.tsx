@@ -1022,7 +1022,7 @@ export function LightPool({ x, y, z = 0, r, uid, k }: { x: number; y: number; z?
 const CHAIR = { w: 0.5, seatZ: 16 };
 const CHAIR_C = BASE_C.walnut;
 
-/** Seat + legs of a chair or stool centred at (x, y). (Sofa and armchair are sprites.) */
+/** Seat + legs of a chair or stool centred at (x, y). (Sofa and armchairs are <Couch>.) */
 export function ChairBase({ seat }: { seat: CafeSeat }) {
   const C = usePal();
   const { x, y } = seat;
@@ -1088,6 +1088,55 @@ export function ChairBack({ seat }: { seat: CafeSeat }) {
         <Box key={f} x={along ? r.x + r.w * f - 0.02 : r.x} y={along ? r.y : r.y + r.d * f - 0.02} z={z} w={along ? 0.04 : r.w} d={along ? r.d : 0.04} h={H - 7} c={shade(CHAIR_C, 0.06)} noOutline />
       ))}
       <Box x={r.x} y={r.y} z={z + H - 7} w={r.w} d={r.d} h={7} c={CHAIR_C} top={shade(CHAIR_C, 0.25)} />
+    </g>
+  );
+}
+
+/* ───────── upholstered seats ───────── */
+const COUCH_C = '#e7a590';
+const PILLOW_C = '#f2cf86';
+
+/**
+ * A sofa or armchair filling the footprint (x, y, w, d), its seat opening toward
+ * `facing` (the backrest sits on the opposite side). Seat top is at z 17, where
+ * CAFE_SEATS put their sitters.
+ */
+export function Couch({ x, y, w, d, facing, c = COUCH_C, pillow = false }: { x: number; y: number; w: number; d: number; facing: '+x' | '+y'; c?: string; pillow?: boolean }) {
+  const C = usePal();
+  // local axes: u runs along the backrest, v from the backrest toward the front
+  const W = facing === '+y' ? w : d;
+  const D = facing === '+y' ? d : w;
+  const at = (u: number, v: number, uw: number, vd: number) =>
+    facing === '+y' ? { x: x + u, y: y + v, w: uw, d: vd } : { x: x + v, y: y + u, w: vd, d: uw };
+  const ARM = 0.18;
+  const BACK = 0.24;
+  const LEG = 0.07;
+  const inner = W - 2 * ARM;
+  const cushions = inner > 1 ? 2 : 1;
+  const cw = inner / cushions;
+  const top = shade(c, 0.16);
+  return (
+    <g>
+      {Array.from({ length: Math.max(1, Math.round(W)) }).map((_, i, a) => {
+        const p = at((W * (i + 0.5)) / a.length, D / 2, 0, 0);
+        return <Shadow key={i} cx={p.x} cy={p.y} r={Math.min(W / a.length, D) * 0.62} />;
+      })}
+      {[
+        [0.03, 0.03],
+        [W - LEG - 0.03, 0.03],
+        [0.03, D - LEG - 0.03],
+        [W - LEG - 0.03, D - LEG - 0.03],
+      ].map(([u, v]) => (
+        <Box key={`${u}${v}`} {...at(u, v, LEG, LEG)} z={0} h={4} c={C.walnut} />
+      ))}
+      <Box {...at(0, 0, W, D)} z={4} h={9} c={shade(c, -0.04)} />
+      <Box {...at(0, 0, W, BACK)} z={13} h={20} c={c} top={top} />
+      <Box {...at(0, BACK - 0.02, ARM, D - BACK + 0.02)} z={13} h={9} c={c} top={top} />
+      {Array.from({ length: cushions }).map((_, i) => (
+        <Box key={i} {...at(ARM + i * cw + 0.01, BACK, cw - 0.02, D - BACK - 0.02)} z={13} h={4} c={shade(c, 0.04)} top={shade(c, 0.24)} />
+      ))}
+      {pillow && <Box {...at(ARM + 0.06, BACK, 0.34, 0.1)} z={17} h={11} c={PILLOW_C} />}
+      <Box {...at(W - ARM, BACK - 0.02, ARM, D - BACK + 0.02)} z={13} h={9} c={c} top={top} />
     </g>
   );
 }

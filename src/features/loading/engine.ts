@@ -380,7 +380,7 @@ export function createEngine(root: HTMLElement, opts: { reduced: () => boolean; 
     const g = clamp(growth.x);
 
     // ready and fully grown: roll the ending
-    if (status === 'ready' && exitAt < 0 && started && g > 0.965 && t - startedAt > (reduced ? 0 : 0.95)) beginExit();
+    if (status === 'ready' && exitAt < 0 && started && g > 0.965 && t - startedAt > (reduced ? 0 : 0.5)) beginExit();
 
     // pointer, parallax, wind
     pointer.vx *= Math.pow(0.02, dt);
@@ -836,7 +836,8 @@ export function createEngine(root: HTMLElement, opts: { reduced: () => boolean; 
       if (status === s) return;
       status = s;
       if (s === 'ready') {
-        growth.k = 70;
+        growth.k = 190;
+        growth.c = 26;
         // safety net in real time: a throttled or background tab must never keep a
         // ready app behind the loader (the choreography itself is ~2s)
         readyTimer = window.setTimeout(() => {
@@ -854,6 +855,7 @@ export function createEngine(root: HTMLElement, opts: { reduced: () => boolean; 
     },
     /** Skip the scene entirely (it never had to show): fade out quickly. */
     quickExit() {
+      if (exitAt >= 0) return;
       exitAt = t;
       opts.onReveal();
       tween({ from: 1, to: 0, dur: reduced ? 0.15 : 0.32, delay: 0, ease: ease.outCubic, set: (v) => (cam.fade = v), done: finish });

@@ -67,3 +67,57 @@ export function demoStages(): HouseLayout[] {
 }
 
 export const STAGE_LABELS = ['Empty land', 'First floors', 'Walls, doors & windows', 'Furniture & garden', 'A second storey & roof'];
+
+/* ───── Free and Plus, side by side (pricing page and paywall). Every piece is real and placeable. ───── */
+
+/** A complete home from the free starter collection: one storey, two rooms. */
+export function freeHouse(): HouseLayout {
+  const h = emptyHouse(8);
+  for (let x = 1; x < 6; x++) for (let y = 1; y < 5; y++) h.floors[`0:${x},${y}`] = { m: x < 4 ? 'floor-oak' : 'floor-mint-tile' };
+  ['0:2,5', '0:2,6', '0:2,7'].forEach((k) => (h.floors[k] = { m: 'path-stone' }));
+  for (let x = 1; x < 6; x++) {
+    h.walls[`0:h:${x},1`] = { m: 'wall-cream' };
+    h.walls[`0:h:${x},5`] = { m: 'wall-cream' };
+  }
+  for (let y = 1; y < 5; y++) for (const x of [1, 4, 6]) h.walls[`0:v:${x},${y}`] = { m: 'wall-cream' };
+  h.walls['0:v:4,2'].open = 'door-wood';
+  h.walls['0:h:2,5'].open = 'door-wood';
+  h.walls['0:h:4,5'].open = 'window-square';
+  h.walls['0:v:6,2'].open = 'window-square';
+  h.walls['0:v:6,3'].open = 'window-square';
+  for (let x = 1; x < 6; x++) for (let y = 1; y < 5; y++) h.roofs[`0:${x},${y}`] = { m: 'roof-terracotta' };
+  h.objects.push(o('tree', 0, 7, 1), o('flower-bed', 0, 5, 6), o('bush', 0, 7, 6), o('mailbox', 0, 1, 7), o('garden-bench', 0, 3, 6));
+  return h;
+}
+
+/** The same cottage, grown with Plus: three storeys, a Plus roof and facade, and a Wisteria garden. */
+export function plusHouse(): HouseLayout {
+  const h = freeHouse();
+  h.objects = [];
+  h.paint = 'plus-paint-dusk';
+  h.facade = 'facade-timber';
+  h.decor = ['plus-decor-trim', 'decor-ivy', 'decor-lantern'];
+  h.roofs = {};
+  const storey = (L: number, x1: number) => {
+    for (let x = 1; x < x1; x++) for (let y = 1; y < 5; y++) h.floors[`${L}:${x},${y}`] = { m: 'floor-herringbone' };
+    for (let x = 1; x < x1; x++) {
+      h.walls[`${L}:h:${x},1`] = { m: 'wall-lav-star' };
+      h.walls[`${L}:h:${x},5`] = { m: 'wall-lav-star' };
+    }
+    for (let y = 1; y < 5; y++) for (const x of [1, x1]) h.walls[`${L}:v:${x},${y}`] = { m: 'wall-lav-star' };
+    h.walls[`${L}:h:2,5`].open = 'window-arch';
+    h.walls[`${L}:v:${x1},2`].open = 'window-arch';
+    h.walls[`${L}:v:${x1},3`].open = 'window-round';
+  };
+  storey(1, 6);
+  storey(2, 4);
+  h.walls['0:h:2,5'].open = 'door-arch';
+  h.walls['0:h:4,5'].open = 'window-arch';
+  h.walls['1:h:4,5'].open = 'window-arch';
+  for (let y = 1; y < 5; y++) {
+    for (let x = 1; x < 4; x++) h.roofs[`2:${x},${y}`] = { m: 'plus-roof-victorian' };
+    for (let x = 4; x < 6; x++) h.roofs[`1:${x},${y}`] = { m: 'plus-roof-victorian' };
+  }
+  h.objects.push(o('tree-sakura', 0, 7, 1), o('plus-koi-pond', 0, 5, 6), o('plus-garden-arbor', 0, 1, 6), o('plus-garden-lanterns', 0, 3, 6), o('plus-topiary', 0, 0, 5), o('plus-topiary', 0, 0, 3), o('flower-cart', 0, 7, 4));
+  return h;
+}

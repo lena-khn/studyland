@@ -13,8 +13,23 @@ const active = () => (supabase && useAuth.getState().user ? supabase : null);
 
 type Balance = { points: number; xp: number };
 
+/**
+ * Everything that changes the balance goes one at a time, in the order it happened. Sent all at once,
+ * replies can arrive in any order and leave an old balance on screen; and a house saved before its
+ * pieces were paid for would be refused, losing the build.
+ */
+let line: Promise<unknown> = Promise.resolve();
+export function inOrder<T>(job: () => Promise<T>): Promise<T> {
+  const run = line.then(job, job);
+  line = run.catch(() => undefined);
+  return run;
+}
+
 let houseTimer: number | undefined;
 let pendingHouse: HouseLayout | null = null;
+let houseRefused: (() => void) | null = null;
+/** Called when the server won't store a layout because of a plan limit (a second, older device). */
+export const onHouseRefused = (f: () => void) => void (houseRefused = f);
 
 export const cloud = {
   enabled: () => !!active(),
@@ -29,6 +44,7 @@ export const cloud = {
     const sb = active();
     if (!sb) return null;
     const [, ref] = req.key.split(/:(.+)/);
+    return inOrder(async () => {
     let res;
     switch (req.kind) {
       case 'focus':
@@ -58,12 +74,13 @@ export const cloud = {
     if (res.error || !res.data) return null;
     const d = res.data as { points: number; xp: number };
     return { points: d.points, xp: d.xp };
+    });
   },
 
   async purchase(itemId: string, qty: number): Promise<Balance | null> {
     const sb = active();
     if (!sb) return null;
-    const { data, error } = await sb.rpc('purchase_item', { p_item: itemId, p_qty: qty, p_request: crypto.randomUUID() });
+    const { data, error } = await inOrder(async () => sb.rpc('purchase_item', { p_item: itemId, p_qty: qty, p_request: crypto.randomUUID() }));
     if (error || !data) return null;
     return data as Balance;
   },
@@ -72,7 +89,7 @@ export const cloud = {
   async buyLand(blocks: string[]): Promise<{ points: number; plots: string[] } | null> {
     const sb = active();
     if (!sb) return null;
-    const { data, error } = await sb.rpc('purchase_land_blocks', { p_blocks: blocks, p_request: crypto.randomUUID() });
+    const { data, error } = await inOrder(async () => sb.rpc('purchase_land_blocks', { p_blocks: blocks, p_request: crypto.randomUUID() }));
     if (error || !data) return null;
     return data as { points: number; plots: string[] };
   },
@@ -86,7 +103,9 @@ export const cloud = {
       if (!sb || !pendingHouse) return;
       const layout = pendingHouse;
       pendingHouse = null;
-      await sb.rpc('save_house', { p_layout: layout });
+      // after everything in it has been paid for
+      const { error } = await inOrder(async () => sb.rpc('save_house', { p_layout: layout }));
+      if (error && /limit reached/.test(error.message)) houseRefused?.();
     }, 1500);
   },
 
@@ -101,7 +120,8 @@ export const cloud = {
     const sb = active();
     if (!sb) return null;
     const { data, error } = await sb.rpc('get_my_state');
-    if (error) return null;
+    // no profile: the account is gone (deleted elsewhere) while this browser still holds its sign-in
+    if (error || !(data as { profile?: unknown } | null)?.profile) return null;
     return data as {
       points: number;
       xp: number;
@@ -123,7 +143,8 @@ export const cloud = {
   async saveProfile(p: Record<string, unknown>): Promise<boolean> {
     const sb = active();
     if (!sb) return false;
-    const { error } = await sb.rpc('update_my_profile', { p_patch: p });
+    // in line too: a companion has to be adopted before it can come out
+    const { error } = await inOrder(async () => sb.rpc('update_my_profile', { p_patch: p }));
     return !error;
   },
 };

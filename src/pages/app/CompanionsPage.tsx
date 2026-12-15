@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { COMPANIONS, Companion, type CompanionKind, type Mood } from '@/assets/characters';
 import { useGame } from '@/stores/game';
@@ -11,8 +11,10 @@ import { cleanText } from '@/lib/sanitize';
 import { CritterArt } from '@/assets/critters';
 import { COATS } from '@/features/plus/coats';
 import { PlusBadge, PlusStar } from '@/features/plus/PlusMark';
-import { plusGate, useHasPlus } from '@/stores/plus';
-import { isPlus } from '@/game/plans';
+import { openLimit, plusGate, useHasPlus } from '@/stores/plus';
+import { TrialChip } from '@/features/plus/TrialChip';
+import { Outings } from '@/features/outings/Outings';
+import { FriendshipCard, PalsCard } from '@/features/companions/Friendship';
 
 const ACCESSORIES = [
   { id: 'none', name: 'None', price: 0 },
@@ -45,6 +47,7 @@ export default function CompanionsPage() {
   const accOwned = useGame((s) => s.accessoriesOwned);
   const points = useGame((s) => s.wallet.points);
   const setCompanion = useGame((s) => s.setCompanion);
+  const choose = useGame((s) => s.chooseCompanion);
   const buyCompanion = useGame((s) => s.buyCompanion);
   const buyAccessory = useGame((s) => s.buyAccessory);
   const [name, setName] = useState(companion.name);
@@ -52,6 +55,8 @@ export default function CompanionsPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const info = COMPANIONS.find((c) => c.kind === companion.kind);
   const hasPlus = useHasPlus();
+  // the name box follows whoever is chosen
+  useEffect(() => setName(companion.name), [companion.kind, companion.name]);
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
@@ -184,16 +189,22 @@ export default function CompanionsPage() {
         </div>
       </Card>
 
-      <section>
-        <SectionTitle>Collection</SectionTitle>
+      <FriendshipCard />
+      <PalsCard />
+      <Outings />
+
+      <section id="collection" aria-label="Collection" className="flex scroll-mt-6 flex-col gap-3">
+        <div className="sl-surface rounded-tile px-5 pb-3 pt-4">
+        <SectionTitle action={<TrialChip feature="companions" />}>Collection</SectionTitle>
+        {!hasPlus && <p className="-mt-1 text-sm text-muted">{companion.name} is yours for good. Plus opens the door to everyone else, adopted with Study Points.</p>}
+        </div>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {COMPANIONS.map((c) => {
             const has = ownedList.includes(c.kind);
             const active = companion.kind === c.kind;
-            const plusKind = isPlus('companion', c.kind);
-            // Plus species: adopting, or switching back to one you adopted while on Plus, needs Plus
-            const plusLocked = plusKind && !hasPlus && !active;
-            const gate = () => plusGate('companion', c.kind, { title: c.name, preview: <CritterArt kind={c.kind as CompanionKind} mood="happy" size={220} /> });
+            // everyone after your starter is adopted with Plus; whoever you've adopted stays, with or without it
+            const plusLocked = !has && !active && !hasPlus;
+            const gate = () => openLimit('companions', { title: c.name, preview: <CritterArt kind={c.kind as CompanionKind} mood="happy" size={220} /> });
             return (
               <li key={c.kind}>
                 <Card className={cn('flex h-full flex-col items-center gap-2 p-4 text-center transition-transform hover:-translate-y-0.5', active && 'ring-2 ring-[var(--sl-green-deep)]')}>
@@ -202,8 +213,8 @@ export default function CompanionsPage() {
                       <ellipse cx={0} cy={1.5} rx={18} ry={4.5} fill="#9ddc7f" opacity={0.55} />
                       <Companion kind={c.kind as CompanionKind} mood={active ? 'happy' : has ? 'idle' : 'sleep'} accessory={active ? companion.accessory : undefined} />
                     </svg>
-                    {plusKind ? (
-                      <PlusBadge className="absolute right-2 top-2" size={24} locked={plusLocked} />
+                    {plusLocked ? (
+                      <PlusBadge className="absolute right-2 top-2" size={24} locked />
                     ) : (
                       !has && (
                         <span className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-card text-muted shadow-soft" aria-label="Not adopted yet">
@@ -218,10 +229,10 @@ export default function CompanionsPage() {
                     <Pill tone="sage">With you now</Pill>
                   ) : plusLocked ? (
                     <Button size="sm" variant="secondary" onClick={gate}>
-                      <PlusStar size={14} title={null} /> {has ? 'choose with plus' : 'unlock with plus'}
+                      <PlusStar size={14} title={null} /> adopt with plus
                     </Button>
                   ) : has ? (
-                    <Button size="sm" variant="secondary" onClick={() => setCompanion({ kind: c.kind, name: c.name.split(' ')[0] })}>
+                    <Button size="sm" variant="secondary" onClick={() => choose(c.kind)}>
                       Choose
                     </Button>
                   ) : (
@@ -233,7 +244,7 @@ export default function CompanionsPage() {
                         setMsg(r.ok ? `Welcome home, ${c.name}!` : r.reason ?? null);
                       }}
                     >
-                      Adopt · <PointCoin size={14} /> {c.price}
+                      {c.price ? <>Adopt · <PointCoin size={14} /> {c.price}</> : 'Welcome home'}
                     </Button>
                   )}
                 </Card>

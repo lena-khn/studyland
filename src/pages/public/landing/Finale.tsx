@@ -1,5 +1,5 @@
 /**
- * Finale: "A little focus. A whole new world." (inspiration)
+ * Finale: "Your little world is waiting." (inspiration)
  *
  * Full circle. The night lifts into a golden sunrise (sky.phase 1 → 0.3) and
  * we are back at the patch of land from chapter one: same island, same flag,
@@ -98,14 +98,14 @@ export function Finale({ start }: { start: string }) {
 
       <div className="absolute inset-x-0 top-[12svh] z-10 px-6 text-center">
         <h2 data-h className="lw-title lw-h2 lw-h2-xl mx-auto max-w-4xl">
-          A little focus. <span className="lw-title-gold">A whole new world.</span>
+          Your little world <span className="lw-title-gold">is waiting.</span>
         </h2>
         <p data-fcopy className="lw-lede mx-auto mt-5 max-w-[30rem]">
-          Build your dream home, discover your rhythm and enjoy studying together.
+          Start building it today.
         </p>
         <div className="mt-7 flex flex-col items-center justify-center gap-4 sm:flex-row">
           <Link data-fcta to={start} className="lw-btn lw-btn-primary lw-btn-glow h-16 px-10 text-[1.35rem]">
-            Enter StudyLand
+            Start studying for free
           </Link>
           <Link data-fcta to="/login" className="lw-btn lw-btn-ghost">
             Log in

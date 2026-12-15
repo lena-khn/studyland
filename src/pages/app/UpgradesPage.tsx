@@ -4,13 +4,15 @@ import { ArrowRight, Check, Hammer, Lock, Paintbrush } from 'lucide-react';
 import { CATALOG, getItem } from '@/engine/catalog';
 import { HouseScene } from '@/engine/HouseScene';
 import { meetsRequirement, useGame } from '@/stores/game';
+import { plusGate } from '@/stores/plus';
+import { PlusStar } from '@/features/plus/PlusMark';
 import { Button, Card, Modal, PageHeader, Pill } from '@/components/ui';
 import { Link } from 'react-router-dom';
 import { PointCoin } from '@/components/brand';
 import { ItemThumb } from '@/assets/registry';
 import { MiniHouse } from '@/assets/miniHouse';
 import { exteriorOf } from '@/engine/types';
-import { levelFromXp } from '@/game/config';
+import { stepFromMinutes, unlockHours } from '@/game/config';
 
 export default function UpgradesPage() {
   const house = useGame((s) => s.house);
@@ -21,7 +23,7 @@ export default function UpgradesPage() {
   const [building, setBuilding] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const upgrades = CATALOG.filter((i) => i.category === 'upgrade' && !i.retired);
-  const lvl = levelFromXp(wallet.xp);
+  const lvl = stepFromMinutes(wallet.studyMin);
   const c = confirm ? getItem(confirm) : undefined;
   const preview = c?.id.startsWith('land-') ? { ...house, land: Number(c.id.split('-')[1]) } : house;
 
@@ -61,7 +63,7 @@ export default function UpgradesPage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {upgrades.map((u) => {
             const have = !!owned[u.id];
-            const req = meetsRequirement(u.id, owned, wallet.xp);
+            const req = meetsRequirement(u.id, owned, wallet.studyMin);
             return (
               <Card key={u.id} className="flex flex-col gap-2">
                 <div className="flex items-center gap-3">
@@ -72,7 +74,7 @@ export default function UpgradesPage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-1.5 text-xs">
-                  {u.requires?.level && <Pill tone={lvl >= u.requires.level ? 'sage' : 'neutral'}>Level {u.requires.level}</Pill>}
+                  {u.requires?.level && <Pill tone={lvl >= u.requires.level ? 'sage' : 'neutral'}>{unlockHours(u.requires.level)} h studied</Pill>}
                   {u.requires?.upgrade && <Pill tone={owned[u.requires.upgrade] ? 'sage' : 'neutral'}>Needs {getItem(u.requires.upgrade)?.name}</Pill>}
                 </div>
                 <div className="mt-auto flex items-center justify-between">
@@ -83,6 +85,10 @@ export default function UpgradesPage() {
                     <Pill tone="sage">
                       <Check size={12} /> Done
                     </Pill>
+                  ) : req.plus ? (
+                    <Button size="sm" variant="secondary" onClick={() => plusGate('item', u.id, { title: u.name, preview: <ItemThumb itemId={u.id} size={200} /> })}>
+                      <PlusStar size={14} title={null} /> Build up with Plus
+                    </Button>
                   ) : req.ok ? (
                     <Button size="sm" onClick={() => setConfirm(u.id)}>
                       Preview

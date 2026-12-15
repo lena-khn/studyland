@@ -61,6 +61,16 @@ export function roomPhase(s: SessionTiming, nowMs: number): PhaseInfo {
   };
 }
 
+/**
+ * The phase as a room shows it. Same as roomPhase, except a session that seems to start in the
+ * future is clock skew (this device runs behind the server, or the offset hasn't arrived yet),
+ * so it reads as just started instead of finished. Finishing early would end the session on
+ * this device: zero minutes, "available" status and the end-of-session summary.
+ */
+export function livePhase(s: SessionTiming, serverNowMs: number): PhaseInfo {
+  return roomPhase(s, Math.max(serverNowMs, new Date(s.started_at).getTime()));
+}
+
 /** Total session length the server will store for these settings. */
 export const sessionMinutes = (focus: number, brk: number, cycles: number) => cycles * focus + (cycles - 1) * brk;
 

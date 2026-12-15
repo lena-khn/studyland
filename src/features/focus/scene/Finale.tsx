@@ -3,15 +3,15 @@
  *
  * The piece finishes (the garden blooms, the soup is served…) and your
  * companion cheers. Under the title, a paper tag receives the earned Study
- * Points and XP: a coin drops in with a squash and the numbers count up. The
+ * Points and study time: a coin drops in with a squash and the numbers count up. The
  * next steps are the landing's own comic buttons. The scene is the
  * celebration, this is the receipt.
  */
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { animate, motion } from 'motion/react';
-import { Coffee, Hammer, Check, X } from 'lucide-react';
-import { PointCoin, XpLeaf } from '@/components/brand';
+import { Coffee, Hammer, Check, Hourglass, Play, X } from 'lucide-react';
+import { PointCoin } from '@/components/brand';
 import { useTimer } from '@/stores/timer';
 import { usePlan } from '@/stores/plan';
 import { useSettings } from '@/stores/settings';
@@ -49,14 +49,16 @@ export function RewardTally({ done, reduced, night }: { done: string; reduced: b
   const summary = useTimer((s) => s.summary);
   const game = useGame();
   if (!summary) return null;
-  const goal = nextGoal(game.house, game.owned, game.wallet.points, game.wallet.xp);
+  const goal = nextGoal(game.house, game.owned, game.wallet.points, game.wallet.studyMin);
   const min = summary.durationMs / 60000;
   const note =
     min < ECONOMY.focus.shortMinutes
       ? `Sessions of ${ECONOMY.focus.shortMinutes}+ minutes earn Study Points`
       : summary.points === 0
         ? 'Today’s points are all collected. This time still counts'
-        : `${Math.min(game.wallet.points, goal.cost)} of ${goal.cost} toward ${goal.label.replace(/^an? /i, '').toLowerCase()}`;
+        : goal.progress >= 1
+          ? `Ready to build: ${goal.label.replace(/^an? /i, '').toLowerCase()}`
+          : `${Math.min(game.wallet.points, goal.cost)} of ${goal.cost} toward ${goal.label.replace(/^an? /i, '').toLowerCase()}`;
   return (
     <div className="flex flex-col items-center gap-3">
       <motion.div
@@ -74,12 +76,13 @@ export function RewardTally({ done, reduced, night }: { done: string; reduced: b
           </span>
         </span>
         <span className="h-6 w-[2.5px] rounded-full bg-[#1d2a24] opacity-20" aria-hidden />
-        <span className="flex items-center gap-2" aria-label={`${summary.xp} XP earned`}>
+        {/* time that counts toward unlocks (replaced XP) */}
+        <span className="flex items-center gap-2" aria-label={`${Math.floor(min)} minutes toward unlocks`}>
           <Drop delay={1.8} reduced={reduced}>
-            <XpLeaf size={26} />
+            <Hourglass size={24} strokeWidth={2.4} />
           </Drop>
           <span>
-            +<CountUp to={summary.xp} delay={1.95} reduced={reduced} /> <span className="text-[0.95rem]">XP</span>
+            +<CountUp to={Math.floor(min)} delay={1.95} reduced={reduced} /> <span className="text-[0.95rem]">min</span>
           </span>
         </span>
       </motion.div>
@@ -91,7 +94,7 @@ export function RewardTally({ done, reduced, night }: { done: string; reduced: b
 }
 
 /** What next: a break first (never "keep going"), or go spend the points. */
-export function FinaleActions({ reduced }: { reduced: boolean }) {
+export function FinaleActions({ reduced, early = false }: { reduced: boolean; early?: boolean }) {
   const summary = useTimer((s) => s.summary);
   const dismiss = useTimer((s) => s.dismissSummary);
   const cycle = useTimer((s) => s.cycle);
@@ -99,8 +102,25 @@ export function FinaleActions({ reduced }: { reduced: boolean }) {
   const task = usePlan((s) => s.tasks.find((t) => t.id === summary?.taskId));
   const game = useGame();
   const nav = useNavigate();
-  const goal = nextGoal(game.house, game.owned, game.wallet.points, game.wallet.xp);
+  const goal = nextGoal(game.house, game.owned, game.wallet.points, game.wallet.studyMin);
   const longNext = cycle >= settings.longEvery;
+  if (early)
+    return (
+      <motion.div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2.5" initial={reduced ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.4 }}>
+        <Button
+          size="lg"
+          onClick={() => {
+            dismiss();
+            startTimer('focus');
+          }}
+        >
+          <Play size={18} /> Start again
+        </Button>
+        <Button variant="secondary" onClick={dismiss}>
+          Not now
+        </Button>
+      </motion.div>
+    );
   return (
     <motion.div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2.5" initial={reduced ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 2.6, type: 'spring', stiffness: 300, damping: 22 }}>
       {task && !task.completedAt && (
