@@ -6,7 +6,6 @@ StudyLand is a cozy, gamified productivity web app. Every new player gets an **e
 
 It runs **fully offline in guest mode** with no credentials. Add a free Supabase project to turn on accounts, cloud saves, server-validated economy, friends, realtime study rooms, a moderated community and the opt-in Town Showcase.
 
-**Live app:** https://studyland-beige.vercel.app
 
 ![StudyLand landing page](docs/audit/screens-v2/01-landing-hero.jpg)
 
