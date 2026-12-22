@@ -6,6 +6,16 @@ StudyLand is a cozy, gamified productivity web app. Every new player gets an **e
 
 It runs **fully offline in guest mode** with no credentials. Add a free Supabase project to turn on accounts, cloud saves, server-validated economy, friends, realtime study rooms, a moderated community and the opt-in Town Showcase.
 
+**Live app:** https://studyland-beige.vercel.app
+
+![StudyLand landing page](docs/audit/screens-v2/01-landing-hero.jpg)
+
+| My Land | Focus timer |
+| --- | --- |
+| ![An isometric plot of land](docs/audit/screens-v2/03-my-land-first-view.jpg) | ![A 25-minute focus session at night](docs/audit/screens-v2/04-focus-subject-chip.jpg) |
+| **The Little Shop** | **Planner** |
+| ![Furniture shop](docs/audit/screens-v2/11-shop-hour-locks.jpg) | ![Planner](docs/audit/screens-v2/08-planner.jpg) |
+
 ---
 
 ## Quick start (local, no cloud)
